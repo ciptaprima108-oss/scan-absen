@@ -52,6 +52,7 @@
     st.textContent = [
       '.pkaLapis .ksnKp .sp{flex:1}.pkaLapis .ksnKp .kb.segar.putar{animation:pkaPutar 1s linear infinite}@keyframes pkaPutar{to{transform:rotate(360deg)}}',
       '.pkaLapis.pkaLebar .ksnIsi{max-width:1120px}',
+      '@media (min-width:1280px){.pkaLapis.pkaLebar .ksnIsi{max-width:none;padding-left:24px;padding-right:24px}.pkaLebar .pkaGrid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}}', /* app-poskontrol-laptop-29nov: laptop = lebar penuh, kartu 4-6 kolom */
       '.pkaLapis button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit}',
       '.pkaSaya{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:var(--bayang)}',
       '.pkaSaya .tt{width:12px;height:12px;border-radius:50%;flex:none;background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.18)}.pkaSaya .tt.mati{background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.16)}',

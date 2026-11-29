@@ -59,7 +59,16 @@
       '.stKol>header{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font-size:13px;font-weight:900;letter-spacing:.4px;color:var(--c)}.stKol>header span{margin-left:auto;background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px}',
       '.stKol .isi{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 250px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}.stKol .pkaK .lb{font-size:19px}.stKol .pkaAk{flex-wrap:wrap}.stKol .pkaAk button{min-width:88px}.stKol .pkaAk button.bt{flex:0 0 46px;min-width:46px}.stKos{color:var(--redup);font-size:12.5px;text-align:center;padding:18px 6px}',
       '.stSisi{display:flex;flex-direction:column;gap:12px;min-width:0}.stSisi .kt2{background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:10px 12px}.stSisi h4{margin:0 0 8px;font-size:13px;font-weight:900}.stSisi .pkaMenu{margin-top:0}.stSisi .pkaGrid{grid-template-columns:1fr!important}',
-      '.stLebarOn .pkaModal{align-items:center}.stLebarOn .pkaModal .kt{border-radius:22px;max-width:760px}'
+      '.stLebarOn .pkaModal{align-items:center}.stLebarOn .pkaModal .kt{border-radius:22px;max-width:760px}',
+      /* app-poskontrol-laptop-29nov: layar laptop selebar layar + panel Yang bertugas (setara web) */
+      '.pkaLapis.stLebarOn .ksnIsi{max-width:none;padding-left:22px;padding-right:22px}.stLebar{grid-template-columns:minmax(0,1fr) 380px}.stLebarOn .pkaSaya,.stLebarOn .gbBaru,.stLebarOn .stBaru{display:inline-flex;box-sizing:border-box;width:calc(33.33% - 6px);vertical-align:top;min-height:64px;margin-right:8px}.stLebarOn .stBaru{margin-right:0}',
+      '.btRk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.btRk button{border:1px solid var(--garis);border-top:3px solid var(--c);background:var(--panel2,rgba(100,116,139,.08));color:var(--teks);border-radius:12px;padding:6px 4px;text-align:center;min-height:52px}.btRk b{display:block;font-size:20px;font-weight:900;color:var(--c);line-height:1.1}.btRk span{font-size:10.5px;font-weight:800;color:var(--redup)}',
+      '.btP .btRg{font-size:12px;line-height:1.5;color:var(--redup);margin:0 0 6px}.btP .btRg b{color:var(--teks)}.btP .lbI{font-size:11.5px;line-height:1.45;border-radius:10px;padding:6px 8px;margin:0 0 6px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35)}',
+      '.btP .gL{font-size:12px;font-weight:900;margin:8px 2px 4px;display:flex;gap:6px;align-items:baseline}.btP .gL small{font-weight:700;color:var(--redup);font-size:11px}',
+      '.btP .cs{display:flex;flex-wrap:wrap;gap:5px}.btP .c{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--garis);border-left:4px solid #94a3b8;background:var(--panel);color:var(--redup);border-radius:10px;padding:5px 8px;min-height:40px;font-size:12.5px;font-weight:800;max-width:100%}',
+      '.btP .c.on{border-left-color:#16a34a;color:var(--teks)}.btP .c.kj{border-left-color:#1565c0}.btP .c.th{border-left-color:#f59e0b;background:rgba(245,158,11,.1)}.btP .c.kc{border-left-color:#dc2626;background:rgba(220,38,38,.06)}.btP .c small{font-size:10px;font-weight:800;line-height:1.3;white-space:normal}',
+      '.btB{display:inline-block;border-radius:6px;padding:0 5px;font-size:9.5px;font-weight:900;letter-spacing:.2px;margin-right:3px;background:rgba(22,163,74,.14);color:#15803d}.btB.mn{background:rgba(245,158,11,.2);color:#b45309}.btB.th{background:#f59e0b;color:#1a1000}.btB.kc{background:rgba(220,38,38,.14);color:#dc2626}.btB.lb{background:rgba(21,101,192,.14);color:#1565c0}.btB.rk{background:rgba(100,116,139,.15);color:var(--redup)}',
+      '.stSisi .kt2.btP{max-height:none}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -113,13 +122,15 @@
     }).join('') + '</div>';
   }
   function menu() {
-    if (!tahapB()) return '';
-    var s = St(), b = '';
-    if (S().semua) b += '<button type="button" data-p="stPetugas">👷 Yang bertugas<small>siapa aktif · tandai manual</small></button><button type="button" data-p="stBelum">🚚 Belum masuk' + (s.belum != null ? ' (' + s.belum + ')' : '') + '<small>unit belum ada laporan hari ini</small></button>';
+    var s = St(), b = '', bt = btD(); /* app-poskontrol-laptop-29nov: Yang bertugas + Live Monitor tanpa menunggu tahap B */
+    if (bt && S().semua && !papanLebar()) b += '<button type="button" data-p="stBt">👷 Yang bertugas<small>' + btAktif(bt) + ' aktif · ' + (bt.boleh ? 'tandai / lembur' : 'siapa bertugas') + '</small></button>';
+    b += '<button type="button" data-p="stTv">📺 Live Monitor<small>layar penuh / TV (web)</small></button>';
+    if (!tahapB()) return b;
+    if (S().semua) b += (bt ? '' : '<button type="button" data-p="stPetugas">👷 Yang bertugas<small>siapa aktif · tandai manual</small></button>') + '<button type="button" data-p="stBelum">🚚 Belum masuk' + (s.belum != null ? ' (' + s.belum + ')' : '') + '<small>unit belum ada laporan hari ini</small></button>';
     b += '<button type="button" data-p="stRiwayat">📅 Riwayat<small>per tanggal · revisi tiket lama</small></button>';
     return b;
   }
-  function papanLebar() { return tahapB() && !!S().semua && (window.innerWidth || 0) >= 1000; }
+  function papanLebar() { return nyala() && !!S().semua && (window.innerWidth || 0) >= 1280; } /* app-poskontrol-laptop-29nov: kolom + panel kanan di laptop tanpa menunggu tahap B (dulu: tahap B & >= 1000 px) */
   function htmlLebar(x) {
     var el = E(); if (el) el.classList.add('stLebarOn');
     var TT = x.tabTampil().filter(function (c) { return c[0] !== 'selesai'; }), ban = A.ban && A.ban(), h = '';
@@ -129,7 +140,7 @@
       var l = saring(x.tiketDi(c[0])); if (ban) l = ban.saring(l);
       if (c[0] === 'pending') l.sort(function (a, b) { return (a.jamUpdateEpoch || 0) - (b.jamUpdateEpoch || 0); });
       return '<section class="stKol" style="--c:' + c[3] + '" data-kol="' + c[0] + '"><header>' + c[2] + ' ' + c[1].toUpperCase() + '<span>' + l.length + '</span></header><div class="isi">' + (l.length ? l.map(x.kartu).join('') : '<div class="stKos">kosong</div>') + '</div></section>';
-    }).join('') + '</div><aside class="stSisi">';
+    }).join('') + '</div><aside class="stSisi">' + btSisi(); /* app-poskontrol-laptop-29nov: ringkasan + Yang bertugas di kanan, seperti web */
     var sl = saring(x.tiketDi('selesai'));
     h += '<div class="kt2"><h4>✅ Selesai hari ini (' + sl.length + ')</h4>' + (sl.length ? sl.slice(0, 40).map(function (t) { return '<button type="button" class="stRow" style="--c:#16a34a" data-p="det:' + e(t.ar + '|' + t.id) + '"><b>' + e(A.lbPendek(t.lb)) + '</b><span class="i">' + e(String(t.jamSelesai || '').slice(11)) + ' · ' + e(t.mek || '-') + '</span></button>'; }).join('') : '<div class="stKos">belum ada</div>') + '</div>';
     var cs = bawahPapan(); if (cs) h += '<div class="kt2">' + cs + '</div>';
@@ -427,6 +438,88 @@
     return h + '<div class="pkaMsg"></div>';
   }
 
+  /* ---------- app-poskontrol-laptop-29nov (Posko, 29 Nov 2026): panel "Yang bertugas" setara web (formMaintenance renderPetugas).
+     Data = D().bertugas dari server PkAppBertugas.gs (ikut papan tiap 20 dtk). Aksi: pkbtSet (tandai / cabut; pimpinan lewat jam pulang = ACC lembur),
+     pkbtAju (ajukan lembur ke pimpinan). Server tanpa berkas itu / saklar pkbtSaklar('MATI') = D().bertugas tidak ada = panel tidak tampil. ---------- */
+  var BTG = [['pengawas', '🧑‍✈️ Pengawas'], ['mekanik', '🔧 Mekanik'], ['tyreman', '🛞 Tyreman'], ['admin', '🗂️ Admin']];
+  function btD() { var b = A && D().bertugas; return b && b.grup && !b.galat ? b : null; }
+  function btAktif(b) { var n = 0; BTG.forEach(function (g) { ((b.grup || {})[g[0]] || []).forEach(function (x) { if (x.a) n++; }); }); return n; }
+  function btKunci(x) { return !!(x && x.lb && x.lb.st && x.lb.st !== 'normal' && x.s !== 'manual'); }
+  function btCari(g, n) { var b = btD(); return b ? (((b.grup || {})[g]) || []).filter(function (x) { return x.n === n; })[0] || null : null; }
+  function btLbCls(L) { return !L ? '' : L.st === 'tiket' ? 'th' : L.st === 'habis' ? 'kc' : L.st === 'tunggu' || L.mn ? 'mn' : 'lb'; }
+  function btBadge(x) {
+    var h = '';
+    if (x.a && x.s) h += '<span class="btB' + (x.s === 'manual' ? ' mn' : '') + '">' + (x.s === 'absen' ? 'absen ' + e(x.j || '') : 'manual') + '</span>';
+    if (x.lb && x.lb.t) h += '<span class="btB ' + btLbCls(x.lb) + '">' + e(x.lb.t) + '</span>';
+    else if (!x.a) h += '<span class="btB rk">' + e((x.rk && x.rk.t) || 'belum absen') + '</span>';
+    return h;
+  }
+  function btChip(g, x) {
+    var u = g === 'mekanik' || g === 'tyreman' ? kerjaOrang(x.n) : [], cl = 'c' + (x.a ? ' on' : '') + (u.length ? ' kj' : '') + (x.lb && x.lb.st === 'tiket' ? ' th' : btKunci(x) && !x.a ? ' kc' : '');
+    return '<button type="button" class="' + cl + '" data-p="stBtO:' + e(g + '|' + x.n) + '">' + e(x.n) + ((D().ms || []).indexOf(x.n) >= 0 ? ' 🛢️' : '') + '<small>' + btBadge(x) + (u.length ? ' 🔧 ' + e(u.join(', ')) : '') + '</small></button>';
+  }
+  function btIsi(b) {
+    var bebas = [], sibuk = [], h = '';
+    ['mekanik', 'tyreman'].forEach(function (g) { ((b.grup || {})[g] || []).forEach(function (x) { if (!x.a) return; var u = kerjaOrang(x.n); if (u.length) sibuk.push(x.n + ' → ' + u.join(', ')); else bebas.push(x.n); }); });
+    h += '<div class="btRg">🟢 <b>Belum ada pekerjaan (' + bebas.length + '):</b> ' + (bebas.length ? e(bebas.join(', ')) : '–') + '<br>🔧 <b>Lagi ngerjain unit (' + sibuk.length + '):</b> ' + (sibuk.length ? e(sibuk.join(' · ')) : '–') + '</div>';
+    if (b.lembur) h += '<div class="lbI">⏰ Lewat jam pulang +' + b.lembur.tol + ' mnt belum absen pulang = perlu ACC lembur pimpinan. <b>MASIH KERJA</b> = absen ditahan karena masih pegang tiket (tiket baru tetap butuh ACC).</div>';
+    BTG.forEach(function (g) {
+      var l = ((b.grup || {})[g[0]] || []).slice(); if (!l.length) return;
+      l.sort(function (p, q) { return (q.a - p.a) || 0; });
+      h += '<div class="gL">' + g[1] + ' <small>' + l.filter(function (x) { return x.a; }).length + ' aktif dari ' + l.length + '</small></div><div class="cs">' + l.map(function (x) { return btChip(g[0], x); }).join('') + '</div>';
+    });
+    return h;
+  }
+  function btRingkas() {
+    var j = D().jml || {}, s = St() || {}, it = [['menunggu', 'Menunggu', '#d97706'], ['dikerjakan', 'Dikerjakan', '#1565c0'], ['pending', 'Pending', '#9333ea'], ['standby', 'Standby', '#64748b'], ['selesai', 'Selesai', '#16a34a']];
+    var h = it.map(function (x) { return '<button type="button" style="--c:' + x[2] + '" data-p="stBtKol:' + x[0] + '"><b>' + (j[x[0]] || 0) + '</b><span>' + x[1] + '</span></button>'; }).join('');
+    h += s.belum != null ? '<button type="button" style="--c:#0e7490" data-p="stBelum"><b>' + s.belum + '</b><span>Belum masuk</span></button>' : '<button type="button" style="--c:#d97706" data-p="stBtKol:selip"><b>' + (j.cekSelip || 0) + '</b><span>Cek selip</span></button>';
+    return '<div class="kt2"><h4>📊 Ringkasan hari tambang</h4><div class="btRk">' + h + '</div></div>';
+  }
+  function btSisi() {
+    var b = btD(), h = btRingkas();
+    if (b) h += '<div class="kt2 btP"><h4>👷 Yang bertugas <small style="font-weight:700;color:var(--redup)">' + btAktif(b) + ' aktif · ' + (b.boleh ? 'ketuk nama = tandai / lembur' : 'ketuk nama = rincian') + '</small></h4>' + btIsi(b) + '</div>';
+    return h;
+  }
+  function btHtml(j) {
+    var b = btD(), m = M(), h;
+    if (j === 'stBt') {
+      h = '<h3>👷 Yang bertugas<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
+      if (!b) return h + '<div class="pkaPita mrh">Data yang bertugas belum ada dari server. Tutup lalu muat ulang papan.</div><div class="pkaMsg"></div>';
+      return h + '<div class="sb">Aktif otomatis dari absen masuk di App WHL. ' + (b.boleh ? 'Ketuk nama untuk tandai bertugas manual / cabut' + (b.acc ? ' / ACC lembur' : ' / ajukan lembur') + '.' : 'Menandai manual hanya oleh pengawas yang sudah absen / pimpinan.') + '</div><div class="btP">' + btIsi(b) + '</div><div class="pkaMsg"></div>';
+    }
+    var x = btCari(m.g, m.n), kc = btKunci(x), u = x && (m.g === 'mekanik' || m.g === 'tyreman') ? kerjaOrang(x.n) : [];
+    h = '<h3>👷 ' + e(m.n) + '<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
+    if (!b || !x) return h + '<div class="pkaPita mrh">Nama ini sudah tidak ada di daftar. Muat ulang papan.</div><div class="pkaMsg"></div>';
+    var st = x.a ? (x.lb && x.lb.st === 'tiket' ? 'BERTUGAS · masih kerja (absen ditahan)' : 'BERTUGAS') : kc ? 'TERKUNCI · lewat jam pulang' : 'belum bertugas';
+    h += '<div class="pkaBox">' + A.baris('Bagian', (BTG.filter(function (g) { return g[0] === m.g; })[0] || ['', m.g])[1]) + A.baris('Status', st)
+      + A.baris('Sumber', x.a ? (x.s === 'absen' ? 'absen masuk ' + (x.j || '') : x.s === 'manual' ? 'ditandai manual ' + (x.j || '') + (x.ol ? ' oleh ' + x.ol : '') : '') : '')
+      + A.baris('Lembur', x.lb && x.lb.t ? x.lb.t : '') + A.baris('Roster', x.rk && x.rk.t ? x.rk.t : '') + A.baris('Jadwal', x.jd || '') + A.baris('Pegang unit', u.join(', ')) + '</div>';
+    if (x.lb && x.lb.st === 'tiket') h += '<div class="pkaPita">⏳ Absen pulang <b>ditahan</b> selama tiket yang ia pegang masih dikerjakan (maks 12 jam lewat jam pulang). Tiket BARU untuk dia tetap butuh ACC lembur pimpinan.</div>';
+    var jamPil = function () { return '<div class="pkaLbl">Jam lembur <small>' + (b.lembur ? b.lembur.min + '–' + b.lembur.maks : '1–6') + ' jam</small></div><div class="pkaChips">' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<button type="button" data-p="stBtJam:' + n + '" class="' + (+m.jam === n ? 'on' : '') + '">' + n + ' jam</button>'; }).join('') + '</div>'; };
+    if (!b.boleh) return h + '<div class="sb">Menandai manual hanya oleh pengawas yang sudah absen masuk / pimpinan.</div><button type="button" class="pkaTombol abu" data-p="stBt">‹ Kembali ke daftar</button><div class="pkaMsg"></div>';
+    if (kc && b.acc) h += jamPil() + '<button type="button" class="pkaTombol hj" data-p="stBtYa:1">✅ Tandai bertugas + ACC lembur ' + e(m.jam) + ' jam</button><div class="sb" style="margin-top:6px">Tercatat otomatis di tab ACC Lembur atas nama ' + e(S().nama || '') + '.</div>';
+    else if (kc && b.aju) h += (x.lb.mn ? '<div class="pkaPita br">📨 Ajuan lembur sudah dikirim — tunggu ACC pimpinan.</div>' : '') + jamPil() + '<button type="button" class="pkaTombol kn" data-p="stBtAju">⏰ Ajukan lembur ' + e(m.jam) + ' jam ke pimpinan</button>';
+    else if (kc) h += '<div class="pkaPita">Sudah lewat jam pulang — perlu ACC lembur pimpinan.</div>';
+    if (x.s === 'manual') h += '<button type="button" class="pkaTombol abu" data-p="stBtYa:0">Cabut tanda manual</button>';
+    else if (!x.a && !kc) h += '<button type="button" class="pkaTombol hj" data-p="stBtYa:1">✅ Tandai bertugas (manual)</button><div class="sb" style="margin-top:6px">Tanda manual gugur jam 06.00. Ditandai atas nama ' + e(S().nama || '') + '.</div>';
+    else if (x.a && x.s === 'absen' && !kc) h += '<div class="sb">Aktif dari absen (scan masuk). Hilang sendiri sesudah absen pulang.</div>';
+    return h + '<button type="button" class="pkaTombol abu" data-p="stBt">‹ Kembali ke daftar</button><div class="pkaMsg"></div>';
+  }
+  function btBalas(h) { var b = D(); if (b && h && h.bertugas) b.bertugas = h.bertugas; A.roti('✅ ' + ((h && h.pesan) || 'Tersimpan.')); A.tutupModal(); A.muat(true); }
+  function btKlik(n, v, b) {
+    var m = M();
+    if (n === 'stTv') { var c = A.ctx(), u = String((window.WHL_KONFIG || {}).DASH || ''); if (c && c.bukaWeb && u) c.bukaWeb(u + '?mode=monitor'); return true; }
+    if (n === 'stBt') { if (!btD()) { A.roti('Data yang bertugas belum ada — muat ulang papan.'); return true; } A.bukaModal('stBt', null, {}); return true; }
+    if (n === 'stBtO') { var i = v.indexOf('|'); A.bukaModal('stBtO', null, { g: v.slice(0, i), n: v.slice(i + 1), jam: String((btD() || {}).jam || 2) }); return true; }
+    if (n === 'stBtKol') { var k = document.querySelector(v === 'selip' ? '.stSisi .pkaJd' : '.stKol[data-kol="' + v + '"]'); if (k && k.scrollIntoView) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); else if (v !== 'selip') { A.setTab(v); A.gambarPapan(); } return true; }
+    if (!m || m.jenis !== 'stBtO') return false;
+    if (n === 'stBtJam') { m.jam = v; A.gambarModal(); return true; }
+    if (n === 'stBtYa') { var ak = v === '1'; A.duaKali(b, function () { A.kirim('pkbtSet', { grup: m.g, nama: m.n, aktif: ak, jam: +m.jam || 2 }, btBalas); }); return true; }
+    if (n === 'stBtAju') { A.duaKali(b, function () { A.kirim('pkbtAju', { grup: m.g, nama: m.n, jam: +m.jam || 2 }, btBalas); }); return true; }
+    return false;
+  }
+
   /* ---------- modal: yang bertugas ---------- */
   function kerjaOrang(nama) { var N = String(nama || '').toUpperCase(); return (D().tiket || []).filter(function (t) { return (t.g === 'dikerjakan' || t.g === 'pending') && String(t.mek || '').toUpperCase().split(/[^A-Z]+/).indexOf(N) >= 0; }).map(function (t) { return A.lbPendek(t.lb); }); }
   function htmlPetugas() {
@@ -544,6 +637,7 @@
     if (j === 'stSelip') return htmlSelip();
     if (j === 'stTiket') return htmlTiket(t);
     if (j === 'stPetugas') return htmlPetugas();
+    if (j === 'stBt' || j === 'stBtO') return btHtml(j); /* app-poskontrol-laptop-29nov */
     if (j === 'stBelum') return htmlBelum();
     if (j === 'stRiwayat') return htmlRiwayat();
     if (j === 'stRwDet') return htmlRwDet();
@@ -579,6 +673,7 @@
     if (n === 'stAntreBuang') { A.duaKali(b, function () { simpanLokal(KA, null); A.gambarPapan(); }); return true; }
     if (n === 'stArmF') { ARMF = v; A.gambarPapan(); return true; }
     if (n === 'stPerBuka') { PERB = !PERB; A.gambarPapan(); return true; }
+    if (btKlik(n, v, b)) return true; /* app-poskontrol-laptop-29nov */
     if (n === 'sbTunjuk' || n === 'sbReady' || n === 'cetak' || n === 'stWa' || n === 'stSalin') {
       t = A.cariT(v);
       if (!t) { A.roti('Tiket belum ada di papan / sudah berubah. Papan dimuat ulang — buka dari kartunya.'); A.muat(true); return true; }
