@@ -9,7 +9,7 @@
  *  saat dirakit (dulu ?v= lama per berkas -> 42/44 skrip lewat jaringan tiap buka, ±1,4 MB). Sekarang tiap buka = salinan HP (instan);
  *  unduh ulang hanya sekali saat versi app berubah (service worker baru dipasang).
  */
-const VERSI = 'd1d7f8a20e', CACHE = 'whl-cangkang-' + VERSI, APPV = '3.68';
+const VERSI = '531b97491d', CACHE = 'whl-cangkang-' + VERSI, APPV = '3.69';
 /* WEB PUSH (iPhone iOS 16.4+ dari Layar Utama, Chrome Android): Firebase Cloud Messaging. Pesan ber-"notification" ditampilkan otomatis
  * oleh pustaka Firebase; ketuk -> fcm_options.link (app web, ?buka=forum:ruang / tiket:lambung). */
 try {
