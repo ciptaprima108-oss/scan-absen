@@ -245,6 +245,47 @@
   }
   /* pk-4-jenis-petugas-26nov (Pak Fanza): pengawas ketuk posisi roda di skema -> no seri terpasang (yang dilepas) terisi dari Data Ban; no seri yang dipasang DIKETIK (stok ban belum ada datanya). Semua opsional. */
   function renAktif() { return !!(D().urutPetugas && S().proses); }
+  /* pk-ban-seri-lama-30nov (Pak Fanza 30 Nov): seri ban LAMA diisi saat tunjuk / cetak; selesai cukup seri BARU. Server PkBanSeriLama.gs (D().pbsl = nyala). */
+  function lamaAktif() { return !!D().pbsl; }
+  function lamaIsi(t) { return ((t && t.gb) || {}).lamaIsi || {}; }
+  var ALT = ['Seri rusak / aus tidak terbaca', 'Seri terkelupas / hilang', 'Ban lelesan (tanpa seri)', 'Lainnya']; /* revisi 1 Fanza: tanpa seri WAJIB alasan */
+  function alasanDari(s) { return String(s || '').replace(/^TANPA SERI:\s*/, ''); }
+  function pendekAl(a) { return /^Seri rusak/.test(a) ? 'seri rusak' : /^Seri terkelupas/.test(a) ? 'seri terkelupas / hilang' : /^Ban lelesan/.test(a) ? 'ban lelesan' : a; }
+  function rlAwal(p) { var m = M(); m.rlama = m.rlama || {}; if (!m.rlama[p]) { var x = lamaIsi(m.t)[p], s = renSlot(p); if (x && x.c === 'TANPA SERI') { var a = alasanDari(x.s), ada = ALT.indexOf(a) >= 0 && a !== 'Lainnya'; m.rlama[p] = { s: '', st: 'tanpa', beda: '', al: ada ? a : (a ? 'Lainnya' : ''), ket: ada ? '' : a }; } else m.rlama[p] = x ? { s: x.s || '', st: x.c === 'KOSONG' ? 'kosong' : '', beda: x.c === 'TIDAK' ? 'fisik' : '' } : { s: s.ada ? baku(s.seri) : '', st: '', beda: '' }; } return m.rlama[p]; }
+  function lamaKurang(p, wajib) { var r = rlAwal(p), s = renSlot(p), d = s.ada ? baku(s.seri) : '', b = baku(r.s); if (r.st === 'tanpa') { if (ALT.indexOf(r.al || '') < 0) return singkat(p) + ': ban lama tanpa seri — pilih alasannya.'; if (r.al === 'Lainnya' && String(r.ket || '').trim().length < 3) return singkat(p) + ': tulis keterangan alasan "Lainnya".'; return ''; } if (r.st) return ''; if (!b) return wajib ? singkat(p) + ': isi no seri ban lama (atau pilih Posisi kosong / Tanpa seri).' : ''; if (b.length < 4) return singkat(p) + ': no seri lama terlalu pendek.'; if (d && b !== d && r.beda !== 'fisik') return singkat(p) + ': seri lama beda dengan Data Ban (' + d + ') — pilih "Fisik benar" atau "Pakai seri Data Ban".'; return ''; }
+  function lamaSalah(wajib) { var m = M(); if (!lamaAktif() || !m || !m.rpos) return ''; for (var i = 0; i < m.rpos.length; i++) { var k = lamaKurang(m.rpos[i], wajib); if (k) return k; } return ''; }
+  function lamaPetunjuk(p) { var r = rlAwal(p), s = renSlot(p), d = s.ada ? baku(s.seri) : '', b = baku(r.s), i = M().rpos.indexOf(p); if (r.st) return ''; if (d && b && b !== d) return '<div class="gbCek wr">⚠ Data Ban mencatat <b>' + e(d) + '</b>. Seri yang diketik beda.</div><div class="pkaChips" style="margin-top:6px"><button type="button" data-p="gbLamaBeda:' + i + '|fisik" class="' + (r.beda === 'fisik' ? 'on' : '') + '">Fisik benar, Data Ban salah</button><button type="button" data-p="gbLamaBeda:' + i + '|ketik">Pakai seri Data Ban</button></div>'; if (b && b === d) return '<div class="gbCek ok">✓ cocok dengan Data Ban</div>'; return ''; }
+  function blokLamaT(i, p, s) {
+    var r = rlAwal(p);
+    var h = '<div class="pkaLbl" style="margin-top:6px">⬇️ Seri ban LAMA (dilepas) <small>' + (s.ada ? 'usulan Data Ban: ' + e(s.seri) + (s.km ? ' · ' + Math.round(s.km).toLocaleString('id-ID') + ' km' : '') : 'posisi kosong di Data Ban') + '</small></div>';
+    if (!r.st) h += '<input class="pkaIn gbSeri" data-gbl="' + i + '" value="' + e(r.s) + '" placeholder="no seri ban yang DILEPAS" autocomplete="off">';
+    h += '<div class="pkaChips" style="margin-top:6px"><button type="button" data-p="gbLamaSt:' + i + '|kosong" class="' + (r.st === 'kosong' ? 'on' : '') + '">⭕ Posisi kosong</button><button type="button" data-p="gbLamaSt:' + i + '|tanpa" class="' + (r.st === 'tanpa' ? 'on' : '') + '">♻️ Ban lama tanpa seri / lelesan</button></div>';
+    if (r.st === 'tanpa') h += '<div class="pkaLbl" style="margin-top:6px">Alasan tidak ada seri <span class="w">wajib</span></div><div class="pkaChips">' + ALT.map(function (a) { return '<button type="button" data-p="gbLamaAl:' + i + '|' + e(a) + '" class="' + (r.al === a ? 'on' : '') + '">' + e(a) + '</button>'; }).join('') + '</div>' + (r.al === 'Lainnya' ? '<input class="pkaIn" data-gbk="' + i + '" style="margin-top:6px" value="' + e(r.ket || '') + '" placeholder="tulis alasannya (mis. ban bekas vendor)" autocomplete="off">' : '');
+    return '<div id="gbRL' + i + '">' + h + '<div id="gbRLh' + i + '">' + lamaPetunjuk(p) + '</div></div>';
+  }
+  function teksLama(x) { return !x ? '' : x.c === 'KOSONG' ? '(posisi kosong)' : x.c === 'TANPA SERI' ? 'TANPA SERI (' + (pendekAl(alasanDari(x.s)) || 'alasan belum diisi') + ')' : x.s; }
+  function lamaPerlu(t, m) {
+    if (!lamaAktif() || !t || !t.gb || t.g === 'selesai' || !S().proses || !m || m.lamaOk) return false;
+    var pos = t.gb.posPanjang || [], isi = lamaIsi(t);
+    if (pos.length && pos.every(function (p) { return isi[p]; })) return false;
+    if (!m.lc) { m.lc = 1; m.rpos = pos.slice(); m.rseri = Object.assign({}, t.gb.rencana || {}); m.rsentuh = false; m.ch = null; muatChassis(t.lb, function (ch) { if (M() !== m) return; m.ch = ch; A.gambarModal(); }); }
+    return true;
+  }
+  function lamaForm(t) {
+    var m = M(), h = kepala('🖨️ Tiket ganti ban', t) + '<div class="pkaPita mrh">⬇️ Isi <b>seri ban LAMA</b> dulu — ikut tercetak di tiket. Sesudah ini tyreman cukup isi seri ban BARU saat selesai.</div>';
+    if (!m.ch) return h + '<div class="pkaKosong"><span class="putar"></span> Membaca ban unit dari Data Ban…</div><div class="pkaMsg"></div>';
+    if (!m.ch.ok) return h + '<div class="pkaPita mrh">⚠️ ' + e(m.ch.pesan) + '</div><button type="button" class="pkaTombol abu" data-p="gbCtkTulis">✍️ Cetak dengan kolom seri lama tulis tangan</button><div class="pkaMsg"></div>';
+    h += '<div class="pkaLbl">Posisi ban yang diganti <small>ketuk roda di peta</small></div><div id="gbPetaT">' + petaHtml(m.ch, m.rpos, { klik: 'gbPosT' }) + '</div><div id="gbRenL">' + renDaftar() + '</div>';
+    h += '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbCtkLamaYa">💾 Simpan seri lama &amp; lanjut ke tiket</button>';
+    if (!m.rpos.length) h += '<button type="button" class="pkaTombol abu" data-p="gbCtkTulis">✍️ Belum tahu posisinya (storing) — cetak dengan kolom tulis tangan</button>';
+    return h + '<div class="pkaMsg"></div>';
+  }
+  function barisLama(t) {
+    if (!lamaAktif() || !t || !t.gb || t.g === 'selesai') return [];
+    var m = M(), isi = lamaIsi(t), pos = t.gb.posPanjang || [];
+    if (m && m.t === t && m.tulis && !pos.length) return [{ t: 'kb', k: 'Seri lama', v: 'posisi ______ seri ______________' }];
+    return pos.map(function (p) { return { t: 'kb', k: 'Seri lama', v: singkat(p) + ': ' + (teksLama(isi[p]) || '______________') }; });
+  }
   function renSlot(p) { var m = M(); return (((m.ch || {}).slots) || []).filter(function (s) { return s.posisi === p; })[0] || {}; }
   function renDaftar() {
     var m = M();
@@ -252,7 +293,7 @@
     return m.rpos.map(function (p, i) {
       var s = renSlot(p);
       return '<div class="gbKp"><div class="hd"><span class="no">' + (i + 1) + '</span><b>' + e(p) + '</b></div>'
-        + (s.ada ? '<div class="gbCek ok">⬇️ dilepas: <b>' + e(s.seri) + '</b>' + (s.km ? ' · ' + Math.round(s.km).toLocaleString('id-ID') + ' km' : '') + (s.status ? ' · ' + e(s.status) : '') + '</div>' : '<div class="gbCek">Posisi ini kosong di Data Ban (tidak ada ban lama tercatat).</div>')
+        + (lamaAktif() ? blokLamaT(i, p, s) : '') /* pk-ban-seri-lama-30nov */ + (lamaAktif() ? '' : s.ada ? '<div class="gbCek ok">⬇️ dilepas: <b>' + e(s.seri) + '</b>' + (s.km ? ' · ' + Math.round(s.km).toLocaleString('id-ID') + ' km' : '') + (s.status ? ' · ' + e(s.status) : '') + '</div>' : '<div class="gbCek">Posisi ini kosong di Data Ban (tidak ada ban lama tercatat).</div>')
         + '<input class="pkaIn gbSeri" data-gbr="' + i + '" style="margin-top:6px" value="' + e(m.rseri[p] || '') + '" placeholder="⬆️ no seri ban yang DIPASANG (opsional, ketik)" autocomplete="off"></div>';
     }).join('') + '<div class="gbCat">No seri yang dipasang boleh dikosongkan; tyreman mengisi / mengoreksi saat selesai. Pilihan dari stok ban belum ada (menunggu data stok ban).</div>';
   }
@@ -262,7 +303,7 @@
     if (!m.ch.ok) return h + '<div class="pkaPita mrh">⚠️ ' + e(m.ch.pesan) + ' — lanjut tanpa pilihan ban.</div>';
     return h + '<div id="gbPetaT">' + petaHtml(m.ch, m.rpos, { klik: 'gbPosT' }) + '</div><div id="gbRenL">' + renDaftar() + '</div>';
   }
-  function renData() { var m = M(); return renAktif() && m.rsentuh && m.ch && m.ch.ok ? { posisi: m.rpos.map(function (p) { return { posisi: p, seriBaru: baku(m.rseri[p] || '') }; }) } : {}; }
+  function renData() { var m = M(), la = lamaAktif() && m.rpos.length; return renAktif() && (m.rsentuh || la) && m.ch && m.ch.ok ? { posisi: m.rpos.map(function (p) { var o = { posisi: p, seriBaru: baku(m.rseri[p] || '') }; if (lamaAktif()) { var r = rlAwal(p); if (r.st) { o.lamaStatus = r.st; if (r.st === 'tanpa') { o.lamaAlasan = r.al || ''; o.lamaKet = String(r.ket || '').trim(); } } else if (baku(r.s)) { o.seriLama = baku(r.s); o.lamaBeda = r.beda; } } return o; }) } : {}; } /* pk-ban-seri-lama-30nov: + seri lama */
   function renTeks(t) {
     var g = t.gb || {}, r = g.rencana || {}, l = g.seriLama || {};
     return (g.posPanjang || []).filter(function (p) { return l[p] || r[p]; }).map(function (p) { return singkat(p) + (l[p] ? ' lepas ' + l[p] : '') + (r[p] ? ' → pasang ' + r[p] : ''); }).join(' · ');
@@ -278,7 +319,8 @@
   /* ---------- form SELESAIKAN ---------- */
   function itemBaru(p, ch) {
     var s = ((ch && ch.slots) || []).filter(function (x) { return x.posisi === p; })[0] || {};
-    return { posisi: p, aksi: 'GANTI', tukar: '', seriData: s.ada ? s.seri : '', kmLama: s.ada ? s.km : '', seriLama: s.ada ? s.seri : '', lamaBeda: '', alasan: (M().t.gb || {}).alasan || '', fl: {}, seriBaru: (((M().t.gb || {}).rencana || {})[p] || '') /* pk-4-jenis-petugas-26nov */, cb: null, fb: {}, jenis: '', merk: '', merkLain: '' };
+    var dT = lamaAktif() ? lamaIsi(M().t)[p] : null; /* pk-ban-seri-lama-30nov */
+    return { dariTunjuk: dT ? { s: dT.s || '', c: dT.c, foto: dT.c !== 'KOSONG' } : null, posisi: p, aksi: 'GANTI', tukar: '', seriData: s.ada ? s.seri : '', kmLama: s.ada ? s.km : '', seriLama: s.ada ? s.seri : '', lamaBeda: '', alasan: (M().t.gb || {}).alasan || '', fl: {}, seriBaru: (((M().t.gb || {}).rencana || {})[p] || '') /* pk-4-jenis-petugas-26nov */, cb: null, fb: {}, jenis: '', merk: '', merkLain: '' };
   }
   function htmlSelesai(t) {
     var m = M(), g = t.gb || {};
@@ -324,7 +366,8 @@
     var m = M(), it = m.item[m.urut[i]];
     if (it.aksi !== 'GANTI') return '';
     var h = '<div class="gbSisi lm" id="gbL' + i + '">' + noPos(i, it.posisi) + '</div>' + pilihJenis(i, it); /* ban-lelesan-tanpa-seri-29nov: jenis dipilih dulu */
-    if (wj(it, 'seriLama') === -1) h += '<div class="gbCek">♻️ Ban Lelesan: <b>tanpa no seri</b> (lama &amp; baru). Data Ban otomatis diberi kode LELESAN-unit-posisi-waktu.</div>' + fotoHtml(i, 'LAMA', it.fl);
+    if (it.dariTunjuk) h += '<div class="gbCek ok">⬇️ Seri ban lama: <b>' + e(teksLama(it.dariTunjuk)) + '</b> · sudah diisi saat tunjuk / cetak' + (it.dariTunjuk.c === 'TIDAK' ? ' · beda Data Ban (PERLU CEK)' : '') + '</div>' + (it.dariTunjuk.foto ? fotoHtml(i, 'LAMA', it.fl) : ''); /* pk-ban-seri-lama-30nov */
+    else if (wj(it, 'seriLama') === -1) h += '<div class="gbCek">♻️ Ban Lelesan: <b>tanpa no seri</b> (lama &amp; baru). Data Ban otomatis diberi kode LELESAN-unit-posisi-waktu.</div>' + fotoHtml(i, 'LAMA', it.fl);
     else {
     h += '<input class="pkaIn gbSeri" data-gb="lama:' + i + '" value="' + e(it.seriLama) + '" placeholder="no seri ban lama' + (it.seriData ? ' (wajib Ban Baru)' : ' (posisi kosong di Data Ban)') + '" autocomplete="off">';
     h += '<div id="gbCekL' + i + '">' + cekLamaHtml(i) + '</div>' + fotoHtml(i, 'LAMA', it.fl);
@@ -375,7 +418,8 @@
     var k = [];
     if (it.aksi === 'TUKAR') { if (!it.tukar) k.push('pasangan tukar'); return k; }
     var sl = wj(it, 'seriLama'), sb = wj(it, 'seriBaru'); /* ban-lelesan-tanpa-seri-29nov: menurut daftar isian per jenis */
-    if (it.seriData || (sl !== -1 && baku(it.seriLama))) {
+    if (it.dariTunjuk) { if (it.dariTunjuk.foto && wj(it, 'fotoLama') === 1 && !(it.fl && it.fl.url)) k.push('foto ban lama'); } /* pk-ban-seri-lama-30nov */
+    else if (it.seriData || (sl !== -1 && baku(it.seriLama))) {
       if (sl === 1 && !baku(it.seriLama) && it.seriData) k.push('seri lama');
       if (wj(it, 'fotoLama') === 1 && !(it.fl && it.fl.url)) k.push('foto ban lama');
       if (sl !== -1 && it.seriData && baku(it.seriLama) && baku(it.seriLama) !== baku(it.seriData) && it.lamaBeda !== 'fisik') k.push('konfirmasi seri lama');
@@ -517,7 +561,7 @@
     var pos = m.urut.filter(function (p) { var x = m.item[p]; if (x.aksi === 'TUKAR') { if (tukarSudah[p]) return false; tukarSudah[x.tukar] = 1; } return true; }).map(function (p) {
       var x = m.item[p];
       if (x.aksi === 'TUKAR') return { posisi: p, aksi: 'TUKAR', tukarDengan: x.tukar };
-      return { posisi: p, aksi: 'GANTI', seriLama: wj(x, 'seriLama') === -1 ? '' : baku(x.seriLama), lamaBeda: x.lamaBeda, fotoLama: (x.fl && x.fl.url) || '', alasan: x.alasan, seriBaru: wj(x, 'seriBaru') === -1 ? '' : baku(x.seriBaru), fotoBaru: x.fb.url, jenisBan: x.jenis, merk: x.merk === '__lain' ? String(x.merkLain).toUpperCase().trim() : x.merk };
+      return { posisi: p, aksi: 'GANTI', seriLama: x.dariTunjuk || wj(x, 'seriLama') === -1 ? '' : baku(x.seriLama), lamaBeda: x.dariTunjuk ? '' : x.lamaBeda, fotoLama: (x.fl && x.fl.url) || '', alasan: x.alasan, seriBaru: wj(x, 'seriBaru') === -1 ? '' : baku(x.seriBaru), fotoBaru: x.fb.url, jenisBan: x.jenis, merk: x.merk === '__lain' ? String(x.merkLain).toUpperCase().trim() : x.merk };
     });
     if (!fs) { A.msg('Ambil minimal 1 foto ban (untuk foto selesai tiket).', 'err'); return; }
     kirim('gbSelesai', { armada: t.ar, id: t.id, posisi: pos, kmUnit: m.km, jamSelesai: m.jam, ttdDriver: dD, ttdTyreman: dT, fotoSelesai: fs, pindahkan: !!pindahkan }, 180000, function (h) {
@@ -572,9 +616,14 @@
     if (n === 'gbLok') { m.lokasi = v; simpanIsianBuat(); A.gambarModal(); return true; }
     if (n === 'gbOrang') { var k = m.peng.indexOf(v); if (k >= 0) m.peng.splice(k, 1); else m.peng.push(v); b.classList.toggle('on', k < 0); var rb4 = q('#gbRingB'); if (rb4) rb4.innerHTML = ringkasBuat(); A.lepasSiap(); return true; }
     if (n === 'gbBuatYa') { A.duaKali(b, kirimBuat); return true; }
-    if (n === 'gbTunjukYa') { if (!m.peng.length) { A.msg('Ketuk tyreman dulu.', 'err'); return true; } A.duaKali(b, function () { kirim(renData().posisi ? 'pkjBanTunjuk' : 'gbTunjuk', Object.assign({ armada: m.t.ar, id: m.t.id, pengerja: m.peng.slice() }, renData()), 60000, function (h) { A.roti('✅ ' + h.pesan); A.tutupModal(); A.setTab('dikerjakan'); A.muat(true); }); }); return true; }
+    if (n === 'gbTunjukYa') { if (!m.peng.length) { A.msg('Ketuk tyreman dulu.', 'err'); return true; } var sL = lamaSalah(false); if (sL) { A.msg(sL, 'err'); return true; } /* pk-ban-seri-lama-30nov */ A.duaKali(b, function () { kirim(renData().posisi ? 'pkjBanTunjuk' : 'gbTunjuk', Object.assign({ armada: m.t.ar, id: m.t.id, pengerja: m.peng.slice() }, renData()), 60000, function (h) { A.roti('✅ ' + h.pesan); A.tutupModal(); A.setTab('dikerjakan'); A.muat(true); }); }); return true; }
     if (n === 'gbPosT') { var iT = m.rpos.indexOf(v); if (iT >= 0) { m.rpos.splice(iT, 1); delete m.rseri[v]; } else m.rpos.push(v); m.rsentuh = true; var pT = q('#gbPetaT'); if (pT) pT.innerHTML = petaHtml(m.ch, m.rpos, { klik: 'gbPosT' }); var lT = q('#gbRenL'); if (lT) lT.innerHTML = renDaftar(); A.lepasSiap(); return true; } /* pk-4-jenis-petugas-26nov */
-    if (n === 'gbRencanaYa') { for (var iR = 0; iR < m.rpos.length; iR++) { var sR = m.rseri[m.rpos[iR]]; if (sR && !cekSeri(sR).ok) { A.msg(singkat(m.rpos[iR]) + ': ' + cekSeri(sR).pesan, 'err'); return true; } } m.rsentuh = true; A.duaKali(b, function () { kirim('pkjBanRencana', Object.assign({ armada: m.t.ar, id: m.t.id }, renData()), 60000); }); return true; }
+    /* pk-ban-seri-lama-30nov: isian seri lama (tunjuk + cetak) */
+    if ((n === 'gbLamaSt' || n === 'gbLamaBeda' || n === 'gbLamaAl') && m.rpos) { var pq = String(v).split('|'), iq = parseInt(pq[0], 10), pp = m.rpos[iq]; if (!pp) return true; var rq = rlAwal(pp); if (n === 'gbLamaAl') rq.al = pq.slice(1).join('|'); else if (n === 'gbLamaSt') rq.st = rq.st === pq[1] ? '' : pq[1]; else if (pq[1] === 'ketik') { var sq = renSlot(pp); rq.s = sq.ada ? baku(sq.seri) : ''; rq.beda = ''; } else rq.beda = rq.beda === 'fisik' ? '' : 'fisik'; m.rsentuh = true; var wq = q('#gbRL' + iq); if (wq) wq.outerHTML = blokLamaT(iq, pp, renSlot(pp)); A.lepasSiap(); return true; }
+    if (n === 'gbCtkLamaYa' && m.lc) { if (!m.rpos.length) { A.msg('Ketuk minimal 1 posisi ban di peta.', 'err'); return true; } var sC = lamaSalah(true); if (sC) { A.msg(sC, 'err'); return true; } for (var iC = 0; iC < m.rpos.length; iC++) { var sRc = m.rseri[m.rpos[iC]]; if (sRc && !cekSeri(sRc).ok) { A.msg(singkat(m.rpos[iC]) + ': ' + cekSeri(sRc).pesan, 'err'); return true; } }
+      A.duaKali(b, function () { kirim('pkjBanRencana', Object.assign({ armada: m.t.ar, id: m.t.id }, renData()), 60000, function (h) { var isi = {}; m.rpos.forEach(function (p) { var r = rlAwal(p); isi[p] = r.st === 'kosong' ? { s: '', c: 'KOSONG' } : r.st === 'tanpa' ? { s: 'TANPA SERI: ' + (r.al === 'Lainnya' ? String(r.ket || '').trim() : r.al), c: 'TANPA SERI' } : { s: baku(r.s), c: 'YA' }; }); m.t.gb.lamaIsi = isi; m.t.gb.posPanjang = m.rpos.slice(); m.lamaOk = true; A.kunci(false); A.roti('✅ ' + (h.pesan || 'Seri lama tersimpan.')); A.gambarModal(); var w = el() && el().querySelector('.pkaModal'); if (w && window.WHL_PK_SETARA && window.WHL_PK_SETARA.sesudahModal) window.WHL_PK_SETARA.sesudahModal(w, 'stTiket'); A.muat(true); }); }); return true; }
+    if (n === 'gbCtkTulis' && m.lc) { m.lamaOk = true; m.tulis = true; A.gambarModal(); var w2 = el() && el().querySelector('.pkaModal'); if (w2 && window.WHL_PK_SETARA && window.WHL_PK_SETARA.sesudahModal) window.WHL_PK_SETARA.sesudahModal(w2, 'stTiket'); return true; }
+    if (n === 'gbRencanaYa') { var sL2 = lamaSalah(false); if (sL2) { A.msg(sL2, 'err'); return true; } for (var iR = 0; iR < m.rpos.length; iR++) { var sR = m.rseri[m.rpos[iR]]; if (sR && !cekSeri(sR).ok) { A.msg(singkat(m.rpos[iR]) + ': ' + cekSeri(sR).pesan, 'err'); return true; } } m.rsentuh = true; A.duaKali(b, function () { kirim('pkjBanRencana', Object.assign({ armada: m.t.ar, id: m.t.id }, renData()), 60000); }); return true; }
     if (n === 'gbAlP') { m.catatan = String((q('#gbCatP') || {}).value || ''); m.alasan = v; A.gambarModal(); return true; }
     if (n === 'gbPendingYa') { var c = String((q('#gbCatP') || {}).value || '').trim(); if (!m.alasan) { A.msg('Pilih alasan.', 'err'); return true; } if (m.alasan === 'Lainnya' && c.length < 3) { A.msg('Tulis alasannya.', 'err'); return true; } A.duaKali(b, function () { kirim('gbPending', { armada: m.t.ar, id: m.t.id, alasan: m.alasan, catatan: c }); }); return true; }
     /* selesaikan */
@@ -601,7 +650,7 @@
   function simpanIsianBuat() { var m = M(); if (!m || m.jenis !== 'gbBuat') return; m.cat = String((q('#gbCatB') || {}).value || m.cat || ''); m.lokKm = String((q('#gbLokKm') || {}).value || m.lokKm || ''); m.driver = String((q('#gbDrv') || {}).value || m.driver || ''); if (q('#gbJml')) m.jml = q('#gbJml').value; }
   function ubah(ev) {
     var x = ev.target, m = M();
-    if (!m || !/^gb/.test(m.jenis || '')) return false;
+    if (!m || !(/^gb/.test(m.jenis || '') || m.lc)) return false; /* pk-ban-seri-lama-30nov: + isian seri lama di pop-up tiket */
     if (x.id === 'gbUnit' && ev.type === 'change') {
       simpanIsianBuat(); m.lb = x.value; m.ch = null; m.pos = []; m.driver = ''; A.gambarModal();
       if (m.lb) { var lb = m.lb; muatChassis(lb, function (ch) { if (M() !== m || m.lb !== lb) return; m.ch = ch; var pw = q('#gbPetaW'); if (pw) pw.innerHTML = petaBuat(); }); }
@@ -610,6 +659,9 @@
     if (x.id === 'gbJml') { m.jml = x.value; var rb = q('#gbRingB'); if (rb) rb.innerHTML = ringkasBuat(); return true; }
     var aR = x.getAttribute && x.getAttribute('data-gbr'); /* pk-4-jenis-petugas-26nov */
     if (aR != null && m.rpos) { var pR = m.rpos[parseInt(aR, 10)]; if (pR) { m.rseri[pR] = x.value; m.rsentuh = true; if (ev.type === 'change') { m.rseri[pR] = baku(x.value); x.value = m.rseri[pR]; } } return true; }
+    var aL = x.getAttribute && x.getAttribute('data-gbl'); /* pk-ban-seri-lama-30nov */
+    if (aL != null && m.rpos) { var pL = m.rpos[parseInt(aL, 10)]; if (pL) { var rL = rlAwal(pL), b0 = baku(rL.s); rL.s = x.value; if (baku(rL.s) !== b0) rL.beda = ''; m.rsentuh = true; if (ev.type === 'change') { rL.s = baku(x.value); x.value = rL.s; } var hL = q('#gbRLh' + aL); if (hL) hL.innerHTML = lamaPetunjuk(pL); } return true; }
+    var aK = x.getAttribute && x.getAttribute('data-gbk'); if (aK != null && m.rpos) { var pK = m.rpos[parseInt(aK, 10)]; if (pK) rlAwal(pK).ket = x.value; return true; } /* revisi 1: keterangan alasan Lainnya */
     var a = x.getAttribute && x.getAttribute('data-gb'); if (!a) return false;
     var pr = a.split(':'), i = parseInt(pr[1], 10), it = m.item && m.item[m.urut[i]]; if (!it) return true;
     if (pr[0] === 'lama') { it.seriLama = x.value; if (ev.type === 'change') { it.seriLama = baku(x.value); x.value = it.seriLama; } var w = q('#gbCekL' + i); if (w) w.innerHTML = cekLamaHtml(i); }
@@ -621,6 +673,6 @@
   function lupakan() { P = null; CHS = {}; TTD = {}; SARING = 'semua'; }
 
   function stN() { var s = window.WHL_PK_SETARA; return !!(s && s.nyala && s.nyala()); } /* pk-app-setara-web-26nov */
-  window.WHL_PK_BAN = { pasang: function (api) { A = api; }, atas: atas, saringHtml: saringHtml, saring: saring, kartu: kartu, html: html, sesudahModal: sesudahModal, klik: klik, ubah: ubah, menu: menu, lupakan: lupakan,
+  window.WHL_PK_BAN = { pasang: function (api) { A = api; }, atas: atas, saringHtml: saringHtml, saring: saring, kartu: kartu, html: html, sesudahModal: sesudahModal, klik: klik, ubah: ubah, menu: menu, lupakan: lupakan, lamaPerlu: lamaPerlu, lamaForm: lamaForm, barisLama: barisLama, /* pk-ban-seri-lama-30nov */
     _uji: { cekSeri: cekSeri, baku: baku, singkat: singkat, petaHtml: function (ch, p, o) { return petaHtml(ch, p, o); } } };
 })();

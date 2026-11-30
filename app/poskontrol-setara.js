@@ -180,6 +180,7 @@
     r.push({ t: 'c', s: 'WHL · TIKET POS KONTROL', z: .85, b: 1 }, { t: 'inv', s: JL[t.jenis] || String(t.jenis || 'TIKET') }, { t: 'c', s: String(t.lb || '-') + (t.ar === 'TRONTON' ? ' (TR)' : ''), z: 2.2, b: 1, fit: 1 }, { t: 'hr' });
     r.push({ t: 'kb', k: 'No Tiket', v: String(t.id || '-').slice(0, 13) }, { t: 'kb', k: 'Jam Masuk', v: t.jamMasuk || '-' }, { t: 'kb', k: 'Driver', v: t.drv || '-' }, { t: 'kb', k: 'Pelapor', v: t.lapor || '-' }, { t: 'kb', k: 'Keluhan', v: t.ker || '-' });
     if (t.gb) r.push({ t: 'kb', k: 'Posisi ban', v: ((t.gb.posPanjang && t.gb.posPanjang.length ? t.gb.posPanjang : t.gb.pos) || []).join(', ') || (t.gb.n + ' ban') }, { t: 'kb', k: 'Lokasi', v: (t.gb.lokasi || '') + (t.gb.lokasiKm ? ' ' + t.gb.lokasiKm : '') });
+    if (t.gb && window.WHL_PK_BAN && window.WHL_PK_BAN.barisLama) r = r.concat(window.WHL_PK_BAN.barisLama(t)); /* pk-ban-seri-lama-30nov: seri ban LAMA ikut di tiket */
     if (t.mek) r.push({ t: 'kb', k: t.jenis === 'GANTI BAN' ? 'Tyreman' : 'Mekanik', v: t.mek });
     if (t.g === 'selesai') r.push({ t: 'kb', k: 'Jam Selesai', v: t.jamSelesai || '-' }, { t: 'kb', k: 'Pekerjaan', v: t.ks || '-' }, { t: 'hr' }, { t: 'c', s: 'SELESAI', z: 1.2, b: 1 });
     else r.push({ t: 'hr' }, { t: 'c', s: 'Alur: Driver > Mekanik > Pengawas', z: .8, b: 1, fit: 1 }, { t: 'c', s: 'WAJIB balik ke pengawas', z: .8, b: 1 });
@@ -430,6 +431,7 @@
   /* ---------- modal: tiket (gambar / cetak) ---------- */
   function htmlTiket(t) {
     var m = M(), buka = t.g !== 'selesai', bisaWeb = buka && !t.gb && /^(PERBAIKAN|STORING|SERVICE|GREASE)$/.test(t.jenis || '') && (t.g === 'menunggu' || t.g === 'dikerjakan' || t.g === 'pending');
+    if (buka && t.gb && window.WHL_PK_BAN && window.WHL_PK_BAN.lamaPerlu && window.WHL_PK_BAN.lamaPerlu(t, m)) return window.WHL_PK_BAN.lamaForm(t); /* pk-ban-seri-lama-30nov: seri lama wajib sebelum cetak */
     var h = A.kepalaModal(buka ? '🖨️ Tiket' : '🖼️ Tiket selesai', t);
     h += '<div class="pkaLbl" style="margin-top:0">Lebar kertas</div><div class="pkaChips">' + [['80', '80 mm'], ['58', '58 mm']].map(function (k) { return '<button type="button" data-p="stKertas:' + k[0] + '" class="' + (m.kertas === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join('') + '</div><div id="stTkW"></div>';
     h += '<button type="button" class="pkaTombol" data-p="stTkBagi">📤 Simpan / bagikan gambar tiket</button>';
