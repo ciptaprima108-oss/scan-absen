@@ -17,9 +17,10 @@
   var IZIN = ['WHL01001', 'WHL01003', 'WHL01010'];
   var NB = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var CTX = null, lapisEl = null, layar = 'daftar', D = null, OPSI = null, galat = '', memuat = false, urutan = 0;
-  var F = { cari: '', jenis: 'SEMUA', divisi: '', kurang: false };
+  var F = { cari: '', jenis: 'SEMUA', divisi: '', kurang: false, status: 'AKTIF' }; /* karyawan-nonaktif-30nov: status AKTIF | NONAKTIF | SEMUA */
   var U = null, uMuat = false, uGalat = '', FOTO = {}, FORM = null, EK = null, ekMuat = false;
   var DOPSI = null, DINFO = {}; /* app-tambah-driver-29nov: opsi driver + status sinkron per driver */
+  var NON = null; /* karyawan-nonaktif-30nov: form nonaktif / aktifkan lagi */
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sesi() { return CTX && CTX.sesi(); }
@@ -112,6 +113,9 @@
       , '.kbDuaBaru{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kbDuaBaru .kbBaru{margin-bottom:10px;font-size:15px}.kbDrvBaru{background:#7c3aed!important;border-color:#7c3aed!important;color:#fff!important}'
       , '.kbBelum{border-color:rgba(220,76,76,.45);background:rgba(220,76,76,.09)}.kbBelum .bs{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--garis);padding-top:8px;margin-top:8px}.kbBelum .bs span{min-width:0;font-weight:800;font-size:13px}.kbBelum .bs small{display:block;font-weight:600;color:var(--redup);font-size:11.5px;line-height:1.35}.kbBelum .bs button{flex:none;min-height:40px}'
       , '.kbSink{border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:10px;line-height:1.45;border:1px solid var(--garis);background:var(--panel)}.kbSink.ok{border-color:rgba(31,174,105,.45)}.kbSink.blm{border-color:rgba(220,76,76,.45);background:rgba(220,76,76,.09)}.kbSink small{display:block;color:var(--redup);font-size:11.5px;margin-top:3px}.kbSink button{width:100%;margin-top:8px}'
+      /* karyawan-nonaktif-30nov */
+      , '.kbKartu.kbNon{filter:grayscale(1);opacity:.6}.kbKartu .lc.non{background:#6b7280;color:#fff}.kbNonBan{background:rgba(107,114,128,.14);border:1px solid rgba(107,114,128,.45);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13.5px;line-height:1.45}.kbNonBan small{display:block;color:var(--redup);margin-top:3px;font-size:12px}'
+      , '.kbBtnMrh{background:#dc4c4c;color:#fff;border:0;border-radius:14px;font-weight:800;font-size:15px;min-height:50px;width:100%}.kbBtnMrh:disabled{opacity:.6}.kbAlasan{display:flex;flex-wrap:wrap;gap:6px}.kbAlasan .kbChip{min-height:40px}.kbYakin{background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5}.kbYakin ul{margin:8px 0 0 18px;padding:0}.kbYakin li{margin:3px 0}.kbDua2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:12px}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -127,10 +131,10 @@
       lapisEl.addEventListener('click', klik); lapisEl.addEventListener('input', ketik); lapisEl.addEventListener('change', ubah); lapisEl.addEventListener('focusout', kapitalkan, true);
     }
     var gulir = lapisEl.querySelector('.ksnIsi'), y = gulir ? gulir.scrollTop : 0;
-    var J = { daftar: ['Khusus Fanza · Reza · Rike', 'Data karyawan'], detail: ['Data karyawan', U ? U.o.nama || U.namaSistem : 'Detail'], form: ['Data karyawan', FORM && FORM.mode === 'driver' ? (FORM.sub === 'baru' ? 'Driver baru' : 'Ubah data driver') : FORM && FORM.mode === 'baru' ? 'Karyawan baru' : 'Lengkapi data'], kartu: ['Pratinjau', 'ID card'], ekspor: ['Data karyawan', 'Ekspor'] }[layar];
+    var J = { daftar: ['Khusus Fanza · Reza · Rike', 'Data karyawan'], detail: ['Data karyawan', U ? U.o.nama || U.namaSistem : 'Detail'], form: ['Data karyawan', FORM && FORM.mode === 'driver' ? (FORM.sub === 'baru' ? 'Driver baru' : 'Ubah data driver') : FORM && FORM.mode === 'baru' ? 'Karyawan baru' : 'Lengkapi data'], kartu: ['Pratinjau', 'ID card'], ekspor: ['Data karyawan', 'Ekspor'], nonaktif: ['Data karyawan', NON && NON.aksi === 'aktif' ? 'Aktifkan lagi' : 'Nonaktifkan'] }[layar]; /* karyawan-nonaktif-30nov */
     lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(J[0]) + '<b>' + esc(J[1]) + '</b></div><span class="sp"></span>'
       + (layar === 'daftar' ? '<button type="button" class="kb segar' + (memuat ? ' putar' : '') + '" data-l="segar" aria-label="Muat ulang">⟳</button>' : '') + '</div>'
-      + '<div class="ksnIsi">' + (layar === 'daftar' ? isiDaftar() : layar === 'detail' ? isiDetail() : layar === 'form' ? isiForm() : layar === 'kartu' ? isiKartu() : isiEkspor()) + '</div>'
+      + '<div class="ksnIsi">' + (layar === 'daftar' ? isiDaftar() : layar === 'detail' ? isiDetail() : layar === 'form' ? isiForm() : layar === 'kartu' ? isiKartu() : layar === 'nonaktif' ? isiNonaktif() : isiEkspor()) + '</div>'
       + (LIHAT ? '<div class="kbLihat" data-l="tutupLihat"><div class="ats"><b>' + esc(LIHAT.judul) + '</b><button type="button" data-l="tutupLihat" aria-label="Tutup">✕</button></div><div class="tg"><img src="' + LIHAT.src + '" alt=""></div></div>' : '') + htmlAtur();
     var g2 = lapisEl.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
     if (LIHAT && window.WHL_ZOOM) WHL_ZOOM.pasang(lapisEl.querySelector('.kbLihat .tg'), LIHAT.src); /* v3.47 foto bisa di-zoom */
@@ -142,6 +146,7 @@
     if (LIHAT) { LIHAT = null; lapis(); return true; }
     if (ATUR) { ATUR = null; lapis(); return true; }
     if (layar === 'form') { layar = FORM && (FORM.mode === 'lengkapi' || FORM.sub === 'ubah') && U ? 'detail' : 'daftar'; FORM = null; lapis(); return true; }
+    if (layar === 'nonaktif') { if (NON && NON.langkah === 2 && !NON.kirim) { NON.langkah = 1; } else { layar = 'detail'; NON = null; } lapis(); return true; } /* karyawan-nonaktif-30nov */
     if (layar === 'kartu') { layar = U ? 'detail' : 'daftar'; lapis(); return true; }
     if (layar === 'detail' || layar === 'ekspor') { layar = 'daftar'; U = null; EK = null; lapis(); return true; }
     tutup(); return true;
@@ -171,6 +176,7 @@
 
   /* ---------- DAFTAR (gaya katalog) ---------- */
   function cocok(p) {
+    if (F.status === 'AKTIF' ? p.nonaktif : F.status === 'NONAKTIF' ? !p.nonaktif : false) return false; /* karyawan-nonaktif-30nov */
     if (F.jenis !== 'SEMUA' && p.jenis !== F.jenis) return false;
     if (F.divisi && p.divisi !== F.divisi) return false;
     if (F.kurang && !p.nKurang) return false;
@@ -179,11 +185,11 @@
   }
   function kartu(p) {
     var persen = Math.round(100 * (p.dari - p.nKurang) / (p.dari || 1));
-    return '<button type="button" class="kbKartu" data-l="orang:' + esc(p.id) + '"><div class="fo">' + (p.mini ? '<img src="' + esc(p.mini) + '" alt="" loading="lazy">' : '<span class="ini">' + esc(inisial(p.nama)) + '</span>')
+    return '<button type="button" class="kbKartu' + (p.nonaktif ? ' kbNon' : '') + '" data-l="orang:' + esc(p.id) + '"><div class="fo">' + (p.mini ? '<img src="' + esc(p.mini) + '" alt="" loading="lazy">' : '<span class="ini">' + esc(inisial(p.nama)) + '</span>')
       + '<span class="jn' + (p.jenis === 'DRIVER' ? ' drv' : '') + '">' + (p.jenis === 'DRIVER' ? 'DRIVER' : esc(p.divisi || 'STAF')) + '</span>'
-      + '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>' + (p.baru ? '<span class="br">BARU</span>' : '') + '</div>'
+      + (p.nonaktif ? '<span class="lc non">NONAKTIF</span>' : '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>') + (p.baru ? '<span class="br">BARU</span>' : '') + '</div>'
       + '<div class="bw"><div class="nm">' + esc(p.nama) + '</div><div class="id">' + esc(p.id + (p.lambung ? ' · ' + p.lambung : '') + ' · ' + p.jabatan) + '</div>'
-      + '<div class="kr' + (p.nKurang ? '' : ' ok') + '">' + (p.nKurang ? 'Belum ada: ' + esc(p.kurang.join(', ')) : 'Data lengkap') + '</div>'
+      + (p.nonaktif ? '<div class="kr">Keluar ' + esc(tglID(p.keluar) || '-') + (p.alasanKeluar ? ' · ' + esc(String(p.alasanKeluar).split(' · ')[0]) : '') + '</div>' : '<div class="kr' + (p.nKurang ? '' : ' ok') + '">' + (p.nKurang ? 'Belum ada: ' + esc(p.kurang.join(', ')) : 'Data lengkap') + '</div>')
       + '<div class="bar"><i style="width:' + persen + '%"></i></div></div></button>';
   }
   function htmlGrid() {
@@ -208,7 +214,7 @@
       + (bolehDriver() ? '<div class="kbDuaBaru"><button type="button" class="tUtama kbBaru" data-l="baru">＋ Staf baru</button><button type="button" class="tUtama kbBaru kbDrvBaru" data-l="driverBaru">＋ Driver baru</button></div>' + htmlBelumSinkron() /* app-tambah-driver-29nov */
         : '<button type="button" class="tUtama kbBaru" data-l="baru">＋ Karyawan baru</button>')
       + '<div class="kbCari"><input id="kbCari" class="isian" type="search" placeholder="Cari nama, ID, jabatan, lambung…" value="' + esc(F.cari) + '" autocomplete="off"></div>'
-      + '<div class="kbSeg">' + [['SEMUA', 'Semua ' + Rg.total], ['STAF', 'Staf ' + Rg.staf], ['DRIVER', 'Driver ' + Rg.driver]].map(function (x) { return '<button type="button" data-l="jenis:' + x[0] + '" class="' + (F.jenis === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
+      + '<div class="kbSeg">' + [['SEMUA', 'Semua ' + Rg.total], ['STAF', 'Staf ' + Rg.staf], ['DRIVER', 'Driver ' + Rg.driver]].map(function (x) { return '<button type="button" data-l="jenis:' + x[0] + '" class="' + (F.jenis === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' + htmlStatusNon() /* karyawan-nonaktif-30nov */
       + '<div class="kbChips"><button type="button" class="kbChip mrh' + (F.kurang ? ' on' : '') + '" data-l="kurang">' + (F.kurang ? '✓ ' : '') + 'Belum lengkap · ' + (Rg.total - Rg.lengkap) + '</button>'
       + '<button type="button" class="kbChip' + (!F.divisi ? ' on' : '') + '" data-l="divisi:">Semua divisi</button>'
       + div.map(function (d) { return '<button type="button" class="kbChip' + (F.divisi === d ? ' on' : '') + '" data-l="divisi:' + esc(d) + '">' + esc(d) + ' · ' + Rg.divisi[d] + '</button>'; }).join('') + '</div>'
@@ -241,7 +247,8 @@
       + '<div class="kbTags"><span class="kbTag">' + esc(U.jenis) + '</span>' + (U.lambung ? '<span class="kbTag">' + esc(U.lambung) + '</span>' : '') + (U.baru ? '<span class="kbTag">Dari app</span>' : '') + '<span class="kbTag ' + (U.kurang.length ? 'blm' : 'ok') + '">' + (U.kurang.length ? 'Kurang ' + U.kurang.length : '✓ Lengkap') + '</span></div></div></div>';
     if (U.kurang.length) h += '<div class="kbKurang"><b>Yang masih kurang:</b> ' + esc(U.kurang.join(', ')) + '</div>';
     h += htmlDriverInfo(); /* app-tambah-driver-29nov */
-    h += '<div class="kbAksi" style="margin-top:0"><button type="button" class="tUtama" data-l="lengkapi">📷 Lengkapi</button><button type="button" class="kbBtn2" data-l="kartu">🪪 ID card jadi</button></div>';
+    h += htmlNonaktifInfo(); /* karyawan-nonaktif-30nov */
+    if (!U.nonaktif) h += '<div class="kbAksi" style="margin-top:0"><button type="button" class="tUtama" data-l="lengkapi">📷 Lengkapi</button><button type="button" class="kbBtn2" data-l="kartu">🪪 ID card jadi</button></div>';
     h += '<div class="kbH2">Dokumen</div><div class="kbDok">' + [['ID', 'Foto ID card'], ['KTP', 'KTP'], ['SIM', 'SIM']].map(function (x) {
       var k = { ID: 'id', KTP: 'ktp', SIM: 'sim' }[x[0]], s = fotoSrc(U.id, x[0]);
       return '<button type="button" data-l="' + (s ? 'lihat:' + x[0] : 'lengkapi') + '">' + (s ? '<img src="' + s + '" alt="">' : U.foto[k] === 'KARTU' ? 'Foto kartu GASPOL' : U.foto[k] ? 'Memuat…' : '＋ ' + x[1]) + '<i>' + x[1] + '</i></button>';
@@ -249,6 +256,7 @@
     h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + baris('Vendor', o.vendor) + baris('No KOP', o.kop) + '</div>';
     h += '<div class="kbH2">KTP</div><div class="kartu">' + baris('NIK KTP', o.nikKtp) + baris('Nama di KTP', o.nama) + baris('Tempat, tgl lahir', [o.tempatLahir, tglID(o.tglLahir)].filter(Boolean).join(', ')) + baris('Jenis kelamin', o.jk) + baris('Agama', o.agama) + baris('Alamat', o.alamat) + '</div>';
     h += '<div class="kbH2">SIM</div><div class="kartu">' + baris('No SIM', o.noSim) + baris('Golongan', o.golSim) + baris('Berlaku s/d', tglID(o.simBerlaku)) + '</div>';
+    h += htmlTombolNon(); /* karyawan-nonaktif-30nov */
     if (o.diubah) h += '<div class="kbJml" style="margin-top:10px">Terakhir diubah ' + esc(o.diubah + (o.diubahOleh ? ' oleh ' + o.diubahOleh : '')) + (o.cetak ? ' · ID card diekspor ' + esc(o.cetak) : '') + '</div>';
     return h;
   }
@@ -580,6 +588,78 @@
     }).catch(function (e) { roti((e && e.message) || 'Sinyal putus, coba lagi.'); });
   }
 
+  /* ---------- karyawan-nonaktif-30nov: NONAKTIFKAN / AKTIFKAN LAGI ----------
+   * Server KaryawanNonaktif.gs: pusatKbNonaktif [token, {id, aksi, alasan, ket, tgl}] · pusatKbNonaktifSinkron [token, id]. Konfirmasi 2 langkah. */
+  var ALASAN_NON = [['RESIGN', 'Resign'], ['PHK', 'PHK'], ['PINDAH PERUSAHAAN', 'Pindah perusahaan'], ['MENINGGAL', 'Meninggal'], ['LAINNYA', 'Lainnya']];
+  var STATUS_REG = { RESIGN: 'RESIGN', PHK: 'PHK', 'PINDAH PERUSAHAAN': 'RESIGN', MENINGGAL: 'MENINGGAL', LAINNYA: 'NONAKTIF' };
+  function bolehNonaktif() { var X = API.Pusat; return boleh() && !!(X.punya && X.punya('pusatKbNonaktif')); }
+  function hariIniLokal() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function ringkasNon(t) { t = String(t || ''); if (/^MENYIMPAN/.test(t)) return 'Simpan terputus sebelum sinkron selesai.'; var b = t.split(' · '); return b.slice(5).join(' · ') || b.slice(1, 5).join(' · '); }
+  function htmlStatusNon() {
+    if (!D || !D.ringkas || D.ringkas.nonaktif == null) return '';
+    var Rg = D.ringkas, h = '<div class="kbSeg">' + [['AKTIF', 'Aktif ' + Rg.total], ['NONAKTIF', 'Nonaktif ' + Rg.nonaktif], ['SEMUA', 'Semua ' + (Rg.total + Rg.nonaktif)]].map(function (x) { return '<button type="button" data-l="status:' + x[0] + '" class="' + (F.status === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    var L = (D.nonBelum || []); if (L.length && bolehNonaktif()) h += '<div class="kbKurang kbBelum"><b>⚠️ ' + L.length + ' nonaktif / aktif lagi BELUM SINKRON</b>' + L.map(function (p) { return '<div class="bs"><span>' + esc(p.nama) + ' · ' + esc(p.id) + '<small>' + esc(ringkasNon(p.sinkron)) + '</small></span><button type="button" class="kbBtn2" data-l="sinkronNon:' + esc(p.id) + '">🔄 Coba lagi</button></div>'; }).join('') + '</div>';
+    return h;
+  }
+  function htmlNonaktifInfo() {
+    if (!U) return ''; var h = '';
+    if (U.nonaktif) h += '<div class="kbNonBan"><b>⛔ NONAKTIF</b> sejak ' + esc(tglID(U.nonaktif.tgl) || '-') + '<small>' + esc(String(U.nonaktif.alasan || '').split(' · ').join(' · ')) + '. ID ' + esc(U.id) + ' tidak akan dipakai orang lain.' + (U.kartu ? ' Kartu GASPOL ' + esc(U.kartu) + ' ditutup.' : '') + '</small></div>';
+    var S = U.nonSinkron; if (S && S.perlu) h += '<div class="kbSink blm"><b>⚠️ BELUM SINKRON</b> ' + (U.nonaktif ? 'nonaktif' : 'aktif lagi') + '<small>' + esc(ringkasNon(S.teks)) + '</small>' + (bolehNonaktif() ? '<button type="button" class="tUtama" data-l="sinkronNon:' + esc(U.id) + '">🔄 Coba sinkron lagi</button>' : '') + '</div>';
+    return h;
+  }
+  function htmlTombolNon() {
+    if (!U || !bolehNonaktif()) return '';
+    return '<div class="kbH2">Status karyawan</div>' + (U.nonaktif ? '<button type="button" class="tUtama" data-l="aktifkan" style="width:100%;min-height:50px;margin:0">↩️ Aktifkan lagi (ID sama)</button>'
+      : '<button type="button" class="kbBtnMrh" data-l="nonaktifkan">⛔ Nonaktifkan ' + (U.jenis === 'DRIVER' ? 'driver' : 'karyawan') + '</button>');
+  }
+  function bukaNon(aksi) { if (!U) return; NON = { aksi: aksi, langkah: 1, alasan: '', ket: '', tgl: hariIniLokal(), kirim: false, galat: '' }; layar = 'nonaktif'; lapis(); }
+  function simpanIsianNon() { if (!NON || !lapisEl) return; var k = lapisEl.querySelector('#kbNonKet'), t = lapisEl.querySelector('#kbNonTgl'); if (k) NON.ket = String(k.value || '').trim().toUpperCase(); if (t) NON.tgl = t.value; }
+  function lanjutNon() {
+    if (!NON) return; simpanIsianNon(); var g = [];
+    if (NON.aksi === 'nonaktif') { if (!NON.alasan) g.push('pilih alasan'); if (NON.alasan === 'LAINNYA' && NON.ket.length < 3) g.push('isi keterangan'); if (!NON.tgl) g.push('isi tanggal keluar'); }
+    NON.galat = g.length ? 'Belum lengkap: ' + g.join(', ') + '.' : ''; if (!g.length) NON.langkah = 2; lapis();
+  }
+  function isiNonaktif() {
+    if (!NON || !U) return '';
+    var nm = U.o.nama || U.namaSistem, non = NON.aksi === 'nonaktif', h = '<div class="kbF">';
+    h += '<div class="kbAtas" style="margin-bottom:6px"><div class="pp" style="width:64px;height:64px;font-size:22px">' + (fotoSrc(U.id, 'ID') ? '<img src="' + fotoSrc(U.id, 'ID') + '" alt="">' : esc(inisial(nm))) + '</div><div style="min-width:0"><h1 style="font-size:18px">' + esc(nm) + '</h1><div class="sub">' + esc(U.id + (U.kartu ? ' · kartu ' + U.kartu : '') + ' · ' + U.jenis) + '</div></div></div>';
+    if (NON.langkah === 1) {
+      if (non) {
+        h += '<div class="kbIdBaru">Data & riwayat (DO, uang jalan, absen, kasbon) <b>tetap ada</b>. ID <b>' + esc(U.id) + '</b> tidak akan dipakai orang lain.</div>';
+        h += '<label>Alasan <span class="wajib">*</span></label><div class="kbAlasan">' + ALASAN_NON.map(function (a) { return '<button type="button" class="kbChip' + (NON.alasan === a[0] ? ' on' : '') + '" data-l="alasanNon:' + a[0] + '">' + esc(a[1]) + '</button>'; }).join('') + '</div>';
+        h += '<label for="kbNonKet">Keterangan' + (NON.alasan === 'LAINNYA' ? ' <span class="wajib">*</span>' : ' (boleh kosong)') + '</label><input class="isian kapital" id="kbNonKet" maxlength="200" value="' + esc(NON.ket) + '" autocomplete="off" autocapitalize="characters">';
+        h += '<label for="kbNonTgl">Tanggal keluar <span class="wajib">*</span></label><input class="isian" type="date" id="kbNonTgl" value="' + esc(NON.tgl) + '">';
+      } else {
+        h += '<div class="kbIdBaru">Aktif lagi dengan ID yang <b>SAMA</b> (' + esc(U.id) + ')' + (U.kartu ? ', kartu GASPOL ' + esc(U.kartu) + ' dibuka lagi' : '') + '. Pakai ini kalau salah nonaktif.</div>';
+        h += '<label for="kbNonKet">Keterangan (boleh kosong)</label><input class="isian kapital" id="kbNonKet" maxlength="200" value="' + esc(NON.ket) + '" autocomplete="off" autocapitalize="characters">';
+      }
+      if (NON.galat) h += '<div class="kbGalat">' + esc(NON.galat) + '</div>';
+      h += '<div class="kbSimpan"><button type="button" class="' + (non ? 'kbBtnMrh' : 'tUtama') + '" data-l="nonLanjut" style="width:100%;min-height:52px;margin:0">Lanjut →</button></div>';
+    } else {
+      var al = (ALASAN_NON.filter(function (a) { return a[0] === NON.alasan; })[0] || ['', ''])[1];
+      h += '<div class="kbYakin"><b>' + (non ? 'Yakin menonaktifkan ' : 'Yakin mengaktifkan lagi ') + esc(nm) + '?</b>' + (non ? '<div>Alasan: <b>' + esc(al) + '</b>' + (NON.ket ? ' · ' + esc(NON.ket) : '') + ' · keluar <b>' + esc(tglID(NON.tgl)) + '</b></div>' : '') + '<ul>'
+        + (non ? ['Data karyawan: <b>NONAKTIF</b> (tetap bisa dilihat, abu-abu)', U.kartu ? 'Kartu GASPOL <b>' + esc(U.kartu) + '</b> ditutup: hilang dari tablet, Input DO & uang jalan' : '', 'REGISTER ID: <b>' + esc(STATUS_REG[NON.alasan] || 'NONAKTIF') + '</b>, ID ' + esc(U.id) + ' tidak dipakai lagi', 'Login App ditolak', 'DATA KIMPER: pindah ke tab RESIGN']
+          : ['Data karyawan: <b>AKTIF</b>', U.kartu ? 'Kartu GASPOL <b>' + esc(U.kartu) + '</b> dibuka lagi' : '', 'REGISTER ID: AKTIF lagi (ID sama)', 'Login App dibuka lagi (PIN lama)', 'DATA KIMPER: kembali dari tab RESIGN']).filter(String).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+      if (NON.galat) h += '<div class="kbGalat">' + esc(NON.galat) + '</div>';
+      h += '<div class="kbDua2"><button type="button" class="kbBtn2" data-l="nonBatal"' + (NON.kirim ? ' disabled' : '') + '>← Kembali</button><button type="button" class="' + (non ? 'kbBtnMrh' : 'tUtama') + '" data-l="nonYa"' + (NON.kirim ? ' disabled' : '') + ' style="margin:0;min-height:50px">' + (NON.kirim ? 'Menyimpan & sinkron…' : non ? 'Ya, nonaktifkan' : 'Ya, aktifkan lagi') + '</button></div>';
+    }
+    return h + '</div>';
+  }
+  function kirimNon() {
+    var n = NON, d = { id: U.id, aksi: n.aksi, alasan: n.alasan, ket: n.ket, tgl: n.tgl }; n.kirim = true; n.galat = ''; lapis();
+    panggil('pusatKbNonaktif', [d], 90000).then(function (h) {
+      n.kirim = false;
+      if (!h || !h.ok) { n.galat = (h && h.pesan) || 'Gagal.'; if (h && h.login === false && CTX && CTX.sesiHabis) CTX.sesiHabis(); if (lapisEl && NON === n) lapis(); return; }
+      if (R.bunyi) R.bunyi(h.perluSinkron ? 'gagal' : 'sukses'); roti(h.pesan);
+      NON = null; muat(false); bukaOrang(h.id);
+    }).catch(function (e) { n.kirim = false; n.galat = (e && e.message) || 'Sinyal putus. Cek dulu statusnya sebelum mengulang.'; if (lapisEl && NON === n) lapis(); });
+  }
+  function sinkronNon(id) {
+    roti('Menyinkronkan ' + id + '…');
+    panggil('pusatKbNonaktifSinkron', [id], 90000).then(function (h) { roti((h && h.pesan) || 'Sinkron gagal.'); muat(false); if (U && U.id === id && layar === 'detail') bukaOrang(id); })
+      .catch(function (e) { roti((e && e.message) || 'Sinyal putus, coba lagi.'); });
+  }
+
   /* ---------- klik ---------- */
   function klik(ev) {
     var b = ev.target.closest('[data-l],[data-e]'); if (!b) return;
@@ -589,6 +669,15 @@
     if (n === 'tutupLihat') { if (ev.target === b || b.tagName === 'BUTTON') { LIHAT = null; lapis(); } return; }
     if (n === 'segar') { muat(true); return; }
     if (n === 'jenis') { F.jenis = v; lapis(); return; }
+    if (n === 'status') { F.status = v; lapis(); return; } /* karyawan-nonaktif-30nov */
+    if (n === 'nonaktifkan') { bukaNon('nonaktif'); return; }
+    if (n === 'aktifkan') { bukaNon('aktif'); return; }
+    if (n === 'alasanNon') { simpanIsianNon(); if (NON) NON.alasan = v; lapis(); return; }
+    if (n === 'nonLanjut') { lanjutNon(); return; }
+    if (n === 'nonBatal') { if (NON && !NON.kirim) NON.langkah = 1; lapis(); return; }
+    if (n === 'nonYa') { if (NON && !NON.kirim) kirimNon(); return; }
+    if (n === 'sinkronNon') { sinkronNon(v); return; }
+    if (n === 'lengkapi' && U && U.nonaktif) { roti('Karyawan NONAKTIF. Aktifkan lagi dulu kalau mau mengubah data.'); return; }
     if (n === 'divisi') { F.divisi = v; lapis(); return; }
     if (n === 'kurang') { F.kurang = !F.kurang; lapis(); return; }
     if (n === 'orang') { bukaOrang(v); return; }
@@ -611,7 +700,7 @@
     if (n === 'salin') { var t = lapisEl.querySelector('#kbTsv'); if (!t) return; var ok = function () { roti('Disalin. Tempel di sel A baris kosong DATA KIMPER.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, function () { t.select(); document.execCommand('copy'); ok(); }); else { t.select(); document.execCommand('copy'); ok(); } return; }
   }
   /** Keluar / ganti akun: buang semua data pribadi dari memori. */
-  function lupakan() { if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
+  function lupakan() { if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ NON = null; /* karyawan-nonaktif-30nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
 
   window.WHL_KARYAWAN = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, _uji: { sayaBoleh: sayaBoleh, cocok: cocok, F: F } };
 })();
