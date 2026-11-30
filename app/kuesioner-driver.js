@@ -25,6 +25,15 @@
   function akun() { var S = sesi(); return String((S && (S.idProfil || S.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function panggil(fn, args, ms) { var S = sesi(); if (!S || !S.tokenPusat) return Promise.reject(new Error('Belum masuk.')); return API.Pusat.panggil(fn, [S.tokenPusat].concat(args || []), ms || 30000); }
   function habis(h) { if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return true; } return false; }
+  /* kuis-kirim-aman-30nov: penilaian disimpan di HP dulu + kirim ulang otomatis; server idempoten (rahasia HP + staf = baris yang sama) */
+  if (window.WHL_KIRIM) WHL_KIRIM.daftar('ksd', { akun: function () { return akun(); },
+    kirim: function (it) { return rahasia().then(function (rhs) { return panggil(FN.kirim, [rhs, it.data], 45000); }); },
+    selesai: function (it, h) {
+      if (ST && h && h.ok !== false) ST.staf.forEach(function (s) { if (s.nik === it.data.nik) { s.sudah = true; s.kurang = false; } });
+      kabar(); if (lapisEl && !PILIH) gambar();
+      if (CTX && CTX.roti && h) CTX.roti(h.ok !== false ? 'Penilaian yang tertunda sudah terkirim ✓' : 'Penilaian tertunda ditolak server: ' + (h.pesan || ''));
+    } });
+  function bannerAntre() { var n = window.WHL_KIRIM ? WHL_KIRIM.jumlah('ksd') : 0; return n ? '<div class="kartu" style="border:1px solid #d97706"><b>⏳ ' + n + ' penilaian belum terkirim</b><div class="kecil" style="line-height:1.45">Belum terkirim, dikirim ulang otomatis. Jawaban aman di HP ini. Dihitung selesai setelah server menerima.</div><button type="button" class="tKecil" data-ksd="kirimUlang" style="margin-top:8px">Kirim ulang sekarang</button></div>' : ''; }
   function driver(S) { S = S || sesi(); return !!(S && S.user && S.user.peran === 'driver'); }
   function inisial(n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); }
   function pendek(n) { var p = String(n || '').trim().toLowerCase().split(/\s+/).filter(Boolean).map(function (w) { return w[0].toUpperCase() + w.slice(1); }); if (!p.length) return '-'; return p.length === 1 ? p[0] : p[0] + ' ' + p[1][0] + '.'; }
@@ -104,11 +113,12 @@
     if (ST.aktif === false || ST.ok === false) { lapis('Kuesioner anonim', kosong(ST.aktif === false ? 'Kuesioner belum dibuka' : 'Belum bisa dimuat', ST.pesan, ST.ok === false)); return; }
     if (ST.tampil === false) { lapis('Kuesioner anonim', kosong('Khusus driver', 'Kuesioner ini untuk driver menilai pelayanan staf.')); return; }
     if (PILIH) { gambarForm(); return; }
-    var sisa = Math.max(0, ST.maks - ST.terisi), h = '';
+    var sisa = Math.max(0, ST.maks - ST.staf.filter(function (x) { return x.sudah; }).length), h = ''; /* kuis-kirim-aman-30nov (Bugi #4): jatah dari daftar staf SAAT INI (penghitung server ikut menghitung staf yang sudah nonaktif -> staf terakhir dulu "Maks") */
     h += '<div class="kartu ksdAtas"><div class="nm">Kuesioner ' + esc(ST.periode || 'bulan ini') + ' · anonim</div><div class="kecil" style="line-height:1.5">'
       + (ST.buka ? 'Nilaimu tidak tercatat dengan namamu. Nilai minimal ' + ST.minPoin + ' staf = <b style="color:var(--teks)">+' + ST.poinBesar + ' poin</b>' + (ST.dapatPoin ? ' ✅' : '') + '. Sudah: <b style="color:var(--teks)">' + ST.terisi + '</b> dari maks ' + ST.maks + '.' + (!ST.boleh ? '<br><b style="color:var(--tMerah)">' + esc(ST.pesanBoleh || 'Kamu belum bisa menilai bulan ini.') + '</b>' : '')
         : esc(ST.pesan || ST.ketBuka || 'Kuesioner dibuka tiap tanggal 25 sampai akhir bulan.')) + '</div>'
       + (ST.buka ? '<div class="ksdProg"><i style="width:' + Math.min(100, ST.terisi / ST.maks * 100).toFixed(0) + '%"></i></div>' : '') + '</div>';
+    h += bannerAntre(); /* kuis-kirim-aman-30nov */
     var P = ST.staf.filter(function (x) { return x.pernah; }), L = ST.staf.filter(function (x) { return !x.pernah; });
     h += '<div class="kartu"><div class="ksdJd"><b>Pernah menangani kamu bulan ini</b><span>dari tiket & DO</span></div>' + (P.length ? P.map(function (x) { return org(x, sisa); }).join('') : '<div class="kecil">Belum ada data staf yang menangani kamu bulan ini.</div>');
     var wjb = !!(ST.wajib && ST.wajib.aktif); /* kuesioner-wajib-25nov */
@@ -121,7 +131,7 @@
   }
   function org(x, sisa) {
     var bisa = ST.buka && ST.boleh, aktif = bisa && (x.sudah || sisa > 0); /* sudah:true masih bisa DIUBAH dari HP yang sama (kunci rahasia) */
-    var st = x.sudah && x.kurang && wajibAktif() ? '<span class="ksdSt belum">Lengkapi</span>' : x.sudah ? '<span class="ksdSt sudah">Sudah ✓' + (bisa ? ' · ubah' : '') + '</span>' : !bisa || sisa <= 0 ? '<span class="ksdSt mati">' + (!ST.buka ? 'Tutup' : !ST.boleh ? 'Terkunci' : 'Maks') + '</span>' : '<span class="ksdSt belum">Nilai</span>';
+    var st = !x.sudah && window.WHL_KIRIM && WHL_KIRIM.ada('ksd', (ST.periode || '') + '|' + x.nik) ? '<span class="ksdSt belum">⏳ Antre kirim</span>' /* kuis-kirim-aman-30nov */ : x.sudah && x.kurang && wajibAktif() ? '<span class="ksdSt belum">Lengkapi</span>' : x.sudah ? '<span class="ksdSt sudah">Sudah ✓' + (bisa ? ' · ubah' : '') + '</span>' : !bisa || sisa <= 0 ? '<span class="ksdSt mati">' + (!ST.buka ? 'Tutup' : !ST.boleh ? 'Terkunci' : 'Maks') + '</span>' : '<span class="ksdSt belum">Nilai</span>';
     return '<button type="button" class="ksdOrg"' + (aktif ? ' data-ksd="nilai:' + esc(x.nik) + '"' : ' aria-disabled="true"') + ' data-cari="' + esc((x.nama + ' ' + x.jabatan).toLowerCase()) + '"><span class="av">' + esc(inisial(x.nama)) + '</span><span class="tx"><b>' + esc(pendek(x.nama)) + '</b><small>' + esc([x.jabatan, x.ketPernah].filter(String).join(' · ')) + '</small></span>' + st + '</button>';
   }
   function gambarForm() {
@@ -157,8 +167,11 @@
       alasan = ALASAN.join(', ');
     }
     KIRIM = true; gambarForm();
-    rahasia().then(function (rhs) { return panggil(FN.kirim, [rhs, { nik: x.nik, d: d, alasan: alasan, teks: alasan ? teks : '' }], 45000); }).then(function (h) {
+    var dataK = { nik: x.nik, d: d, alasan: alasan, teks: alasan ? teks : '' }; /* kuis-kirim-aman-30nov: simpan di HP dulu, kirim + ulang otomatis */
+    (window.WHL_KIRIM ? WHL_KIRIM.kirim('ksd', (ST.periode || '') + '|' + x.nik, dataK, { ms: 45000, cepat: [2000, 5000] }).then(function (r) { if (r.status === 'login') return { login: false }; if (r.status === 'antre') return { antre: true, pesan: r.alasan }; return r.h; })
+      : rahasia().then(function (rhs) { return panggil(FN.kirim, [rhs, dataK], 45000); })).then(function (h) {
       KIRIM = false; if (habis(h)) return;
+      if (h && h.antre) { if (R && R.bunyi) R.bunyi('gagal'); PILIH = null; JWB = {}; ALASAN = []; roti('Belum terkirim (' + (h.pesan || 'sinyal') + '). Dikirim ulang otomatis — jawaban aman di HP ini.'); gambar(); return; }
       if (!h || h.ok === false) { if (R && R.bunyi) R.bunyi('gagal'); gambarForm(); pesan((h && h.pesan) || 'Belum bisa dikirim. Coba lagi.'); return; }
       if (R && R.bunyi) R.bunyi('sukses'); if (R && R.getar) R.getar('sukses');
       var lama = x.sudah; ST.staf.forEach(function (s) { if (s.nik === x.nik) { s.sudah = true; s.kurang = false; } }); if (h.dapatPoin) ST.dapatPoin = true;
@@ -191,6 +204,7 @@
     if (n === 'cari') { CARI = true; gambar(); var c = lapisEl.querySelector('[data-ksd="saring"]'); if (c) c.focus(); return; }
     if (n === 'lewati') { PILIH = null; JWB = {}; ALASAN = []; gambar(); return; }
     if (n === 'kirim') { kirim(); return; }
+    if (n === 'kirimUlang') { b.disabled = true; b.textContent = 'Mengirim…'; if (window.WHL_KIRIM) WHL_KIRIM.dorong().then(function () { return muat(); }).then(function () { if (lapisEl) gambar(); }, function () { if (lapisEl) gambar(); }); return; } /* kuis-kirim-aman-30nov */
     if (n.indexOf('nilai:') === 0 && !(ST.buka && ST.boleh)) { roti(ST.pesanBoleh || ST.ketBuka || 'Kamu belum bisa menilai bulan ini.'); return; }
     if (n.indexOf('nilai:') === 0) { var nik = n.slice(6); PILIH = ST.staf.filter(function (s) { return s.nik === nik; })[0] || null; JWB = {}; ALASAN = []; if (R && R.getar) R.getar(); gambar(); var g = lapisEl.querySelector('.ksnIsi'); if (g) g.scrollTop = 0; return; }
     if (n.indexOf('n:') === 0) { var p = n.split(':'); JWB[p[1]] = +p[2]; if (!ST.butir.some(function (x) { return JWB[x.id] === 1; })) ALASAN = []; if (R && R.getar) R.getar(); gambarForm(); return; }

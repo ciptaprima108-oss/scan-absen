@@ -15,7 +15,12 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sesi() { var c = CTX || (KG() && KG().ctx()); return c && c.sesi ? c.sesi() : null; }
   function boleh(S) { S = S || sesi(); return !!(S && S.user && S.user.peran && S.user.peran !== 'driver'); }
-  function panggil(fn, args, ms) { return API.Pusat.panggil(fn, [sesi().tokenPusat].concat(args || []), ms || 25000); }
+  function panggil(fn, args, ms) { var S = sesi(); if (!S || !S.tokenPusat) return Promise.reject(new Error('Belum masuk.')); return API.Pusat.panggil(fn, [S.tokenPusat].concat(args || []), ms || 25000); }
+  /* kuis-kirim-aman-30nov: jawaban per soal disimpan di HP dulu + kirim ulang otomatis; server idempoten per soal */
+  if (window.WHL_KIRIM) WHL_KIRIM.daftar('kuisStaf', { akun: function () { var S = sesi(); return S && S.user ? String(S.user.id || '') : ''; },
+    kirim: function (it) { var tk = it.coba > 1 ? '~t' + Math.max(0, Date.now() - it.t) : '';
+      return panggil('pusatKuisJawab', [it.data.id + tk, it.data.pilihan], 30000).then(function (h) { return tk && h && h.ok === false && /tidak dikenal/i.test(String(h.pesan || '')) ? panggil('pusatKuisJawab', [it.data.id, it.data.pilihan], 30000) : h; }); },
+    selesai: function (it, h) { if (KG()) KG().muat(null, true); if (lapisEl && SOAL && (SOAL.sesiId + '#' + SOAL.nomor) === it.kunci && JAWAB && JAWAB.galat) { buka(); return; } if (!lapisEl && CTX && CTX.roti && h && h.ok !== false) CTX.roti('Jawaban kuis yang tertunda sudah terkirim ✓'); } });
   function kini() { return KG() ? KG().kini() : Date.now(); }
   function msWib(iso) { return KG() ? KG().msWib(iso) : 0; }
   function jamT(s) { return String(s || '').replace(':', '.'); }
@@ -100,7 +105,8 @@
   }
 
   /* ---------- soal ---------- */
-  function terimaSoal(h) { SOAL = h; SOAL.batas = Date.now() + Math.max(0, Number(h.sisaMs) || 0); JAWAB = null; gambarSoal(); mulaiTik(); }
+  var T0 = 0; /* kuis-kirim-aman-30nov #3: jam HP saat permintaan dikirim; separuh waktu perjalanan dipotong dari hitung mundur */
+  function terimaSoal(h) { var rt = T0 ? Math.min(5000, Math.round((Date.now() - T0) / 2)) : 0; T0 = 0; SOAL = h; SOAL.batas = Date.now() + Math.max(0, (Number(h.sisaMs) || 0) - rt); JAWAB = null; gambarSoal(); mulaiTik(); }
   function selesaiLayar(h) {
     berhenti(); SOAL = null; JAWAB = null;
     if (h.poin) { R.bunyi('achievement'); R.getar('sukses'); if (R.konfeti) R.konfeti(); } else if (h.skor) { R.bunyi('sukses'); R.getar('sukses'); } else { R.bunyi('gagal'); R.getar('gagal'); }
@@ -113,7 +119,7 @@
   function mulai(id) {
     if (sibuk) return; sibuk = true; R.getar('sedang');
     var b = lapisEl && lapisEl.querySelector('.kgMulai'); if (b) { b.disabled = true; b.innerHTML = '<span class="putar"></span> Membuka soal…'; }
-    panggil('pusatKuisBuka', [id], 25000).then(function (h) {
+    T0 = Date.now(); panggil('pusatKuisBuka', [id], 25000).then(function (h) {
       sibuk = false; if (!lapisEl) return;
       if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return; }
       if (!h || h.ok === false) { R.bunyi('gagal'); lapis(gagalHtml((h && h.pesan) || 'Soal belum bisa dibuka.')); return; }
@@ -148,7 +154,11 @@
   function jawab(i) { if (!SOAL || JAWAB || SOAL.batas - Date.now() <= 0) return; JAWAB = { dipilih: i, kirim: true }; R.getar('sedang'); berhenti(); gambarSoal(); kirim(); }
   function kirim() {
     JAWAB.kirim = true; JAWAB.galat = null; var s0 = SOAL;
-    panggil('pusatKuisJawab', [s0.sesiId + '#' + s0.nomor, JAWAB.dipilih], 30000).then(function (h) {
+    var idSoal = s0.sesiId + '#' + s0.nomor; T0 = Date.now(); /* kuis-kirim-aman-30nov (T0: Bugi #3) */
+    (window.WHL_KIRIM ? WHL_KIRIM.kirim('kuisStaf', idSoal, { id: idSoal, pilihan: JAWAB.dipilih }, { ms: 30000, cepat: [1500, 3000] }).then(function (r) {
+      if (r.status === 'login') return { login: false };
+      if (r.status === 'antre') throw new Error('Belum terkirim (' + (r.alasan || 'sinyal') + '). Jawaban aman di HP ini dan dikirim ulang otomatis.');
+      return r.h; }) : panggil('pusatKuisJawab', [idSoal, JAWAB.dipilih], 30000)).then(function (h) {
       if (!JAWAB || SOAL !== s0) return; JAWAB.kirim = false;
       if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return; }
       if (!h || h.ok === false) { JAWAB.galat = (h && h.pesan) || 'Server menolak.'; R.bunyi('gagal'); gambarSoal(); return; }
@@ -173,6 +183,7 @@
   function tandaPra(slot) { try { localStorage.setItem(PRA_KUNCI, slot); } catch (e) { /* mode privat: bisa bunyi 2x, tidak apa */ } }
   /** dari app.js (notif push data.pra) atau pemeriksa berkala. Balas true kalau suara dibunyikan. */
   function pra(d) {
+    if (document.documentElement.classList.contains('ksnw-aktif')) return false; /* kuis-kirim-aman-30nov #6: yang terkunci gerbang kuesioner tidak dibunyikan */
     var slot = slotDari(d && (d.sesi || d.id)); if (!slot || sudahPra(slot)) return false;
     tandaPra(slot); R.bunyi('kuisWhl'); R.getar('awas'); return true;
   }
