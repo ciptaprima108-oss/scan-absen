@@ -118,7 +118,7 @@
     h += '<div class="hrdMini">' + MENU.bagian.map(function (b) {
       return '<button type="button" class="hrdMn' + (b.siap ? '' : ' mati') + '" data-hrd="buka:' + esc(b.id) + '" aria-label="' + esc(b.judul) + '"><span>' + (IKON[b.id] || '📁') + '</span><b>' + esc(PENDEK[b.id] || b.judul) + '</b></button>';
     }).join('') + '</div>';
-    return h + adminHtml() + '</div>';
+    return h + (window.WHL_LEMBURTIM ? window.WHL_LEMBURTIM.tombolHrd(CTX) : '') /* lembur-tim-30nov */ + adminHtml() + '</div>';
   }
   /* Administrasi (Pak Fanza 27 Nov: Adel juga perwakilan HO administrasi, "Input DO uang jalan kasih tampil").
      Kartu ini HANYA membuka halaman web Input DO yang sama dengan kartu "Administrasi WHL" peran lain. Login di sana pakai akun Input DO sendiri;

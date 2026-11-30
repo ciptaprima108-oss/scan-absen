@@ -1348,7 +1348,8 @@
       if (L.label) st = '<span class="chip' + (L.st === 'habis' ? ' merah' : L.st === 'lembur' ? ' hijau' : L.st === 'tunggu' ? ' kuning' : '') + '">' + esc(L.label) + '</span>';
       h += kartuHadir('jam', 'Lembur', 'Ajukan jam lembur, pantau ACC pimpinan.', ['Untuk shift yang sedang berjalan; minta berapa jam, pimpinan menentukan jam saat ACC.', 'Status: menunggu ACC, disetujui, ditolak, dicabut, atau kedaluwarsa.'].concat(L.bolehAcc ? ['<b>Pimpinan:</b> setujui / tolak lembur tim.'] : []),
         (st ? '<div class="status" style="margin-top:10px">' + st + '</div>' : '') + '<div class="hdTombol"><button type="button" class="tUtama" data-aksi="lembur">Ajukan lembur</button>' + (L.bolehAcc ? '<button type="button" class="tKecil" data-aksi="lemburAcc">ACC lembur' + (L.menunggu ? ' (' + L.menunggu + ')' : '') + '</button>' : '') + '</div>'
-        + (window.WHL_IZIN && window.WHL_IZIN.lemburAktif() ? '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-aksi="lemburRiwayat">Riwayat lembur per bulan</button></div>' : '')); /* v3.19 */
+        + (window.WHL_IZIN && window.WHL_IZIN.lemburAktif() ? '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-aksi="lemburRiwayat">Riwayat lembur per bulan</button></div>' : '')
+        + (window.WHL_LEMBURTIM ? window.WHL_LEMBURTIM.tombolKehadiran(ctxIzin(), L) : '')); /* v3.19 */ /* v3.71 lembur-tim-30nov: tombol hanya untuk HRD + penyetuju */
     } else {
       h += kartuHadir('jam', 'Lembur <span class="chip kuning">Segera hadir</span>', 'Pengajuan & persetujuan lembur langsung dari app.', ['Karyawan: ajukan jam lembur + pekerjaannya.', 'Pimpinan: setujui / tolak lembur tim, dapat notifikasi.', 'Aktif otomatis begitu server lembur siap (cukup buka ulang app).'],
         '<div class="hdTombol"><button type="button" class="tKecil" data-aksi="lembur">Lembur</button></div>', ' hdSegera');
