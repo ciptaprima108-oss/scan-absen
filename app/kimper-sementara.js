@@ -41,8 +41,9 @@
 
   /* ---------- hak & ubin menu (cek latar 1x per sesi) ---------- */
   function cekLatar() {
-    var t = tokenKini(); if (!t || CEK.jalan || CEK.token === t) return;
-    CEK.jalan = true; CEK.token = t;
+    var t = tokenKini(); if (!t || CEK.jalan) return;
+    if (CEK.token === t && ((CEK.h && CEK.h.mode) || Date.now() - (CEK.waktu || 0) < 120000)) return; /* kimper-sementara-cek-ulang-1des: belum dapat menu (saklar baru dinyalakan / server galat) -> tanya ulang tiap 2 menit, bukan sekali per sesi */
+    CEK.jalan = true; CEK.token = t; CEK.waktu = Date.now();
     panggil('cek', null, 25000).then(function (h) { CEK.jalan = false; CEK.h = h && h.ok ? h : null; if (CEK.h && CEK.h.mode && CTX && CTX.perbarui) CTX.perbarui(); },
       function () { CEK.jalan = false; CEK.token = ''; CEK.h = null; });
   }
