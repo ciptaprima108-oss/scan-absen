@@ -68,7 +68,7 @@
     panggil(FN_EKS, [bulan], 120000).then(function (D) {
       if (!D || !D.ok) { sibuk = ''; perbaruiLbt(); roti((D && D.pesan) || 'Data export belum bisa diambil.'); return; }
       try {
-        var kop = window.WHL_KOP_JPG || null, u = jenis === 'pdf' ? window.WHL_LEX.pdf(D, kop) : window.WHL_LEX.xlsx(D, kop);
+        var kop = null /* lembur-export-tanpa-kop-1des: Reza minta kop dibuang */, u = jenis === 'pdf' ? window.WHL_LEX.pdf(D, kop) : window.WHL_LEX.xlsx(D, kop);
         var nama = 'Pengajuan-Lembur-' + D.bulan + (jenis === 'pdf' ? '.pdf' : '.xlsx');
         var mime = jenis === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         sibuk = ''; perbaruiLbt();
