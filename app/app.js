@@ -231,6 +231,7 @@
     { n: 'Commissioning & Kimper', ic: '📝', d: 'insiden', k: 'Form vendor commissioning & kimper', id: 'AKfycbz9u33XobIts_QZA6jdBZYii5v-iySnej6SzuyyGCm9zGhyqlztUnp3TnT3ifQeUeQNLA' }
   ];
   var INPUT = [
+    /* menu-insiden-satu-1des (Fanza: 'hapus aja 1'): INPUT[0] Laporan Awal Kejadian tidak dipakai di INPUT_PERAN lagi (0 data dari menu ini; Laporan Awal tetap ada di dalam Analisa Insiden). Baris dibiarkan supaya nomor urut menu lain tidak bergeser. */
     { ic: '📣', n: 'Laporan Awal Kejadian', k: 'Analisa Insiden · pilih menu 📣 Laporan Awal', id: 'AKfycbwYC0wJcbDt4jrvuKnWe9L_2Xe1AD25tRTGz-4ffAbi5ojTDgohcIdDsJ_dkaI3WU5e' },
     { ic: '🦺', n: 'Input Insiden', k: 'Analisa Insiden · pilih menu ➕ Input Insiden', id: 'AKfycbwYC0wJcbDt4jrvuKnWe9L_2Xe1AD25tRTGz-4ffAbi5ojTDgohcIdDsJ_dkaI3WU5e' },
     { ic: '📇', n: 'Scan Absen (tablet briefing)', k: 'Operator: scan ID card, kamera live', u: 'https://ciptaprima108-oss.github.io/scan-absen/' },
@@ -240,7 +241,7 @@
     { ic: '🖥️', n: 'Live Monitor Pos Kontrol', k: 'Tiket mekanik live', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 /* pk-4-jenis-petugas-26nov */ },
     { ic: '📝', n: 'Pengajuan Izin', k: 'Izin / sakit / cuti', u: K.ABSEN + '?mode=izin' }
   ];
-  var INPUT_PERAN = { pimpinan: [6, 5, 4, 0, 1, 2, 3, 7], penuh: [4, 6, 5, 0, 1, 2, 3, 7], pengawas: [6, 5, 7], mekanik: [5, 7], tyreman: [5, 7], karyawan: [7], hrd: [7] /* app-hrd-seperti-karyawan-27nov: seperti karyawan umum */, admin: [4, 7], adminhse: [0, 1, 2, 3, 7], hse: [0, 1, 6, 5, 7], logistik: [7], fuelman: [7], kreatif: [7], driver: [] };
+  var INPUT_PERAN = { pimpinan: [6, 5, 4, 1, 2, 3, 7], penuh: [4, 6, 5, 1, 2, 3, 7], pengawas: [6, 5, 7], mekanik: [5, 7], tyreman: [5, 7], karyawan: [7], hrd: [7] /* app-hrd-seperti-karyawan-27nov: seperti karyawan umum */, admin: [4, 7], adminhse: [1, 2, 3, 7], hse: [1, 6, 5, 7], logistik: [7], fuelman: [7], kreatif: [7], driver: [] };
   function alamat(a) { return a.u || (a.id ? 'https://script.google.com/macros/s/' + a.id + '/exec' : ''); }
   function appsSaya() { var A = (SESI && SESI.user.apps) || []; return APPS.filter(function (a) { return A.indexOf('*') >= 0 || A.indexOf(a.d) >= 0 || (a.g && A.indexOf(a.g) >= 0); }); }
   function bolehUnit() { return !!SESI && ((SESI.user.rinci || []).indexOf('unit') >= 0 || SESI.user.admin || T.UNIT_PERAN.indexOf(SESI.user.peran) >= 0); }
