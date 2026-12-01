@@ -14,7 +14,8 @@
   var CTX = null, el = null, D = null, galat = '', memuat = false, urut = 0, TAB = '', M = null, tPoll = null, SENTUH = 0, BENGKEL = null, KWS = null;
   var PEK_UMUM = ['Las', 'Tambal / ganti ban', 'Setel / ganti kampas rem', 'Kelistrikan / lampu', 'Ganti oli', 'Ganti filter', 'Greasing', 'Ganti selang', 'Bocor angin', 'Bocor oli / solar', 'Radiator', 'Kopling', 'Per / pegas', 'Baut roda', 'Body / pintu', 'Pengecekan'];
   var SP_UMUM = ['Tidak ada', 'Oli mesin', 'Filter oli', 'Filter solar', 'Filter udara', 'Ban', 'Kampas rem', 'Selang', 'Baut / mur', 'Lampu', 'Aki', 'Per / pegas', 'Grease', 'Kawat las'];
-  var ALASAN_P = ['Tunggu sparepart', 'Tunggu mekanik', 'Tunggu unit lain', 'Lainnya'];
+  var ALASAN_P = ['Tunggu sparepart', 'Tunggu mekanik', 'Tunggu unit lain', 'Bengkel luar', 'Asuransi', 'Tunggu keputusan', 'Lainnya']; /* pending-alasan-baru-1des */
+  var KET_P = {'Tunggu sparepart':'📦 Lewat 3 x 24 jam = tanggung jawab Logistik','Bengkel luar':'🏭 Dikerjakan / ditahan bengkel luar — tidak dihitung ke Logistik maupun mekanik','Asuransi':'🛡 Menunggu proses asuransi — tidak dihitung ke siapa pun','Tunggu keputusan':'⚖️ Menunggu keputusan pimpinan — tidak dihitung ke siapa pun'};
   var ALASAN_B = ['Laporan dobel', 'Salah input unit', 'Tidak jadi dikerjakan', 'Lainnya'];
   var TABS = [['menunggu', 'Menunggu', '👷', '#d97706'], ['dikerjakan', 'Dikerjakan', '🔧', '#1565c0'], ['pending', 'Pending', '⏸', '#9333ea'], ['standby', 'Standby', '💤', '#64748b'], ['selesai', 'Selesai', '✅', '#16a34a']];
   var PERAN = ['pimpinan', 'penuh', 'pengawas', 'mekanik', 'admin', 'adminhse', 'hse'];
@@ -391,7 +392,7 @@
     var A = M.ganti ? ['Ganti mekanik'] : ((D && D.alasanPending && D.alasanPending.length) ? D.alasanPending : ALASAN_P); /* pk-ganti-shift-pending-27nov */
     var h = kepalaModal(M.ganti ? '👷 Ganti mekanik' : '⏸ Pending', t);
     if (M.ganti) h += '<div class="pkaLbl">Mekanik tiket ini <small>ketuk untuk tambah / lepas · nama lama tetap terpilih</small></div>' + chipsMekanik(M.pilih) + '<div id="pkaBkW">' + htmlBengkel() + '</div>';
-    else h += '<div class="pkaLbl">Alasan pending <span class="w">wajib</span></div><div class="pkaChips">' + A.map(function (a) { return '<button type="button" data-p="al:' + esc(a) + '" class="' + (M.alasan === a ? 'on' : '') + '">' + esc(a) + '</button>'; }).join('') + '</div>';
+    else h += '<div class="pkaLbl">Alasan pending <span class="w">wajib</span></div><div class="pkaChips">' + A.map(function (a) { return '<button type="button" data-p="al:' + esc(a) + '" class="' + (M.alasan === a ? 'on' : '') + '">' + esc(a) + '</button>'; }).join('') + '</div>' + (KET_P[M.alasan] ? '<div class="sb" style="margin:6px 2px 0">' + esc(KET_P[M.alasan]) + '</div>' : ''); /* pending-alasan-baru-1des */
     h += '<div class="pkaLbl">Catatan <small>' + (M.alasan === 'Lainnya' ? 'wajib' : 'opsional') + '</small></div><textarea class="pkaIn" id="pkaCat" placeholder="mis. nunggu kampas rem dari gudang">' + esc(M.catatan || '') + '</textarea>';
     return h + '<button type="button" class="pkaTombol ung" data-p="pendingYa">' + (M.ganti ? '👷 Simpan mekanik' : '⏸ Simpan PENDING') + '</button><div class="pkaMsg"></div>';
   }

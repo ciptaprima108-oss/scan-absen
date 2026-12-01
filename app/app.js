@@ -1220,7 +1220,8 @@
      PendingPisah.gs) punya kotak sendiri "⏸ Pending" + alasan tunggu, sejak kapan, siapa yang menahan; tidak masuk Tiket gantung / angka merah. */
   function dataPendingT(u, gp, storing, k) { var pd = u.pd || {}; return { l: u.l, a: u.a || '', s: 'dikerjakan', ket: String(k || '').replace(/^\s*[A-Z]{3,}\s*:\s*/, '') || '-', lok: u.lok || '', gps: gp ? gp.pos : '', umur: pd.mnt != null ? teksMenit(pd.mnt) : (u.u || ''), mnt: pd.mnt != null ? Number(pd.mnt) : 0, merah: false, grup: 'pending',
     id: u.id || '', jenis: String(u.jenis || ''), st: 'PENDING', mek: u.mek || '', oleh: u.oleh || '', jamMasuk: u.jamMasuk || '', jamTunjuk: u.jamTunjuk || '', mntTunggu: u.mntTunggu, mntKerja: null, tp: u.tp || '', q: u.q || '', rinci: true, pd: pd, storingPd: !!storing }; }
-  function teksPendingT(pd) { var a = pd && pd.a && pd.a !== 'Lainnya' ? pd.a : '', c = (pd && pd.c) || ''; return [a, c].filter(Boolean).join(' — ') || 'alasan belum diisi'; }
+  var IKON_PDT = { 'Tunggu sparepart': '📦', 'Tunggu mekanik': '🧑‍🔧', 'Tunggu unit lain': '🚚', 'Bengkel luar': '🏭', 'Asuransi': '🛡', 'Tunggu keputusan': '⚖️' }; /* pending-alasan-baru-1des */
+  function teksPendingT(pd) { var a = pd && pd.a && pd.a !== 'Lainnya' ? (IKON_PDT[pd.a] ? IKON_PDT[pd.a] + ' ' : '') + pd.a : '', c = (pd && pd.c) || ''; return [a, c].filter(Boolean).join(' — ') || 'alasan belum diisi'; }
   function jamPdT(s) { s = String(s || ''); return s.length >= 16 ? s.slice(0, 5) + ' ' + s.slice(11, 16).replace(':', '.') : s; }
   function barisPendingT(x, i) {
     var pd = x.pd || {};
@@ -1257,7 +1258,7 @@
     if (x.mntTunggu != null) B.push([x.s === 'nunggu' ? 'Sudah menunggu' : 'Lama tunggu ditunjuk', teksMenit(x.mntTunggu)]);
     if (x.mntKerja != null) B.push(['Sudah dikerjakan', teksMenit(x.mntKerja)]);
     if (x.umur) B.push(['Umur tiket', x.umur]);
-    if (x.pd) { B.push(['Alasan pending', teksPendingT(x.pd)]); if (x.pd.sejak) B.push(['Pending sejak', jamPdT(x.pd.sejak)]); if (x.pd.mnt != null) B.push(['Lama pending', teksMenit(x.pd.mnt)]); if (x.pd.oleh) B.push(['Ditahan oleh', x.pd.oleh]); if ((x.pd.tag || []).length) B.push(['Keterangan', x.pd.tag.join(' · ')]); } /* pending-pisah-gantung-1des */
+    if (x.pd) { B.push(['Alasan pending', teksPendingT(x.pd)]); if (x.pd.sejak) B.push(['Pending sejak', jamPdT(x.pd.sejak)]); if (x.pd.mnt != null) B.push(['Lama pending', teksMenit(x.pd.mnt)]); if (x.pd.oleh) B.push(['Ditahan oleh', x.pd.oleh]); if ((x.pd.tag || []).length) B.push(['Keterangan', x.pd.tag.join(' · ')]); if (x.pd.ke) B.push(['Tanggung jawab tunggu', x.pd.ke]); } /* pending-alasan-baru-1des */ /* pending-pisah-gantung-1des */
     if (x.tp) B.push(['Peringatan', (TEKS_TP[x.tp] || x.tp) + (x.jamGrup ? ' (grup jam ' + String(x.jamGrup).replace(':', '.') + ')' : '')]);
     var form = x.q ? K.DASH + '?' + x.q : '', aksi = x.s === 'nunggu' ? 'Tunjuk mekanik' : x.s === 'dikerjakan' ? 'Update / selesaikan tiket' : 'Catat Unit Masuk';
     bukaLembar('<h3>' + G[1] + ' ' + esc(x.l) + '</h3><div class="status" style="margin:6px 0 10px"><span class="chip ' + (x.merah ? 'merah' : 'kuning') + '">' + esc(G[2]) + '</span>' + (x.umur ? '<span class="chip">' + esc(x.umur) + '</span>' : '') + (x.a ? '<span class="chip">' + esc(x.a) + '</span>' : '') + '</div>'
