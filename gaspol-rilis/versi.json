@@ -2,7 +2,7 @@
  "versi": "1.2.4",
  "versionCode": 7,
  "minVersionCode": 1,
- "wajib": false,
+ "wajib": true,
  "catatan": [
   "DO belum lapor: yang paling lama ambil uang jalan di paling atas",
   "Rute ditulis besar tebal berwarna (BSR - 107, 107 - PORT, PORT - ALR, MIP)",
