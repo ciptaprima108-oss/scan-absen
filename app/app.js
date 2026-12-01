@@ -41,7 +41,7 @@
   function bersihModul() {
     HI = null; /* angka Hari ini */
     try { if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); } catch (e) { /* */ }
-    ['WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KATALOG', 'WHL_POIN', 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KARYAWAN', 'WHL_KU', 'WHL_PDB', 'WHL_PK', 'WHL_KSNW'].forEach(function (n) {
+    ['WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KATALOG', 'WHL_POIN', 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KARYAWAN', 'WHL_KU', 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_KS' /* kimper-sementara-app-1des */].forEach(function (n) {
       try { var m = window[n]; if (m && typeof m.lupakan === 'function') m.lupakan(); } catch (e) { /* satu modul gagal, yang lain tetap dibersihkan */ }
     });
   }
@@ -828,6 +828,7 @@
     if (window.WHL_LABA && window.WHL_LABA.boleh(SESI)) tambah(['laba', 'Laba unit', 'laba', 0, 'laba']); /* laba-pimpinan-15nov: khusus pimpinan / penuh */
     if (window.WHL_KATALOG && window.WHL_KATALOG.boleh(SESI) && !(window.WHL_HRD && window.WHL_HRD.mode(SESI))) /* app-hrd-seperti-karyawan-27nov */ tambah(['katalog', 'Katalog unit', 'katalog', 0, 'katalog']); /* katalog-unit-16nov: pimpinan / admin / pengawas */
     if (window.WHL_KARYAWAN && window.WHL_KARYAWAN.boleh(SESI)) tambah(['idcard', 'Data karyawan', 'karyawan', 0, 'karyawan']); /* karyawan-baru-21nov: khusus Fanza/Reza/Rike */
+    if (window.WHL_KS && window.WHL_KS.boleh(SESI, ctxDriver())) tambah(window.WHL_KS.ubin()); /* kimper-sementara-app-1des: admin Rike + pimpinan (ubah), pengawas/HSE (lihat), pemegang kimper (status sendiri) */
     if (window.WHL_KU && window.WHL_KU.boleh(SESI)) tambah(['akun', 'Kelola user', 'kelolaUser', 0, 'kelolaUser']); /* app-kelola-user-24nov: khusus pengelola akun */
     if (window.WHL_PDB && window.WHL_PDB.boleh(SESI)) tambah(['database', 'Database', 'database', 0, 'database']); /* app-pusat-database-25nov: khusus PDB_AKSES (server user.pdb) */
     if (window.WHL_PK && window.WHL_PK.boleh(SESI)) tambah(['posKontrol', 'Pos Kontrol', 'posKontrol', 0, 'posKontrol']); /* app-poskontrol-25nov: pengawas/mekanik/admin/pimpinan (server user.pk) */
@@ -950,6 +951,7 @@
     if (window.WHL_LABA && window.WHL_LABA.boleh(SESI)) A.push(['laba', 'Laba unit', 'laba', 0, 'laba']); /* laba-pimpinan-15nov */
     if (window.WHL_KATALOG && window.WHL_KATALOG.boleh(SESI) && !(window.WHL_HRD && window.WHL_HRD.mode(SESI))) /* app-hrd-seperti-karyawan-27nov */ A.push(['katalog', 'Katalog unit', 'katalog', 0, 'katalog']); /* katalog-unit-16nov */
     if (window.WHL_KARYAWAN && window.WHL_KARYAWAN.boleh(SESI)) A.push(['idcard', 'Data karyawan', 'karyawan', 0, 'karyawan']); /* karyawan-baru-21nov */
+    if (window.WHL_KS && window.WHL_KS.boleh(SESI, ctxDriver())) A.push(window.WHL_KS.ubin()); /* kimper-sementara-app-1des */
     if (window.WHL_KU && window.WHL_KU.boleh(SESI)) A.push(['akun', 'Kelola user', 'kelolaUser', 0, 'kelolaUser']); /* app-kelola-user-24nov */
     if (window.WHL_PDB && window.WHL_PDB.boleh(SESI)) A.push(['database', 'Database', 'database', 0, 'database']); /* app-pusat-database-25nov */
     if (window.WHL_PK && window.WHL_PK.boleh(SESI)) A.push(['posKontrol', 'Pos Kontrol', 'posKontrol', 0, 'posKontrol']); /* app-poskontrol-25nov */
