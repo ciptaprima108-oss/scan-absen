@@ -23,7 +23,7 @@
   function ribu(n) { var s = String(Math.round(Number(n) || 0)), o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return s + o; }
   function jamT(n) { var v = Math.round((Number(n) || 0) * 10) / 10; return String(v).replace('.', ','); }
   function hariKe(th, bl, tg) { return new Date(Date.UTC(th, bl - 1, tg)).getUTCDay(); }
-  function bersih(s) { return String(s == null ? '' : s).replace(/[â€“â€”]/g, '-').replace(/[â€˜â€™]/g, "'").replace(/[â€œâ€]/g, '"').replace(/\s+/g, ' ').trim(); }
+  function bersih(s) { return String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim(); } /* lembur-export-tanpa-kop-1des: perbaikan huruf rusak */
 
   /* hitung ulang per orang dari D (sumber kebenaran angka = jamHitung server) */
   function susun(D) {
@@ -96,7 +96,7 @@
           var nP = tambah(latin('<< /Type /Page /Parent ' + nPages + ' 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Contents ' + nS + ' 0 R /Resources << /Font << /F1 ' + nF1 + ' 0 R /F2 ' + nF2 + ' 0 R /F3 ' + nF3 + ' 0 R >>' + (xo ? ' /XObject << ' + xo + ' >>' : '') + ' >> >>'));
           kids.push(nP + ' 0 R');
         });
-        obj[nKat - 1] = latin('<< /Type /Catalog /Pages ' + nPages + ' 0 R >>');
+        obj[nKat - 1] = latin('<< /Type /Catalog /Pages ' + nPages + ' 0 R' + (kids.length ? ' /OpenAction [' + kids[0] + ' /Fit] /PageLayout /SinglePage' : '') + ' >>'); /* lembur-export-tanpa-kop-1des */
         obj[nPages - 1] = latin('<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>');
         var nInfo = tambah(latin('<< /Title (' + esc(judul || 'Pengajuan Lembur') + ') /Producer (App WHL) >>'));
         var parts = [latin('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')], pos = parts[0].length, xref = [];
