@@ -219,8 +219,8 @@
   var APPS = [
     { n: 'Dashboard Produksi', ic: '📊', d: 'ritase', g: 'dash', ik: 'dashProduksi', k: 'Ritase & tonase harian', u: K.DASH },
     { n: 'Generator Laporan', ic: '🖨️', d: 'generator', k: 'Report Hauling, Sub Con & baca form PDF', u: K.DASH + '?mode=generator' },
-    { n: 'Menu Input', ic: '📋', d: 'pos', ik: 'menuInput', k: 'Form lapangan: Pos Kontrol, P2H, Driver Baru', u: K.DASH + '?mode=menu', pkSamping: 1 /* pk-4-jenis-petugas-26nov */ },
-    { n: 'Live Monitor Pos Kontrol', ic: '🖥️', d: 'pos', ik: 'posKontrol', k: 'Tiket mekanik live', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 /* pk-4-jenis-petugas-26nov */ },
+    { n: 'Menu Input', ic: '📋', d: 'pos', ik: 'menuInput', k: 'Form lapangan: Pos Kontrol, P2H Kelengkapan, Ban, Generator' /* pending-pisah-gantung-1des: Driver Baru pindah ke Data karyawan */, u: K.DASH + '?mode=menu', pkSamping: 1 /* pk-4-jenis-petugas-26nov */ },
+    { n: 'Input Pos Kontrol Unit', ic: '🖥️', d: 'pos', ik: 'posKontrol', k: 'Papan live: tunjuk, selesaikan, pending · 📺 layar penuh', u: K.DASH + '?mode=maintenance', ke: 'posKontrol', sembunyiApp: 1 /* pk-4-jenis-petugas-26nov */ /* pending-pisah-gantung-1des: Live Monitor diarahkan ke Input Pos Kontrol Unit */ },
     { n: 'GPS TrackSolid', ic: '📍', d: 'gps', k: 'Posisi live, muat/kosong, KM jalan', id: 'AKfycbwhemxEHZgsj9Z_9ex_siIvs3NmHLlHEns8WRSX-yKwjMlDlQHwXeR_1WdFHcMHvPpq' },
     { n: 'Analisa Insiden WHL', ic: '🦺', d: 'insiden', g: 'analisa', k: 'Insiden, PICA, Laporan Awal', id: 'AKfycbwYC0wJcbDt4jrvuKnWe9L_2Xe1AD25tRTGz-4ffAbi5ojTDgohcIdDsJ_dkaI3WU5e' },
     { n: 'Administrasi WHL', ic: '🧮', d: 'do', g: 'inputdo', k: 'DO, uang jalan, voucher, kwitansi & nota', u: K.INPUTDO, kunci: 'Login admin' },
@@ -237,8 +237,8 @@
     { ic: '📇', n: 'Scan Absen (tablet briefing)', k: 'Operator: scan ID card, kamera live', u: 'https://ciptaprima108-oss.github.io/scan-absen/' },
     { ic: '📝', n: 'Commissioning & Kimper', k: 'Form vendor: pilih vendor lalu isi', id: 'AKfycbz9u33XobIts_QZA6jdBZYii5v-iySnej6SzuyyGCm9zGhyqlztUnp3TnT3ifQeUeQNLA' },
     { ic: '🧮', n: 'Administrasi WHL', k: 'DO, uang jalan, voucher, kwitansi & nota', u: K.INPUTDO, kunci: 'Login admin' },
-    { ic: '📋', n: 'Menu Input lapangan', k: 'Pos Kontrol, P2H, Driver Baru', u: K.DASH + '?mode=menu', pkSamping: 1 /* pk-4-jenis-petugas-26nov */ },
-    { ic: '🖥️', n: 'Live Monitor Pos Kontrol', k: 'Tiket mekanik live', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 /* pk-4-jenis-petugas-26nov */ },
+    { ic: '📋', n: 'Menu Input lapangan', k: 'Pos Kontrol, P2H Kelengkapan, Ban, Generator' /* pending-pisah-gantung-1des */, u: K.DASH + '?mode=menu', pkSamping: 1 /* pk-4-jenis-petugas-26nov */ },
+    { ic: '🖥️', n: 'Input Pos Kontrol Unit', k: 'Papan live: tunjuk, selesaikan, pending · 📺 layar penuh', u: K.DASH + '?mode=maintenance', ke: 'posKontrol', sembunyiApp: 1 /* pk-4-jenis-petugas-26nov */ /* pending-pisah-gantung-1des */ },
     { ic: '📝', n: 'Pengajuan Izin', k: 'Izin / sakit / cuti', u: K.ABSEN + '?mode=izin' }
   ];
   var INPUT_PERAN = { pimpinan: [6, 5, 4, 1, 2, 3, 7], penuh: [4, 6, 5, 1, 2, 3, 7], pengawas: [6, 5, 7], mekanik: [5, 7], tyreman: [5, 7], karyawan: [7], hrd: [7] /* app-hrd-seperti-karyawan-27nov: seperti karyawan umum */, admin: [4, 7], adminhse: [1, 2, 3, 7], hse: [1, 6, 5, 7], logistik: [7], fuelman: [7], kreatif: [7], driver: [] };
@@ -263,7 +263,7 @@
     var u = alamat(a);
     var pkAsli = !!(window.WHL_PK && window.WHL_PK.boleh(SESI)); /* pk-4-jenis-petugas-26nov */
     if (a.pkSamping && pkAsli && !a.pkSudah) { var a2 = {}; Object.keys(a).forEach(function (k) { a2[k] = a[k]; }); a2.pkSudah = 1; /* Pak Fanza 26 Nov: Menu Input tetap ke web, kartu Pos Kontrol native di sebelahnya */
-      return kartuApp({ n: 'Pos Kontrol', ic: '🛠️', d: 'pos', k: 'Tiket, tunjuk petugas, selesaikan — di dalam app', ke: 'posKontrol', u: K.DASH + '?mode=monitor', webTeks: '🖥️ Live Monitor (versi web)' }) + kartuApp(a2); }
+      return kartuApp({ n: 'Pos Kontrol', ic: '🛠️', d: 'pos', k: 'Tiket, tunjuk petugas, selesaikan — di dalam app', ke: 'posKontrol', u: K.DASH + '?mode=maintenance', webTeks: '🌐 Input Pos Kontrol Unit (versi web)' /* pending-pisah-gantung-1des */ }) + kartuApp(a2); }
     if (a.ke === 'posKontrol' && pkAsli) {
       if (a.sembunyiApp) return '';
       return '<button type="button" class="app" data-ke="posKontrol"' + (a.lb ? ' data-pklb="' + esc(a.lb) + '"' : '') + '><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.nApp || a.n) + '</b><small>' + esc(a.kApp || a.k) + '</small></span><span class="chip">App</span>' + IK('kanan', 'kmP') + '</button>'
@@ -1188,13 +1188,14 @@
    *  v2.9: memakai kolom rinci Pos Kontrol (DASHBOARD V479): storing/jenis ASLI dari kolom JENIS, mek, oleh, lok, mnt, mntTunggu, mntKerja, id, tp, q.
    *  Cadangan kalau kolom itu tidak ada (server lama): storing ditebak dari awalan "STORING:" dan menit diurai dari teks umur. */
   function daftarTindak() {
-    var out = { storing: [], gantung: [], tunjuk: [], grup: [], total: 0 };
+    var out = { storing: [], gantung: [], tunjuk: [], grup: [], pending: [], total: 0 }; /* pending-pisah-gantung-1des: pending terpisah, tidak masuk total */
     if (!ok('pos') || !bolehUnit()) return out;
     var P = D.pos, PU = (ok('gps') && D.gps.perUnit) || {}, sudah = {}, batas = (P.tiket && Number(P.tiket.lewatMenit)) || 120;
     (P.units || []).forEach(function (u) {
       if (u.s !== 'nunggu' && u.s !== 'dikerjakan') return;
       var k = String(u.k || ''), rinci = u.storing !== undefined || u.jenis !== undefined, mnt = u.mnt != null ? Number(u.mnt) : menitUmur(u.u), gp = PU[kunciLb(u.l)] || null;
       var storing = rinci ? u.storing === true || String(u.jenis || '').toUpperCase() === 'STORING' : /^\s*STORING/i.test(k);
+      if (u.pd && u.s === 'dikerjakan') { sudah[kunciLb(u.l)] = 1; out.pending.push(dataPendingT(u, gp, storing, k)); return; } /* pending-pisah-gantung-1des */
       var grup = storing ? 'storing' : (u.lw || u.gantung || u.lama || /tiket lama/i.test(k) ? 'gantung' : (u.s === 'nunggu' ? 'tunjuk' : ''));
       if (!grup) return; sudah[kunciLb(u.l)] = 1;
       var jenis = String(u.jenis || (k.match(/^\s*([A-Z]{3,}):/) || [])[1] || '');
@@ -1211,10 +1212,31 @@
         id: t.id || '', jenis: t.jenis || '', st: '', mek: t.mek || '', oleh: '', jamMasuk: t.jamMasuk || '', jamTunjuk: t.jamTunjuk || '', tp: tipe, jamGrup: t.jamGrup || '', q: t.q || '', rinci: t.tipe !== undefined });
     });
     ['storing', 'gantung', 'tunjuk', 'grup'].forEach(function (k) { out[k].sort(function (a, b) { return b.mnt - a.mnt; }); out.total += out[k].length; });
+    out.pending.sort(function (a, b) { return (b.mnt || 0) - (a.mnt || 0); }); /* pending-pisah-gantung-1des */
     return out;
   }
   var TINDAK_SEKARANG = [], IKON_GRUP = { storing: 'alarm', gantung: 'jam', tunjuk: 'truk', grup: 'forum' };
+  /* pending-pisah-gantung-1des (Pak Fanza 1 Des: "udh di pending kok disini masih gantung"): tiket PENDING (server pos.units[].pd dari
+     PendingPisah.gs) punya kotak sendiri "⏸ Pending" + alasan tunggu, sejak kapan, siapa yang menahan; tidak masuk Tiket gantung / angka merah. */
+  function dataPendingT(u, gp, storing, k) { var pd = u.pd || {}; return { l: u.l, a: u.a || '', s: 'dikerjakan', ket: String(k || '').replace(/^\s*[A-Z]{3,}\s*:\s*/, '') || '-', lok: u.lok || '', gps: gp ? gp.pos : '', umur: pd.mnt != null ? teksMenit(pd.mnt) : (u.u || ''), mnt: pd.mnt != null ? Number(pd.mnt) : 0, merah: false, grup: 'pending',
+    id: u.id || '', jenis: String(u.jenis || ''), st: 'PENDING', mek: u.mek || '', oleh: u.oleh || '', jamMasuk: u.jamMasuk || '', jamTunjuk: u.jamTunjuk || '', mntTunggu: u.mntTunggu, mntKerja: null, tp: u.tp || '', q: u.q || '', rinci: true, pd: pd, storingPd: !!storing }; }
+  function teksPendingT(pd) { var a = pd && pd.a && pd.a !== 'Lainnya' ? pd.a : '', c = (pd && pd.c) || ''; return [a, c].filter(Boolean).join(' — ') || 'alasan belum diisi'; }
+  function jamPdT(s) { s = String(s || ''); return s.length >= 16 ? s.slice(0, 5) + ' ' + s.slice(11, 16).replace(':', '.') : s; }
+  function barisPendingT(x, i) {
+    var pd = x.pd || {};
+    return '<button type="button" class="ti tiT" data-tindak="' + i + '"><span class="tic" style="--s:#9333ea;background:rgba(147,51,234,.13);color:#9333ea;font-size:19px;font-weight:900">⏸</span><span class="tx"><b>' + esc(x.l) + (x.jenis ? ' <i class="tagT i">' + esc(x.jenis.toLowerCase()) + '</i>' : '') + (x.storingPd ? ' <i class="tagT m">storing</i>' : '') + '</b>'
+      + '<small><i class="tagT" style="margin-left:0;background:rgba(147,51,234,.14);color:#7e22ce">⏸ Pending · ' + esc(teksPendingT(pd)) + '</i>' + (pd.tag || []).map(function (t) { return ' <i class="tagT k">' + esc(t) + '</i>'; }).join('') + '</small>'
+      + '<small>' + esc(x.ket || '-') + '</small>'
+      + '<small>' + (pd.sejak ? 'sejak ' + esc(jamPdT(pd.sejak)) : 'sejak: belum tercatat') + (pd.oleh ? ' · ditahan ' + esc(pd.oleh) : '') + (x.mek ? ' · 🧑‍🔧 ' + esc(x.mek) : '') + '</small>'
+      + '</span><em style="color:#7e22ce">' + esc(x.umur || '') + '</em></button>';
+  }
+  function kotakPendingT(T2) {
+    var L = (T2 && T2.pending) || []; if (!L.length) return '';
+    return '<div class="kartu grupT" style="box-shadow:inset 0 0 0 1px rgba(147,51,234,.25)"><div class="gtAtas"><b><span class="gtI" style="background:rgba(147,51,234,.13);color:#9333ea;font-weight:900;display:inline-grid;place-items:center">⏸</span>Pending <em style="background:#7e22ce">' + L.length + '</em></b><small>Ditahan dengan alasan tunggu (sparepart, bengkel luar, asuransi, dll) — tidak dihitung tiket gantung</small></div>'
+      + L.map(function (x) { TINDAK_SEKARANG.push(x); return barisPendingT(x, TINDAK_SEKARANG.length - 1); }).join('') + '</div>';
+  }
   function barisTindak(x, i) {
+    if (x.grup === 'pending') return barisPendingT(x, i); /* pending-pisah-gantung-1des */
     return '<button type="button" class="ti tiT" data-tindak="' + i + '"><span class="tic' + (x.merah ? ' merah' : ' kuning') + '" style="--s:' + (x.merah ? '#e5484d' : '#f0a020') + '">' + IK(IKON_GRUP[x.grup] || 'truk') + '</span><span class="tx"><b>' + esc(x.l)
       + (x.jenis && x.grup !== 'storing' ? ' <i class="tagT i">' + esc(x.jenis.toLowerCase()) + '</i>' : '') + (x.tp && x.tp !== 'ANTRI' && x.grup !== 'grup' ? ' <i class="tagT m">⚠ ' + esc(TEKS_TP[x.tp] || x.tp) + '</i>' : '') + '</b><small>' + esc(x.ket || '-') + '</small>'
       + (x.lok || x.gps ? '<small>📍 ' + esc(x.lok || '') + (x.lok && x.gps ? ' · ' : '') + (x.gps ? 'GPS: ' + esc(x.gps) : '') + '</small>' : '')
@@ -1222,7 +1244,7 @@
       + '</span><em style="color:' + (x.merah ? '#b91c1c' : '#a16207') + '">' + esc(x.umur || '') + '</em></button>';
   }
   function lembarTindak(x) {
-    var G = GRUP_TINDAK.filter(function (g) { return g[0] === x.grup; })[0] || ['', '', '', ''], B = [];
+    var G = GRUP_TINDAK.filter(function (g) { return g[0] === x.grup; })[0] || (x.grup === 'pending' ? ['pending', '⏸', 'Pending', ''] : ['', '', '', '']), B = []; /* pending-pisah-gantung-1des */
     if (x.id) B.push(['No. tiket', x.id]);
     if (x.jenis) B.push(['Jenis', x.jenis]);
     B.push(['Status tiket', x.st || (x.s === 'nunggu' ? 'Belum ada mekanik' : x.s === 'dikerjakan' ? 'Lagi diperbaiki' : 'Belum ada tiket')]);
@@ -1235,13 +1257,14 @@
     if (x.mntTunggu != null) B.push([x.s === 'nunggu' ? 'Sudah menunggu' : 'Lama tunggu ditunjuk', teksMenit(x.mntTunggu)]);
     if (x.mntKerja != null) B.push(['Sudah dikerjakan', teksMenit(x.mntKerja)]);
     if (x.umur) B.push(['Umur tiket', x.umur]);
+    if (x.pd) { B.push(['Alasan pending', teksPendingT(x.pd)]); if (x.pd.sejak) B.push(['Pending sejak', jamPdT(x.pd.sejak)]); if (x.pd.mnt != null) B.push(['Lama pending', teksMenit(x.pd.mnt)]); if (x.pd.oleh) B.push(['Ditahan oleh', x.pd.oleh]); if ((x.pd.tag || []).length) B.push(['Keterangan', x.pd.tag.join(' · ')]); } /* pending-pisah-gantung-1des */
     if (x.tp) B.push(['Peringatan', (TEKS_TP[x.tp] || x.tp) + (x.jamGrup ? ' (grup jam ' + String(x.jamGrup).replace(':', '.') + ')' : '')]);
     var form = x.q ? K.DASH + '?' + x.q : '', aksi = x.s === 'nunggu' ? 'Tunjuk mekanik' : x.s === 'dikerjakan' ? 'Update / selesaikan tiket' : 'Catat Unit Masuk';
     bukaLembar('<h3>' + G[1] + ' ' + esc(x.l) + '</h3><div class="status" style="margin:6px 0 10px"><span class="chip ' + (x.merah ? 'merah' : 'kuning') + '">' + esc(G[2]) + '</span>' + (x.umur ? '<span class="chip">' + esc(x.umur) + '</span>' : '') + (x.a ? '<span class="chip">' + esc(x.a) + '</span>' : '') + '</div>'
       + '<div class="rinci" style="max-width:none;margin-top:0">' + B.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>'
       + '<div class="kecil" style="margin:12px 2px 8px">' + (window.WHL_PK && window.WHL_PK.boleh(SESI) ? 'Tombol di bawah membuka <b>Pos Kontrol di app</b>, langsung ke tiket <b>' + esc(x.l) + '</b>.' : form ? 'Tombol di bawah membuka form Pos Kontrol dengan lambung <b>' + esc(x.l) + '</b> sudah terpilih (halaman web, di dalam app). Pilih tiketnya lalu ' + esc(aksi.toLowerCase()) + '.' : 'Tindakan dilakukan di form Pos Kontrol (halaman web, di dalam app). Cari lambung <b>' + esc(x.l) + '</b> di sana.') + '</div>'
       + (form ? kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Form Pos Kontrol · ' + x.l, u: form, ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l }) : kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Menu Input: Pos Kontrol', u: K.DASH + '?mode=menu', ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l })) /* pk-4-jenis-petugas-26nov */
-      + kartuApp({ n: 'Live Monitor Pos Kontrol', ic: '🖥️', d: 'pos', k: 'Lihat semua tiket (cuma lihat)', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 })
+      + kartuApp({ n: 'Layar penuh / TV Pos Kontrol', ic: '📺', d: 'pos', k: 'Papan semua tiket layar penuh (bagian dari Input Pos Kontrol Unit)', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 /* pending-pisah-gantung-1des */ })
       + kartuApp({ n: 'Lihat posisi di GPS', ic: '📍', d: 'gps', k: 'Tracking GPS WHL', id: 'AKfycbwhemxEHZgsj9Z_9ex_siIvs3NmHLlHEns8WRSX-yKwjMlDlQHwXeR_1WdFHcMHvPpq' })
       + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
   }
@@ -1249,7 +1272,7 @@
     var T2 = daftarTindak(); TINDAK_SEKARANG = [];
     var TK = (ok('pos') && D.pos.tiket) || {}, tanpaRinci = ok('pos') && bolehUnit() && !(D.pos.units || []).some(function (u) { return u.k !== undefined; });
     if (!T2.total && tanpaRinci && (TK.storing || TK.lewat || TK.nunggu)) return '<div class="kartu tindakK"><b>🚨 Pos Kontrol sekarang</b><div class="tdHit">' + (TK.storing ? '<button type="button" class="m" data-ke="tab:unit"><b>' + TK.storing + '</b><span>🚨 storing</span></button>' : '') + (TK.lewat ? '<button type="button" class="m" data-ke="tab:unit"><b>' + TK.lewat + '</b><span>⏰ lewat 2 jam</span></button>' : '') + (TK.nunggu ? '<button type="button" class="k" data-ke="tab:unit"><b>' + TK.nunggu + '</b><span>🔧 tunggu mekanik</span></button>' : '') + '</div><div class="kecil">Rincian tiket hanya untuk pengawas, mekanik, HSE dan pimpinan.</div></div>';
-    if (!T2.total) return ringkas ? '' : '<div class="kartu amanK"><b>✅ Tidak ada yang perlu ditindak</b><div class="kecil">Tidak ada storing, tiket gantung, atau unit menunggu mekanik saat ini.</div></div>';
+    if (!T2.total) return ringkas ? '' : '<div class="kartu amanK"><b>✅ Tidak ada yang perlu ditindak</b><div class="kecil">Tidak ada storing, tiket gantung, atau unit menunggu mekanik saat ini.</div></div>' + kotakPendingT(T2); /* pending-pisah-gantung-1des */
     var h = '';
     if (ringkas) { /* kartu Beranda: jumlah per kelompok + 3 terlama */
       var semua = T2.storing.concat(T2.gantung, T2.tunjuk, T2.grup).sort(function (a, b) { return (b.grup === 'storing') - (a.grup === 'storing') || b.mnt - a.mnt; });
@@ -1263,7 +1286,7 @@
       var L = T2[g[0]]; if (!L.length) return;
       h += '<div class="kartu grupT"><div class="gtAtas"><b><span class="gtI g-' + g[0] + '">' + IK(IKON_GRUP[g[0]]) + '</span>' + esc(g[2]) + ' <em>' + L.length + '</em></b><small>' + esc(g[3]) + '</small></div>' + L.map(function (x) { TINDAK_SEKARANG.push(x); return barisTindak(x, TINDAK_SEKARANG.length - 1); }).join('') + '</div>';
     });
-    return h;
+    return h + kotakPendingT(T2); /* pending-pisah-gantung-1des */
   }
   /* ---------- SKEMA RUTE (v2.7): skema sederhana dari gps.peta (zona sekarang tiap unit + muat/kosong + asal). Posisi di jalan = perkiraan arah. ---------- */
   /* v2.12: skema rute SAMA dengan panel "🗺️ Jalur hauling sekarang · GPS nyata" Pusat WHL web (kode disalin utuh ke skema-rute.js
