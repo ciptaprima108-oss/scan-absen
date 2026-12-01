@@ -521,6 +521,7 @@
     else if (d.jenis === 'tiket' && d.l) window.WHL_TINDAK(String(d.l));
     else if (/^kasbon_/.test(String(d.jenis || '')) && window.WHL_KASBON && window.WHL_KASBON.boleh(SESI)) window.WHL_KASBON.buka(ctxNota(), d.jenis === 'kasbon_pimpinan' ? 'acc' : 'daftar'); /* gaji-driver-app-15nov; v3.18 kasbon_transfer (admin: siap ditransfer) -> layar kasbon */
     else if (d.jenis === 'kasbon_transfer' && window.WHL_DOKKAS && window.WHL_DOKKAS.boleh(SESI)) window.WHL_DOKKAS.buka(ctxNota()); /* v3.18: akun tanpa menu Ajuan kasbon -> Dokumen kasbon */
+    else if (d.jenis === 'izin' && d.cuti === 'aju' && window.WHL_IZIN && window.WHL_IZIN.bukaCuti && window.WHL_IZIN.aktif()) window.WHL_IZIN.bukaCuti(ctxIzin()); /* cuti-1tahun-bukti-1des: notif pengingat cuti */
     else if (d.jenis === 'izin' && window.WHL_IZIN) window.WHL_IZIN.bukaNotif(ctxIzin(), String(d.id || '')); /* v3.19: penyetuju -> Persetujuan (kalau id ada di antrean), pengaju -> Riwayat saya; server lama -> web ?mode=izin */
     else if (d.jenis === 'lembur' && window.WHL_LEMBUR) bukaLemburNotif(); /* v3.16 lembur-acc-15nov: pimpinan -> Persetujuan, staf -> Lembur saya */
     else if (d.jenis === 'poin' && window.WHL_POIN) window.WHL_POIN.bukaNotif(ctxDriver(), String(d.id || '')); /* app-tahap36 C: tukar poin */
@@ -1098,6 +1099,7 @@
     if (D.serverJam && (D.dariCache || D.segarGagal || D.menyegar)) h += '<div class="pitaData' + (D.segarGagal ? ' gagal' : '') + '">' + (D.segarGagal ? IK('alarm') + '<span>Belum bisa menyegarkan data (' + esc(D.segarGagal) + '). Yang tampil data ' + (dataBasi() ? 'lama ' : '') + (jamData().length > 5 ? '' : 'jam ') + esc(jamData()) + '.</span><button type="button" data-aksi="segar">Coba lagi</button>' : '<span class="putar"></span><span>Menyegarkan… yang tampil data ' + (dataBasi() ? 'lama ' : '') + (jamData().length > 5 ? '' : 'jam ') + esc(jamData()) + '</span>') + '</div>';
     if (window.WHL_ASISTEN && window.WHL_ASISTEN.boleh(SESI)) h += window.WHL_ASISTEN.kartuHtml(ctxAsisten()); /* v3.39 asisten-fanza-19nov: khusus Pak Fanza */
     if (window.WHL_BANNER) h += window.WHL_BANNER.html(); /* v3.6 banner pengumuman (karusel) */
+    if (window.WHL_IZIN && window.WHL_IZIN.berandaHtml) h += window.WHL_IZIN.berandaHtml(); /* cuti-1tahun-bukti-1des: tanda cuti roster H-14 s/d diajukan */
     if (window.WHL_HRD && window.WHL_HRD.mode(SESI)) h += window.WHL_HRD.berandaHtml(ctxDriver()); /* app-hrd-seperti-karyawan-27nov: kartu Ruang HRD di Beranda staf */
     if (adalahDriver() && window.WHL_DRIVER) h += window.WHL_DRIVER.hariIniHtml(); /* v3.29: Hari ini driver (ritase, KM dari DO, tonase, target KM bulanan) */
     if (window.WHL_KEGIATAN) h += window.WHL_KEGIATAN.berandaHtml(ctxDriver(), ctxBanner()); /* tahap3-5 Andro-A: kartu Ucapan dari rekan (yang ulang tahun) + kartu Kuis safety (driver); juga memuat slide cuaca/ulang tahun */
@@ -1341,9 +1343,9 @@
     /* 2. Izin / cuti: v3.19 layar app (kehadiran-izin-15nov) kalau server punya pusatIzin*, kalau belum halaman web Absensi ?mode=izin */
     var IZ = window.WHL_IZIN ? window.WHL_IZIN.ringkas() : { aktif: false }, bdg = function (n) { return n ? ' <i class="izAngka" style="background:var(--merah);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;font-style:normal">' + n + '</i>' : ''; };
     if (IZ.aktif) {
-      h += kartuHadir('dokumen', 'Izin / Sakit / Cuti / OFF', 'Ajukan langsung dari app, pantau ACC atasan.', ['Pilih jenis, tanggal, dan alasan; lampiran (foto / PDF) wajib untuk semua jenis.', 'Riwayat: status, siapa ACC, alasan tolak, sisa cuti; batalkan yang masih menunggu.'].concat(IZ.bolehAcc ? ['<b>Penyetuju:</b> ACC / tolak izin tim, lihat siapa lain yang izin di tanggal sama.'] : []),
-        (IZ.cuti && IZ.cuti.sisa != null ? '<div class="status" style="margin-top:10px"><span class="chip">Sisa cuti ' + esc(IZ.cuti.sisa) + ' hari</span></div>' : '')
-        + '<div class="hdTombol">' + (IZ.bolehAju ? '<button type="button" class="tUtama" data-aksi="izinAju">Ajukan</button>' : '') + '<button type="button" class="tKecil" data-aksi="izinSaya">Riwayat saya' + bdg(IZ.menungguSaya) + '</button></div>'
+      h += kartuHadir('dokumen', 'Izin / Sakit / Cuti / OFF', 'Ajukan langsung dari app, pantau ACC atasan.', [IZ.lampiranTeks || 'Pilih jenis, tanggal, dan alasan; lampiran (foto / PDF) wajib untuk semua jenis.', IZ.lampiranTeks ? 'Cuti roster 14 hari ajukan paling lambat H-7; riwayat: status, siapa ACC, alasan tolak; batalkan yang masih menunggu.' : 'Riwayat: status, siapa ACC, alasan tolak, sisa cuti; batalkan yang masih menunggu.'] /* cuti-1tahun-bukti-1des */.concat(IZ.bolehAcc ? ['<b>Penyetuju:</b> ACC / tolak izin tim, lihat siapa lain yang izin di tanggal sama.'] : []),
+        (IZ.chipHtml != null ? IZ.chipHtml : IZ.cuti && IZ.cuti.sisa != null ? '<div class="status" style="margin-top:10px"><span class="chip">Sisa cuti ' + esc(IZ.cuti.sisa) + ' hari</span></div>' : '') /* cuti-1tahun-bukti-1des: server baru = tanpa "Sisa cuti 12 hari" */
+        + '<div class="hdTombol">' + (IZ.bolehAju ? '<button type="button" class="tUtama" data-aksi="' + (IZ.tandaCuti ? 'izinAjuCuti' : 'izinAju') + '">Ajukan' + bdg(IZ.tandaCuti ? '!' : 0) + '</button>' : '') + '<button type="button" class="tKecil" data-aksi="izinSaya">Riwayat saya' + bdg(IZ.menungguSaya) + '</button></div>'
         + (IZ.bolehAcc ? '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-aksi="izinAcc">Persetujuan izin' + bdg(IZ.menungguAcc) + '</button></div>' : ''));
     } else {
       h += kartuHadir('dokumen', 'Izin / Cuti', 'Ajukan izin, sakit, atau cuti ke atasan.', ['Pilih jenis, tanggal, dan alasan; lampirkan surat dokter kalau sakit.', 'Dibuka sebagai halaman web Absensi WHL di dalam app.'],
@@ -1583,7 +1585,8 @@
     else if (a === 'lembur') { if (window.WHL_LEMBUR) window.WHL_LEMBUR.bukaAju(ctxNota()); } /* v3.15: tanpa server lembur -> "Fitur lembur segera hadir" */
     else if (a === 'lemburAcc') { if (window.WHL_LEMBUR) window.WHL_LEMBUR.bukaAcc(ctxNota()); }
     else if (a === 'izin') { R.getar(); bukaWeb(K.ABSEN + '?mode=izin'); }
-    else if (a === 'izinAju' || a === 'izinSaya' || a === 'izinAcc') { R.getar(); if (window.WHL_IZIN && window.WHL_IZIN.aktif()) window.WHL_IZIN.buka(ctxIzin(), a === 'izinAju' ? 'aju' : a === 'izinAcc' ? 'acc' : 'saya'); else bukaWeb(K.ABSEN + '?mode=izin'); } /* v3.19 */
+    else if (a === 'izinAjuCuti' && window.WHL_IZIN && window.WHL_IZIN.bukaCuti && window.WHL_IZIN.aktif()) { R.getar(); window.WHL_IZIN.bukaCuti(ctxIzin()); } /* cuti-1tahun-bukti-1des */
+    else if (a === 'izinAju' || a === 'izinAjuCuti' || a === 'izinSaya' || a === 'izinAcc') { R.getar(); if (window.WHL_IZIN && window.WHL_IZIN.aktif()) window.WHL_IZIN.buka(ctxIzin(), a === 'izinAju' ? 'aju' : a === 'izinAcc' ? 'acc' : 'saya'); else bukaWeb(K.ABSEN + '?mode=izin'); } /* v3.19 */
     else if (a === 'lemburRiwayat') { R.getar(); if (window.WHL_IZIN) window.WHL_IZIN.bukaLembur(ctxIzin()); }
     else if (a === 'segar') { if (D.serverJam) { D.segarGagal = ''; D.menyegar = true; } else D = {}; gambar(); segarSemua(); } /* v3.9.2: segarkan tanpa menghapus data yang sedang tampil */
     else if (a === 'kpiUlang') { KPI = null; PROFIL = null; gambar(); muatProfil(true); }
