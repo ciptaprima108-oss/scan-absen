@@ -1,15 +1,13 @@
 {
- "versi": "1.2.2",
- "versionCode": 5,
+ "versi": "1.2.3",
+ "versionCode": 6,
  "minVersionCode": 1,
  "wajib": false,
  "catatan": [
-  "Kotak halangan (Foto DO dulu / Isi data DO dulu / Wajib service): tombol hijau Mau PERBAIKAN / SERVICE? Lapor langsung ke Pos Kontrol",
-  "Jenis lapor ke-4: BAN / TYRE; layar akhir menyebut petugas dari Pos Kontrol",
-  "Tanda tangan driver di kwitansi / voucher cetak dibuat tebal & jelas"
+  "Baca tulisan DO lebih ketat: kode transportir wajib 5 angka + berat 2 desimal (tulisan salah tidak lagi lolos dengan berat keliru)"
  ],
- "apk": "GASPOL-WHL-v1.2.2.apk",
- "ukuran": 19691963,
- "sha256": "a4fc249111baa0cd0add9195a151eb1c5a9d0b2729564fe58565dd64f3338b0c",
- "dibuat": "2026-11-28 12:06"
+ "apk": "GASPOL-WHL-v1.2.3.apk",
+ "ukuran": 19692186,
+ "sha256": "e2ac094977e7660f27b7550c0af35b214626ed0baaddc939ee3377407d180ba6",
+ "dibuat": "2026-12-01 06:46"
 }
