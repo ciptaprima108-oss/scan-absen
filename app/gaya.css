@@ -475,3 +475,11 @@ html[data-tema="gelap"] .fmB.saya { background:#245a7f; }
 .peta-ket { font-size:12px; color:#8a9bb2; font-weight:700; margin-top:4px; line-height:1.4; }
 .peta-k .app { margin-top:10px; background:#15233a; box-shadow:none; color:#e6edf5; } .peta-k .app small { color:#9fb3c8; } .peta-k .app .ik { background:#0e1828; }
 html.hemat .peta-isi svg .flow, html.hemat .peta-isi svg .stGlow { animation:none; }
+/* kpi-keluar-jalur-1des (Fanza: "tampilannya masih ada yg keluar dari jalur"): pita .tagT nowrap yang panjang
+   (mis. "Menunggu penilaian atasan ... Pedoman Bab 8.2") melebarkan kolom grid .aspekL -> seluruh halaman Akun geser ke samping di HP.
+   1) kolom grid boleh menyempit, 2) pita boleh turun baris kalau tidak muat, 3) pengaman: isi app tidak bisa digulir ke samping. */
+.aspekL { grid-template-columns:minmax(0,1fr); }
+.aspek, .kpiB { min-width:0; max-width:100%; }
+.aspek .at b, .kpi .at b, .aspek small, .kpi small { overflow-wrap:anywhere; }
+.tagT { white-space:normal; max-width:100%; overflow-wrap:anywhere; }
+#layarApp { overflow-x:clip; }
