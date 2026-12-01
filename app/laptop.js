@@ -1,4 +1,4 @@
-/* v3.48 pasangan laptop.css — hanya aktif di layar lebar (>= 1200 px) dengan mouse/touchpad. Di HP/tablet tidak melakukan apa-apa.
+/* v3.48 pasangan laptop.css — aktif di laptop & tablet/iPad (app-tablet-laptop-1des: syarat ukuran layar sama dengan laptop.css). Di HP tidak melakukan apa-apa.
  *  1. Menu samping diklik saat layar modul (lapis) masih terbuka -> modul ditutup dulu lewat tombol Kembali app (WHL_KEMBALI),
  *     sama seperti tombol Back Android (diulang s/d 10x untuk layar dalam), jadi draf isian modul tetap disimpan modul seperti biasa.
  *     Kalau modul membuka pertanyaan/konfirmasi atau tetap terbuka, klik menu dibatalkan supaya pertanyaan modul terlihat.
@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var mq; try { mq = window.matchMedia('(min-width:1200px) and (hover:hover) and (pointer:fine)'); } catch (e) { return; }
+  var mq; try { mq = window.matchMedia('(min-width:1000px), (min-width:768px) and (min-height:600px)'); } catch (e) { return; } /* app-tablet-laptop-1des: sama dengan laptop.css (iPad/tablet ikut menu samping) */
   function aktif() { return !!(mq && mq.matches); }
   function tanda() { document.documentElement.classList.toggle('laptop', aktif()); }
   tanda(); try { mq.addEventListener('change', tanda); } catch (e) { try { mq.addListener(tanda); } catch (x) { /* */ } }

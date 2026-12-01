@@ -1,18 +1,23 @@
 /* v3.48 (Fanza 23 Nov: "buatkan App WHL untuk laptop juga") â€” TATA LETAK LAPTOP / PC.
- * Hanya berlaku di layar lebar (>= 1200 px) DENGAN mouse/touchpad (hover + pointer halus).
- * HP & tablet (iPad sentuh) tidak kena sama sekali -> tampilan HP tetap persis sama. Logika app tidak diubah.
+ * Sejak app-tablet-laptop-1des: berlaku di laptop DAN tablet/iPad (syarat di bawah, menurut ukuran layar saja).
+ * HP tidak kena sama sekali -> tampilan HP tetap persis sama. Logika app tidak diubah.
  *  - bilah navigasi bawah jadi MENU SAMPING kiri (Beranda, Aktivitas, Forum, Kotak masuk, Akun)
  *  - isi lebih lebar (maks 1180 px) + daftar jadi grid 2-4 kolom (katalog unit, data karyawan, nota, kasbon, unit, kartu ringkasan)
  *  - layar modul (lapis) dibuka di sebelah kanan menu samping; lembar bawah (tirai) jadi kotak dialog di tengah
  * Pasangannya laptop.js (menu samping menutup layar modul lewat tombol Kembali app, tombol Esc = Kembali).
  * Selektor modul diawali "html" supaya menang dari <style> yang disuntik modul (katalog.js, karyawan.js) sesudah berkas ini.
  */
-@media (min-width:1200px) and (hover:hover) and (pointer:fine) {
+/* app-tablet-laptop-1des (Fanza 1 Des: "versi tab nya ... seperti versi laptop", "Buat full screenn"):
+ * syarat lama (>= 1200 px + mouse) diganti UKURAN LAYAR saja -> iPad / tablet Android ikut tata letak laptop, tegak & rebah:
+ *   - lebar >= 1000 px (tablet rebah, laptop; termasuk saat keyboard layar tablet Android memendekkan tinggi), ATAU
+ *   - lebar >= 768 px DAN tinggi >= 600 px (iPad / tablet tegak).
+ * HP tegak (< 768) dan HP rebah (lebar < 1000, tinggi < 600) TIDAK kena -> tampilan HP tetap. Laptop >= 1200 px sama seperti dulu. */
+@media (min-width:1000px), (min-width:768px) and (min-height:600px) {
   :root { --sb:236px; }
 
   /* ---------- menu samping ---------- */
   #layarApp { padding-left:var(--sb); }
-  #layarApp .nav { top:0; bottom:0; left:0; right:auto; width:var(--sb); padding:18px 14px; border-top:0; border-right:1px solid var(--garis); box-shadow:4px 0 18px rgba(16,42,84,.05); overflow-y:auto; z-index:6; backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--panel); }
+  #layarApp .nav { top:0; bottom:0; left:0; right:auto; width:var(--sb); padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); border-top:0; border-right:1px solid var(--garis); box-shadow:4px 0 18px rgba(16,42,84,.05); overflow-y:auto; z-index:6; backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--panel); }
   #layarApp .nav::before { content:"Pusat WHL"; display:flex; align-items:center; gap:10px; height:44px; padding:0 8px 0 56px; margin:0 0 18px; font:800 17px/1.15 'Plus Jakarta Sans', Nunito, system-ui, sans-serif; color:var(--teks);
     background:url("img/logo-whl-biru.png") 6px center / 40px 40px no-repeat; }
   #layarApp .nav > div { max-width:none; margin:0; display:flex; flex-direction:column; align-items:stretch; gap:4px; }
@@ -87,4 +92,21 @@
   #layarApp button, .lapis button, .tirai button { cursor:pointer; }
   * { scrollbar-width:thin; scrollbar-color:var(--garis) transparent; }
   #layarLogin .wrap { padding-top:8vh; }
+}
+
+/* app-tablet-laptop-1des: TABLET / jendela sedang (768-1149 px) -> menu samping lebih ramping (208 px).
+ * Beranda: banner + kotak layanan bersebelahan mulai 1000 px (iPad rebah); iPad tegak (< 1000 px) bertumpuk 1 kolom lebar. */
+@media (min-width:768px) and (max-width:1149px) and (min-height:600px), (min-width:1000px) and (max-width:1149px) {
+  :root { --sb:208px; }
+  #layarApp .kpl, #layarApp .isiWrap { padding-left:22px; padding-right:22px; }
+  #layarApp .melayang { right:22px; width:400px; max-width:calc(100vw - var(--sb) - 44px); }
+}
+@media (min-width:768px) and (max-width:999px) and (min-height:600px) { /* iPad tegak: banner & kotak layanan bertumpuk */
+  #isi:has(> .bnrKotak + .kLayanan) { display:block; }
+  #isi:has(> .bnrKotak + .kLayanan) > .bnrKotak + .kLayanan { display:block; }
+}
+/* layar sentuh (iPad / tablet): tanpa efek "melayang" saat disentuh (hover lengket di layar sentuh) */
+@media (hover:none) and (min-width:768px) {
+  .ly:hover span, html .ktlLapis .ktlKartu:hover, html .kryLapis .kbKartu:hover { transform:none; }
+  #layarApp .nav button:hover:not(.on) { background:transparent; color:var(--redup); }
 }

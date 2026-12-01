@@ -1043,11 +1043,19 @@
       + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
   }
   /* Kepala: sapaan besar + hari tambang + pil status (gaya kepala Pusat web) */
+  /* app-tablet-laptop-1des: umur data ringkasan (serverJam "dd/MM/yyyy HH:mm" WIB). Basi = lebih dari 60 menit lalu; jamData() menyebut tanggal kalau bukan hari ini. */
+  function epochData() { var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2})[:.](\d{2})/.exec(String(D.serverJam || '')); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] - 7, +m[5]) : NaN; }
+  function dataBasi() { var t = epochData(); return !isNaN(t) && Date.now() - t > 3600000; }
+  function jamData() {
+    var j = String(D.serverJam || ''), jam = j.slice(-5).replace(':', '.'), t = epochData(); if (isNaN(t)) return jam;
+    var a = new Date(t + 7 * 3600000), b = new Date(Date.now() + 7 * 3600000);
+    return a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10) ? jam : ('0' + a.getUTCDate()).slice(-2) + '/' + ('0' + (a.getUTCMonth() + 1)).slice(-2) + ' ' + jam;
+  }
   function gambarKepala() {
     if (!SESI) return; var u = SESI.user, P = D.pos && D.pos.ok ? D.pos : null, nama = String(SESI.namaLengkap || u.nama || '').split(/\s+/)[0];
     pasangSuara();
     $('sapa').textContent = (window.WHL_ULTAH && window.WHL_ULTAH.saya() ? 'Hari spesialmu' : sapa()) + ', ' + (nama ? nama.charAt(0).toUpperCase() + nama.slice(1).toLowerCase() : '') + (window.WHL_ULTAH && window.WHL_ULTAH.saya() ? '! 🎉' : ''); /* tahap3 Andro-A: sapaan hari ulang tahun */
-    $('subTab').textContent = D.serverJam ? 'Hari tambang ' + String(D.hariTambang || '') + ' · ' + String(D.serverJam).slice(-5).replace(':', '.') + ' WIB' : 'PT. Whale Holder Logistic';
+    $('subTab').textContent = D.serverJam ? ((D.dariCache || D.segarGagal) && dataBasi() ? 'Data tersimpan ' + jamData() + ' WIB · ' + (D.segarGagal ? 'belum tersegarkan' : 'memuat data terbaru…') : 'Hari tambang ' + String(D.hariTambang || '') + ' · ' + String(D.serverJam).slice(-5).replace(':', '.') + ' WIB') : 'PT. Whale Holder Logistic'; /* app-tablet-laptop-1des: data simpanan HP yang sudah lama (mis. 1 minggu) jangan tampil seperti data hari ini */
     var pil = '';
     if (P && bolehUnit() && (P.perluTindakUmum != null ? P.perluTindakUmum : P.perluTindak)) pil += '<button type="button" class="pill merah" data-ke="tab:unit">🚨 ' + (daftarTindak().total || (P.perluTindakUmum != null ? P.perluTindakUmum : P.perluTindak)) + ' perlu ditindak</button>';
     if (u.peran !== 'driver' && ABSEN && ABSEN.ok) { var c = ABSEN.hari || [], m = c.filter(function (x) { return x.tipe === 'Masuk'; })[0], pl = c.filter(function (x) { return /^Pulang/.test(x.tipe); })[0]; pil += '<button type="button" class="pill' + (m ? ' hijau' : '') + '" data-ke="tab:absen">' + (m ? '✅ Masuk ' + esc(String(m.jam).replace(':', '.')) + (m.status === 'Telat' ? ' · telat' : '') : '🕘 Belum absen masuk') + (pl ? ' · pulang ' + esc(String(pl.jam).replace(':', '.')) : '') + '</button>'; }
@@ -1087,7 +1095,7 @@
   function gambarBeranda() {
     var u = SESI.user, kartu = u.kartu || [], h = '';
     /* v2.16 pola super-app: grid layanan -> kartu sorotan geser -> ringkasan. Perlu ditindak ada di kartu sorotan + Aktivitas + Kotak masuk. */
-    if (D.serverJam && (D.dariCache || D.segarGagal || D.menyegar)) h += '<div class="pitaData' + (D.segarGagal ? ' gagal' : '') + '">' + (D.segarGagal ? IK('alarm') + '<span>Belum bisa menyegarkan data (' + esc(D.segarGagal) + '). Yang tampil data jam ' + esc(String(D.serverJam).slice(-5).replace(':', '.')) + '.</span><button type="button" data-aksi="segar">Coba lagi</button>' : '<span class="putar"></span><span>Menyegarkan… yang tampil data jam ' + esc(String(D.serverJam).slice(-5).replace(':', '.')) + '</span>') + '</div>';
+    if (D.serverJam && (D.dariCache || D.segarGagal || D.menyegar)) h += '<div class="pitaData' + (D.segarGagal ? ' gagal' : '') + '">' + (D.segarGagal ? IK('alarm') + '<span>Belum bisa menyegarkan data (' + esc(D.segarGagal) + '). Yang tampil data ' + (dataBasi() ? 'lama ' : '') + (jamData().length > 5 ? '' : 'jam ') + esc(jamData()) + '.</span><button type="button" data-aksi="segar">Coba lagi</button>' : '<span class="putar"></span><span>Menyegarkan… yang tampil data ' + (dataBasi() ? 'lama ' : '') + (jamData().length > 5 ? '' : 'jam ') + esc(jamData()) + '</span>') + '</div>';
     if (window.WHL_ASISTEN && window.WHL_ASISTEN.boleh(SESI)) h += window.WHL_ASISTEN.kartuHtml(ctxAsisten()); /* v3.39 asisten-fanza-19nov: khusus Pak Fanza */
     if (window.WHL_BANNER) h += window.WHL_BANNER.html(); /* v3.6 banner pengumuman (karusel) */
     if (window.WHL_HRD && window.WHL_HRD.mode(SESI)) h += window.WHL_HRD.berandaHtml(ctxDriver()); /* app-hrd-seperti-karyawan-27nov: kartu Ruang HRD di Beranda staf */
