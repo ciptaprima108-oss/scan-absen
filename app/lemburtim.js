@@ -45,8 +45,9 @@
   /** tombol di kartu Lembur (tab Kehadiran). L = WHL_LEMBUR.ringkas(). */
   function tombolKehadiran(ctx, L) {
     CTX = ctx || CTX; pasangKlik();
-    if (!boleh(L)) return '';
-    return '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-lbt="buka">👥 Riwayat lembur tim</button></div>';
+    var fb = window.WHL_LEMBURFOTO ? window.WHL_LEMBURFOTO.tombol(ctx) : ''; /* v3.83 lembur-export-1des: foto bukti lembur untuk SEMUA yang punya lembur ACC */
+    if (!boleh(L)) return fb;
+    return '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-lbt="buka">👥 Riwayat lembur tim</button></div>' + fb;
   }
   /** tombol di Ruang HRD (hrd.js). */
   function tombolHrd(ctx) {
@@ -130,7 +131,7 @@
     if (galat && !DATA) return '<div class="kartu lbtKosong">' + esc(galat) + '<br><button type="button" class="tKecil" data-i="ulang" style="margin-top:10px">Coba lagi</button></div>';
     if (!DATA) return '<div class="lbtMuat"><i></i><span>Memuat lembur semua karyawan…</span></div>';
     var T = DATA.total || {};
-    var h = navBulan()
+    var h = navBulan() + (window.WHL_LEMBURFOTO ? window.WHL_LEMBURFOTO.tombolEkspor(DATA) : '') /* v3.83 lembur-export-1des: tombol PDF + Excel bulan ini */
       + '<div class="lbtRk"><div><small>Orang</small><b>' + (T.orang || 0) + '</b></div><div><small>Jam ACC</small><b>' + angkaJam(T.jamAcc) + '</b></div><div><small>Jam tercatat</small><b>' + angkaJam(T.jamTercatat) + '</b></div></div>'
       + '<div class="lbtRk"><div class="h"><small>Disetujui</small><b>' + (T.disetujui || 0) + '</b></div><div class="m"><small>Ditolak</small><b>' + (T.ditolak || 0) + '</b></div><div class="k"><small>Menunggu</small><b>' + (T.menunggu || 0) + '</b></div></div>'
       + '<div class="lbtKet">Total ' + (T.ajuan || 0) + ' ajuan. Jam ACC = lembur yang di-ACC pimpinan. Jam tercatat = lembur nyata dari scan pulang yang sudah dikonfirmasi (mulai 1 Des dihitung lewat jam pulang + 1 jam).' + (DATA.dihitung ? ' Data jam ' + esc(DATA.dihitung) + '.' : '') + '</div>'
@@ -199,7 +200,7 @@
       if (b.getAttribute('data-lbt') === 'buka') { getar(); buka(CTX); }
     });
   }
-  function lupakan() { DATA = null; galat = ''; CEK = { token: '', boleh: null, jalan: false }; tutup(); }
+  function lupakan() { if (window.WHL_LEMBURFOTO) window.WHL_LEMBURFOTO.lupakan(); /* lembur-export-1des */ DATA = null; galat = ''; CEK = { token: '', boleh: null, jalan: false }; tutup(); }
 
   window.WHL_LEMBURTIM = { aktif: aktif, boleh: boleh, tombolKehadiran: tombolKehadiran, tombolHrd: tombolHrd, buka: buka, lupakan: lupakan };
 })();
