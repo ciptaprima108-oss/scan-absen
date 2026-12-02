@@ -1,14 +1,14 @@
 {
- "versi": "3.59",
- "versionCode": 360,
- "minVersionCode": 360,
+ "versi": "3.83",
+ "versionCode": 384,
+ "minVersionCode": 384,
  "wajib": true,
  "catatan": [
-  "Update wajib: kuesioner bulanan wajib diisi LENGKAP (semua pertanyaan) sebelum App WHL bisa dipakai",
-  "Menu Pos Kontrol + Ganti Ban kini juga ada di APK"
+  "Update wajib: App WHL 3.83 (P2H, Ruang HRD, ID card, cuti H-7, Pending, Kimper sementara, foto & export lembur)",
+  "Mulai versi ini App ikut update web otomatis, tidak perlu pasang APK baru tiap ada fitur baru"
  ],
- "apk": "WHL-App-v3.59.apk",
- "ukuran": 8958744,
- "sha256": "93517e0b62c3cc83ab0c17c96b4e8ab0652b926a2fe5ddf7c444a1126b4cd0be",
- "dibuat": "2026-11-26 03:31"
+ "apk": "WHL-App-v3.83.apk",
+ "ukuran": 9450098,
+ "sha256": "1255ff436b58ce1de56c9e8e884e06f73203ab19550f933c2d11a554d795668a",
+ "dibuat": "2026-12-02 00:29"
 }
