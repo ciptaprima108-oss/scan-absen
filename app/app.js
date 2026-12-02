@@ -1170,7 +1170,7 @@
   function kartuProyeksi() {
     var X = hitungProyeksi(); if (!X) return '';
     var TG = X.TG, pc = Math.min(100, X.persen), ph = Math.min(100, X.harus / X.target * 100), pj = Math.min(100, X.pp), perHari = X.sisaHari ? X.sisa / X.sisaHari : 0;
-    return '<h2 class="bagW">Proyeksi bulan ini <span>' + esc(TG.bulan || '') + contoh() + '</span></h2><button type="button" class="uh proy" data-kt="ritase">'
+    return '<h2 class="bagW">Proyeksi bulan ini <span>' + esc(TG.bulan || '') + (TG.targetIkut ? ' · <small>' + esc(TG.targetKet || 'target ikut bulan lalu') + '</small>' : '') /* target-km-bulan-baru-2des */ + contoh() + '</span></h2><button type="button" class="uh proy" data-kt="ritase">'
       + '<div class="proyAtas"><div class="cincin" style="--p:' + pc + '"><div><b>' + pr1(X.persen) + '%</b><small>tercapai</small></div></div>'
       + '<div class="proyKanan"><span class="lencanaP ' + X.lab[1] + '">' + IK(X.lab[1] === 'tembus' ? 'centang' : X.lab[1] === 'mepet' ? 'alarm' : 'grafik') + X.lab[0] + '</span>'
       + '<small>Proyeksi KM akhir bulan</small><b class="proyAngka">' + rp(Math.round(X.proy)) + ' <i>km</i></b><em>' + pr1(X.pp) + '% dari target ' + rp(X.target) + ' km</em></div></div>'

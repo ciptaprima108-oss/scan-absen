@@ -432,7 +432,7 @@
       + '<textarea class="pkaIn" id="pkaPekLain" style="margin-top:8px" placeholder="detail perbaikan (mis. ganti kampas rem roda belakang kiri)">' + esc(M.pekLain || '') + '</textarea>';
     h += '<div class="pkaLbl">🔩 Sparepart dipakai <span class="w">wajib</span><small>boleh "Tidak ada"</small></div><div class="pkaChips" id="pkaSp">' + chipsSp() + '</div>'
       + '<div class="pkaDua" style="grid-template-columns:1fr auto;margin-top:8px"><input class="pkaIn" id="pkaSpLain" placeholder="sparepart lain (ketik)"><button type="button" class="pkaTombol abu" style="margin:0;padding:0 14px" data-p="spTambah">+ Tambah</button></div>';
-    if (t.jenis === 'SERVICE') h += '<div class="pkaLbl">🛢 KM unit <span class="w">wajib (ganti oli)</span></div><input class="pkaIn" id="pkaKm" inputmode="numeric" value="' + esc(M.km || '') + '" placeholder="mis. 125400">';
+    if (t.jenis === 'SERVICE') h += '<div class="pkaLbl">🛢 KM unit ' + (pkaCumaFilter(t.ker) ? '<small>opsional (ganti filter saja)</small>' : '<span class="w">wajib (ganti oli)</span>') + '</div><input class="pkaIn" id="pkaKm" inputmode="numeric" value="' + esc(M.km || '') + '" placeholder="mis. 125400">';
     h += '<div class="pkaLbl">🕒 Jam selesai <small>ubah kalau selesainya lebih awal</small></div><input class="pkaIn" id="pkaJam" type="datetime-local" value="' + esc(M.jam || jamKiniLokal()) + '">';
     h += '<div class="pkaLbl">📷 Foto hasil pekerjaan <span class="w">wajib</span><small>foto unit sesudah dikerjakan</small></div>'
       + '<div class="pkaFoto"><button type="button" class="utama" data-p="foto:kamera">📷 Foto kamera</button><button type="button" data-p="foto:galeri">🖼️ Dari galeri</button></div>'
@@ -514,10 +514,12 @@
     });
   }
   function bukaSelesai(t) { TTD = {}; bukaModal('selesai', t, { pek: [], pekLain: '', sp: [], km: '', jam: '', foto: '' }); }
+  /* revisi-tiket-km-2des: ganti filter saja (tanpa kata oli) = KM tidak wajib, sama dengan server pkCumaFilter_ */
+  function pkaCumaFilter(s) { var x = ' ' + String(s || '').toUpperCase() + ' '; return /FILTER|SARINGAN/.test(x) && !/(^|[^A-Z])(OLI|OIL|OLIE)([^A-Z]|$)/.test(x); }
   function kirimSelesai() {
     var t = M.t, pek = teksPekerjaan(), km = String((el.querySelector('#pkaKm') || {}).value || '').trim(), jam = String((el.querySelector('#pkaJam') || {}).value || '').trim();
     var dD = ttdData('D'), dM = ttdData('M');
-    var salah = !pek ? 'Isi pekerjaan yang dikerjakan (ketuk atau tulis).' : !M.sp.length ? 'Pilih sparepart yang dipakai (atau "Tidak ada").' : (t.jenis === 'SERVICE' && !km) ? 'KM wajib untuk ganti oli.'
+    var salah = !pek ? 'Isi pekerjaan yang dikerjakan (ketuk atau tulis).' : !M.sp.length ? 'Pilih sparepart yang dipakai (atau "Tidak ada").' : (t.jenis === 'SERVICE' && !km && !pkaCumaFilter((t.ker || '') + ' ' + pek)) ? 'KM wajib untuk ganti oli.'
       : !M.foto ? '📷 Foto hasil pekerjaan wajib — ketuk "Foto kamera".' : !dD ? 'Tanda tangan DRIVER wajib.' : !dM ? 'Tanda tangan MEKANIK wajib.' : '';
     if (salah) { msg(salah, 'err'); if (!M.foto) { var f = el.querySelector('#pkaFotoSt'); if (f) { f.className = 'pkaFotoSt err'; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } return; }
     kirim('selesai', { armada: t.ar, id: t.id, pekerjaan: pek, sparepart: M.sp.slice(), km: km, jamSelesai: jam, foto: M.foto, ttdDriver: dD, ttdMekanik: dM }, str() && str().tahapB() ? function (h) { str().sesudahSelesai(t, h, M); } : null); /* pk-app-setara-web-26nov: pekerjaan storing disimpan sesudah tiket selesai */
