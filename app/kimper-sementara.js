@@ -158,7 +158,7 @@
     var hr = hariAturan(), lewat = o.sisa == null ? hr : hr - o.sisa, pct = Math.max(4, Math.min(100, Math.round(lewat / hr * 100)));
     var w = o.warna === 'lewat' ? 'var(--merah)' : o.warna === 'segera' ? 'var(--kuning)' : o.warna === 'ok' ? 'var(--hijau)' : 'var(--garis)';
     return '<button type="button" class="ksBr" data-ks="o:' + esc(o.kode) + '"' + (lebar() && pilih === o.kode ? ' style="outline:2.5px solid var(--utama)"' : '') + '><span class="ksAv">' + esc(inisial(o.nama)) + '</span><span class="tx"><b>' + esc(o.nama) + '</b><small>'
-      + (o.id ? esc(o.id) : '<span class="ksTag">Belum ada ID</span>') + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.status === 'AKTIF' ? tahapTeks(o.tahap) : 'induksi ' + tgl(o.induksi)) + '</small>'
+      + (o.id ? esc(o.id) : '<span class="ksTag">Belum ada ID</span>' + (o.saranId ? ' mirip ' + esc(o.saranId.nama) + '?' : '')) /* kimper-sementara-id-2des */ + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.status === 'AKTIF' ? tahapTeks(o.tahap) : 'induksi ' + tgl(o.induksi)) + '</small>'
       + (o.status === 'AKTIF' ? '<span class="ksBar"><i style="width:' + pct + '%;background:' + w + '"></i></span>' : '') + '</span><span class="ksPil ' + pilKelas(o) + '">' + esc(pilTeks(o)) + '</span></button>';
   }
   function daftarHtml() {
@@ -206,6 +206,8 @@
     h += '<div class="kartu ksHero"><div class="ksAv">' + esc(inisial(o.nama)) + '</div><h2>' + esc(o.nama) + '</h2><p>' + esc(o.id || 'Belum ada ID WHL') + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.jabatan || '-') + '</p>' + statusBesar(o) + '</div>';
     if (ubah && o.status === 'AKTIF' && o.kopKimper && o.kopKimper.kop) h += '<div class="ksInfo">DATA KIMPER sudah mencatat KOP no <b>' + esc(o.kopKimper.kop) + '</b>' + (o.kopKimper.berlaku ? ' (berlaku s/d ' + esc(tgl(o.kopKimper.berlaku)) + ')' : '') + '. Kalau benar sudah terbit, ketuk <b>KOP terbit</b>.</div>';
     if (ubah && o.berlakuSheet) h += '<div class="ksInfo">Di sheet tertulis berlaku s/d ' + esc(dmy(o.berlakuSheet)) + '. Aturan 14 hari: ' + esc(dmy(o.berlaku)) + ' (App pakai aturan). Simpan sekali untuk menyamakan sheet.</div>';
+    if (o.idOtomatis) h += '<div class="ksInfo">ID <b>' + esc(o.id) + '</b> diambil otomatis dari data karyawan (nama sama persis).' + (ubah ? ' Ketuk <b>Ubah</b> lalu <b>Simpan</b> sekali kalau mau ID ini tersimpan di sheet.' : '') + '</div>'; /* kimper-sementara-id-2des */
+    if (!o.id && o.saranId) h += '<div class="ksInfo">Belum ada ID. Di data karyawan ada yang mirip: <b>' + esc(o.saranId.namaData || o.saranId.nama) + '</b> (' + esc(o.saranId.id) + ').' + (ubah ? ' Kalau orangnya sama: <button type="button" class="ksLink" data-ks="pakaiSaran">Pakai ID ini</button> lalu Simpan.' : ' Admin Rike / pimpinan yang memastikan.') + '</div>';
     if (ubah && o.status === 'AKTIF' && !o.tahap) h += '<div class="ksInfo">Tahap belum diisi (data impor). Ketuk <b>Ubah</b> lalu pilih tahap.</div>';
     h += '<div class="kartu"><div class="ksH3">Proses sampai kimper permanen</div>' + alurHtml(o) + '</div>';
     h += '<div class="kartu"><div class="ksH3">Data</div><dl class="ksDl"><dt>ID WHL</dt><dd>' + esc(o.id || 'belum ada') + '</dd><dt>Vendor</dt><dd>' + esc(o.vendor || '-') + '</dd><dt>Jabatan</dt><dd>' + esc(o.jabatan || '-') + '</dd><dt>Tgl induksi</dt><dd>' + esc(dmy(o.induksi)) + '</dd><dt>Berlaku s/d</dt><dd>' + esc(dmy(o.berlaku)) + '</dd><dt>Tahap</dt><dd>' + esc(o.status === 'AKTIF' ? tahapTeks(o.tahap) : o.status) + '</dd>'
@@ -478,6 +480,7 @@
     if (n.indexOf('seg:') === 0) { F.seg = n.slice(4); getar(); simpanGulir(); lapis(); return; }
     if (n === 'tambah') { bukaForm('baru'); return; }
     if (n === 'ubah') { bukaForm('ubah'); return; }
+    if (n === 'pakaiSaran') { var so = cariKode(pilih); if (!so || !so.saranId) return; bukaForm('ubah'); FORM.isi.id = so.saranId.id; FORM.isi.nama = so.saranId.namaData || so.saranId.nama; FORM.manual = false; lapis(); return; } /* kimper-sementara-id-2des */
     if (n === 'panjang') { bukaForm('panjang'); return; }
     if (n === 'kop' || n === 'batal') { var o = cariKode(pilih); AKSI = { nilai: n === 'kop' && o && o.kopKimper ? o.kopKimper.kop : '', kirim: false, galat: '' }; layar = n; lapis(); return; }
     if (n === 'kirimAksi') { kirimAksi(); return; }
