@@ -55,6 +55,7 @@
   function stafOk() { var A = aksesBaru() ? akses() : null; if (H) return !!H.bolehStaf; return !!(A && A.bolehStaf); }
 
   /* sisa gaji tampil tidak minus; merah kalau habis karena potongan (atau gaji rit sendiri minus) */
+  function chipBayar(o) { if (o.ritDibayar == null || !o.rit) return ''; return o.ritDibayar >= o.rit ? '<span class="gjiChip" style="background:#dcfce7;color:#166534">✅ Dibayar</span>' : '<span class="gjiChip kuning">⏳ Belum</span>'; } /* gaji-app-ikut-gpe-2des */
   function sisaTampil(o) { return Math.max(0, Number(o.bersih) || 0); }
   function habis(o) { var b = Number(o.bersih) || 0; return b < 0 || (b <= 0 && (Number(o.dipotong) || 0) > 0); }
 
@@ -169,6 +170,8 @@
     if (!H) return h + '<div class="kartu gjiMuat"><span class="putar"></span><br>' + (gajiOk() ? 'Menghitung gaji driver…' : 'Memuat cicilan karyawan…') + '<br><small>Pertama kali bisa 20–40 detik (server membaca DO, kasbon, cicilan).</small></div>';
     if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + ' Angka di bawah dari muatan sebelumnya.</span></div>';
     if (H.tutupBuku) h += '<div class="pitaData">' + IK('centang') + '<span>Gaji ' + esc(bulan(H.periode)) + ' sudah tutup buku.</span></div>';
+    if (H.statusBayar) { var SBp = H.statusBayar, nB = (H.driver || []).reduce(function (s, o) { return s + (Number(o.ritDibayar) || 0); }, 0), nR = (H.driver || []).reduce(function (s, o) { return s + (Number(o.rit) || 0); }, 0); /* gaji-app-ikut-gpe-2des */
+      h += '<div class="pitaData' + (nR && nB >= nR ? '' : ' gagal') + '">' + IK(nR && nB >= nR ? 'centang' : 'alarm') + '<span>' + (nR && nB >= nR ? '✅ Gaji ' + esc(bulan(H.periode)) + ' sudah dibayar' : '⏳ ' + num(nB) + ' dari ' + num(nR) + ' rit sudah dibayar') + ' · ' + (SBp.gpe ? 'rekap GPE diunggah (' + num(SBp.gpe.n) + ' rit)' : 'rekap GPE belum diunggah') + '.</span></div>'; }
     if (!H.terbawaSiap && H.terbawaMulai && H.periode > H.terbawaMulai) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>Bulan lalu belum tutup buku: sisa kasbon terbawa belum ikut dihitung.</span></div>';
 
     if (!gajiOk()) { /* v3.14: cuma hak rekap cicilan karyawan (tanpa angka gaji driver) */
@@ -231,14 +234,14 @@
   function kartuDriver(o) {
     var kunci = 'd:' + o.driver, buka = !!terbuka[kunci], hb = habis(o), potKas = (Number(o.potKasbon) || 0) + (Number(o.kasbonMasuk) || 0);
     var h = '<button type="button" class="gjiKartu' + (hb ? ' habis' : '') + '" data-g="buka:' + esc(kunci) + '" aria-expanded="' + buka + '"><div class="at">'
-      + '<span class="nm"><b>' + esc(o.driver) + (hb ? '<span class="gjiChip merah">' + (o.bersih < 0 ? 'Minus' : 'Habis dipotong') + '</span>' : '') + '</b><small>' + esc(o.lambung || 'tanpa lambung') + ' · ' + num(o.rit) + ' rit · ' + num(o.ton, 2) + ' t' + (o.tunggu ? ' · ' + num(o.tunggu) + ' belum lapor' : '') + '</small></span>'
+      + '<span class="nm"><b>' + esc(o.driver) + (hb ? '<span class="gjiChip merah">' + (o.bersih < 0 ? 'Minus' : 'Habis dipotong') + '</span>' : '') + chipBayar(o) + '</b><small>' + esc(o.lambung || 'tanpa lambung') + ' · ' + num(o.rit) + ' rit · ' + num(o.ton, 2) + ' t' + (o.tunggu ? ' · ' + num(o.tunggu) + ' belum lapor' : '') + '</small></span>'
       + '<span class="ss"><small>Sisa gaji</small><b>' + esc(rp(sisaTampil(o))) + '</b></span></div>'
       + '<div class="gjiMini"><div><small>Gaji kotor</small><b>' + esc(rp(o.gajiKotor)) + '</b></div><div><small>Cicilan HP</small><b>' + esc(rp(o.potCicilan)) + '</b></div><div><small>Kasbon</small><b>' + esc(rp(potKas)) + '</b></div></div>'
       + (o.terbawa > 0 ? '<div class="gjiTerbawa">↪ Sisa kasbon terbawa ke bulan depan ' + esc(rp(o.terbawa)) + '</div>' : '');
     if (buka) {
       h += '<div class="gjiRinci">'
         + baris('Gaji rit', rp(o.gajiRit), num(o.rit) + ' rit · borongan ' + rp(o.borongan))
-        + (o.returRp ? baris('Retur solar', rp(o.returRp)) : '') + (o.potVcr ? baris('Voucher solar', rp(-o.potVcr)) : '') + (o.bonus ? baris('Bonus', rp(o.bonus)) : '')
+        + (o.returRp ? baris('Retur solar', rp(o.returRp)) : '') + (o.potVcr ? baris('Voucher solar', rp(-o.potVcr)) : '') + (o.bonus ? baris('Bonus', rp(o.bonus)) : '') + (o.bonusKm ? baris('Bonus KM unit', rp(o.bonusKm), (o.bonusKmRinci || []).map(function (x) { return x.lambung + ' ' + num(x.km) + ' km'; }).join(', ') + ' · ke driver batangan') : '') + (o.km ? baris('KM dibawa', num(o.km) + ' km') : '') + (H.statusBayar && H.statusBayar.gpe && o.ritKlop != null ? baris('Klop GPE', num(o.ritKlop) + '/' + num(o.rit) + ' rit', o.ritKlop < o.rit ? 'ada rit yang SJB-nya belum ada di rekap GPE' : '') : '') + (o.ritDibayar != null && o.rit ? baris('Status bayar', o.ritDibayar >= o.rit ? '✅ Dibayar' : o.ritDibayar ? '⏳ ' + num(o.ritDibayar) + '/' + num(o.rit) + ' rit dibayar' : '⏳ Belum dibayar') : '') /* gaji-app-ikut-gpe-2des */
         + baris('Gaji kotor', rp(o.gajiKotor), 'sebelum cicilan & kasbon', 'color:var(--teks)')
         + baris('Cicilan HP', rp(-o.potCicilan))
         + baris('Kasbon bulan ini', rp(-o.potKasbon), (o.bayar ? 'sudah dikurangi bayar ' + rp(o.bayar) : ''))
