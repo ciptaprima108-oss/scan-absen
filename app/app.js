@@ -286,7 +286,7 @@
     keTab(/^(beranda|unit|absen|apps|akun|kotak|aktivitas)$/.test(t0) ? t0 : 'beranda');
     muatIkonPilih().then(function () { if (tab === 'beranda' && IKON_PILIH) gambar(); }); /* v3.14 ikon Beranda pilihan sendiri */
     API.Pusat.beranda(SESI); /* v3.20 perf-dashboard-16nov: 1 RPC gabungan (kalau server punya) mengisi simpanan gajiAkses/izin/lembur/KPI; tanpa itu panggilan baca tetap dibagi-pakai (api.js) */
-    muatCacheRingkas().then(function () { muatRingkasan(false); }); muatAbsen(); muatProfil(false); muatKsn(); if (window.WHL_KSNW) window.WHL_KSNW.mulai({ sesi: function () { return SESI; }, ctxKsn: ctxKsn, ctxDriver: ctxDriver, roti: roti }); /* kuesioner-wajib-25nov */ setTimeout(muatForum, 1200);
+    muatCacheRingkas().then(function () { muatRingkasan(false); }); muatAbsen(); muatProfil(false); muatKsn(); if (window.WHL_KSNW) window.WHL_KSNW.mulai({ sesi: function () { return SESI; }, ctxKsn: ctxKsn, ctxDriver: ctxDriver, roti: roti }); /* kuesioner-wajib-25nov */ if (window.WHL_LSD) window.WHL_LSD.mulai({ sesi: function () { return SESI; }, roti: roti }); /* v3.85 lembur-aju-sendiri-1des: layar absen pulang dulu */ setTimeout(muatForum, 1200);
     setTimeout(function () { if (NOTIF.tiket && bolehUnit()) aturNotif(true); }, 1500); // pastikan jadwal cek latar terpasang
     setTimeout(function () { if (SESI && API.Pusat.asli()) pasangPush(); }, 2500); // notif-push-13nov
     setTimeout(function () { if (window.WHL_RILIS) window.WHL_RILIS.cekOtomatis(); }, 4000);

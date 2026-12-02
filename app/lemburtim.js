@@ -46,6 +46,7 @@
   function tombolKehadiran(ctx, L) {
     CTX = ctx || CTX; pasangKlik();
     var fb = window.WHL_LEMBURFOTO ? window.WHL_LEMBURFOTO.tombol(ctx) : ''; /* v3.83 lembur-export-1des: foto bukti lembur untuk SEMUA yang punya lembur ACC */
+    fb = (window.WHL_LSD ? window.WHL_LSD.tombol(ctx) : '') + fb; /* v3.85 lembur-aju-sendiri-1des: ajukan lembur sendiri sesudah absen pulang */
     if (!boleh(L)) return fb;
     return '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-lbt="buka">👥 Riwayat lembur tim</button></div>' + fb;
   }
