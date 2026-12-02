@@ -169,7 +169,8 @@
     if (galat && !H) return h + '<div class="kartu kosongKm">' + IK('alarm', 'besar') + '<b>Gaji driver belum bisa dibuka</b><small>' + esc(galat) + '</small><button type="button" class="tKecil" data-g="ulang" style="margin-top:10px">Coba lagi</button></div>';
     if (!H) return h + '<div class="kartu gjiMuat"><span class="putar"></span><br>' + (gajiOk() ? 'Menghitung gaji driver…' : 'Memuat cicilan karyawan…') + '<br><small>Pertama kali bisa 20–40 detik (server membaca DO, kasbon, cicilan).</small></div>';
     if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + ' Angka di bawah dari muatan sebelumnya.</span></div>';
-    if (H.tutupBuku) h += '<div class="pitaData">' + IK('centang') + '<span>Gaji ' + esc(bulan(H.periode)) + ' sudah tutup buku.</span></div>';
+    if (H.tutupBuku) h += '<div class="pitaData">' + IK('centang') + '<span>Gaji ' + esc(bulan(H.periode)) + ' sudah tutup buku — angka FINAL.</span></div>';
+    else h += '<div class="pitaData">' + IK('alarm') + '<span>Angka <b>SEMENTARA</b> (belum final): dihitung ulang dari Input DO, berubah tiap hari sampai gajian / tutup buku.</span></div>'; /* gaji-app-ikut-rombak-3des */
     if (H.statusBayar) { var SBp = H.statusBayar, nB = (H.driver || []).reduce(function (s, o) { return s + (Number(o.ritDibayar) || 0); }, 0), nR = (H.driver || []).reduce(function (s, o) { return s + (Number(o.rit) || 0); }, 0); /* gaji-app-ikut-gpe-2des */
       h += '<div class="pitaData' + (nR && nB >= nR ? '' : ' gagal') + '">' + IK(nR && nB >= nR ? 'centang' : 'alarm') + '<span>' + (nR && nB >= nR ? '✅ Gaji ' + esc(bulan(H.periode)) + ' sudah dibayar' : '⏳ ' + num(nB) + ' dari ' + num(nR) + ' rit sudah dibayar') + ' · ' + (SBp.gpe ? 'rekap GPE diunggah (' + num(SBp.gpe.n) + ' rit)' : 'rekap GPE belum diunggah') + '.</span></div>'; }
     if (!H.terbawaSiap && H.terbawaMulai && H.periode > H.terbawaMulai) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>Bulan lalu belum tutup buku: sisa kasbon terbawa belum ikut dihitung.</span></div>';
@@ -194,6 +195,7 @@
     else h += '<button type="button" class="tKecil" data-g="rekapStaf" style="width:100%;margin:0 0 10px">' + IK('dokumen') + ' Rekap PDF untuk HRD</button>';
     h += '<div id="gjiDaftar">' + daftarHtml() + '</div>';
     if (tab !== 'staf') h += catatanStafHtml();
+    if (tab !== 'staf') h += arsipHtml(); /* gaji-app-ikut-rombak-3des */
     h += '<div class="gjiKaki">Angka perkiraan dari server (rumus sama dengan Gaji di Input DO). Sisa gaji tidak dibuat minus: potongan yang tidak muat dibawa ke bulan depan sebagai <b>sisa kasbon terbawa</b>. '
       + 'Dihitung ' + esc(String(H.diambil || '-')) + ' WIB' + (H.dariCache ? ' (simpanan ≤10 menit, tekan ⟳ untuk hitung ulang)' : '') + '.</div>';
     return h;
@@ -231,6 +233,25 @@
     return '<div class="gjiJumlah">' + D.length + ' driver' + (cari ? ' cocok' : '') + '</div>' + D.map(kartuDriver).join('');
   }
   function baris(a, b, k, gaya) { return '<div class="gjiBaris"><span>' + esc(a) + (k ? '<small>' + esc(k) + '</small>' : '') + '</span><b' + (gaya ? ' style="' + gaya + '"' : '') + '>' + esc(b) + '</b></div>'; }
+  /* tutup-buku-otomatis-2des: status potong per kasbon / cicilan (urutan & teks sama dengan halaman Gaji Input DO tobPotongRinci):
+     cicilan HP -> sisa kasbon bulan lalu -> kasbon bulan ini urut tanggal (setoran menambah) -> kasbon dari retur; jumlah terpotong = o.dipotong.
+     'dibayar' = gaji bulan ini tutup buku, atau semua rit driver sudah dicap DIBAYAR. */
+  function bulanDepan(p) { var m = String(p || '').match(/^(\d{4})-(\d{2})$/); if (!m) return ''; var y = +m[1], b = +m[2] + 1; if (b > 12) { b = 1; y++; } return y + '-' + ('0' + b).slice(-2); }
+  function potongRinci(o) {
+    var per = (H && H.periode) || periode, bln = bulan(per), dep = bulan(bulanDepan(per)), sisa = Number(o.dipotong) || 0;
+    var dibayar = !!(H && H.tutupBuku) || (Number(o.rit) > 0 && o.ritDibayar != null && Number(o.ritDibayar) >= Number(o.rit));
+    function teks(jml) { var p = Math.max(0, Math.min(sisa, jml)); sisa -= p; var s = jml - p;
+      if (!dibayar) return '⏳ belum dipotong' + (s > 0 ? ' · gaji kurang, ' + rp(s) + ' akan terbawa ke ' + dep : ' (dipotong saat gaji ' + bln + ' dibayar)');
+      return s <= 0 ? '✔ sudah dipotong (gaji ' + bln + ')' : p > 0 ? '✔ dipotong ' + rp(p) + ' (gaji ' + bln + ') · ↪ ' + rp(s) + ' terbawa ke gaji ' + dep : '↪ belum terpotong, terbawa ke gaji ' + dep; }
+    var out = { cic: [], masuk: '', kas: {}, retur: '' };
+    (o.cicilanRinci || []).forEach(function (c) { out.cic.push(teks(Number(c.potong) || 0)); });
+    if (o.kasbonMasuk) out.masuk = teks(Number(o.kasbonMasuk) || 0);
+    (o.kasbonRinci || []).map(function (k, i) { return { k: k, i: i }; }).sort(function (a, b) { return String(a.k.tgl).localeCompare(String(b.k.tgl)) || a.i - b.i; }).forEach(function (x) {
+      if (x.k.jenis === 'BAYAR') { sisa += Number(x.k.jumlah) || 0; out.kas[x.i] = '↩ setoran (mengurangi kasbon)'; return; }
+      if (x.k.jenis === 'KASBON') out.kas[x.i] = teks(Number(x.k.jumlah) || 0); });
+    if (o.kasbonRetur) out.retur = teks(Number(o.kasbonRetur) || 0);
+    return out;
+  }
   function kartuDriver(o) {
     var kunci = 'd:' + o.driver, buka = !!terbuka[kunci], hb = habis(o), potKas = (Number(o.potKasbon) || 0) + (Number(o.kasbonMasuk) || 0);
     var h = '<button type="button" class="gjiKartu' + (hb ? ' habis' : '') + '" data-g="buka:' + esc(kunci) + '" aria-expanded="' + buka + '"><div class="at">'
@@ -245,13 +266,14 @@
         + baris('Gaji kotor', rp(o.gajiKotor), 'sebelum cicilan & kasbon', 'color:var(--teks)')
         + baris('Cicilan HP', rp(-o.potCicilan))
         + baris('Kasbon bulan ini', rp(-o.potKasbon), (o.bayar ? 'sudah dikurangi bayar ' + rp(o.bayar) : ''))
-        + (o.kasbonMasuk ? baris('Sisa kasbon bulan lalu', rp(-o.kasbonMasuk)) : '')
+        + (o.kasbonMasuk ? baris('Sisa kasbon bulan lalu', rp(-o.kasbonMasuk), potongRinci(o).masuk) : '')
         + baris('Total potongan', rp(-o.potongan)) + (o.potongan !== o.dipotong ? baris('Yang bisa dipotong', rp(-o.dipotong), 'dibatasi sampai gaji Rp 0') : '')
         + '<div class="gjiBaris tot"><span>Sisa gaji (perkiraan)</span><b style="color:' + (hb ? 'var(--tMerah)' : 'var(--tHijau)') + '">' + esc(rp(sisaTampil(o))) + '</b></div>'
         + (o.bersih < 0 ? baris('Catatan', 'gaji rit minus ' + rp(o.bersih), '', 'color:var(--tMerah)') : '')
         + (o.terbawa > 0 ? baris('Terbawa ke bulan depan', rp(o.terbawa), '', 'color:var(--tKuning)') : '');
-      if ((o.cicilanRinci || []).length) h += '<div class="gjiSub">Cicilan HP</div>' + o.cicilanRinci.map(function (c) { return baris(c.barang + (c.lunasCepat ? ' (lunas cepat)' : ''), rp(c.potong), 'ke-' + c.ke + ' dari ' + c.n + ' · sisa ' + rp(c.sisa)); }).join('');
-      if ((o.kasbonRinci || []).length) h += '<div class="gjiSub">Kasbon & bayar</div>' + o.kasbonRinci.map(function (k) { return baris((k.jenis === 'BAYAR' ? 'Bayar · ' : '') + (k.tgl || ''), rp(k.jenis === 'BAYAR' ? -k.jumlah : k.jumlah), k.ket || ''); }).join('');
+      var PR = potongRinci(o); /* tutup-buku-otomatis-2des */
+      if ((o.cicilanRinci || []).length) h += '<div class="gjiSub">Cicilan HP</div>' + o.cicilanRinci.map(function (c, iC) { return baris(c.barang + (c.lunasCepat ? ' (lunas cepat)' : ''), rp(c.potong), 'ke-' + c.ke + ' dari ' + c.n + ' · sisa ' + rp(c.sisa) + (PR.cic[iC] ? ' · ' + PR.cic[iC] : '')); }).join('');
+      if ((o.kasbonRinci || []).length) h += '<div class="gjiSub">Kasbon & bayar</div>' + o.kasbonRinci.map(function (k, iK) { return baris((k.jenis === 'BAYAR' ? 'Bayar · ' : '') + (k.tgl || ''), rp(k.jenis === 'BAYAR' ? -k.jumlah : k.jumlah), [k.ket || '', PR.kas[iK] || ''].filter(String).join(' · ')); }).join('') + (o.kasbonRetur ? baris('Kasbon dari retur', rp(o.kasbonRetur), PR.retur) : '');
       if ((o.lambungList || []).length > 1) h += baris('Lambung', o.lambungList.join(', '));
       if (o.nik) h += baris('NIK / kartu', o.nik);
       h += '</div>';
@@ -301,6 +323,24 @@
     janji.then(function (h) { if (!h || !h.ok) { roti((h && h.pesan) || 'PDF belum bisa dibuat.'); return; } bukaPdf(h.nama || 'dokumen.pdf', h.b64); }, function (e) { roti(String((e && e.message) || 'Gagal mengambil PDF.')); });
   }
 
+  /* gaji-app-ikut-rombak-3des: ARSIP gaji beku (tab ARSIP GAJI Input DO, ditulis saat tutup buku) — admin / pengawas, baca saja */
+  var ARS = { daftar: null, buka: '', isi: {}, memuat: false, galat: '' };
+  function arsipPunya() { var X = API.Pusat; return !!(X.punya && X.punya('pusatGajiArsip')); }
+  function arsipPanggil(per) { ARS.memuat = true; ARS.galat = ''; lapis(); return API.Pusat.panggil('pusatGajiArsip', [sesi().tokenPusat, per || ''], 60000).then(function (h) { ARS.memuat = false; if (h && h.ok) { ARS.daftar = h.daftar || []; if (h.arsip) ARS.isi[h.arsip.periode] = h.arsip; } else ARS.galat = (h && h.pesan) || 'Arsip belum bisa dibuka.'; lapis(); }, function (e) { ARS.memuat = false; ARS.galat = (e && e.message) || String(e); lapis(); }); }
+  function arsipHtml() {
+    if (!arsipPunya()) return '';
+    var h = '<div class="kartu" style="padding:12px 14px;margin-top:12px"><div class="gjiSub" style="margin-top:0">Arsip gaji (beku, sudah tutup buku)</div>';
+    if (ARS.galat) h += '<div class="kecil" style="color:var(--tMerah)">' + esc(ARS.galat) + '</div>';
+    if (!ARS.daftar) return h + '<button type="button" class="tKecil" data-g="arsip" style="width:100%">' + (ARS.memuat ? 'Memuat…' : IK('dokumen') + ' Lihat arsip bulan yang sudah dibayar') + '</button></div>';
+    if (!ARS.daftar.length) return h + '<div class="kecil">Belum ada bulan yang tutup buku. Arsip dibuat otomatis saat gaji ditandai dibayar di Input DO.</div></div>';
+    h += ARS.daftar.map(function (a) {
+      var on = ARS.buka === a.periode, x = ARS.isi[a.periode], q = String(cari || '').trim().toUpperCase();
+      var r = '<button type="button" class="gjiKartu" data-g="arsipBuka:' + esc(a.periode) + '" aria-expanded="' + on + '"><div class="at"><span class="nm"><b>' + esc(bulan(a.periode)) + ' <span class="gjiChip" style="background:#dcfce7;color:#166534">✅ beku</span></b><small>' + num(a.driver) + ' driver · ' + num(a.rit) + ' rit · ditutup ' + esc(String(a.waktu || '').slice(0, 16)) + '</small></span><span class="ss"><small>Ditransfer</small><b>' + esc(rp(a.bersih)) + '</b></span></div></button>';
+      if (on) r += !x ? '<div class="kecil" style="padding:8px">' + (ARS.memuat ? 'Memuat…' : '') + '</div>' : '<div class="gjiRinci">' + (x.driver || []).filter(function (o) { return !q || String(o.driver).toUpperCase().indexOf(q) > -1 || String(o.lambung || '').toUpperCase().indexOf(q) > -1; }).map(function (o) { return baris(o.driver, rp(o.bersih), num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + ' · dipotong ' + rp(o.dipotong) + (o.terbawa ? ' · terbawa ' + rp(o.terbawa) : '') + (o.rekAda ? '' : ' · belum ada rekening')); }).join('') + '</div>';
+      return r;
+    }).join('');
+    return h + '</div>';
+  }
   function klik(ev) {
     var b = ev.target.closest('[data-g]'); if (!b || !lapisEl || !lapisEl.contains(b)) return;
     var n = b.getAttribute('data-g');
@@ -312,6 +352,8 @@
     if (n.indexOf('buka:') === 0) { var k = n.slice(5); terbuka[k] = !terbuka[k]; lapis(); return; }
     if (n === 'rekapStaf') { ambilPdf(API.Pusat.cicilanStafPdf(sesi(), H ? H.periode : '')); return; }
     if (n.indexOf('surat:') === 0) { ambilPdf(API.Pusat.kasbonPdf(sesi(), n.slice(6))); return; }
+    if (n === 'arsip') { if (!ARS.memuat) arsipPanggil(''); return; } /* gaji-app-ikut-rombak-3des */
+    if (n.indexOf('arsipBuka:') === 0) { var pA = n.slice(10); ARS.buka = ARS.buka === pA ? '' : pA; if (ARS.buka && !ARS.isi[pA]) arsipPanggil(pA); else lapis(); return; }
   }
   function kembali() { if (!lapisEl) return false; tutup(); return true; }
   function lupakan() { SIMPAN = {}; H = null; galat = ''; periode = ''; cari = ''; tab = 'driver'; AKSES = null; if (lapisEl) tutup(); }

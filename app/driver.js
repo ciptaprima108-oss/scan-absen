@@ -51,7 +51,32 @@
       if (CTX.perbarui) CTX.perbarui();
     }, function () { HI_JALAN = false; if (HI) HI.t = Date.now(); });
   }
-  function hariIniHtml() {
+  /* gaji-app-ikut-rombak-3des: GAJI SAYA untuk driver (Reza 3 Des: "cek sehari hari jg ya driver udh dapat brapa2 gajinya ... Conect jg ke aplikasi?").
+     Server pusatGajiSaya: hanya baris driver ini; bulan berjalan SEMENTARA + bulan yang sudah dibayar (beku). Saklar server GAJI_SAYA_DRIVER: MATI = kartu tidak muncul. */
+  var GS = null, GS_JALAN = false, NBG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  function rpG(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
+  function blnG(p) { var m = String(p || '').match(/^(\d{4})-(\d{2})$/); return m ? NBG[+m[2] - 1] + ' ' + m[1] : String(p || ''); }
+  function gajiSayaMuat() { if (GS_JALAN || !punya('pusatGajiSaya') || !sesi()) return; GS_JALAN = true;
+    panggil('pusatGajiSaya', []).then(function (h) { GS_JALAN = false; GS = { t: Date.now(), d: h }; var el = document.getElementById('drvGajiSlot'); if (el) el.innerHTML = gajiSayaKartu(); if (lapisEl && jenisL === 'gaji') gajiSayaGambar(); },
+      function (e) { GS_JALAN = false; GS = { t: Date.now(), d: { ok: false, pesan: (e && e.message) || String(e) } }; if (lapisEl && jenisL === 'gaji') gajiSayaGambar(); }); }
+  function gajiSayaKartu() { var d = GS && GS.d; if (!d || !d.ok || !d.aktif || !d.berjalan) return ''; var b = d.berjalan;
+    return '<button type="button" class="drvPeringat" data-ke="gajiSaya" style="background:var(--panel2);color:var(--teks)">' + IK('dokumen') + '<span><b>Gaji saya · ' + esc(blnG(b.periode)) + '</b><br><small>' + (b.kosong ? 'belum ada rit terhitung' : 'perkiraan diterima ' + esc(rpG(b.bersih))) + (b.sementara ? ' · SEMENTARA' : ' · FINAL') + '</small></span><i>›</i></button>'; }
+  function gajiSayaSlot() { if (!driver() || !punya('pusatGajiSaya')) return ''; if (!GS || Date.now() - GS.t > 10 * 60000) gajiSayaMuat(); return '<div id="drvGajiSlot">' + gajiSayaKartu() + '</div>'; }
+  function brsG(a, b, k) { return '<div class="drvBrsG" style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--garis);font-size:13.5px"><span>' + esc(a) + (k ? '<br><small style="color:var(--redup)">' + esc(k) + '</small>' : '') + '</span><b style="white-space:nowrap">' + esc(b) + '</b></div>'; }
+  function gajiSayaGambar() {
+    var d = GS && GS.d; if (!d || !d.ok || !d.aktif) { lapis('Gaji saya', 'Driver WHL', gagal((d && d.pesan) || 'Gaji di aplikasi belum dibuka admin.')); return; }
+    var b = d.berjalan || {}, h = '<div class="kartu" style="padding:14px 16px"><div class="kecil" style="font-weight:700;color:' + (b.sementara ? 'var(--tKuning)' : '#16a34a') + '">' + (b.sementara ? '⏳ SEMENTARA — belum final, berubah tiap hari sampai gajian' : '✔ FINAL — sudah tutup buku') + '</div><h3 style="margin:6px 0 4px">Gaji ' + esc(blnG(b.periode)) + '</h3>';
+    if (b.kosong) h += '<div class="kecil">Belum ada rit yang terhitung bulan ini.</div>';
+    else { h += brsG('Rit', String(b.rit) + ' rit' + (b.tunggu ? ' (+' + b.tunggu + ' belum lapor DO)' : '')) + brsG('Gaji kotor', rpG(b.gajiKotor), 'borongan − uang jalan − solar + bonus') + (b.bonusKm ? brsG('Bonus KM unit', rpG(b.bonusKm)) : '') + brsG('Cicilan HP', rpG(-b.potCicilan)) + brsG('Kasbon', rpG(-b.potKasbon)) + (b.kasbonMasuk ? brsG('Sisa kasbon bulan lalu', rpG(-b.kasbonMasuk)) : '') + brsG('Perkiraan diterima', rpG(b.bersih)) + (b.terbawa ? brsG('Terbawa ke bulan depan', rpG(b.terbawa), 'potongan yang belum muat di gaji') : '');
+      (b.cicilanRinci || []).forEach(function (c) { h += brsG(c.barang, rpG(-c.potong), 'cicilan ke-' + c.ke + ' dari ' + c.n + ' · sisa ' + rpG(c.sisa)); });
+      (b.kasbonRinci || []).forEach(function (k) { h += brsG((k.jenis === 'BAYAR' ? 'Bayar kasbon · ' : 'Kasbon · ') + tgl(k.tgl), rpG(k.jenis === 'BAYAR' ? k.jumlah : -k.jumlah), k.ket || ''); }); }
+    h += '<div class="kecil" style="margin-top:8px">Dihitung ' + esc(b.diambil || '') + '. Angka dari Input DO (sama dengan admin).</div></div>';
+    (d.arsip || []).forEach(function (a) { h += '<div class="kartu" style="padding:12px 16px"><div class="kecil" style="font-weight:700;color:#16a34a">✅ Sudah dibayar · angka beku</div><h3 style="margin:6px 0 4px">Gaji ' + esc(blnG(a.periode)) + '</h3>' + brsG('Rit', String(a.rit) + ' rit') + brsG('Gaji kotor', rpG(a.gajiKotor)) + brsG('Dipotong (kasbon + cicilan)', rpG(-a.dipotong)) + brsG('Diterima', rpG(a.bersih)) + (a.terbawa ? brsG('Terbawa ke bulan berikutnya', rpG(a.terbawa)) : '') + (a.potong || []).map(function (p) { return brsG(p.label, rpG(-p.jumlah), p.teks || ''); }).join('') + '</div>'; });
+    lapis('Gaji saya', 'Driver WHL', h);
+  }
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-ke="gajiSaya"]'); if (!b) return; ev.stopPropagation(); ev.preventDefault(); if (R.getar) R.getar(); gaya(); jenisL = 'gaji'; if (GS && GS.d && Date.now() - GS.t < 10 * 60000) gajiSayaGambar(); else { lapis('Gaji saya', 'Driver WHL', '<span class="putar"></span>'); GS = null; gajiSayaMuat(); } }, true);
+  function hariIniHtml() { return hariIniHtmlInti() + gajiSayaSlot(); }
+  function hariIniHtmlInti() {
     if (!driver() || !punya('pusatHariIniDriver')) return '';
     if (!HI || Date.now() - HI.t > 5 * 60000) muat();
     var d = HI && HI.d; if (!d) return HI ? '' : '<div class="kartu hiKartu drvHi"><div class="hiBar"><b>Hari ini</b><span><span class="putar"></span></span></div></div>';
@@ -96,6 +121,7 @@
     CTX = ctx || CTX; gaya(); jenisL = jenis;
     if (jenis === 'do') return bukaDo();
     if (jenis === 'p2h') return bukaP2h(); /* v3.37 */
+    if (jenis === 'gaji') { GS = null; lapis('Gaji saya', 'Driver WHL', '<span class="putar"></span>'); gajiSayaMuat(); return; } /* gaji-app-ikut-rombak-3des */
     lapis(jenis === 'dok' ? 'Dokumen saya' : 'Profil & ID card', 'Driver WHL', R.kerangka ? R.kerangka('daftar') : '<span class="putar"></span>');
     panggil('pusatProfilDriver', [null]).then(function (h) {
       if (!lapisEl || jenisL !== jenis) return;
@@ -210,7 +236,7 @@
     else if (n === 'p2hForm' && CTX.formP2h) CTX.formP2h();
     else if (n.indexOf('foto:') === 0 && CTX.bukaWeb) CTX.bukaWeb(n.slice(5));
   }
-  function lupakan() { HI = null; PROF = null; DOS = null; P2HS = null; tutup(); }
+  function lupakan() { HI = null; PROF = null; DOS = null; P2HS = null; GS = null; tutup(); } /* gaji-app-ikut-rombak-3des */
 
   /* ---------- v3.30 SETARA RITASE per rute (Reza 17 Nov) ----------
    * Field server `setaraRit` (pusatHariIniDriver & pusatPoinSaya, Armand). Bentuk yang diterima (longgar):
