@@ -88,7 +88,7 @@
       '.pdbModal h3{margin:0 0 2px;font-size:17px;font-weight:900}.pdbModal .sb{font-size:12px;color:var(--redup);font-weight:700;margin-bottom:10px}',
       '.pdbRow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--garis);font-size:13.5px}.pdbRow:first-of-type{border-top:0}.pdbRow span{color:var(--redup);flex:0 0 40%;word-break:break-word}.pdbRow b{text-align:right;word-break:break-word;flex:1;font-weight:700}',
       '.pdbModal .tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pdbModal .tb button{min-height:50px;border-radius:14px;font-size:15px;font-weight:800;border:0}.pdbModal .tb .batal{background:var(--panel2);color:var(--teks)}.pdbModal .tb .ya{background:var(--utama);color:#fff}',
-      '@media (min-width:1200px) and (hover:hover){.pdbModal{align-items:center}.pdbModal .kt{border-radius:22px}}'
+      '@media (min-width:1000px), (min-width:768px) and (min-height:600px){.pdbModal{align-items:center}.pdbModal .kt{border-radius:22px}}' /* app-lemot-2des (Bugi #11) */
     ].join('');
     document.head.appendChild(st);
   }

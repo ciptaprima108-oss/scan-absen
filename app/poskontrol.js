@@ -105,7 +105,7 @@
       '.pkaMsg{font-size:13px;margin-top:8px;min-height:1em;line-height:1.45}.pkaMsg.err{color:#dc2626;font-weight:800}.pkaMsg.ok{color:var(--tHijau,#0f7a45);font-weight:800}',
       '.pkaAksiD{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.pkaAksiD .pkaTombol{margin-top:0}.pkaAksiD .penuh{grid-column:1/-1}',
       '.pkaKw{background:var(--panel);border:1px solid var(--garis);border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.45}.pkaKw b{font-size:15px}.pkaKw .rp{float:right;font-weight:900}',
-      '@media (min-width:1200px) and (hover:hover){.pkaModal{align-items:center}.pkaModal .kt{border-radius:22px}}'
+      '@media (min-width:1000px), (min-width:768px) and (min-height:600px){.pkaModal{align-items:center}.pkaModal .kt{border-radius:22px}}' /* app-lemot-2des (Bugi #11): iPad/tablet = pop-up di tengah, sama dengan aturan tablet 3.76 */
     ].join('');
     document.head.appendChild(st);
   }

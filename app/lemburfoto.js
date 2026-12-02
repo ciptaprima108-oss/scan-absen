@@ -45,7 +45,7 @@
 
   /* ---------- tombol export di Riwayat lembur tim ---------- */
   function tombolEkspor(DATA) {
-    if (!DATA || !DATA.bulan || !punya(FN_EKS) || !window.WHL_LEX) return '';
+    if (!DATA || !DATA.bulan || !punya(FN_EKS) || !(window.WHL_LEX || window.WHL_MUAT_NANTI)) return ''; /* app-lemot-2des: pustaka export dimuat saat tombol diketuk */
     return '<div class="lfxEks"><button type="button" class="tKecil" data-lfx="pdf:' + esc(DATA.bulan) + '"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'pdf' ? 'Membuat PDF…' : '📄 PDF') + '</button>'
       + '<button type="button" class="tKecil" data-lfx="xlsx:' + esc(DATA.bulan) + '"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'xlsx' ? 'Membuat Excel…' : '📊 Excel') + '</button></div>'
       + '<div class="lbtKet" style="margin-top:-4px">Pengajuan lembur ' + esc(DATA.namaBulan || DATA.bulan) + ': kalender per orang, maks 5 jam/hari, Rp 15.000/jam, TTD Fanza & Steven. Hanya lembur ACC yang ada foto bukti.</div>';
@@ -63,6 +63,7 @@
   }
   function ekspor(jenis, bulan) {
     if (sibuk) return;
+    if (!window.WHL_LEX && window.WHL_MUAT_NANTI) { sibuk = jenis; perbaruiLbt(); window.WHL_MUAT_NANTI.muat('WHL_LEX').then(function () { sibuk = ''; ekspor(jenis, bulan); }, function (e) { sibuk = ''; perbaruiLbt(); roti((e && e.message) || 'Pustaka export gagal dimuat. Cek internet lalu coba lagi.'); }); return; } /* app-lemot-2des */
     if (!window.WHL_LEX || !window.WHL_BERKAS) { roti('Pustaka export belum termuat. Tutup lalu buka lagi app.'); return; }
     sibuk = jenis; perbaruiLbt(); getar();
     panggil(FN_EKS, [bulan], 120000).then(function (D) {

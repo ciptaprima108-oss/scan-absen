@@ -6,7 +6,7 @@
 (function () {
   var S = 'https://script.google.com/macros/s/';
   var K = {
-    VERSI: '3.86', KODE: 387, /* bpjs-karyawan-1des */ /* lembur-aju-sendiri-1des */ /* lembur-export-tanpa-kop-1des */ /* lembur-export-1des */ /* kimper-sementara-cek-ulang-1des */ /* kimper-sementara-app-1des */ /* pending-alasan-baru-1des */ /* cuti-1tahun-bukti-1des */ /* KODE = versionCode APK (dipakai cek pembaruan di browser; di APK dibaca dari Android) */
+    VERSI: '3.87', KODE: 388, /* app-lemot-2des */ /* bpjs-karyawan-1des */ /* lembur-aju-sendiri-1des */ /* lembur-export-tanpa-kop-1des */ /* lembur-export-1des */ /* kimper-sementara-cek-ulang-1des */ /* kimper-sementara-app-1des */ /* pending-alasan-baru-1des */ /* cuti-1tahun-bukti-1des */ /* KODE = versionCode APK (dipakai cek pembaruan di browser; di APK dibaca dari Android) */
     RILIS: 'https:' + '/' + '/ciptaprima108-oss.github.io/scan-absen/rilis/', /* v3.3 pembaruan dari dalam app: versi.json + APK */
     DASH: S + 'AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec',     /* DASHBOARD: Pusat WHL */
     ABSEN: S + 'AKfycbyJBXvN79b4y9eunDSRigMXmDOS4kW3K5ZF0ZEbGCKT1-WPqi-zEica0r7M__-dqwqhDQ/exec',  /* Absensi Tambang: api abm */
@@ -19,9 +19,9 @@
        Fitur tanpa tanggal di sini tidak pernah dapat label. id = id ikon Atur Beranda (kehadiran, nota, laba, gaji, kasbon, dokkas, kotak, proyeksi, kelolaBanner, app:<nama>). */
     KSN_WAJIB: true, /* kuesioner-wajib-25nov: false = gerbang kuesioner wajib mati dari app (sakelar utama tetap di server: KSN_WAJIB / KSD_WAJIB) */
     RILIS_FITUR: {
-      nota: '2026-11-14', laba: '2026-11-15', gaji: '2026-11-15', kasbon: '2026-11-15', dokkas: '2026-11-15', kehadiran: '2026-11-15',
+      nota: '2026-11-14', laba: '2026-11-15', gaji: '2026-11-15', kasbon: '2026-11-15', dokkas: '2026-11-15', kehadiran: '2026-12-01' /* app-lemot-2des: cuti H-7, export/foto/ajuan lembur (dulu 2026-11-15) */,
       kuis: '2026-11-24', /* kuis-karyawan-24nov: Kuis safety kini juga karyawan -> label "Baru" 7 hari; ganti ke tanggal rilis */
-      drvProfil: '2026-11-17', drvDo: '2026-11-17', p2h: '2026-11-18' /* v3.37 P2H saya */, drvDok: '2026-11-17', katalog: '2026-11-17', jalan: '2026-11-17', hazard: '2026-11-17', hazardCek: '2026-11-17' /* v3.30 tahap 3-6 */, poin: '2026-11-17', peringkat: '2026-11-17', poinAcc: '2026-11-17', poinRekap: '2026-11-17', hubHazard: '2026-11-17', hubGaji: '2026-11-17', hubPoin: '2026-11-17' /* v3.31 ikon gabungan */, roster: '2026-11-17' /* app-tahap36 C */, nilaiRekan: '2026-11-17', ksd: '2026-11-17', kelolaUser: '2026-11-24' /* v3.51 Kelola user (ganti ke tanggal rilis) */, database: '2026-11-25' /* v3.54 Database (ganti ke tanggal rilis) */, posKontrol: '2026-11-25' /* v3.56 Pos Kontrol di app (ganti ke tanggal rilis) */, p2hIsi: '2026-11-26' /* v3.60 Isi P2H di app (ganti ke tanggal rilis) */ /* v3.36 poin karyawan: Nilai rekan (staf) + Nilai staf (kuesioner driver) */ /* v3.29 menu driver: isi tanggal sesuai hari rilis */
+      drvProfil: '2026-11-17', drvDo: '2026-11-17', p2h: '2026-11-18' /* v3.37 P2H saya */, drvDok: '2026-11-17', katalog: '2026-11-17', jalan: '2026-11-17', hazard: '2026-11-17', hazardCek: '2026-11-17' /* v3.30 tahap 3-6 */, poin: '2026-11-17', peringkat: '2026-11-17', poinAcc: '2026-11-17', poinRekap: '2026-11-17', hubHazard: '2026-11-17', hubGaji: '2026-11-17', hubPoin: '2026-11-17' /* v3.31 ikon gabungan */, roster: '2026-11-17' /* app-tahap36 C */, nilaiRekan: '2026-11-17', ksd: '2026-11-17', kelolaUser: '2026-11-24' /* v3.51 Kelola user (ganti ke tanggal rilis) */, database: '2026-11-25' /* v3.54 Database (ganti ke tanggal rilis) */, posKontrol: '2026-12-01' /* v3.56 Pos Kontrol di app; app-lemot-2des: ⏸ Pending (dulu 2026-11-25) */, kimperSementara: '2026-12-01' /* app-lemot-2des */, p2hIsi: '2026-11-26' /* v3.60 Isi P2H di app (ganti ke tanggal rilis) */ /* v3.36 poin karyawan: Nilai rekan (staf) + Nilai staf (kuesioner driver) */ /* v3.29 menu driver: isi tanggal sesuai hari rilis */
     }
   };
   try {

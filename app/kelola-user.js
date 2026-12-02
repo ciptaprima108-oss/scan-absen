@@ -65,7 +65,7 @@
       '.kuModal h3{margin:0 0 8px;font-size:18px;font-weight:900}.kuModal p{margin:0 0 10px;font-size:14px;line-height:1.5}.kuModal .tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.kuModal .tb button{min-height:50px;border-radius:14px;font-size:15px;font-weight:800}',
       '.kuModal .tb .batal{background:var(--panel2);color:var(--teks)}.kuModal .tb .ya{background:var(--utama);color:#fff}.kuModal .tb .ya.bahaya{background:#dc4c4c}',
       '.kuPin{font-size:44px;font-weight:900;letter-spacing:14px;text-align:center;padding:14px 0 10px;font-variant-numeric:tabular-nums}',
-      '@media (min-width:1200px) and (hover:hover){.kuModal{align-items:center}.kuModal .kt{border-radius:22px}}'
+      '@media (min-width:1000px), (min-width:768px) and (min-height:600px){.kuModal{align-items:center}.kuModal .kt{border-radius:22px}}' /* app-lemot-2des (Bugi #11) */
     ].join('');
     document.head.appendChild(st);
   }

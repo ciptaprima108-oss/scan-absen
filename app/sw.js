@@ -9,7 +9,14 @@
  *  saat dirakit (dulu ?v= lama per berkas -> 42/44 skrip lewat jaringan tiap buka, ±1,4 MB). Sekarang tiap buka = salinan HP (instan);
  *  unduh ulang hanya sekali saat versi app berubah (service worker baru dipasang).
  */
-const VERSI = '4275be2440', CACHE = 'whl-cangkang-' + VERSI, APPV = '3.86';
+/* app-lemot-2des (Bugi #3, #10, 2 Des 2026): VERSI PER BERKAS. ?v= tiap berkas = 8 huruf sidik isinya (SHA-256), cache tetap 1 nama.
+ *  - rilis baru: HANYA berkas yang isinya berubah yang diunduh (dulu semua 94 berkas + 68 skrip diambil lagi tanpa cache, +-2 MB per HP);
+ *  - berkas ber-?v= sidik yang sudah diambil halaman disimpan, service worker baru tidak mengunduhnya lagi;
+ *  - isi dicek sama dengan sidiknya sebelum disimpan (Pages kadang masih memberi isi lama sesaat sesudah rilis);
+ *  - pasang berkas satu per satu: 1 berkas gagal tidak menggagalkan pemasangan (diambil saat dipakai);
+ *  - berkas rilis sebelumnya disimpan 1 generasi lagi (halaman lama yang masih terbuka tetap utuh). */
+const VERSI = '7df5c6e4e9', CACHE = 'whl-berkas-1', APPV = '3.87';
+const SIDIK = {"./":"","index.html":"","absen.html":"","galat.html":"","gaya.css":"0ed79a7e","tema-whl.css":"041db8a0","gaya-absen.css":"cc27a6d6","ikon.js":"7e3b09ba","ilus3d.js":"19a67d77","konfig.js":"79bd859b","layar.js":"9a078aac","tiruan.js":"df2538da","api.js":"475ba4a7","rasa.js":"1d5ffa47","kirim-aman.js":"a50f4060","kuesioner.js":"4085f07c","ksn-wajib.js":"3db6936e","skema-rute.js":"bb9a3478","forum-konfig.js":"416e5351","forum.js":"b541e128","lib/firebase/firebase-app-compat.js":"561b8f30","lib/firebase/firebase-auth-compat.js":"1e37575a","lib/firebase/firebase-firestore-compat.js":"b7429dfd","lib/firebase/firebase-storage-compat.js":"d6628c81","lib/firebase/firebase-messaging-compat.js":"0bc50d63","pasang.js":"00c224c0","banner.js":"6c9d50db","biometrik.js":"5307ab76","online.js":"71ce6b47","kegiatan.css":"45bdc125","kegiatan.js":"11b6e809","laptop.css":"7655004e","laptop.js":"62a0d2f0","ultah.js":"987a2c7f","kuis.js":"82dc57d6","kuis-staf.js":"9ee802fa","nota.js":"a77ae857","nota-edit.js":"1aacde63","laba.js":"085a068d","zoom-foto.js":"b3bbf3ca","katalog.js":"1306a776","idcard.js":"ede21837","idcard-cetak.js":"10fcf350","karyawan.js":"08c852e4","bpjs.js":"4906b9d4","lib/karyawan-ekspor.js":"18f1d387","sidik-karyawan.js":"1f4b8c84","kelola-user.js":"1254c75d","database.js":"000a8f26","database-visual.js":"fe95fd20","poskontrol.js":"86295d16","poskontrol-ban.js":"dd3ef32a","poskontrol-setara.js":"1230ec43","p2h.js":"5bd4b9f7","hrd.js":"74b65fd2","lemburtim.js":"5666ba26","lemburfoto.js":"a85bbd96","lib/lembur-ekspor.js":"2460b528","lib/kop-whl-jpg.js":"8243bfd1","lembursendiri.js":"a560d9a9","kimper-sementara.js":"0a6da5e8","muat-nanti.js":"be7b2e1b","img/idcard-depan.jpg":"34bbb1b7","img/idcard-belakang.jpg":"c49c573f","img/idcard-cetak-depan.png":"70c38dc5","img/idcard-cetak-belakang.png":"47548934","driver.js":"be5b44e6","hazard.js":"da5dd5c5","jalan.js":"52381b17","lib/qr-whl.js":"de6c4a99","gaji.js":"29f21203","kasbon.js":"acf1d9d6","dokumen.js":"fe360fcb","lembur.js":"7d5c1777","izin.js":"cae264bd","suara/whl_pesan.mp3":"cfad48ab","poin.js":"45b09132","peringkat.js":"4d4ff612","poin-staf.js":"ad339950","kuesioner-driver.js":"712ea286","suara/whl_tiket.mp3":"1b4aced4","suara/whl_pengumuman.mp3":"1d6b1289","suara/whl_kuis.mp3":"28709782","ekspor.js":"e2b51811","roster.js":"c34a6358","hub.js":"f07980db","laporan-direksi.js":"ffd4591d","asisten.js":"4b0f587a","app.js":"e99a1e6f","img/logo-whl.png":"21090ae8","img/logo-whl-hitam.png":"21f2133a","img/logo-whl-biru.png":"db71b18a","img/logo-hadiah.jpg":"99748f98","ikon/ikon-192.png":"4cc8a33d","ikon/ikon-512.png":"c8d48938","ikon/ikon-maskable-512.png":"67a83713","ikon/apple-touch-icon.png":"90d649f4","manifest.webmanifest":"7057c099"};
 /* WEB PUSH (iPhone iOS 16.4+ dari Layar Utama, Chrome Android): Firebase Cloud Messaging. Pesan ber-"notification" ditampilkan otomatis
  * oleh pustaka Firebase; ketuk -> fcm_options.link (app web, ?buka=forum:ruang / tiket:lambung). */
 try {
@@ -17,24 +24,63 @@ try {
   firebase.initializeApp({"apiKey":"AIzaSyB3Q5O6vnQcQfbpNNIbpWgJveXZO_NaSxw","authDomain":"whl-app-27862.firebaseapp.com","projectId":"whl-app-27862","storageBucket":"whl-app-27862.firebasestorage.app","messagingSenderId":"767196688829","appId":"1:767196688829:web:81f7db8ae4304250e1a2d4"});
   firebase.messaging();
 } catch (e) { /* tanpa web push, cangkang app tetap jalan */ }
-const BERKAS = ["./","index.html","absen.html","galat.html","gaya.css","tema-whl.css","gaya-absen.css","ikon.js","ilus3d.js","konfig.js","layar.js","tiruan.js","api.js","rasa.js","kirim-aman.js","kuesioner.js","ksn-wajib.js","skema-rute.js","forum-konfig.js","forum.js","lib/firebase/firebase-app-compat.js","lib/firebase/firebase-auth-compat.js","lib/firebase/firebase-firestore-compat.js","lib/firebase/firebase-storage-compat.js","lib/firebase/firebase-messaging-compat.js","pasang.js","banner.js","biometrik.js","online.js","kegiatan.css","kegiatan.js","laptop.css","laptop.js","ultah.js","kuis.js","kuis-staf.js","nota.js","nota-edit.js","laba.js","zoom-foto.js","katalog.js","idcard.js","idcard-cetak.js","karyawan.js","bpjs.js","lib/karyawan-ekspor.js","sidik-karyawan.js","kelola-user.js","database.js","database-visual.js","poskontrol.js","poskontrol-ban.js","poskontrol-setara.js","p2h.js","hrd.js","lemburtim.js","lemburfoto.js","lib/lembur-ekspor.js","lib/kop-whl-jpg.js","lembursendiri.js","kimper-sementara.js","img/idcard-depan.jpg","img/idcard-belakang.jpg","img/idcard-cetak-depan.png","img/idcard-cetak-belakang.png","driver.js","hazard.js","jalan.js","lib/qr-whl.js","gaji.js","kasbon.js","dokumen.js","lembur.js","izin.js","suara/whl_pesan.mp3","poin.js","peringkat.js","poin-staf.js","kuesioner-driver.js","suara/whl_tiket.mp3","suara/whl_pengumuman.mp3","suara/whl_kuis.mp3","ekspor.js","roster.js","hub.js","laporan-direksi.js","asisten.js","app.js","img/logo-whl.png","img/logo-whl-hitam.png","img/logo-whl-biru.png","img/logo-hadiah.jpg","ikon/ikon-192.png","ikon/ikon-512.png","ikon/ikon-maskable-512.png","ikon/apple-touch-icon.png","manifest.webmanifest"];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BERKAS)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('whl-cangkang-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });
+const DASAR = new URL('./', self.location).pathname, DAFTAR = new URL('./__daftar-sw__', self.location).href;
+function kunci(p) { const h = SIDIK[p]; return new URL(p + (h ? '?v=' + h : ''), self.location).href; }
+async function cocok(r, h) { /* isi = sidik? */
+  if (!h) return true;
+  try { const d = await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()); return Array.from(new Uint8Array(d).slice(0, 4)).map((x) => x.toString(16).padStart(2, '0')).join('') === h; } catch (e) { return false; }
+}
+async function ambilSimpan(c, p) {
+  const k = kunci(p), h = SIDIK[p];
+  if (h && await c.match(k)) return 'ada'; /* sudah diambil halaman / rilis lalu, isi sama -> tidak diunduh lagi */
+  for (let i = 0; i < 2; i++) {
+    try { const r = await fetch(k, { cache: h ? 'default' : 'no-store' }); if (r.ok && await cocok(r, h)) { await c.put(k, r); return 'unduh'; } } catch (e) { /* coba sekali lagi */ }
+  }
+  return 'gagal';
+}
+self.addEventListener('install', (e) => { e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  await Promise.all(Object.keys(SIDIK).map((p) => ambilSimpan(c, p))); /* Bugi #10: tidak addAll -> 1 berkas gagal tidak menggagalkan semuanya */
+  await self.skipWaiting();
+})()); });
+self.addEventListener('activate', (e) => { e.waitUntil((async () => {
+  const nama = await caches.keys();
+  await Promise.all(nama.filter((n) => (n.startsWith('whl-cangkang-') || n.startsWith('whl-berkas-')) && n !== CACHE).map((n) => caches.delete(n)));
+  const c = await caches.open(CACHE), kini = Object.keys(SIDIK).map(kunci); let lalu = [];
+  try { const r = await c.match(DAFTAR); if (r) lalu = await r.json(); } catch (x) { lalu = []; }
+  const simpan = new Set(kini.concat(Array.isArray(lalu) ? lalu : []).concat([DAFTAR]));
+  for (const q of await c.keys()) if (!simpan.has(q.url)) await c.delete(q); /* rilis ke-2 sebelumnya dibuang */
+  await c.put(DAFTAR, new Response(JSON.stringify(kini), { headers: { 'Content-Type': 'application/json' } }));
+  await self.clients.claim();
+})()); });
 self.addEventListener('fetch', (e) => {
   const q = e.request, u = new URL(q.url);
-  if (q.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(new URL('./', self.location).pathname)) return; // bukan cangkang app: jangan ikut campur
-  const v = u.searchParams.get('v'), nama = u.pathname.split('/').pop(), jaringanDulu = q.mode === 'navigate' || nama === '' || nama.endsWith('.html') || nama === 'versi.json' || (v && v !== APPV);
+  if (q.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(DASAR)) return; // bukan cangkang app: jangan ikut campur
+  let p = u.pathname.slice(DASAR.length); try { p = decodeURIComponent(p); } catch (x) { /* biarkan */ } p = p || './';
+  const v = u.searchParams.get('v'), halaman = q.mode === 'navigate' || p === './' || p.endsWith('.html') || p === 'versi.json';
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    if (!jaringanDulu) { const ada = await c.match(q) || await c.match(q, { ignoreSearch: true }); if (ada) return ada; }
+    if (!halaman) {
+      const h = SIDIK[p];
+      if (h !== undefined && (!v || v === h)) { /* berkas cangkang rilis ini: salinan HP dulu (instan) */
+        const k = kunci(p), ada = await c.match(k); if (ada) return ada;
+        try { const r = await fetch(k); if (r.ok && await cocok(r, h)) await c.put(k, r.clone()); return r; }
+        catch (x) { const lama = await c.match(q, { ignoreSearch: true }); if (lama) return lama; throw x; }
+      }
+      /* ?v= lain (halaman rilis baru sebelum service worker baru aktif, atau halaman lama): sidik 8 huruf = isi pasti -> simpan; service worker baru memakainya */
+      const sidik = !!(v && /^[0-9a-f]{8}$/.test(v)), ada2 = sidik ? await c.match(q) : null; if (ada2) return ada2;
+      try { const r = await fetch(q); if (r.ok && sidik && await cocok(r, v)) await c.put(q, r.clone()); return r; }
+      catch (x) { const lama = await c.match(q, { ignoreSearch: true }); if (lama) return lama; throw x; }
+    }
+    /* halaman & versi.json: jaringan dulu (maks 1,2 dtk kalau salinan ada, 3,5 dtk kalau belum) supaya rilis baru langsung terpakai */
+    const kH = new URL(p, self.location).href, punya = await c.match(kH);
     try {
-      const halaman = q.mode === 'navigate' || nama === '' || nama.endsWith('.html'), punya = halaman && !!(await c.match(q, { ignoreSearch: true })); /* v3.33: buka app dari Layar Utama = cepat (maks 1,2 dtk tunggu jaringan kalau salinan halaman sudah ada) */
-      const batas = new Promise((_, tolak) => setTimeout(() => tolak(new Error('lama')), jaringanDulu ? (punya ? 1200 : 3500) : 8000));
+      const batas = new Promise((_, tolak) => setTimeout(() => tolak(new Error('lama')), punya ? 1200 : 3500));
       const r = await Promise.race([fetch(q, { cache: 'no-store' }), batas]);
-      if (r && r.ok && (!v || v === APPV || jaringanDulu === false)) c.put(q, r.clone());
+      if (r && r.ok) await c.put(kH, r.clone());
       return r;
     } catch (x) {
-      const ada = await c.match(q, { ignoreSearch: true }) || (q.mode === 'navigate' ? await c.match('./index.html') : null);
+      const ada = punya || (q.mode === 'navigate' ? (await c.match(kunci('index.html')) || await c.match(kunci('./'))) : null);
       if (ada) return ada;
       throw x;
     }

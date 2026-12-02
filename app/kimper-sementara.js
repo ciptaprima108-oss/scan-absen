@@ -42,10 +42,13 @@
   /* ---------- hak & ubin menu (cek latar 1x per sesi) ---------- */
   function cekLatar() {
     var t = tokenKini(); if (!t || CEK.jalan) return;
-    if (CEK.token === t && ((CEK.h && CEK.h.mode) || Date.now() - (CEK.waktu || 0) < 120000)) return; /* kimper-sementara-cek-ulang-1des: belum dapat menu (saklar baru dinyalakan / server galat) -> tanya ulang tiap 2 menit, bukan sekali per sesi */
-    CEK.jalan = true; CEK.token = t; CEK.waktu = Date.now();
-    panggil('cek', null, 25000).then(function (h) { CEK.jalan = false; CEK.h = h && h.ok ? h : null; if (CEK.h && CEK.h.mode && CTX && CTX.perbarui) CTX.perbarui(); },
-      function () { CEK.jalan = false; CEK.token = ''; CEK.h = null; });
+    /* app-lemot-2des (Bugi #6): jeda tanya ulang. Sudah dapat menu = tidak tanya lagi. Server menjawab TIDAK berhak = 45 menit, saklar mati = 10 menit,
+       galat / sinyal = makin lama (1, 5, 15 menit). Dulu: tiap 2 menit untuk semua orang tanpa menu, dan tiap layar digambar kalau gagal. */
+    var jeda = CEK.h && CEK.h.mode ? Infinity : CEK.h ? (CEK.h.nyala ? 2700000 : 600000) : [60000, 300000, 900000][Math.min(2, Math.max(0, (CEK.gagal || 1) - 1))];
+    if (CEK.token === t && Date.now() - (CEK.waktu || 0) < jeda) return; /* kimper-sementara-cek-ulang-1des: belum dapat menu (saklar baru dinyalakan / server galat) -> tanya ulang tiap 2 menit, bukan sekali per sesi */
+    CEK.jalan = true; if (CEK.token !== t) { CEK.gagal = 0; CEK.h = null; } CEK.token = t; CEK.waktu = Date.now();
+    panggil('cek', null, 25000).then(function (h) { CEK.jalan = false; CEK.h = h && h.ok ? h : null; CEK.gagal = CEK.h ? 0 : (CEK.gagal || 0) + 1; if (CEK.h && CEK.h.mode && CTX && CTX.perbarui) CTX.perbarui(); },
+      function () { CEK.jalan = false; CEK.h = null; CEK.gagal = (CEK.gagal || 0) + 1; /* token tetap: jeda galat berlaku */ });
   }
   function mode() { return (CEK.h && CEK.h.ok && CEK.h.nyala && CEK.h.mode) || ''; }
   function boleh(S, ctx) {

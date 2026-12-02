@@ -110,3 +110,7 @@
   .ly:hover span, html .ktlLapis .ktlKartu:hover, html .kryLapis .kbKartu:hover { transform:none; }
   #layarApp .nav button:hover:not(.on) { background:transparent; color:var(--redup); }
 }
+/* app-lemot-2des (Bugi #12): tablet/laptop - kartu melayang (unit storing / absen) di pojok kanan bawah tidak menutupi baris terakhir isi (mis. "Buka forum") */
+@media (min-width:1000px), (min-width:768px) and (min-height:600px) {
+  #layarApp:has(#melayang:not(.sembunyi)) .isiWrap { padding-bottom:132px; }
+}
