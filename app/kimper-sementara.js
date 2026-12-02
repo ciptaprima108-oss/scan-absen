@@ -330,6 +330,7 @@
   }
   function jpgKet() { return (F.vendor ? 'Vendor ' + F.vendor : 'Semua vendor') + ' · ' + (SEG_LABEL[F.seg] || F.seg) + (F.cari.trim() ? ' · cari "' + F.cari.trim() + '"' : ''); }
   function jpgHalaman(L, hal, nHal, logo, ket, oleh) {
+    var pt = arguments[6] || ''; /* kimper-jpg-per-pt-2des */ /* argumen ke-7 = nama vendor/PT gambar ini (L = orang PT itu saja); baris fungsi di atas = penanda wajib, tidak diubah */
     var W = 1080, P = 28, KOP = 120, KH = 84, HH = 40, RH = 58, mulai = hal * KS_JPG_BARIS, B = L.slice(mulai, mulai + KS_JPG_BARIS);
     var K = [46, 290, 130, 112, 124, 140], KS = W - P * 2 - K.reduce(function (a, b) { return a + b; }, 0); K.push(KS);
     var yT = KOP + 20 + KH + 18, H = yT + HH + RH * Math.max(B.length, 1) + 20 + 78;
@@ -343,7 +344,8 @@
     c.fillStyle = '#22b8cf'; c.fillRect(0, KOP - 6, W, 6);
     var x = P; if (logo) { c.fillStyle = '#ffffff'; bulat(x, 20, 76, 76, 16); c.fill(); c.drawImage(logo, x + 6, 26, 64, 64); x += 94; }
     var kanan = tgl(hariIni()); fnt('800', 22); var lw = c.measureText(kanan).width + 36;
-    c.textAlign = 'left'; c.fillStyle = '#ffffff'; fnt('800', 31); c.fillText('DATA KIMPER SEMENTARA', x, 44);
+    var jdl = 'DATA KIMPER SEMENTARA' + (pt ? ' · ' + pt : ''), jpx = 31, jmax = W - P - lw - 16 - x; /* kimper-jpg-per-pt-2des */
+    c.textAlign = 'left'; c.fillStyle = '#ffffff'; fnt('800', jpx); while (jpx > 20 && c.measureText(jdl).width > jmax) { jpx -= 1; fnt('800', jpx); } c.fillText(potong(jdl, jmax), x, 44);
     c.fillStyle = '#a9dbe6'; fnt('600', 16); c.fillText(potong('PT. WHALE HOLDER LOGISTIC · ' + ket, W - P - lw - 16 - x), x, 82);
     fnt('800', 22); bulat(W - P - lw, 36, lw, 44, 22); c.fillStyle = '#22b8cf'; c.fill(); c.fillStyle = '#04252b'; c.textAlign = 'center'; c.fillText(kanan, W - P - lw / 2, 59); c.textAlign = 'left';
     /* kotak angka (semua orang di export, bukan cuma halaman ini) */
@@ -399,21 +401,36 @@
     jpgLogo(function (logo) {
       setTimeout(function () {
         try {
-          var n = Math.ceil(L.length / KS_JPG_BARIS), hal = [], dasar = 'Kimper-Sementara-' + (F.vendor || 'SEMUA').replace(/[^A-Za-z0-9]+/g, '-') + '-' + F.seg + '-' + hariIni();
-          for (var i = 0; i < n; i++) hal.push({ url: jpgHalaman(L, i, n, logo, ket, oleh).toDataURL('image/jpeg', 0.9), nama: dasar + (n > 1 ? '-hal' + (i + 1) + 'dari' + n : '') + '.jpg' });
-          JPG = { hal: hal, jml: L.length, ket: ket }; layar = 'jpg'; lapis();
+          /* kimper-jpg-per-pt-2des: dipecah per vendor/PT, urutan PT abjad (sama dengan chip vendor), di dalam PT urutan daftar tetap (status lalu nama) */
+          var grup = {}, hal = [], ptL = [], seg = (SEG_LABEL[F.seg] || F.seg) + (F.cari.trim() ? ' · cari "' + F.cari.trim() + '"' : '');
+          L.forEach(function (o) { var v = o.vendor || 'TANPA VENDOR'; (grup[v] = grup[v] || []).push(o); });
+          ptL = Object.keys(grup).sort(function (a, b) { return (a === 'TANPA VENDOR') - (b === 'TANPA VENDOR') || a.localeCompare(b); });
+          ptL.forEach(function (pt) {
+            var G = grup[pt], n = Math.ceil(G.length / KS_JPG_BARIS), dasar = 'Kimper-Sementara-' + pt.replace(/[^A-Za-z0-9]+/g, '-') + '-' + F.seg + '-' + hariIni();
+            for (var i = 0; i < n; i++) hal.push({ pt: pt, ke: i + 1, dari: n, orang: G.length, url: jpgHalaman(G, i, n, logo, 'Vendor ' + pt + ' · ' + seg, oleh, pt).toDataURL('image/jpeg', 0.9), nama: dasar + (n > 1 ? '-hal' + (i + 1) + 'dari' + n : '') + '.jpg' });
+          });
+          JPG = { hal: hal, jml: L.length, nPt: ptL.length, ket: ket }; layar = 'jpg'; lapis();
         } catch (e) { roti('Gagal membuat gambar: ' + ((e && e.message) || e)); }
       }, 30);
     });
   }
   function isiJpg() {
     if (!JPG) { layar = 'daftar'; return isiDaftar(); }
-    var h = '<div class="ksInfo">' + JPG.hal.length + ' gambar JPG · ' + JPG.jml + ' orang · ' + esc(JPG.ket) + (JPG.hal.length > 1 ? ' · maks ' + KS_JPG_BARIS + ' orang per gambar' : '') + '. Catatan MCU/BNN tidak ikut. Kalau tombol simpan tidak jalan: tekan lama gambar → Simpan / Bagikan.</div>';
+    var h = '<div class="ksInfo">' + JPG.hal.length + ' gambar JPG · ' + (JPG.nPt || 1) + ' PT · ' + JPG.jml + ' orang · ' + esc(JPG.ket) + ' · 1 PT = gambar sendiri, maks ' + KS_JPG_BARIS + ' orang per gambar. Catatan MCU/BNN tidak ikut. Kalau tombol simpan tidak jalan: tekan lama gambar → Simpan / Bagikan.</div>'; /* kimper-jpg-per-pt-2des */
+    if (JPG.hal.length > 1) h += '<button type="button" class="ksB1" data-ks="jpgSemua" style="width:100%;min-height:50px;border-radius:15px;margin:0 0 10px;font-weight:900">📤 Bagikan semua (' + JPG.hal.length + ' gambar)</button>';
     JPG.hal.forEach(function (p, i) {
-      h += '<div class="kartu"><div class="ksH3">' + (JPG.hal.length > 1 ? 'Gambar ' + (i + 1) + ' dari ' + JPG.hal.length : 'Gambar') + '</div><img src="' + p.url + '" alt="Kimper sementara halaman ' + (i + 1) + '" style="width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--garis)">'
+      h += '<div class="kartu"><div class="ksH3">' + (p.pt ? esc(p.pt) + ' · ' + p.orang + ' orang' + (p.dari > 1 ? ' · gambar ' + p.ke + ' dari ' + p.dari : '') : JPG.hal.length > 1 ? 'Gambar ' + (i + 1) + ' dari ' + JPG.hal.length : 'Gambar') + '</div><img src="' + p.url + '" alt="Kimper sementara halaman ' + (i + 1) + '" style="width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--garis)">'
         + '<button type="button" class="ksB1" data-ks="jpgS:' + i + '" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px;font-weight:900">⬇ Simpan / bagikan' + (JPG.hal.length > 1 ? ' gambar ' + (i + 1) : '') + '</button></div>';
     });
     return h;
+  }
+  function jpgSemua() { /* kimper-jpg-per-pt-2des */
+    if (!JPG || !JPG.hal.length) return;
+    var F2 = JPG.hal.map(function (p) { var s = atob(p.url.split(',')[1]), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new File([a], p.nama, { type: 'image/jpeg' }); });
+    var bisa = false; try { bisa = !!(navigator.share && navigator.canShare && navigator.canShare({ files: F2 })); } catch (e) { bisa = false; }
+    if (bisa) { navigator.share({ files: F2, title: 'Kimper sementara' }).catch(function () { }); return; }
+    roti('Menyimpan ' + JPG.hal.length + ' gambar satu per satu…'); var k = 0;
+    (function lanjut() { if (!JPG || k >= JPG.hal.length) return; simpanJpg(k++); setTimeout(lanjut, 900); })();
   }
   function simpanJpg(i) {
     var p = JPG && JPG.hal[i]; if (!p) return;
@@ -467,6 +484,7 @@
     if (n === 'simpan') { kirimForm(); return; }
     if (n === 'jpg') { jpg(); return; } /* kimper-jpg-absen-divisi-2des */
     if (n.indexOf('jpgS:') === 0) { simpanJpg(+n.slice(5)); return; }
+    if (n === 'jpgSemua') { jpgSemua(); return; } /* kimper-jpg-per-pt-2des */
     if (n === 'manual') { bacaForm(); FORM.galat = ''; FORM.manual = true; FORM.isi.id = ''; FORM.isi.nama = ''; lapis(); return; }
     if (n === 'cariOrang' || n === 'gantiOrang') { bacaForm(); FORM.manual = false; FORM.isi.nama = ''; FORM.isi.id = ''; FORM.cariOrang = ''; lapis(); return; }
     if (n.indexOf('pilih:') === 0) {

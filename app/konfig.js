@@ -6,7 +6,7 @@
 (function () {
   var S = 'https://script.google.com/macros/s/';
   var K = {
-    VERSI: '3.88', KODE: 389, /* kimper-jpg-absen-divisi-2des */ /* app-lemot-2des */ /* bpjs-karyawan-1des */ /* lembur-aju-sendiri-1des */ /* lembur-export-tanpa-kop-1des */ /* lembur-export-1des */ /* kimper-sementara-cek-ulang-1des */ /* kimper-sementara-app-1des */ /* pending-alasan-baru-1des */ /* cuti-1tahun-bukti-1des */ /* KODE = versionCode APK (dipakai cek pembaruan di browser; di APK dibaca dari Android) */
+    VERSI: '3.89', KODE: 390, /* kimper-jpg-per-pt-2des */ /* kimper-jpg-absen-divisi-2des */ /* app-lemot-2des */ /* bpjs-karyawan-1des */ /* lembur-aju-sendiri-1des */ /* lembur-export-tanpa-kop-1des */ /* lembur-export-1des */ /* kimper-sementara-cek-ulang-1des */ /* kimper-sementara-app-1des */ /* pending-alasan-baru-1des */ /* cuti-1tahun-bukti-1des */ /* KODE = versionCode APK (dipakai cek pembaruan di browser; di APK dibaca dari Android) */
     RILIS: 'https:' + '/' + '/ciptaprima108-oss.github.io/scan-absen/rilis/', /* v3.3 pembaruan dari dalam app: versi.json + APK */
     DASH: S + 'AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec',     /* DASHBOARD: Pusat WHL */
     ABSEN: S + 'AKfycbyJBXvN79b4y9eunDSRigMXmDOS4kW3K5ZF0ZEbGCKT1-WPqi-zEica0r7M__-dqwqhDQ/exec',  /* Absensi Tambang: api abm */
