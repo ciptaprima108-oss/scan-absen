@@ -322,7 +322,7 @@
     if (!FORM || !FORM.prev.ID || !window.WHL_IDCARD) return;
     var form = FORM, p = form.prev.ID, drv = form.mode === 'driver', jab = drv ? 'DRIVER' : form.isi.jabatan || (U && U.o && U.o.jabatan) || '', id = form.id || (drv ? (DOPSI && DOPSI.idBerikut) || 'WHL-04???' : (OPSI && OPSI.idBerikut)) || 'WHL-01???'; /* app-tambah-driver-29nov */
     var key = [id, form.isi.nama, jab, p.length, p.slice(-24)].join('|'); if (form.kartuKey === key) return; form.kartuKey = key;
-    WHL_IDCARD.kartu({ id: id, nama: form.isi.nama || '', jabatan: jab }, p).then(function (r) {
+    WHL_IDCARD.kartu({ id: id, nama: form.isi.nama || '', jabatan: jab, jenis: drv ? 'DRIVER' : 'STAF', kartu: drv ? (form.id ? (U && U.id === form.id && U.kartu) || '' : (DOPSI && DOPSI.kartuBerikut) || '') : '' }, p).then(function (r) { /* idcard-gaspol-3des */
       if (FORM !== form || form.kartuKey !== key) return; form.kartuSrc = r.depan; var im = lapisEl && lapisEl.querySelector('#kbKartuForm'); if (im) im.src = r.depan;
     }).catch(function () { /* pratinjau saja */ });
   }
@@ -355,9 +355,10 @@
   function buatKartu() {
     if (!U || !window.WHL_IDCARD) return; var id = U.id, o = U.o, f = fotoSrc(id, 'ID');
     if (U.foto.id === 'ada' && !f) return; /* foto masih dimuat: muatFoto memanggil lapis lagi */
-    var key = [f.length, f.slice(-24), o.nama || U.namaSistem, o.jabatan].join('|'); if (KARTU[id] && KARTU[id].key === key) return;
+    var qd = D && D.orang ? D.orang.filter(function (x) { return x.id === id; })[0] : null, jenisK = U.jenis === 'DRIVER' && !U.kartu && qd && qd.perusahaan && qd.perusahaan !== 'PT.WHL' ? 'VENDOR' : U.jenis; /* idcard-gaspol-3des */ /* driver vendor tanpa kartu GASPOL: tidak diubah */
+    var key = [f.length, f.slice(-24), o.nama || U.namaSistem, o.jabatan, jenisK, U.kartu || ''].join('|'); if (KARTU[id] && KARTU[id].key === key) return;
     KARTU[id] = { key: key };
-    WHL_IDCARD.kartu({ id: id, nama: o.nama || U.namaSistem, jabatan: o.jabatan || '' }, f).then(function (r) {
+    WHL_IDCARD.kartu({ id: id, nama: o.nama || U.namaSistem, jabatan: o.jabatan || '', jenis: jenisK, kartu: U.kartu || '' }, f).then(function (r) { /* idcard-gaspol-3des */
       if (!KARTU[id] || KARTU[id].key !== key) return; KARTU[id] = { key: key, depan: r.depan, belakang: r.belakang };
       if (lapisEl && layar === 'kartu' && U && U.id === id) lapis();
     }).catch(function () { delete KARTU[id]; roti('Kartu gagal dibuat.'); });

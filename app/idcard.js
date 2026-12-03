@@ -158,6 +158,7 @@
   function urlProfil(id) { var K = window.WHL_KONFIG || {}; return K.INPUTDO ? K.INPUTDO + '?mode=profil&id=' + encodeURIComponent(id) : String(id); }
   function kartu(d, srcPotret) {
     d = d || {}; var id = String(d.id || 'WHL-0????').toUpperCase(), nama = String(d.nama || '-').toUpperCase().trim(), jab = String(d.jabatan || '-').toUpperCase().trim();
+    var drv = d.jenis === 'DRIVER', gas = String(d.kartu || '').toUpperCase().trim(); if (!/^WHL-D-\d{4}$/.test(gas)) gas = ''; /* idcard-gaspol-3des */ /* driver: belakang = ID GASPOL */
     return Promise.all([tpl('depan'), tpl('belakang'), srcPotret ? muat(srcPotret) : Promise.resolve(null)]).then(function (a) {
       /* DEPAN */
       var c = kanvas(KW, KH), x = c.getContext('2d');
@@ -177,14 +178,18 @@
       /* BELAKANG */
       var b = kanvas(KW, KH), y = b.getContext('2d');
       y.save(); sudut(y, KW, KH, 44); y.clip(); y.drawImage(a[1], 0, 0, KW, KH);
-      if (window.WHL_QR && window.WHL_QR.matriks) {
-        var m = window.WHL_QR.matriks(urlProfil(id), 'M'), sel = 484 / m.n; y.fillStyle = '#000';
+      if (drv && !gas) { /* idcard-gaspol-3des */
+        y.fillStyle = '#fff'; y.fillRect(168, 256, 484, 484); y.fillStyle = '#b91c1c'; y.textAlign = 'center'; y.textBaseline = 'middle'; y.font = 'bold 50px ' + SANS;
+        y.fillText('BELUM ADA', 410, 470); y.fillText('ID GASPOL', 410, 530);
+      } else if (window.WHL_QR && window.WHL_QR.matriks) {
+        var m = window.WHL_QR.matriks(urlProfil(drv ? gas : id), 'M'), sel = 484 / m.n; y.fillStyle = '#000';
         for (var r = 0; r < m.n; r++) for (var s = 0; s < m.n; s++) if (m.data[r * m.n + s]) y.fillRect(Math.floor(168 + s * sel), Math.floor(256 + r * sel), Math.ceil(sel), Math.ceil(sel));
       }
       y.textBaseline = 'middle'; y.textAlign = 'center';
       y.fillStyle = 'rgb(255,211,107)'; pasFont(y, id, 'bold', 58, MONO, 640, 3); tulisJarak(y, 410, 817, id, 3);
       y.fillStyle = '#fff'; pasFont(y, nama, 'bold', 38, SANS, 720, 0); y.textAlign = 'center'; y.fillText(nama, 410, 880);
-      y.fillStyle = 'rgb(200,214,235)'; pasFont(y, jab, 'normal', 32, SANS, 720, 0); y.textAlign = 'center'; y.fillText(jab, 410, 918);
+      var bawah = drv ? jab + '  ·  ' + (gas || 'BELUM ADA ID GASPOL') : jab; /* idcard-gaspol-3des */
+      y.fillStyle = 'rgb(200,214,235)'; pasFont(y, bawah, 'normal', drv ? 30 : 32, SANS, 720, 0); y.textAlign = 'center'; y.fillText(bawah, 410, 918);
       y.restore();
       return { depan: c.toDataURL('image/png'), belakang: b.toDataURL('image/png') };
     });

@@ -90,7 +90,8 @@
       var b = kanvas(KW, KH), y = b.getContext('2d');
       y.fillStyle = '#fff'; y.fillRect(0, 0, KW, KH); y.drawImage(T[1], 0, 0, KW, KH);
       if (!(window.WHL_QR && window.WHL_QR.matriks)) throw new Error('Pustaka QR tidak termuat.');
-      var m = window.WHL_QR.matriks(urlProfil(o.qr || id), 'M'), n = m.n; y.fillStyle = '#fff'; y.fillRect(168, 256, 484, 484); y.fillStyle = '#000';
+      var gas = driver ? gaspolId(o) : '', m = driver && !gas ? { n: 1, data: [0] } : window.WHL_QR.matriks(urlProfil(driver ? gas : (o.qr || id)), 'M'), n = m.n; y.fillStyle = '#fff'; y.fillRect(168, 256, 484, 484); y.fillStyle = '#000'; /* idcard-gaspol-3des */
+      if (driver && !gas) { y.fillStyle = '#b91c1c'; y.textAlign = 'center'; y.font = 'bold 50px ' + SANS; y.fillText('BELUM ADA', 410, 480); y.fillText('ID GASPOL', 410, 540); y.fillStyle = '#000'; } /* tanpa barcode salah */
       for (var r = 0; r < n; r++) for (var s = 0; s < n; s++) if (m.data[r * n + s]) { var ax = Math.floor(s * 484 / n), ay = Math.floor(r * 484 / n); y.fillRect(168 + ax, 256 + ay, Math.floor((s + 1) * 484 / n) - ax, Math.floor((r + 1) * 484 / n) - ay); }
       y.textBaseline = 'alphabetic';
       y.fillStyle = 'rgb(255,211,107)'; u = 58; y.font = 'bold ' + u + 'px ' + MONO; while (lebarJarak(y, id, 3) > 720 && u > 20) { u -= 2; y.font = 'bold ' + u + 'px ' + MONO; }
@@ -214,7 +215,9 @@
     document.head.appendChild(st);
   }
   function terpilih() { return D ? D.orang.filter(function (o) { return PILIH[o.id]; }) : []; }
-  function dicetak() { var L = terpilih(); return OPSI.tanpa === 'lewati' ? L.filter(function (o) { return !!FOTO[o.id]; }) : L; }
+  function gaspolId(o) { var k = String((o && o.kartu) || '').toUpperCase().trim(); return /^WHL-D-\d{4}$/.test(k) ? k : ''; } /* idcard-gaspol-3des */
+  function tanpaGaspol(o) { return !!o && o.jenis === 'DRIVER' && !gaspolId(o); }
+  function dicetak() { var L = terpilih().filter(function (o) { return !tanpaGaspol(o); }); /* driver tanpa ID GASPOL tidak dicetak */ return OPSI.tanpa === 'lewati' ? L.filter(function (o) { return !!FOTO[o.id]; }) : L; }
   function cocok(o) {
     if (F.jenis !== 'SEMUA' && o.jenis !== F.jenis) return false;
     if (F.tanpa && o.foto) return false;
@@ -281,6 +284,8 @@
     }
     var aneh = C.filter(function (o) { return o.tanpaNik; }), beda = C.filter(function (o) { return o.jabatanData; });
     if (aneh.length) h += '<div class="ctkAwas"><b>NIK karyawan belum ada</b>' + aneh.map(function (o) { return esc(o.nama + ' (' + o.id + ')'); }).join('<br>') + '<br>Nomor di kartu memakai ID kartu, bukan NIK karyawan. Periksa dulu sebelum dicetak.</div>';
+    var tg = T.filter(tanpaGaspol); /* idcard-gaspol-3des */
+    if (tg.length) h += '<div class="ctkAwas"><b>' + tg.length + ' driver belum punya ID GASPOL - DITAHAN, tidak dicetak</b>' + tg.map(function (o) { return esc(o.nama + ' (' + o.id + ')'); }).join('<br>') + '<br>Barcode belakang kartu driver = ID GASPOL (WHL-D). Buat dulu: Data karyawan > profil > Buatkan kartu driver.</div>';
     if (beda.length) h += '<div class="ctkJml">Jabatan di kartu mengikuti keputusan cetak: ' + beda.map(function (o) { return esc(o.nama + ' = ' + o.jabatan + ' (data: ' + o.jabatanData + ')'); }).join('; ') + '</div>';
     if (!C.length) return h + '<div class="ctkKosong">Tidak ada kartu untuk dicetak.<br>Semua yang dipilih belum punya foto.</div>';
     var H = daftarHalaman(C.length, OPSI.sisi, OPSI.tata), apk = !!(window.AndroidDownloader && window.AndroidDownloader.simpanFile), nBerkas = apk ? Math.ceil(C.length / MAKS_KARTU_APK) : 1;
