@@ -17,7 +17,7 @@
   var IZIN = ['WHL01001', 'WHL01003', 'WHL01010', 'WHL01041']; /* adel-data-karyawan-2des */
   var NB = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var CTX = null, lapisEl = null, layar = 'daftar', D = null, OPSI = null, galat = '', memuat = false, urutan = 0;
-  var F = { cari: '', jenis: 'SEMUA', divisi: '', kurang: false, status: 'AKTIF' }; /* karyawan-nonaktif-30nov: status AKTIF | NONAKTIF | SEMUA */
+  var F = { cari: '', jenis: 'SEMUA', divisi: '', kurang: false, status: 'AKTIF', pt: '', vendorBaru: false }; /* kimper-app-cek-3des */ /* karyawan-nonaktif-30nov: status AKTIF | NONAKTIF | SEMUA */
   var U = null, uMuat = false, uGalat = '', FOTO = {}, FORM = null, EK = null, ekMuat = false;
   var DOPSI = null, DINFO = {}; /* app-tambah-driver-29nov: opsi driver + status sinkron per driver */
   var NON = null; /* karyawan-nonaktif-30nov: form nonaktif / aktifkan lagi */
@@ -179,6 +179,7 @@
     if (F.status === 'AKTIF' ? p.nonaktif : F.status === 'NONAKTIF' ? !p.nonaktif : false) return false; /* karyawan-nonaktif-30nov */
     if (F.jenis !== 'SEMUA' && p.jenis !== F.jenis) return false;
     if (F.divisi && p.divisi !== F.divisi) return false;
+    if (F.pt && (p.perusahaan || 'PT.WHL') !== F.pt) return false; if (F.vendorBaru && !p.vendorKimper) return false; /* kimper-app-cek-3des */
     if (F.kurang && !p.nKurang) return false;
     var q = F.cari.trim().toUpperCase(); if (!q) return true;
     return [p.nama, p.id, p.kartu, p.jabatan, p.lambung].join(' ').toUpperCase().indexOf(q) >= 0;
@@ -188,7 +189,7 @@
     return '<button type="button" class="kbKartu' + (p.nonaktif ? ' kbNon' : '') + '" data-l="orang:' + esc(p.id) + '"><div class="fo">' + (p.mini ? '<img src="' + esc(p.mini) + '" alt="" loading="lazy">' : '<span class="ini">' + esc(inisial(p.nama)) + '</span>')
       + '<span class="jn' + (p.jenis === 'DRIVER' ? ' drv' : '') + '">' + (p.jenis === 'DRIVER' ? 'DRIVER' : esc(p.divisi || 'STAF')) + '</span>'
       + (p.nonaktif ? '<span class="lc non">NONAKTIF</span>' : '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>') + (p.baru ? '<span class="br">BARU</span>' : '') + '</div>'
-      + '<div class="bw"><div class="nm">' + esc(p.nama) + '</div><div class="id">' + esc(p.id + (p.lambung ? ' · ' + p.lambung : '') + ' · ' + p.jabatan) + '</div>'
+      + '<div class="bw"><div class="nm">' + esc(p.nama) + '</div><div class="id">' + kvdLabelPt(p) + esc(p.id + (p.lambung ? ' · ' + p.lambung : '') + ' · ' + p.jabatan) + (p.tanpaKartu ? ' · ' + (p.perusahaan && p.perusahaan !== 'PT.WHL' ? 'vendor' : 'tanpa kartu GASPOL aktif') : '') + '</div>' /* kimper-app-cek-3des */
       + (p.nonaktif ? '<div class="kr">Keluar ' + esc(tglID(p.keluar) || '-') + (p.alasanKeluar ? ' · ' + esc(String(p.alasanKeluar).split(' · ')[0]) : '') + '</div>' : '<div class="kr' + (p.nKurang ? '' : ' ok') + '">' + (p.nKurang ? 'Belum ada: ' + esc(p.kurang.join(', ')) : 'Data lengkap') + '</div>')
       + '<div class="bar"><i style="width:' + persen + '%"></i></div></div></button>';
   }
@@ -205,16 +206,33 @@
     var L = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; });
     return L.length ? '<div class="kbRk"><b>Yang belum ada:</b> ' + L.map(function (k) { return esc(k) + ' <i>' + n[k] + '</i>'; }).join(' · ') + '</div>' : '';
   }
+  /* kimper-app-cek-3des: perusahaan (PT WHL / vendor) - sumber DATA KIMPER; driver vendor tanpa kartu GASPOL ikut tampil */
+  function kvdNamaPt(v) { return String(v || 'PT.WHL').replace(/^PT\./, '') === 'WHL' ? 'PT WHL' : String(v).replace(/^PT\./, ''); }
+  function kvdLabelPt(p) { var v = p.perusahaan || 'PT.WHL'; return '<span style="display:inline-block;font-size:10.5px;font-weight:900;padding:0 6px;border-radius:6px;margin-right:4px;' + (v === 'PT.WHL' ? 'background:var(--panel2);color:var(--utama)' : 'background:rgba(124,58,237,.13);color:#7c3aed') + '">' + esc(kvdNamaPt(v)) + '</span>'; }
+  function kvdChipPt(Rg) {
+    var P = (Rg && Rg.perusahaan) || {}, L = Object.keys(P).sort(function (a, b) { return a === 'PT.WHL' ? -1 : b === 'PT.WHL' ? 1 : a.localeCompare(b); }); if (L.length < 2) return '';
+    var nV = D && D.orang ? D.orang.filter(function (p) { return p.vendorKimper && !p.nonaktif; }).length : 0;
+    return '<div class="kbChips"><button type="button" class="kbChip' + (!F.pt ? ' on' : '') + '" data-l="pt:">Semua perusahaan</button>' + L.map(function (v) { return '<button type="button" class="kbChip' + (F.pt === v ? ' on' : '') + '" data-l="pt:' + esc(v) + '">' + esc(kvdNamaPt(v)) + ' · ' + P[v] + '</button>'; }).join('')
+      + (nV ? '<button type="button" class="kbChip' + (F.vendorBaru ? ' on' : '') + '" data-l="vendorBaru" style="border-color:#7c3aed;color:' + (F.vendorBaru ? '#fff;background:#7c3aed' : '#7c3aed') + '">Dari DATA KIMPER · ' + nV + '</button>' : '') + '</div>';
+  }
+  function kvdInfoDetail(U) {
+    var p = D && D.orang ? D.orang.filter(function (x) { return x.id === U.id; })[0] : null; if (!p || !p.tanpaKartu) return '';
+    var vendor = p.perusahaan && p.perusahaan !== 'PT.WHL';
+    return '<div class="kbKurang" style="background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.3);color:var(--teks)"><b>' + (vendor ? 'Driver vendor ' + esc(kvdNamaPt(p.perusahaan)) : 'Driver PT WHL tanpa kartu GASPOL aktif') + '</b> · sumber DATA KIMPER.<br>'
+      + (vendor ? 'Tidak ikut gaji, kasbon, absensi, kartu GASPOL, ID card WHL, login App. Rekening, BPJS, KK, foto ID card & tgl masuk tidak wajib.'
+        : 'Belum bisa login App / absen / gaji karena belum punya kartu GASPOL aktif' + (p.kartuLama ? ' (ID ini tercatat di kartu lama ' + esc(p.kartuLama) + ' yang nonaktif - cek apakah ID-nya benar)' : '') + '. Kalau sudah tidak bekerja: <b>Nonaktifkan</b>. Kalau masih aktif: minta admin Input DO membuatkan kartu driver untuk ID ini (jangan pakai ＋ Driver baru, nanti ID-nya dobel).') + '</div>';
+  }
   function isiDaftar() {
     if (!D) return memuat ? '<div class="kbKosong"><span class="putar"></span> Memuat data karyawan…</div>' : '<div class="kbKosong">' + esc(galat || 'Belum termuat.') + '<br><br><button type="button" class="tUtama" data-l="segar">Coba lagi</button></div>';
     var Rg = D.ringkas, persen = Math.round(100 * Rg.lengkap / (Rg.total || 1)), div = Object.keys(Rg.divisi || {}).sort();
     var h = '<div class="kbProg"><small>Kelengkapan data</small><div><b class="ag">' + Rg.lengkap + '/' + Rg.total + '</b> <small>lengkap (' + persen + '%)</small></div><div class="bar"><i style="width:' + persen + '%"></i></div>'
       + ringkasKurang()
-      + '<div class="ket">Daftar = karyawan aktif (staf + kartu driver aktif). Data Kimper sudah masuk; alamat, No HP, jenis kelamin & foto KTP/SIM/ID card memang belum pernah dicatat. Lengkapi bareng-bareng: buka orangnya → <b>Lengkapi</b> → foto KTP/SIM, AI isi otomatis, cek, simpan.</div></div>'
+      + '<div class="ket">Daftar = karyawan aktif (staf + kartu driver aktif) + driver vendor / tanpa kartu dari DATA KIMPER. Driver: BPJS &amp; KK tidak wajib. Data Kimper sudah masuk; alamat, No HP, jenis kelamin & foto KTP/SIM/ID card memang belum pernah dicatat. Lengkapi bareng-bareng: buka orangnya → <b>Lengkapi</b> → foto KTP/SIM, AI isi otomatis, cek, simpan.</div></div>'
       + (bolehDriver() ? '<div class="kbDuaBaru"><button type="button" class="tUtama kbBaru" data-l="baru">＋ Staf baru</button><button type="button" class="tUtama kbBaru kbDrvBaru" data-l="driverBaru">＋ Driver baru</button></div>' + htmlBelumSinkron() /* app-tambah-driver-29nov */
         : '<button type="button" class="tUtama kbBaru" data-l="baru">＋ Karyawan baru</button>')
       + '<div class="kbCari"><input id="kbCari" class="isian" type="search" placeholder="Cari nama, ID, jabatan, lambung…" value="' + esc(F.cari) + '" autocomplete="off"></div>'
       + '<div class="kbSeg">' + [['SEMUA', 'Semua ' + Rg.total], ['STAF', 'Staf ' + Rg.staf], ['DRIVER', 'Driver ' + Rg.driver]].map(function (x) { return '<button type="button" data-l="jenis:' + x[0] + '" class="' + (F.jenis === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' + htmlStatusNon() /* karyawan-nonaktif-30nov */
+      + kvdChipPt(Rg) /* kimper-app-cek-3des */
       + '<div class="kbChips"><button type="button" class="kbChip mrh' + (F.kurang ? ' on' : '') + '" data-l="kurang">' + (F.kurang ? '✓ ' : '') + 'Belum lengkap · ' + (Rg.total - Rg.lengkap) + '</button>'
       + '<button type="button" class="kbChip' + (!F.divisi ? ' on' : '') + '" data-l="divisi:">Semua divisi</button>'
       + div.map(function (d) { return '<button type="button" class="kbChip' + (F.divisi === d ? ' on' : '') + '" data-l="divisi:' + esc(d) + '">' + esc(d) + ' · ' + Rg.divisi[d] + '</button>'; }).join('') + '</div>'
@@ -246,6 +264,7 @@
     var h = '<div class="kbAtas"><div class="pp">' + (pf ? '<img src="' + pf + '" alt="">' : esc(inisial(o.nama || U.namaSistem))) + '</div><div style="min-width:0"><h1>' + esc(o.nama || U.namaSistem) + '</h1><div class="sub">' + esc(U.id + (U.kartu && U.kartu !== U.id ? ' · kartu ' + U.kartu : '')) + '</div>'
       + '<div class="kbTags"><span class="kbTag">' + esc(U.jenis) + '</span>' + (U.lambung ? '<span class="kbTag">' + esc(U.lambung) + '</span>' : '') + (U.baru ? '<span class="kbTag">Dari app</span>' : '') + '<span class="kbTag ' + (U.kurang.length ? 'blm' : 'ok') + '">' + (U.kurang.length ? 'Kurang ' + U.kurang.length : '✓ Lengkap') + '</span></div></div></div>';
     if (U.kurang.length) h += '<div class="kbKurang"><b>Yang masih kurang:</b> ' + esc(U.kurang.join(', ')) + '</div>';
+    h += kvdInfoDetail(U); /* kimper-app-cek-3des */
     if (window.WHL_BPJS) h += window.WHL_BPJS.kartu(sesi(), U.id); /* bpjs-karyawan-1des: BPJS orang ini (server: khusus Fanza/Reza/Rike) */
     h += htmlDriverInfo(); /* app-tambah-driver-29nov */
     h += htmlNonaktifInfo(); /* karyawan-nonaktif-30nov */
@@ -687,6 +706,7 @@
     if (n === 'sinkronNon') { sinkronNon(v); return; }
     if (n === 'lengkapi' && U && U.nonaktif) { roti('Karyawan NONAKTIF. Aktifkan lagi dulu kalau mau mengubah data.'); return; }
     if (n === 'divisi') { F.divisi = v; lapis(); return; }
+    if (n === 'pt') { F.pt = v; lapis(); return; } if (n === 'vendorBaru') { F.vendorBaru = !F.vendorBaru; lapis(); return; } /* kimper-app-cek-3des */
     if (n === 'kurang') { F.kurang = !F.kurang; lapis(); return; }
     if (n === 'orang') { bukaOrang(v); return; }
     if (n === 'baru') { bukaBaru(); return; }
