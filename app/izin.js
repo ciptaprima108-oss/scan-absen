@@ -452,7 +452,9 @@
     var h = '<div class="izBulan"><button type="button" data-i="' + (lama ? 'bln:' + esc(lama) : 'x') + '"' + (lama ? '' : ' disabled') + ' aria-label="Bulan sebelumnya">‹</button><b>' + esc(RL.namaBulan || namaBulan(RL.bulan)) + '</b><button type="button" data-i="' + (baru ? 'bln:' + esc(baru) : 'x') + '"' + (baru ? '' : ' disabled') + ' aria-label="Bulan berikutnya">›</button></div>';
     h += '<div class="izRingkas"><div><small>Jam ACC</small><b>' + angkaJam(k.jamAcc) + '</b></div><div><small>Jam tercatat</small><b>' + angkaJam(k.jamTercatat) + '</b></div><div><small>Ajuan</small><b>' + (k.ajuan || 0) + '</b></div></div>'
       + '<div class="izRingkas"><div><small>Disetujui</small><b>' + (k.disetujui || 0) + '</b></div><div><small>Ditolak</small><b>' + (k.ditolak || 0) + '</b></div><div><small>Menunggu</small><b>' + (k.menunggu || 0) + '</b></div></div>'
-      + '<div class="izKet" style="margin:-4px 4px 10px">Jam ACC = lembur yang di-ACC pimpinan. Jam tercatat = lembur nyata dari scan pulang yang sudah dikonfirmasi.' + (k.jamMinta ? ' Jam diminta: ' + angkaJam(k.jamMinta) + '.' : '') + '</div>';
+      + '<div class="izKet" style="margin:-4px 4px 10px">Jam ACC = lembur yang di-ACC pimpinan. Jam tercatat = lembur nyata dari scan pulang yang sudah dikonfirmasi.' + (k.jamMinta ? ' Jam diminta: ' + angkaJam(k.jamMinta) + '.' : '') + '</div>' /* lembur-5jam-semua-3des */
+      + (k.ketMulai ? '<div class="izKet" style="margin:-4px 4px 10px"><b>' + esc(k.ketMulai) + '.</b> Lembur sebelum tanggal itu tidak dihitung (data tetap tersimpan).</div>' : '')
+      + (k.dipotong ? '<div class="izKet" style="margin:-4px 4px 10px"><b>✂ Maks ' + esc(k.maksJamHari || 5) + ' jam per hari.</b> Jam asli: ACC ' + angkaJam(k.jamAccAsli) + ', tercatat ' + angkaJam(k.jamTercatatAsli) + ' → dihitung ACC ' + angkaJam(k.jamAcc) + ', tercatat ' + angkaJam(k.jamTercatat) + '.' + (k.hariDipotong || []).map(function (d) { return '<br>' + esc(tgl(d.tanggal)) + ': ' + (d.accDihitung ? 'ACC ' + angkaJam(d.acc) + ' → ' + angkaJam(d.accDihitung) + ' j ' : '') + (d.tercatatDihitung ? 'tercatat ' + angkaJam(d.tercatat) + ' → ' + angkaJam(d.tercatatDihitung) + ' j' : ''); }).join('') + '</div>' : '');
     var L = RL.list || [], T = RL.tercatat || [];
     h += '<h2 class="bagW">Ajuan & ACC lembur <span>' + L.length + '</span></h2>';
     h += L.length ? '<div class="kartu">' + L.map(function (a) {
@@ -463,7 +465,7 @@
     h += '<h2 class="bagW">Lembur tercatat (scan pulang) <span>' + T.length + '</span></h2>';
     h += T.length ? '<div class="kartu">' + T.map(function (t) {
       var w = /SETUJU/i.test(t.status || '') ? ['hijau', t.status] : /TOLAK/i.test(t.status || '') ? ['merah', t.status] : ['kuning', t.status || '-'];
-      return '<div class="izKartu"><div class="izAtas"><b>' + esc(tgl(t.tanggal)) + (t.shift ? ' · ' + esc(t.shift) : '') + '</b><em class="notaSt ' + w[0] + '">' + esc(w[1]) + '</em></div><div class="izKecil">Jam pulang roster ' + esc(jamT(t.jamPulangRoster)) + ' · selesai <b>' + esc(jamT(t.jamSelesai)) + '</b> · <b>' + esc(t.jam != null && t.jam !== '' ? t.jam + ' jam' : (t.menit || 0) + ' mnt') + '</b>' + (t.oleh ? '<br>Dikonfirmasi ' + esc(t.oleh) : '') + '</div></div>';
+      return '<div class="izKartu"><div class="izAtas"><b>' + esc(tgl(t.tanggal)) + (t.shift ? ' · ' + esc(t.shift) : '') + '</b><em class="notaSt ' + w[0] + '">' + esc(w[1]) + '</em></div><div class="izKecil">Jam pulang roster ' + esc(jamT(t.jamPulangRoster)) + ' · selesai <b>' + esc(jamT(t.jamSelesai)) + '</b> · <b>' + esc(t.jam != null && t.jam !== '' ? t.jam + ' jam' : (t.menit || 0) + ' mnt') + '</b>' + (t.dihitung != null ? ' <b>✂ dihitung ' + esc(t.dihitung) + ' jam</b>' : '') /* lembur-5jam-semua-3des */ + (t.oleh ? '<br>Dikonfirmasi ' + esc(t.oleh) : '') + '</div></div>';
     }).join('') + '</div>' : '<div class="kartu izKosong">Belum ada lembur tercatat dari scan pulang.</div>';
     return h;
   }
