@@ -220,7 +220,7 @@
     var vendor = p.perusahaan && p.perusahaan !== 'PT.WHL';
     return '<div class="kbKurang" style="background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.3);color:var(--teks)"><b>' + (vendor ? 'Driver vendor ' + esc(kvdNamaPt(p.perusahaan)) : 'Driver PT WHL tanpa kartu GASPOL aktif') + '</b> · sumber DATA KIMPER.<br>'
       + (vendor ? 'Tidak ikut gaji, kasbon, absensi, kartu GASPOL, ID card WHL, login App. Rekening, BPJS, KK, foto ID card & tgl masuk tidak wajib.'
-        : 'Belum bisa login App / absen / gaji karena belum punya kartu GASPOL aktif' + (p.kartuLama ? ' (ID ini tercatat di kartu lama ' + esc(p.kartuLama) + ' yang nonaktif - cek apakah ID-nya benar)' : '') + '. Kalau sudah tidak bekerja: <b>Nonaktifkan</b>. Kalau masih aktif: minta admin Input DO membuatkan kartu driver untuk ID ini (jangan pakai ＋ Driver baru, nanti ID-nya dobel).') + '</div>';
+        : '<b>Belum punya kartu driver.</b> ' + (bolehDriver() && !p.kartuLama ? '<div style="margin:8px 0"><input id="kvdLambung" class="isian" placeholder="Lambung (boleh kosong, isi belakangan)" style="width:100%;text-transform:uppercase"></div><button type="button" class="tUtama" data-l="buatKartu:' + esc(U.id) + '" style="width:100%;min-height:48px">🪪 Buatkan kartu driver</button><div style="margin-top:6px">ID tetap ' + esc(U.id) + ', nomor kartu WHL-D berikutnya. Sesudah itu bisa login / absen / gaji.</div>' : '') + 'Belum bisa login App / absen / gaji karena belum punya kartu GASPOL aktif' + (p.kartuLama ? ' (ID ini tercatat di kartu lama ' + esc(p.kartuLama) + ' yang nonaktif - cek apakah ID-nya benar)' : '') + '. Kalau sudah tidak bekerja: <b>Nonaktifkan</b>. Kalau masih aktif: ketuk <b>Buatkan kartu driver</b> di atas (jangan pakai ＋ Driver baru, nanti ID-nya dobel).') + '</div>';
   }
   function isiDaftar() {
     if (!D) return memuat ? '<div class="kbKosong"><span class="putar"></span> Memuat data karyawan…</div>' : '<div class="kbKosong">' + esc(galat || 'Belum termuat.') + '<br><br><button type="button" class="tUtama" data-l="segar">Coba lagi</button></div>';
@@ -706,6 +706,8 @@
     if (n === 'sinkronNon') { sinkronNon(v); return; }
     if (n === 'lengkapi' && U && U.nonaktif) { roti('Karyawan NONAKTIF. Aktifkan lagi dulu kalau mau mengubah data.'); return; }
     if (n === 'divisi') { F.divisi = v; lapis(); return; }
+    if (n === 'buatKartu') { var lb = document.getElementById('kvdLambung'), lbv = lb ? String(lb.value || '').toUpperCase().trim() : ''; b.disabled = true; b.textContent = 'Membuat kartu…'; /* kvd-cepat-3des */
+      panggil('pusatKbDriverSimpan', [{ mode: 'kartu', id: v, lambung: lbv, isi: {} }], 60000).then(function (h) { roti((h && h.pesan) || 'Gagal.'); if (h && h.ok) { layar = 'daftar'; U = null; muat(true); } else { b.disabled = false; b.textContent = '🪪 Buatkan kartu driver'; } }).catch(function (e) { roti((e && e.message) || 'Sinyal putus.'); b.disabled = false; b.textContent = '🪪 Buatkan kartu driver'; }); return; }
     if (n === 'pt') { F.pt = v; lapis(); return; } if (n === 'vendorBaru') { F.vendorBaru = !F.vendorBaru; lapis(); return; } /* kimper-app-cek-3des */
     if (n === 'kurang') { F.kurang = !F.kurang; lapis(); return; }
     if (n === 'orang') { bukaOrang(v); return; }
