@@ -87,6 +87,14 @@
       '.lbtAtas{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.lbtAtas b{font-size:14px;line-height:1.35}',
       '.lbtKecil{font-size:12.5px;color:var(--redup);line-height:1.55;margin-top:2px}.lbtKecil b{color:var(--teks)}.lbtTolak{color:var(--tMerah,var(--merah));font-weight:700}',
       '.lbtKosong{text-align:center;padding:22px 12px;color:var(--redup);font-size:13.5px;line-height:1.5}',
+      '.lbtRk4{grid-template-columns:repeat(4,1fr)}.lbtRk4 b{font-size:17px}',
+      '.lbtPot{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(224,161,0,.16);color:var(--tKuning,var(--kuning));margin-top:3px}',
+      '.lbcRing{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.lbcRing span{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--panel2)}',
+      '.lbcHari{background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:12px 13px;margin-bottom:10px}.lbcHari.cocok{border-left:5px solid var(--hijau)}.lbcHari.sebagian{border-left:5px solid var(--kuning)}.lbcHari.tidak{border-left:5px solid var(--merah)}',
+      '.lbcAtas{display:flex;justify-content:space-between;gap:8px;align-items:center}.lbcAtas b{font-size:15px}.lbcTd{font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap}',
+      '.lbcTd.cocok{background:rgba(31,174,105,.15);color:var(--hijau)}.lbcTd.sebagian{background:rgba(224,161,0,.18);color:var(--tKuning,var(--kuning))}.lbcTd.tidak{background:rgba(220,76,76,.15);color:var(--merah)}.lbcTd.tanpaJam{background:var(--panel2);color:var(--redup)}',
+      '.lbcBag{font-size:11px;font-weight:900;color:var(--redup);letter-spacing:.04em;margin:10px 0 3px;text-transform:uppercase}.lbcBr{font-size:12.8px;line-height:1.5;padding:3px 0}.lbcBr b{color:var(--teks)}.lbcBr small{color:var(--redup)}',
+      '.lbcKerja{font-size:12.5px;line-height:1.45;padding:5px 8px;border-radius:10px;background:var(--panel2);margin-top:4px}.lbcCat{font-size:12px;color:var(--tMerah,var(--merah));font-weight:700;margin-top:6px;line-height:1.45}',
       '.lbtMuat{display:flex;align-items:center;gap:10px;color:var(--redup);font-size:13px;padding:22px 6px}.lbtMuat i{width:18px;height:18px;border-radius:50%;border:3px solid var(--garis);border-top-color:var(--utama);animation:lbtPutar 1s linear infinite;flex:none}@keyframes lbtPutar{to{transform:rotate(360deg)}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -122,7 +130,7 @@
   function barisOrang(o) {
     var cp = '<span class="lbtCp">' + o.ajuan + ' ajuan</span>' + (o.disetujui ? '<span class="lbtCp h">✓ ' + o.disetujui + '</span>' : '') + (o.ditolak ? '<span class="lbtCp m">✗ ' + o.ditolak + '</span>' : '') + (o.menunggu ? '<span class="lbtCp k">⏳ ' + o.menunggu + '</span>' : '');
     return '<button type="button" class="lbtBr" data-i="orang:' + esc(o.k) + '"><span class="av">' + esc(inisial(o.nama)) + '</span><span class="tx"><b>' + esc(o.nama) + '</b><small>' + esc(o.jabatan || '-') + '</small><small>' + cp + '</small></span>'
-      + '<span class="kn">' + angkaJam(o.jamAcc) + ' j<small>ACC</small><small>' + angkaJam(o.jamTercatat) + ' j tercatat</small></span></button>';
+      + '<span class="kn">' + angkaJam(o.jamAcc) + ' j<small>ACC</small><small>' + angkaJam(o.jamTercatat) + ' j tercatat</small>' + (o.jamMinta ? '<small>' + angkaJam(o.jamMinta) + ' j diajukan</small>' : '') + (o.dipotong ? '<small class="lbtPot">✂ maks ' + (o.maksJamHari || 5) + ' j/hari</small>' : '') + '</span></button>'; /* lembur-rinci-cek-3des */
   }
   function daftarHtml() {
     var L = saring();
@@ -133,12 +141,53 @@
     if (!DATA) return '<div class="lbtMuat"><i></i><span>Memuat lembur semua karyawan…</span></div>';
     var T = DATA.total || {};
     var h = navBulan() + (window.WHL_LEMBURFOTO ? window.WHL_LEMBURFOTO.tombolEkspor(DATA) : '') /* v3.83 lembur-export-1des: tombol PDF + Excel bulan ini */
-      + '<div class="lbtRk"><div><small>Orang</small><b>' + (T.orang || 0) + '</b></div><div><small>Jam ACC</small><b>' + angkaJam(T.jamAcc) + '</b></div><div><small>Jam tercatat</small><b>' + angkaJam(T.jamTercatat) + '</b></div></div>'
+      + '<div class="lbtRk lbtRk4"><div><small>Orang lembur</small><b>' + (T.orang || 0) + '</b></div><div><small>Diajukan</small><b>' + angkaJam(T.jamMinta) + '</b></div><div><small>Jam ACC</small><b>' + angkaJam(T.jamAcc) + '</b></div><div><small>Tercatat</small><b>' + angkaJam(T.jamTercatat) + '</b></div></div>' /* lembur-rinci-cek-3des */
       + '<div class="lbtRk"><div class="h"><small>Disetujui</small><b>' + (T.disetujui || 0) + '</b></div><div class="m"><small>Ditolak</small><b>' + (T.ditolak || 0) + '</b></div><div class="k"><small>Menunggu</small><b>' + (T.menunggu || 0) + '</b></div></div>'
-      + '<div class="lbtKet">Total ' + (T.ajuan || 0) + ' ajuan. Jam ACC = lembur yang di-ACC pimpinan. Jam tercatat = lembur nyata dari scan pulang yang sudah dikonfirmasi (mulai 1 Des dihitung lewat jam pulang + 1 jam).' + (DATA.dihitung ? ' Data jam ' + esc(DATA.dihitung) + '.' : '') + '</div>'
+      + '<div class="lbtKet">Total ' + (T.ajuan || 0) + ' ajuan. Jam ACC = lembur yang di-ACC pimpinan. Jam tercatat = lembur nyata dari scan pulang yang sudah dikonfirmasi (mulai 1 Des dihitung lewat jam pulang + 1 jam).' + (DATA.dihitung ? ' Data jam ' + esc(DATA.dihitung) + '.' : '') + ' <b>Maks ' + maksHari() + ' jam per orang per hari</b>: lebih dari itu dihitung ' + maksHari() + ' jam (✂). Ketuk nama untuk rincian & cek pekerjaan.</div>' /* lembur-rinci-cek-3des */
       + '<div class="lbtCari"><input type="search" id="lbtCari" placeholder="Cari nama / jabatan…" autocomplete="off" value="' + esc(cari) + '"></div>'
       + '<div class="lbtSeg">' + [['jam', 'Jam terbanyak'], ['tunggu', 'Menunggu'], ['nama', 'Nama A–Z']].map(function (s) { return '<button type="button" data-i="urut:' + s[0] + '" class="' + (urut === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>'
       + '<div id="lbtDaftar">' + daftarHtml() + '</div>';
+    return h;
+  }
+  /* ---------- lembur-rinci-cek-3des: rincian per tanggal + crosscheck pekerjaan (server pusatLemburTim 'rinci|yyyy-MM|NRP', baca saja) ---------- */
+  var RINCI = {};
+  var TANDA = { cocok: ['cocok', '✅ Cocok'], sebagian: ['sebagian', '⚠️ Sebagian'], tidak: ['tidak', '❌ Tidak ada bukti'], tanpaJam: ['tanpaJam', 'Tanpa jam'] };
+  function maksHari() { var o = (DATA && DATA.orang || []).filter(function (x) { return x.maksJamHari; })[0]; return (o && o.maksJamHari) || 5; }
+  function kunciRinci(o) { return (DATA && DATA.bulan) + '|' + (o && o.nrp); }
+  function rinciUntuk(o) {
+    if (!o || !o.nrp || !(o.ajuan || (o.tercatat || []).length)) return null;
+    var k = kunciRinci(o); if (RINCI[k]) return RINCI[k];
+    RINCI[k] = { muat: true };
+    panggil('rinci|' + DATA.bulan + '|' + o.nrp, 90000).then(function (h) { RINCI[k] = h && h.ok ? h : { galat: (h && h.pesan) || 'Rincian belum bisa dimuat.' }; if (lapisEl && layar === 'orang') lapis(); }, function (e) { RINCI[k] = { galat: (e && e.message) || 'Gagal memuat rincian.' }; if (lapisEl && layar === 'orang') lapis(); });
+    return RINCI[k];
+  }
+  function potongHtml(o) {
+    if (!o.dipotong) return '';
+    return '<div class="lbtKet"><span class="lbtPot">✂ Maks ' + (o.maksJamHari || maksHari()) + ' j/hari</span> Jam asli: ACC ' + angkaJam(o.jamAccAsli) + ' j, tercatat ' + angkaJam(o.jamTercatatAsli) + ' j. Yang dihitung: ACC ' + angkaJam(o.jamAcc) + ' j, tercatat ' + angkaJam(o.jamTercatat) + ' j.'
+      + (o.hariDipotong || []).map(function (d) { return '<br>' + esc(tgl(d.tanggal)) + ': ' + (d.accDihitung ? 'ACC ' + angkaJam(d.acc) + ' j → dihitung ' + d.accDihitung + ' j ' : '') + (d.tercatatDihitung ? 'tercatat ' + angkaJam(d.tercatat) + ' j → dihitung ' + d.tercatatDihitung + ' j' : ''); }).join('') + '</div>';
+  }
+  function rinciStatus(RC) {
+    if (!RC) return '';
+    if (RC.muat) return '<div class="lbtMuat"><i></i><span>Mencocokkan lembur dengan pekerjaan tercatat (Pos Kontrol, absen)…</span></div>';
+    if (RC.galat) return '<div class="kartu lbtKosong">' + esc(RC.galat) + '</div>';
+    return '';
+  }
+  function rinciHtml(RC) {
+    var R0 = RC.ringkas || {}, h = '<h2 class="bagW">Rincian per tanggal & cek pekerjaan <span>' + (RC.hari || []).length + '</span></h2>'
+      + '<div class="lbcRing"><span>✅ ' + (R0.cocok || 0) + ' cocok</span><span>⚠️ ' + (R0.sebagian || 0) + ' sebagian</span><span>❌ ' + (R0.tidak || 0) + ' tidak ada bukti</span></div>'
+      + '<div class="lbtKet">Lembur maks <b>' + (RC.maksJamHari || 5) + ' jam per hari</b> (lebih dari itu dihitung ' + (RC.maksJamHari || 5) + ' jam). Pekerjaan dicari di ' + esc(RC.sumber || 'tiket Pos Kontrol') + ' Nama dicari: ' + esc((RC.kata || []).join(' / ')) + '.</div>';
+    (RC.hari || []).forEach(function (d) {
+      var t = TANDA[d.tanda] || TANDA.tanpaJam;
+      h += '<div class="lbcHari ' + t[0] + '"><div class="lbcAtas"><b>' + esc(tgl(d.tanggal)) + '</b><span class="lbcTd ' + t[0] + '">' + t[1] + (d.menitLembur ? ' ' + d.persen + '%' : '') + '</span></div>'
+        + '<div class="lbcBr">Jam lembur <b>' + esc((d.jendela || []).join(', ') || '-') + '</b> · absen ' + esc(jamT(d.masuk) || '-') + '–' + esc(jamT(d.pulang) || '-') + (d.menitLembur ? ' · <small>' + d.menitKerja + ' dari ' + d.menitLembur + ' mnt ada pekerjaan</small>' : '') + '</div>'
+        + '<div class="lbcBr">ACC <b>' + angkaJam(d.jamAcc) + ' j</b>' + (d.jamAccDihitung < d.jamAcc ? ' → dihitung <b>' + angkaJam(d.jamAccDihitung) + ' j</b>' : '') + ' · tercatat <b>' + angkaJam(d.jamTercatat) + ' j</b>' + (d.jamTercatatDihitung < d.jamTercatat ? ' → dihitung <b>' + angkaJam(d.jamTercatatDihitung) + ' j</b>' : '') + '</div>';
+      if ((d.ajuan || []).length) { h += '<div class="lbcBag">Ajuan lembur</div>'; d.ajuan.forEach(function (a) { var w = STL[a.status] || ['abu', a.status || '-']; h += '<div class="lbcBr">' + esc(jamT(a.mulai) || '-') + '–' + esc(jamT(a.sampai) || '-') + ' · <b>' + angkaJam(a.jam) + ' j</b>' + (a.jamMinta ? ' <small>(minta ' + esc(a.jamMinta) + ')</small>' : '') + ' <em class="notaSt ' + w[0] + '">' + esc(w[1]) + '</em><br>Pekerjaan: <b>' + esc(a.alasan || '-') + '</b>' + (a.oleh ? ' · ' + esc(a.oleh) : '') + (a.alasanTolak ? '<br><span class="lbtTolak">Alasan tolak: ' + esc(a.alasanTolak) + '</span>' : '') + (a.foto ? '<br>📷 ' + (/^https:/.test(a.foto) ? '<a href="' + esc(a.foto) + '" target="_blank" rel="noopener">foto bukti</a>' : 'foto bukti ada') : '<br><small>📷 tanpa foto bukti</small>') + '</div>'; }); }
+      if ((d.tercatat || []).length) { h += '<div class="lbcBag">Lembur tercatat (scan pulang)</div>'; d.tercatat.forEach(function (x) { h += '<div class="lbcBr">Jam pulang roster ' + esc(jamT(x.jamPulangRoster) || '-') + ', lembur mulai ' + esc(jamT(x.mulaiLembur) || '-') + ', scan pulang <b>' + esc(jamT(x.jamSelesai) || '-') + '</b> · <b>' + angkaJam(x.jamAsli) + ' j</b>' + (x.dihitung < x.jamAsli ? ' → dihitung <b>' + angkaJam(x.dihitung) + ' j</b>' : '') + ' <small>' + esc(x.status || '') + (x.oleh ? ' · ' + esc(x.oleh) : '') + '</small></div>'; }); }
+      h += '<div class="lbcBag">Pekerjaan tercatat di jam lembur (' + (d.pekerjaan || []).length + ')</div>';
+      h += (d.pekerjaan || []).length ? d.pekerjaan.map(function (k) { return '<div class="lbcKerja"><b>' + esc(jamT(k.jam)) + '</b> · ' + esc(k.lambung || '-') + ' · ' + esc(k.jenis || '') + ' <small>(' + esc(k.peran) + ', ' + esc(k.armada.toLowerCase()) + ')</small>' + (k.ket ? '<br>' + esc(k.ket) : '') + '</div>'; }).join('') : '<div class="lbcBr"><small>Tidak ada tiket Pos Kontrol atas nama ini di jam itu.</small></div>';
+      if ((d.catatan || []).length) h += '<div class="lbcCat">' + d.catatan.map(esc).join('<br>') + '</div>';
+      h += '</div>';
+    });
     return h;
   }
   function isiOrang() {
@@ -148,6 +197,7 @@
       + '<div class="lbtRk"><div><small>Jam ACC</small><b>' + angkaJam(o.jamAcc) + '</b></div><div><small>Jam tercatat</small><b>' + angkaJam(o.jamTercatat) + '</b></div><div><small>Ajuan</small><b>' + (o.ajuan || 0) + '</b></div></div>'
       + '<div class="lbtRk"><div class="h"><small>Disetujui</small><b>' + (o.disetujui || 0) + '</b></div><div class="m"><small>Ditolak</small><b>' + (o.ditolak || 0) + '</b></div><div class="k"><small>Menunggu</small><b>' + (o.menunggu || 0) + '</b></div></div>'
       + (o.jamMinta ? '<div class="lbtKet">Jam diminta: ' + angkaJam(o.jamMinta) + '.</div>' : '');
+    h += potongHtml(o); var RC = rinciUntuk(o); if (RC && RC.ok) return h + rinciHtml(RC); h += rinciStatus(RC); /* lembur-rinci-cek-3des: rincian + crosscheck; daftar lama di bawah = cadangan */
     var L = o.list || [], T = o.tercatat || [];
     h += '<h2 class="bagW">Ajuan & ACC lembur <span>' + L.length + '</span></h2>';
     h += L.length ? '<div class="kartu">' + L.map(function (a) {
@@ -164,7 +214,7 @@
   }
 
   function muat(bln) {
-    bulan = bln || ''; DATA = null; galat = ''; layar = 'daftar'; yDaftar = 0; lapis();
+    bulan = bln || ''; DATA = null; galat = ''; layar = 'daftar'; yDaftar = 0; RINCI = {}; /* lembur-rinci-cek-3des */ lapis();
     var saya = ++urutan;
     panggil(bulan, 60000).then(function (h) {
       if (saya !== urutan) return;
