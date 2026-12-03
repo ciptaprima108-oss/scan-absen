@@ -81,6 +81,7 @@
       '.hrdBr .kn{flex:none;text-align:right;font-size:12px;font-weight:800}.hrdBr .kn small{display:block;font-size:10.5px;font-weight:700;color:var(--redup)}',
       '.hrdCp{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--panel2);color:var(--redup);margin:2px 3px 0 0;white-space:nowrap}',
       '.hrdCp.m{background:rgba(220,76,76,.14);color:var(--merah)}.hrdCp.k{background:rgba(224,161,0,.16);color:var(--tKuning,var(--kuning))}.hrdCp.h{background:rgba(31,174,105,.14);color:var(--hijau)}.hrdCp.b{background:rgba(47,127,216,.14);color:var(--biru)}',
+      '.hrdBagU{margin:12px 0 4px}.hrdBagK{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--panel2);color:var(--teks);border:0;border-radius:14px;padding:11px 12px;font:inherit;cursor:pointer}.hrdBagK b{font-size:14px;letter-spacing:.3px}.hrdBagK small{margin-left:auto;color:var(--redup);font-size:11px;font-weight:700}.hrdBagK .pa{width:14px;color:var(--redup)}.hrdBagU .hrdRk{margin:8px 0 6px}', /* hrd-kasbon-per-unit-3des */
       '.hrdKet{font-size:11.5px;color:var(--redup);line-height:1.5;margin:8px 2px 4px}',
       '.hrdKosong{text-align:center;color:var(--redup);font-size:13px;padding:26px 10px;line-height:1.5}',
       '.hrdBag{background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:12px 14px;margin-bottom:10px}.hrdBag h3{margin:0 0 8px;font-size:13px;font-weight:900;letter-spacing:.2px;text-transform:uppercase;color:var(--redup)}',
@@ -330,6 +331,16 @@
   }
 
   /* ---------- 6. kasbon & cicilan ---------- */
+  function isiBagian(D, L, baris) { /* hrd-kasbon-per-unit-3des */
+    var cari = !!F.cari.trim(), tb = F.tutupBag || (F.tutupBag = {});
+    return (D.bagian || []).map(function (b) {
+      var isi = L.filter(function (o) { return o.bagian === b.kode; }); if (cari && !isi.length) return '';
+      var buka = cari || !tb[b.kode];
+      return '<div class="hrdBagU"><button type="button" class="hrdBagK" data-h="bag:' + esc(b.kode) + '" aria-expanded="' + buka + '"><span class="pa">' + (buka ? '▾' : '▸') + '</span><b>' + esc(b.judul) + '</b><small>' + angka(b.driver) + ' driver · ' + angka(b.unit) + ' unit' + (cari ? ' · ' + isi.length + ' cocok' : '') + '</small></button>'
+        + '<div class="hrdRk"><div class="k"><b style="font-size:13px">' + rp(b.kasbon) + '</b><span>kasbon</span></div><div class="k"><b style="font-size:13px">' + rp(b.cicilan) + '</b><span>cicilan HP</span></div>' + (b.bersih != null ? '<div class="k"><b style="font-size:13px">' + rp(b.bersih) + '</b><span>gaji bersih</span></div>' : '') + '</div>'
+        + (buka ? (isi.length ? isi.map(baris).join('') : '<div class="hrdKosong">Tidak ada driver.</div>') : '') + '</div>';
+    }).join('');
+  }
   function isiHutang() {
     var Dk = data(), per = (Dk && Dk.periode) || F.periode || (MENU && MENU.bulan) || '';
     var h = seg('hutang', [['driver', 'Driver'], ['staf', 'Cicilan HP (semua)']]) /* hrd-kasbon-driver-gabung-3des */ + (per ? navBulan(per, (MENU && MENU.bulan) || per, 'periode') : '');
@@ -342,15 +353,16 @@
     }
     var potB = R.kasbonDipotong != null; /* hrd-kasbon-driver-gabung-3des */
     h += '<div class="hrdRk"><div><b>' + angka(R.driver) + '</b><span>driver</span></div><div class="k"><b style="font-size:14px">' + rp(potB ? R.kasbonDipotong : R.kasbon) + '</b><span>' + (potB ? 'kasbon dipotong' : 'kasbon periode ini') + '</span></div>' + (potB ? '<div class="k"><b style="font-size:14px">' + rp(R.cicilanDipotong) + '</b><span>cicilan HP dipotong</span></div>' : '') + '<div class="k"><b style="font-size:14px">' + rp(R.sisaCicilanDriver) + '</b><span>sisa cicilan HP</span></div>' + (R.tunggu ? '<div><b>' + R.tunggu + '</b><span>ajuan menunggu</span></div>' : '') + '</div>' + kotakCari('Cari nama / lambung…');
-    var L = (D.driver || []).filter(function (o) { return cocok(o.nama + ' ' + o.lambung); });
-    h += L.length ? L.map(function (o) {
-      return '<div class="hrdBr"><span class="av">' + esc(inisial(o.nama)) + '</span><span class="tx"><b>' + esc(o.nama) + '</b><small>' + esc(o.lambung || '') + (o.statusUser && o.statusUser !== 'user' ? ' · ' + esc(o.statusUser) : '') + '</small>'
+    var L = (D.driver || []).filter(function (o) { return cocok(o.nama + ' ' + o.lambung + ' ' + (o.unitLain || []).join(' ')); }); /* hrd-kasbon-per-unit-3des */
+    var barisDrv = function (o) {
+      return '<div class="hrdBr"><span class="av">' + esc(inisial(o.nama)) + '</span><span class="tx"><b>' + esc(o.nama) + '</b><small>' + esc(o.lambung || '') + (o.statusUser && o.statusUser !== 'user' ? ' · ' + esc(o.statusUser) : '') + '</small>' + (o.unitCatatan ? '<span class="hrdCp m">' + esc(o.unitCatatan) + '</span>' : '') /* hrd-kasbon-per-unit-3des */
         + (o.kasbonDipotong != null ? '<span class="hrdCp' + (o.kasbonDipotong ? ' k' : '') + '">kasbon ' + rp(o.kasbonDipotong) + '</span>' + (o.kasbon !== o.kasbonDipotong ? '<span class="hrdCp">diambil ' + rp(o.kasbon) + '</span>' : '') + (o.sisaLalu ? '<span class="hrdCp k">sisa bln lalu ' + rp(o.sisaLalu) + '</span>' : '') : '<span class="hrdCp' + (o.kasbon ? ' k' : '') + '">kasbon ' + rp(o.kasbon) + '</span>') /* hrd-kasbon-driver-gabung-3des */
         + (o.bayar ? '<span class="hrdCp h">dibayar ' + rp(o.bayar) + '</span>' : '') + (o.terbawa ? '<span class="hrdCp m">terbawa ' + rp(o.terbawa) + '</span>' : '')
         + (o.kasbonDipotong != null ? '<span class="hrdCp' + (o.potCicilan ? ' b' : '') + '">cicilan HP ' + rp(o.potCicilan) + '</span>' : '')
         + (o.cicilan || []).map(function (c) { return '<span class="hrdCp b">' + esc(c.barang || 'cicilan') + ' ' + c.ke + '/' + c.n + '</span>'; }).join('') + (o.tungguN ? '<span class="hrdCp">' + o.tungguN + ' ajuan menunggu</span>' : '')
         + (D.gaji ? '<span class="hrdCp">gaji bersih ' + rp(o.bersih) + '</span>' : '') + '</span><span class="kn">' + rp(o.sisaCicilan) + '<small>sisa cicilan</small></span></div>';
-    }).join('') : '<div class="hrdKosong">Tidak ada kasbon / cicilan driver di periode ini.</div>';
+    };
+    h += !L.length ? '<div class="hrdKosong">Tidak ada kasbon / cicilan driver di periode ini.</div>' : D.bagian ? isiBagian(D, L, barisDrv) : L.map(barisDrv).join(''); /* hrd-kasbon-per-unit-3des */
     return h + '<div class="hrdKet">' + esc(D.ket || '') + (D.tutupBuku ? ' Periode ini sudah tutup buku.' : '') + '</div>' + catatan(D);
   }
 
@@ -447,6 +459,7 @@
     if (p[0] === 'seg') { F[p[1]] = p.slice(2).join(':'); lapis(); muat(false); return; }
     if (p[0] === 'bulan') { F.bulan = geserBulan(F.bulan || (MENU && MENU.bulan) || new Date().toISOString().slice(0, 7), +p[1]); lapis(); muat(false); return; }
     if (p[0] === 'periode') { var D = data(), pr = (D && D.periode) || F.periode || (MENU && MENU.bulan); if (pr) { F.periode = geserBulan(pr, +p[1]); lapis(); muat(false); } return; }
+    if (p[0] === 'bag') { F.tutupBag = F.tutupBag || {}; F.tutupBag[p[1]] = !F.tutupBag[p[1]]; lapis(); return; } /* hrd-kasbon-per-unit-3des */
     if (p[0] === 'tahun') { F.tahun = String((+(F.tahun || new Date().getFullYear())) + (+p[1])); lapis(); muat(false); return; }
     if (p[0] === 'ksn') { var Dq = data(); if (Dq && Dq.periode) { F.ksn = geserBulan(Dq.periode, +p[1]); lapis(); muat(false); } return; }
     if (p[0] === 'kpi') { muatKpi(p.slice(1).join(':')); return; }
