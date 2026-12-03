@@ -236,7 +236,7 @@
       + '<div class="kbChips"><button type="button" class="kbChip mrh' + (F.kurang ? ' on' : '') + '" data-l="kurang">' + (F.kurang ? '✓ ' : '') + 'Belum lengkap · ' + (Rg.total - Rg.lengkap) + '</button>'
       + '<button type="button" class="kbChip' + (!F.divisi ? ' on' : '') + '" data-l="divisi:">Semua divisi</button>'
       + div.map(function (d) { return '<button type="button" class="kbChip' + (F.divisi === d ? ' on' : '') + '" data-l="divisi:' + esc(d) + '">' + esc(d) + ' · ' + Rg.divisi[d] + '</button>'; }).join('') + '</div>'
-      + '<div class="kbChips">' + (window.WHL_IDCETAK && window.WHL_IDCETAK.boleh() ? '<button type="button" class="kbChip on" data-l="cetakId">🖨️ Cetak ID card</button>' : '') /* app-cetak-idcard-27nov */ + '<button type="button" class="kbChip" data-l="ekspor:idcard">🪪 Paket ID card</button><button type="button" class="kbChip" data-l="ekspor:kimper">📋 Baris DATA KIMPER</button>' + (window.WHL_KBEKS ? window.WHL_KBEKS.tombol() : '') /* karyawan-ekspor-2des */ + '</div>';
+      + '<div class="kbChips">' + (window.WHL_IDCETAK && window.WHL_IDCETAK.boleh() ? '<button type="button" class="kbChip on" data-l="cetakId">🖨️ Cetak ID card</button>' : '') /* app-cetak-idcard-27nov */ + '<button type="button" class="kbChip" data-l="ekspor:idcard">🪪 Paket ID card</button><button type="button" class="kbChip" data-l="ekspor:kimper">📋 Baris DATA KIMPER</button>' + (window.WHL_KBEKS ? window.WHL_KBEKS.tombol() : '') + (window.WHL_KBMASTER ? window.WHL_KBMASTER.tombol() : '') /* master-karyawan-3des */ /* karyawan-ekspor-2des */ + '</div>';
     return h + '<div id="kbGrid">' + htmlGrid() + '</div>';
   }
 
@@ -273,7 +273,7 @@
       var k = { ID: 'id', KTP: 'ktp', SIM: 'sim' }[x[0]], s = fotoSrc(U.id, x[0]);
       return '<button type="button" data-l="' + (s ? 'lihat:' + x[0] : 'lengkapi') + '">' + (s ? '<img src="' + s + '" alt="">' : U.foto[k] === 'KARTU' ? 'Foto kartu GASPOL' : U.foto[k] ? 'Memuat…' : '＋ ' + x[1]) + '<i>' + x[1] + '</i></button>';
     }).join('') + '</div>';
-    h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + baris('Vendor', o.vendor) + baris('No KOP', o.kop) + '</div>';
+    h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + baris('Vendor', o.vendor) + baris('No KOP', o.kop) + baris('Employee ID', o.hrId) + baris('Nama ibu kandung', o.ibu) + '</div>'; /* master-karyawan-3des */
     h += '<div class="kbH2">KTP</div><div class="kartu">' + baris('NIK KTP', o.nikKtp) + baris('Nama di KTP', o.nama) + baris('Tempat, tgl lahir', [o.tempatLahir, tglID(o.tglLahir)].filter(Boolean).join(', ')) + baris('Jenis kelamin', o.jk) + baris('Agama', o.agama) + baris('Alamat', o.alamat) + '</div>';
     h += '<div class="kbH2">SIM</div><div class="kartu">' + baris('No SIM', o.noSim) + baris('Golongan', o.golSim) + baris('Berlaku s/d', tglID(o.simBerlaku)) + '</div>';
     h += '<div class="kbH2">KK & Rekening</div><div class="kartu">' + baris('No KK', o.noKk) + baris('Bank', 'BCA') + baris('No rekening', o.noRek) + baris('Nama rekening', o.namaRek) + '</div>'; /* kk-rekening-2des */
@@ -283,7 +283,7 @@
   }
 
   /* ---------- FORM (baru / lengkapi) ---------- */
-  var ISIAN = ['noKk', 'noRek', 'namaRek', /* kk-rekening-2des */ 'nama', 'panggilan', 'jabatan', 'nikKtp', 'tempatLahir', 'tglLahir', 'jk', 'agama', 'golDarah', 'kawin', 'alamat', 'hp', 'tglMasuk', 'noSim', 'golSim', 'simBerlaku', 'vendor', 'kop', 'kopBerlaku', 'catatan'];
+  var ISIAN = ['ibu', 'hrId', /* master-karyawan-3des */ 'noKk', 'noRek', 'namaRek', /* kk-rekening-2des */ 'nama', 'panggilan', 'jabatan', 'nikKtp', 'tempatLahir', 'tglLahir', 'jk', 'agama', 'golDarah', 'kawin', 'alamat', 'hp', 'tglMasuk', 'noSim', 'golSim', 'simBerlaku', 'vendor', 'kop', 'kopBerlaku', 'catatan'];
   function bukaBaru() {
     FORM = { mode: 'baru', isi: { tglMasuk: (OPSI && OPSI.hariIni) || '', vendor: 'PT.WHL' }, ai: {}, foto: {}, prev: {}, proses: {}, st: {}, mini: '', orangBeda: false, kirim: false, galat: '' };
     layar = 'form'; lapis(); if (!OPSI) muatOpsi().then(function () { if (FORM && !FORM.isi.tglMasuk && OPSI) FORM.isi.tglMasuk = OPSI.hariIni; if (lapisEl && layar === 'form') lapis(); });
@@ -386,6 +386,7 @@
     h += '<div class="dua"><div>' + inp('hp', 'No HP (manual)', { wajib: baru, tipe: 'tel', num: true, max: 16 }) + '</div><div>' + inp('tglMasuk', 'Tgl masuk kerja (manual)', { wajib: baru, tipe: 'date' }) + '</div></div>';
     h += inp('nikKtp', 'NIK KTP (16 angka)', { tipe: 'text', num: true, max: 16 });
     h += inp('noKk', 'No KK (16 angka)', { tipe: 'text', num: true, max: 16 }); /* kk-rekening-2des */
+    h += '<div class="dua"><div>' + inp('ibu', 'Nama ibu kandung', { max: 60 }) + '</div><div>' + inp('hrId', 'Employee ID (HR, beda dengan ID WHL)', { max: 30 }) + '</div></div>'; /* master-karyawan-3des */
     h += '<div class="dua"><div>' + inp('tempatLahir', 'Tempat lahir', { max: 40 }) + '</div><div>' + inp('tglLahir', 'Tgl lahir', { tipe: 'date' }) + '</div></div>';
     h += '<div class="dua"><div>' + inp('jk', 'Jenis kelamin', { pilih: ['LAKI-LAKI', 'PEREMPUAN'] }) + '</div><div>' + inp('agama', 'Agama', { pilih: ['ISLAM', 'KRISTEN', 'KATOLIK', 'HINDU', 'BUDDHA', 'KONGHUCU'] }) + '</div></div>';
     h += inp('alamat', 'Alamat (sesuai KTP)', { panjang: true });
