@@ -46,6 +46,7 @@
     });
   }
   function keLogin(pesan) {
+    if (window.WHL_PANTAU) try { window.WHL_PANTAU.lupakan(); } catch (eP) { /* */ } /* peran-pantau-owner-28nov */
     bersihModul(); SESI = null; D = {}; ABSEN = null; KPI = null; PROFIL = null; KSN = null; if (window.WHL_KSN) window.WHL_KSN.lupa(); if (window.WHL_FORUM) window.WHL_FORUM.keluar(); FORUM = null; lepasPush(); simpanSesi();
     $('pesanLogin').textContent = pesan || ''; sibuk(false); layar('layarLogin'); gambarBioLogin();
   }
@@ -167,6 +168,7 @@
       var token = r.token; delete r.token; delete r.ok;
       var s = { mode: 'asli', tokenPusat: token, tokenAbm: '', abmPesan: '', user: r, idKetik: id, namaLengkap: r.namaLengkap || r.nama, jabatan: r.jabatan || '',
         idProfil: /^WHL-?D/i.test(r.idKartu || '') ? r.idKartu : (r.nrp || r.idKartu || id) };
+      if (r.peran === 'pantau') { selesaiMasuk(s); return null; } /* peran-pantau-owner-28nov: akun pantau tanpa absen mandiri */
       if (r.peran === 'driver') { selesaiMasuk(s); return null; } /* v3.29: driver tanpa absen mandiri */
       return API.Absen.login(id, pin).then(function (h) {
         if (h.ok) { s.tokenAbm = h.token; s.jabatan = s.jabatan || h.jabatan || ''; } else s.abmPesan = h.pesan || 'Absen mandiri belum bisa dipakai.';
@@ -203,12 +205,13 @@
   }
   function adalahDriver() { return !!SESI && SESI.user.peran === 'driver'; }
   function ctxDriver() { return { sesi: function () { return SESI; }, roti: roti, bukaWeb: bukaWeb, formP2h: function () { bukaWeb(K.DASH + '?mode=p2hharian'); } /* v3.37 cadangan */, sesiHabis: function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }, perbarui: function () { try { if (SESI && tab === 'beranda' && !$('layarApp').classList.contains('sembunyi')) gambar(); } catch (e) { /* */ } } }; }
+  function ctxPantau() { return { sesi: function () { return SESI; }, roti: roti, sesiHabis: function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }, keluar: function () { try { if (SESI) bioGugur(SESI.idProfil || SESI.idKetik); } catch (e) { /* */ } keLogin(''); }, tokenBaru: function (t) { if (SESI && t) { SESI.tokenPusat = t; if (SESI.bio) { try { bioGugur(SESI.idProfil || SESI.idKetik); } catch (e) { /* */ } SESI.bio = false; } simpanSesi(); } } }; } /* peran-pantau-owner-28nov */
   var lewatiKenal = false;
   function selesaiMasuk(s) {
     SESI = s;
     return simpanSesi().then(function () { return Simpan.ambil('whlV2Kenal'); }).then(function (kenal) {
       mulaiApp();
-      if (kenal || lewatiKenal) { R.bunyi('sukses'); R.getar('sukses'); } else { Simpan.taruh('whlV2Kenal', '1'); R.onboarding(); }
+      if (kenal || lewatiKenal) { R.bunyi('sukses'); R.getar('sukses'); } else { Simpan.taruh('whlV2Kenal', '1'); if (!(window.WHL_PANTAU && window.WHL_PANTAU.mode(s))) R.onboarding(); /* peran-pantau-owner-28nov */ }
       bioGanti = false;
       /* masuk pakai PIN: kalau akun ini sudah pakai biometrik -> simpan ulang sesi baru (minta biometrik sekali); kalau belum -> tawarkan */
       if (window.WHL_BIO) window.WHL_BIO.info(s.idProfil || s.idKetik).then(function (x) { if (x) setTimeout(function () { R.tanya({ judul: 'Perbarui masuk biometrik?', ket: 'Sesi baru dari PIN disimpan untuk masuk biometrik berikutnya.', ya: 'Perbarui', tidak: 'Matikan' }).then(function (y) { if (y) bioAktifkan(); else bioGugur(s.idProfil || s.idKetik); }); }, 1500); else if (!kenal) setTimeout(bioTawarkan, 9000); else bioTawarkan(); });
@@ -221,7 +224,7 @@
     { n: 'Generator Laporan', ic: '🖨️', d: 'generator', k: 'Report Hauling, Sub Con & baca form PDF', u: K.DASH + '?mode=generator' },
     { n: 'Menu Input', ic: '📋', d: 'pos', ik: 'menuInput', k: 'Form lapangan: Pos Kontrol, P2H Kelengkapan, Ban, Generator' /* pending-pisah-gantung-1des: Driver Baru pindah ke Data karyawan */, u: K.DASH + '?mode=menu', pkSamping: 1 /* pk-4-jenis-petugas-26nov */ },
     { n: 'Input Pos Kontrol Unit', ic: '🖥️', d: 'pos', ik: 'posKontrol', k: 'Papan live: tunjuk, selesaikan, pending · 📺 layar penuh', u: K.DASH + '?mode=maintenance', ke: 'posKontrol', sembunyiApp: 1 /* pk-4-jenis-petugas-26nov */ /* pending-pisah-gantung-1des: Live Monitor diarahkan ke Input Pos Kontrol Unit */ },
-    { n: 'GPS TrackSolid', ic: '📍', d: 'gps', k: 'Posisi live, muat/kosong, KM jalan', id: 'AKfycbwhemxEHZgsj9Z_9ex_siIvs3NmHLlHEns8WRSX-yKwjMlDlQHwXeR_1WdFHcMHvPpq' },
+    { n: 'GPS TrackSolid', ic: '📍', d: 'gps', k: 'Posisi live, muat/kosong, KM jalan', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ },
     { n: 'Analisa Insiden WHL', ic: '🦺', d: 'insiden', g: 'analisa', k: 'Insiden, PICA, Laporan Awal', id: 'AKfycbwYC0wJcbDt4jrvuKnWe9L_2Xe1AD25tRTGz-4ffAbi5ojTDgohcIdDsJ_dkaI3WU5e' },
     { n: 'Administrasi WHL', ic: '🧮', d: 'do', g: 'inputdo', k: 'DO, uang jalan, voucher, kwitansi & nota', u: K.INPUTDO, kunci: 'Login admin' },
     { n: 'Kuota 107', ic: '🚚', d: 'ritase', ik: 'kuota107', k: 'Bagi kuota 107 ke PORT per vendor', id: 'AKfycbwCMZzfqXSnNpl0wHb9UIaWcmHOuX-4pKmZmP532go0s3jrqh4pxoKM1oeq1IQtAHI' },
@@ -274,6 +277,7 @@
   }
 
   function mulaiApp() {
+    if (window.WHL_PANTAU && window.WHL_PANTAU.mode(SESI)) { layar('layarApp'); window.WHL_PANTAU.mulai(ctxPantau()); setTimeout(function () { if (window.WHL_RILIS) window.WHL_RILIS.cekOtomatis(); }, 4000); return; } /* peran-pantau-owner-28nov */
     try { var jk = window.AndroidDownloader; if (jk && jk.aturSuaraKeras && jk.suaraKeras() !== suaraKeras()) jk.aturSuaraKeras(suaraKeras()); } catch (e) { /* */ }
     layar('layarApp');
     $('tAkun').textContent = inisial(SESI.namaLengkap || SESI.user.nama);
@@ -333,6 +337,7 @@
   window.WHL_KEMBALI = function () {
     try {
       if (window.WHL_RILIS && window.WHL_RILIS.wajib && window.WHL_RILIS.wajib()) return 'keluar'; /* apk-paksa-update-25nov: layar Update wajib tidak bisa ditutup, Back cuma keluar app */
+      if (window.WHL_PANTAU && window.WHL_PANTAU.kembali && window.WHL_PANTAU.kembali()) return 'ok'; /* peran-pantau-owner-28nov */
       if (window.WHL_PEMILIH && window.WHL_PEMILIH.tutup()) return 'ok'; /* v3.24 pemilih cari */
       if (window.WHL_ONLINE && window.WHL_ONLINE.tutupRinci && window.WHL_ONLINE.tutupRinci()) return 'ok'; /* v3.29 lembar siapa online */
       if (window.WHL_BERKAS && window.WHL_BERKAS.tutup()) return 'ok'; /* v3.20: lembar pratinjau PDF */
@@ -620,7 +625,7 @@
   }
   function lepasPush() { var PN = pluginPush(); PUSH.aktif = false; PUSH.status = 'belum'; PUSH.galat = ''; if (PN && adaFcm() && pushPasang) try { PN.unregister(); } catch (e) { /* */ } }
   /* app kembali dari latar -> ping ulang + coba lagi kalau belum aktif */
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && SESI && API.Pusat.asli() && !PUSH.aktif) pasangPush(false); if (!document.hidden && SESI && window.WHL_RILIS) window.WHL_RILIS.cekOtomatis(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && SESI && API.Pusat.asli() && !PUSH.aktif && !(window.WHL_PANTAU && window.WHL_PANTAU.mode(SESI))) pasangPush(false); /* peran-pantau-owner-28nov */ if (!document.hidden && SESI && window.WHL_RILIS) window.WHL_RILIS.cekOtomatis(); });
   function suaraKeras() { return R.setel.keras !== false; }
   /* apk-paksa-update-25nov: versi APK ikut dikirim saat daftar HP -> server tahu siapa yang masih APK lama. APK = versionCode Android (angka), web/PWA = "w" + KODE. */
   function versiApk() { try { var a = window.AndroidDownloader; if (a && typeof a.kodeVersi === 'function') return String(Number(a.kodeVersi()) || K.KODE); } catch (e) { /* */ } return 'w' + K.KODE; }
@@ -1270,7 +1275,7 @@
       + '<div class="kecil" style="margin:12px 2px 8px">' + (window.WHL_PK && window.WHL_PK.boleh(SESI) ? 'Tombol di bawah membuka <b>Pos Kontrol di app</b>, langsung ke tiket <b>' + esc(x.l) + '</b>.' : form ? 'Tombol di bawah membuka form Pos Kontrol dengan lambung <b>' + esc(x.l) + '</b> sudah terpilih (halaman web, di dalam app). Pilih tiketnya lalu ' + esc(aksi.toLowerCase()) + '.' : 'Tindakan dilakukan di form Pos Kontrol (halaman web, di dalam app). Cari lambung <b>' + esc(x.l) + '</b> di sana.') + '</div>'
       + (form ? kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Form Pos Kontrol · ' + x.l, u: form, ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l }) : kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Menu Input: Pos Kontrol', u: K.DASH + '?mode=menu', ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l })) /* pk-4-jenis-petugas-26nov */
       + kartuApp({ n: 'Layar penuh / TV Pos Kontrol', ic: '📺', d: 'pos', k: 'Papan semua tiket layar penuh (bagian dari Input Pos Kontrol Unit)', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 /* pending-pisah-gantung-1des */ })
-      + kartuApp({ n: 'Lihat posisi di GPS', ic: '📍', d: 'gps', k: 'Tracking GPS WHL', id: 'AKfycbwhemxEHZgsj9Z_9ex_siIvs3NmHLlHEns8WRSX-yKwjMlDlQHwXeR_1WdFHcMHvPpq' })
+      + kartuApp({ n: 'Lihat posisi di GPS', ic: '📍', d: 'gps', k: 'Tracking GPS WHL', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ })
       + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
   }
   function bagianTindak(ringkas) {
@@ -1305,7 +1310,7 @@
       + '<div class="lgds"><span class="lgd">🚚 ' + k.jalan + ' di jalan</span><span class="lgd"><i style="background:#22c55e"></i>' + k.muat + ' bermuatan</span><span class="lgd"><i style="background:#cbd5e1"></i>' + k.kosong + ' kosong</span><span class="lgd"><i style="background:#ef4444"></i>' + perb + ' perbaikan</span><span class="lgd"><i style="background:#7b8a9e"></i>' + sb + ' standby</span></div>'
       + '<div class="peta-isi" id="petaIsiApp" data-mode="' + md + '">' + k.svg + '</div><div class="peta-pop" id="petaPopApp" role="status"></div>'
       + '<div class="peta-ket">Skema rute GPS (sama dengan halaman GPS) · ' + k.unit + ' unit · truk di jalan = posisi GPS 5 menitan ditaruh di ruas terdekat' + (k.tdk.length ? ' · ' + k.tdk.length + ' belum terpetakan: ' + k.tdk.map(function (u) { return esc(u.pendek); }).join(', ') : '') + (GS.updated ? ' · ' + esc(GS.updated) : '') + '</div>'
-      + kartuApp({ n: 'Buka skema lengkap', ikn: 'peta', d: 'gps', k: 'Tracking GPS WHL · tab Skema Rute', id: 'AKfycbwhemxEHZgsj9Z_9ex_siIvs3NmHLlHEns8WRSX-yKwjMlDlQHwXeR_1WdFHcMHvPpq' }) + '</section>';
+      + kartuApp({ n: 'Buka skema lengkap', ikn: 'peta', d: 'gps', k: 'Tracking GPS WHL · tab Skema Rute', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ }) + '</section>';
   }
   function bagianSkemaZona() {
     if (!D.gps) return ''; if (!ok('gps')) return '<h2 class="bagW">🛣️ Skema rute</h2><div class="kartu"><div class="kecil">GPS tidak terbaca.</div></div>';
@@ -1331,7 +1336,7 @@
     if (lain.length) h += baris('❔', 'Belum terbaca', 'GPS belum mengirim posisi', lain, 'jalan');
     return '<h2 class="bagW">🛣️ Skema rute <span>' + PT.length + ' unit GPS' + contoh() + '</span></h2><div class="kartu skema"><div class="skLeg"><span class="skU isi">123</span> bermuatan <span class="skU">123</span> kosong' + (D.gps.updated ? ' · data ' + esc(String(D.gps.updated).slice(-5).replace(':', '.')) : '') + '</div>' + h
       + '<div class="kecil" style="margin-top:8px">Skema sederhana dari zona GPS tiap unit. Jarak & posisi persis di jalan ada di skema lengkap.</div>'
-      + kartuApp({ n: 'Buka skema lengkap', ic: '🗺️', d: 'gps', k: 'Skema rute & peta di Tracking GPS', id: 'AKfycbwhemxEHZgsj9Z_9ex_siIvs3NmHLlHEns8WRSX-yKwjMlDlQHwXeR_1WdFHcMHvPpq' }) + '</div>';
+      + kartuApp({ n: 'Buka skema lengkap', ic: '🗺️', d: 'gps', k: 'Skema rute & peta di Tracking GPS', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ }) + '</div>';
   }
   function gambarUnit() {
     if (!ok('pos')) return segmenAkt() + (D.galat ? R.kosong('Unit gagal dimuat', D.galat) : R.kerangka('daftar') + R.kerangka('daftar'));
@@ -1665,7 +1670,7 @@
   $('inId').addEventListener('focusout', function () { this.value = this.value.trim().toUpperCase(); });
   Array.prototype.forEach.call(document.querySelectorAll('.versi'), function (e) { e.textContent = K.VERSI; });
   setInterval(jalanJam, 10000); jalanJam();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && SESI && !sedangMuat) { muatRingkasan(false); muatAbsen(); setTimeout(pramuatMenu, 4000); } }); /* percepat-app-16nov A5 */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && SESI && !sedangMuat && !(window.WHL_PANTAU && window.WHL_PANTAU.mode(SESI))) { /* peran-pantau-owner-28nov */ muatRingkasan(false); muatAbsen(); setTimeout(pramuatMenu, 4000); } }); /* percepat-app-16nov A5 */
   if (window.WHL_LAYAR) window.WHL_LAYAR.saatLama(function () { if (SESI && SESI.bio) { tutupLapisSemua(); keLogin('Sudah lebih dari ' + window.WHL_LAYAR.jam + ' jam tidak dibuka. Masuk lagi dengan ' + bioJudul() + '.'); } else kunciPin(); /* v3.34 akun PIN */ }); /* v3.33 layar.js */
   R.pasangTarik(function () { return !!SESI && !$('layarApp').classList.contains('sembunyi') && !$('tirai').classList.contains('buka') && !document.querySelector('.lapis'); }, segarSemua);
 
