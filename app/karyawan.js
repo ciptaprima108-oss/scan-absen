@@ -550,6 +550,7 @@
   function htmlDriverInfo() {
     if (!U || U.jenis !== 'DRIVER' || !bolehDriver()) return '';
     var I = DINFO[U.id]; if (!I) return '<div class="kbJml"><span class="putar"></span> Memeriksa sambungan GASPOL…</div>';
+    if (I.tanpaKartu && !I.perluSinkron) return '<div class="kbSink ok"><b>' + (I.vendor ? '✓ Driver vendor · tidak perlu kartu GASPOL' : 'Belum punya kartu GASPOL') + '</b><small>' + (I.vendor ? 'Data tersimpan di Data karyawan & DATA KIMPER. Kartu GASPOL & register tidak dipakai untuk driver vendor.' : 'Data tersimpan. Kartu dibuat lewat tombol Buatkan kartu driver.') + '</small></div>'; /* sinkron-tanpa-kartu-4des */
     var ok = !I.perluSinkron;
     return '<div class="kbSink ' + (ok ? 'ok' : 'blm') + '"><b>' + (ok ? '✓ Tersambung GASPOL' : '⚠️ BELUM SINKRON') + '</b> · kartu ' + esc(I.idKartu || '-') + (I.lambung ? ' · ' + esc(I.lambung) : '')
       + '<small>' + esc(I.sinkron ? ringkasSinkron(I.sinkron) : I.milikApp ? '' : 'Driver dari GASPOL. Ubah di sini ikut memperbarui kartu GASPOL & DATA KIMPER.') + '</small>'
