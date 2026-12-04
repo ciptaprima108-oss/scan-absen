@@ -21,6 +21,8 @@
   function latin(s) { s = String(s == null ? '' : s); var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); u[i] = c < 256 ? c : 63; } return u; }
   function gabung(parts) { var n = 0, i; for (i = 0; i < parts.length; i++) n += parts[i].length; var o = new Uint8Array(n), p = 0; for (i = 0; i < parts.length; i++) { o.set(parts[i], p); p += parts[i].length; } return o; }
   function ribu(n) { var s = String(Math.round(Number(n) || 0)), o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return s + o; }
+  function tglMulai(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), B = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']; return m ? (+m[3]) + ' ' + B[+m[2] - 1] + ' ' + m[1] : ''; } /* lembur-sisa-4des */
+  function catMulai(D) { return D.mulai ? 'Lembur dihitung mulai tanggal kerja ' + tglMulai(D.mulai) + '; lembur sebelum tanggal itu tidak dihitung (data tetap tersimpan).' : ''; }
   function jamT(n) { var v = Math.round((Number(n) || 0) * 10) / 10; return String(v).replace('.', ','); }
   function hariKe(th, bl, tg) { return new Date(Date.UTC(th, bl - 1, tg)).getUTCDay(); }
   function bersih(s) { return String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim(); } /* lembur-export-tanpa-kop-1des: perbaikan huruf rusak */
@@ -152,7 +154,7 @@
       sel(xs[cT + 2], xs[cT + 3], y, hb, ['Jumlah', '(Rp)'], { font: 'Helvetica-Bold', sz: 7 }); y += hb;
     }
     kepalaKal();
-    if (!S.orang.length) { sel(xs[0], xs[cT + 3], y, 8 * mm, 'Belum ada lembur yang di-ACC dan berfoto bukti di bulan ini.', { sz: 8 }); y += 8 * mm; }
+    if (!S.orang.length) { sel(xs[0], xs[cT + 3], y, 8 * mm, (D.ketMulai ? D.ketMulai + '. Lembur bulan ini tidak dihitung.' : D.fotoWajib === false ? 'Belum ada lembur yang di-ACC di bulan ini.' : 'Belum ada lembur yang di-ACC dan berfoto bukti di bulan ini.'), { sz: 8 }); y += 8 * mm; }
     S.orang.forEach(function (o, i) {
       if (y + rb > bawah - 8 * mm) { y = lanjut('PENGAJUAN LEMBUR'); kepalaKal(); }
       sel(xs[0], xs[1], y, rb, String(i + 1), { sz: 7.5 });
@@ -165,7 +167,7 @@
     sel(xs[cT + 1], xs[cT + 2], y, 6 * mm, ''); sel(xs[cT + 2], xs[cT + 3], y, 6 * mm, 'Rp ' + ribu(S.gJam * S.tarif), { font: 'Helvetica-Bold', sz: 7.5, rata: 'r' }); y += 6 * mm;
     var cat = ['1. Angka di kalender = jam lembur yang di-ACC pimpinan pada tanggal kerja tersebut. Maks ' + S.maks + ' jam/hari dihitung.',
       '2. Tarif lembur Rp ' + ribu(S.tarif) + '/jam untuk semua jabatan. Jumlah = Total jam x Tarif. Ajuan ditolak / menunggu tidak dihitung.',
-      '3. Hanya lembur yang sudah ada foto bukti yang dihitung' + (D.tanpaFoto ? ' (' + D.tanpaFoto + ' ajuan ACC belum ada foto, tidak dihitung)' : '') + '. Rincian per ajuan di halaman Rincian Lembur.'];
+      (D.fotoWajib === false ? '3. Foto bukti tidak wajib: ajuan ACC tanpa foto tetap dihitung. Rincian per ajuan di halaman Rincian Lembur.' : '3. Hanya lembur yang sudah ada foto bukti yang dihitung' + (D.tanpaFoto ? ' (' + D.tanpaFoto + ' ajuan ACC belum ada foto, tidak dihitung)' : '') + '. Rincian per ajuan di halaman Rincian Lembur.')].concat(catMulai(D) ? ['4. ' + catMulai(D)] : []); /* lembur-sisa-4des */
     if (y + 4.5 * mm + cat.length * 3.8 * mm + 40 * mm > bawah) { y = lanjut('PENGAJUAN LEMBUR'); }
     y += 4.5 * mm; p.teks(xs[0], y, 'Catatan:', 'Helvetica-Bold', 7.5, 'l');
     cat.forEach(function (t) { y += 3.8 * mm; p.teks(xs[0] + 2 * mm, y, t, 'Helvetica', 7.5, 'l'); });
@@ -334,7 +336,7 @@
     var RT = r + 1;
     B.gabung(0, r, 5, r, GY.selLabelKanan).set(0, r, 'JUMLAH KESELURUHAN', GY.selLabelKanan).set(6, r, null, GY.selJamAngka, subTot.length ? subTot.map(function (z) { return 'G' + z; }).join('+') : '0')
       .gabung(7, r, 8, r, GY.selKaliRp).set(7, r, null, GY.selKaliRp, 'G' + RT + '*' + TAR);
-    B.set(0, r + 2, 'Foto bukti: klik "Lihat foto" (link Drive, hanya akun kantor). Ajuan ACC tanpa foto tidak dihitung' + (D.tanpaFoto ? ' (' + D.tanpaFoto + ' ajuan).' : '.'), GY.miring);
+    B.set(0, r + 2, 'Foto bukti: klik "Lihat foto" (link Drive, hanya akun kantor). ' + (D.fotoWajib === false ? 'Foto bukti tidak wajib: ajuan ACC tanpa foto tetap dihitung.' : 'Ajuan ACC tanpa foto tidak dihitung' + (D.tanpaFoto ? ' (' + D.tanpaFoto + ' ajuan).' : '.')), GY.miring); /* lembur-sisa-4des */
     [5, 11, 24, 18, 15, 8, 9, 50, 12].forEach(function (w, j) { B.lebar(j, w); });
     var rl = Math.max(r0 + 1, r - 1);
     var rN = "'Rincian Lembur'!$C$" + (r0 + 2) + ":$C$" + (rl + 1), rTg = "'Rincian Lembur'!$B$" + (r0 + 2) + ":$B$" + (rl + 1), rJ = "'Rincian Lembur'!$G$" + (r0 + 2) + ":$G$" + (rl + 1);
@@ -362,7 +364,7 @@
     A.set(0, rc, 'Catatan:', GY.tebal);
     ['1. Angka di kalender = jam lembur ACC pimpinan per tanggal kerja. Maks ' + S.maks + ' jam/hari dihitung.',
       '2. Tarif Rp ' + ribu(S.tarif) + '/jam semua jabatan. Jumlah = Total jam x Tarif. Ajuan ditolak / menunggu tidak dihitung.',
-      '3. Hanya lembur yang sudah ada foto bukti yang dihitung. Rincian, jam mulai-selesai & link foto di sheet "Rincian Lembur".'].forEach(function (t, k) { A.set(1, rc + 1 + k, t, GY.biasa); });
+      (D.fotoWajib === false ? '3. Foto bukti tidak wajib: ajuan ACC tanpa foto tetap dihitung. Rincian, jam mulai-selesai & link foto di sheet "Rincian Lembur".' : '3. Hanya lembur yang sudah ada foto bukti yang dihitung. Rincian, jam mulai-selesai & link foto di sheet "Rincian Lembur".')].concat(catMulai(D) ? ['4. ' + catMulai(D)] : []).forEach(function (t, k) { A.set(1, rc + 1 + k, t, GY.biasa); });
     var rt = rc + 5, T = D.ttd && D.ttd.length ? D.ttd : [];
     A.set(19, rt, (D.kota || 'Muara Enim') + ', ' + (D.tglCetak || ''), GY.biasa);
     T.slice(0, 2).forEach(function (t, k) { var c = k ? 19 : 1; A.set(c, rt + 1, t.ket, GY.biasa).set(c, rt + 6, t.nama, GY.ttdNama).set(c, rt + 7, t.jabatan, GY.biasa); });
