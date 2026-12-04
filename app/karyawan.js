@@ -182,15 +182,16 @@
     if (F.pt && (p.perusahaan || 'PT.WHL') !== F.pt) return false; if (F.vendorBaru && !p.vendorKimper) return false; /* kimper-app-cek-3des */
     if (F.kurang && !p.nKurang) return false;
     var q = F.cari.trim().toUpperCase(); if (!q) return true;
-    return [p.nama, p.id, p.kartu, p.jabatan, p.lambung].join(' ').toUpperCase().indexOf(q) >= 0;
+    var rapat = function (s) { return String(s || '').toUpperCase().replace(/[\s\-]+/g, ''); }, qr = rapat(q); /* driver-resign-app-4des */
+    return [p.nama, p.id, p.kartu, p.jabatan, p.lambung].join(' ').toUpperCase().indexOf(q) >= 0 || (!!qr && [p.nama, p.id, p.kartu, p.jabatan, p.lambung].some(function (s) { return rapat(s).indexOf(qr) >= 0; }));
   }
   function kartu(p) {
     var persen = Math.round(100 * (p.dari - p.nKurang) / (p.dari || 1));
     return '<button type="button" class="kbKartu' + (p.nonaktif ? ' kbNon' : '') + '" data-l="orang:' + esc(p.id) + '"><div class="fo">' + (p.mini ? '<img src="' + esc(p.mini) + '" alt="" loading="lazy">' : '<span class="ini">' + esc(inisial(p.nama)) + '</span>')
       + '<span class="jn' + (p.jenis === 'DRIVER' ? ' drv' : '') + '">' + (p.jenis === 'DRIVER' ? 'DRIVER' : esc(p.divisi || 'STAF')) + '</span>'
-      + (p.nonaktif ? '<span class="lc non">NONAKTIF</span>' : '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>') + (p.baru ? '<span class="br">BARU</span>' : '') + '</div>'
+      + (p.nonaktif ? '<span class="lc non">' + (p.resign ? 'RESIGN' : 'NONAKTIF') + '</span>' : '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>') + (p.baru ? '<span class="br">BARU</span>' : '') + '</div>'
       + '<div class="bw"><div class="nm">' + esc(p.nama) + '</div><div class="id">' + kvdLabelPt(p) + esc(p.id + (p.lambung ? ' · ' + p.lambung : '') + ' · ' + p.jabatan) + (p.tanpaKartu ? ' · ' + (p.perusahaan && p.perusahaan !== 'PT.WHL' ? 'vendor' : 'tanpa kartu GASPOL aktif') : '') + '</div>' /* kimper-app-cek-3des */
-      + (p.nonaktif ? '<div class="kr">Keluar ' + esc(tglID(p.keluar) || '-') + (p.alasanKeluar ? ' · ' + esc(String(p.alasanKeluar).split(' · ')[0]) : '') + '</div>' : '<div class="kr' + (p.nKurang ? '' : ' ok') + '">' + (p.nKurang ? 'Belum ada: ' + esc(p.kurang.join(', ')) : 'Data lengkap') + '</div>')
+      + (p.resign ? '<div class="kr">Resign ' + (p.keluar ? esc(tglID(p.keluar)) : '· tanggal tidak tercatat') + ' · tab RESIGN</div>' : p.nonaktif ? '<div class="kr">Keluar ' + esc(tglID(p.keluar) || '-') + (p.alasanKeluar ? ' · ' + esc(String(p.alasanKeluar).split(' · ')[0]) : '') + '</div>' : '<div class="kr' + (p.nKurang ? '' : ' ok') + '">' + (p.nKurang ? 'Belum ada: ' + esc(p.kurang.join(', ')) : 'Data lengkap') + '</div>')
       + '<div class="bar"><i style="width:' + persen + '%"></i></div></div></button>';
   }
   function htmlGrid() {
@@ -632,13 +633,14 @@
   }
   function htmlNonaktifInfo() {
     if (!U) return ''; var h = '';
-    if (U.nonaktif) h += '<div class="kbNonBan"><b>⛔ NONAKTIF</b> sejak ' + esc(tglID(U.nonaktif.tgl) || '-') + '<small>' + esc(String(U.nonaktif.alasan || '').split(' · ').join(' · ')) + '. ID ' + esc(U.id) + ' tidak akan dipakai orang lain.' + (U.kartu ? ' Kartu GASPOL ' + esc(U.kartu) + ' ditutup.' : '') + '</small></div>';
+    if (U.resign) h += '<div class="kbNonBan"><b>⛔ RESIGN</b> ' + (U.nonaktif && U.nonaktif.tgl ? 'sejak ' + esc(tglID(U.nonaktif.tgl)) : '(tanggal tidak tercatat)') + '<small>Tercatat di tab DATA KARYAWAN RESIGN (DATA KIMPER)' + (U.resign.vendor && U.resign.vendor !== 'PT.WHL' ? ' · vendor ' + esc(U.resign.vendor) : '') + '.' + (U.resign.bisaAktif ? ' Kalau kerja lagi: tekan Aktifkan lagi (ID sama).' : '') + '</small></div>'; /* driver-resign-app-4des */
+    else if (U.nonaktif) h += '<div class="kbNonBan"><b>⛔ NONAKTIF</b> sejak ' + esc(tglID(U.nonaktif.tgl) || '-') + '<small>' + esc(String(U.nonaktif.alasan || '').split(' · ').join(' · ')) + '. ID ' + esc(U.id) + ' tidak akan dipakai orang lain.' + (U.kartu ? ' Kartu GASPOL ' + esc(U.kartu) + ' ditutup.' : '') + '</small></div>';
     var S = U.nonSinkron; if (S && S.perlu) h += '<div class="kbSink blm"><b>⚠️ BELUM SINKRON</b> ' + (U.nonaktif ? 'nonaktif' : 'aktif lagi') + '<small>' + esc(ringkasNon(S.teks)) + '</small>' + (bolehNonaktif() ? '<button type="button" class="tUtama" data-l="sinkronNon:' + esc(U.id) + '">🔄 Coba sinkron lagi</button>' : '') + '</div>';
     return h;
   }
   function htmlTombolNon() {
     if (!U || !bolehNonaktif()) return '';
-    return '<div class="kbH2">Status karyawan</div>' + (U.nonaktif ? '<button type="button" class="tUtama" data-l="aktifkan" style="width:100%;min-height:50px;margin:0">↩️ Aktifkan lagi (ID sama)</button>'
+    return '<div class="kbH2">Status karyawan</div>' + (U.resign && !U.resign.bisaAktif ? '<div class="kbIdBaru">Staf / mekanik dari tab RESIGN: aktifkan lewat Tambah karyawan atau admin.</div>' : U.nonaktif ? '<button type="button" class="tUtama" data-l="aktifkan" style="width:100%;min-height:50px;margin:0">↩️ Aktifkan lagi (ID sama)</button>'
       : '<button type="button" class="kbBtnMrh" data-l="nonaktifkan">⛔ Nonaktifkan ' + (U.jenis === 'DRIVER' ? 'driver' : 'karyawan') + '</button>');
   }
   function bukaNon(aksi) { if (!U) return; NON = { aksi: aksi, langkah: 1, alasan: '', ket: '', tgl: hariIniLokal(), kirim: false, galat: '' }; layar = 'nonaktif'; lapis(); }
@@ -659,7 +661,7 @@
         h += '<label for="kbNonKet">Keterangan' + (NON.alasan === 'LAINNYA' ? ' <span class="wajib">*</span>' : ' (boleh kosong)') + '</label><input class="isian kapital" id="kbNonKet" maxlength="200" value="' + esc(NON.ket) + '" autocomplete="off" autocapitalize="characters">';
         h += '<label for="kbNonTgl">Tanggal keluar <span class="wajib">*</span></label><input class="isian" type="date" id="kbNonTgl" value="' + esc(NON.tgl) + '">';
       } else {
-        h += '<div class="kbIdBaru">Aktif lagi dengan ID yang <b>SAMA</b> (' + esc(U.id) + ')' + (U.kartu ? ', kartu GASPOL ' + esc(U.kartu) + ' dibuka lagi' : '') + '. Pakai ini kalau salah nonaktif.</div>';
+        h += '<div class="kbIdBaru">Aktif lagi dengan ID yang <b>SAMA</b> (' + esc(U.id) + ')' + (U.kartu ? ', kartu GASPOL ' + esc(U.kartu) + ' dibuka lagi' : '') + (U.resign ? '. Untuk driver bekas (tab RESIGN) yang kerja lagi.' + (U.kartu ? '' : ' Belum punya kartu GASPOL: sesudah aktif, buat lewat "Buatkan kartu driver".') : '. Pakai ini kalau salah nonaktif.') + '</div>'; /* driver-resign-app-4des */
         h += '<label for="kbNonKet">Keterangan (boleh kosong)</label><input class="isian kapital" id="kbNonKet" maxlength="200" value="' + esc(NON.ket) + '" autocomplete="off" autocapitalize="characters">';
       }
       if (NON.galat) h += '<div class="kbGalat">' + esc(NON.galat) + '</div>';
@@ -668,7 +670,7 @@
       var al = (ALASAN_NON.filter(function (a) { return a[0] === NON.alasan; })[0] || ['', ''])[1];
       h += '<div class="kbYakin"><b>' + (non ? 'Yakin menonaktifkan ' : 'Yakin mengaktifkan lagi ') + esc(nm) + '?</b>' + (non ? '<div>Alasan: <b>' + esc(al) + '</b>' + (NON.ket ? ' · ' + esc(NON.ket) : '') + ' · keluar <b>' + esc(tglID(NON.tgl)) + '</b></div>' : '') + '<ul>'
         + (non ? ['Data karyawan: <b>NONAKTIF</b> (tetap bisa dilihat, abu-abu)', U.kartu ? 'Kartu GASPOL <b>' + esc(U.kartu) + '</b> ditutup: hilang dari tablet, Input DO & uang jalan' : '', 'REGISTER ID: <b>' + esc(STATUS_REG[NON.alasan] || 'NONAKTIF') + '</b>, ID ' + esc(U.id) + ' tidak dipakai lagi', 'Login App ditolak', 'DATA KIMPER: pindah ke tab RESIGN']
-          : ['Data karyawan: <b>AKTIF</b>', U.kartu ? 'Kartu GASPOL <b>' + esc(U.kartu) + '</b> dibuka lagi' : '', 'REGISTER ID: AKTIF lagi (ID sama)', 'Login App dibuka lagi (PIN lama)', 'DATA KIMPER: kembali dari tab RESIGN']).filter(String).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+          : ['Data karyawan: <b>AKTIF</b>', U.kartu ? 'Kartu GASPOL <b>' + esc(U.kartu) + '</b> dibuka lagi' : '', 'REGISTER ID: AKTIF lagi (ID sama)', 'Login App dibuka lagi (PIN lama)', 'DATA KIMPER: disalin ke daftar aktif, baris di tab RESIGN ditandai <b>AKTIF LAGI</b> (tidak dihapus)']).filter(String).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
       if (NON.galat) h += '<div class="kbGalat">' + esc(NON.galat) + '</div>';
       h += '<div class="kbDua2"><button type="button" class="kbBtn2" data-l="nonBatal"' + (NON.kirim ? ' disabled' : '') + '>← Kembali</button><button type="button" class="' + (non ? 'kbBtnMrh' : 'tUtama') + '" data-l="nonYa"' + (NON.kirim ? ' disabled' : '') + ' style="margin:0;min-height:50px">' + (NON.kirim ? 'Menyimpan & sinkron…' : non ? 'Ya, nonaktifkan' : 'Ya, aktifkan lagi') + '</button></div>';
     }
