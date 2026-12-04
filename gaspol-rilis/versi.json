@@ -1,15 +1,14 @@
 {
- "versi": "1.2.4",
- "versionCode": 7,
+ "versi": "1.2.5",
+ "versionCode": 8,
  "minVersionCode": 1,
  "wajib": true,
  "catatan": [
-  "DO belum lapor: yang paling lama ambil uang jalan di paling atas",
-  "Rute ditulis besar tebal berwarna (BSR - 107, 107 - PORT, PORT - ALR, MIP)",
-  "Tanggal ambil UJ + berapa hari lalu (merah kalau 3 hari atau lebih)"
+  "Foto DO PORT - ALR: kertas Jeti Port (No. SJB HA… / HB…) tidak lagi dibilang SALAH KERTAS, langsung terkirim otomatis",
+  "Kertas 107 - PORT yang difoto ke DO PORT - ALR tetap ditolak"
  ],
- "apk": "GASPOL-WHL-v1.2.4.apk",
- "ukuran": 19693730,
- "sha256": "9daebba607015be6794c3aa707dad305c2083b86ab9c75d132672bb0eeeacca2",
- "dibuat": "2026-12-01 07:45"
+ "apk": "GASPOL-WHL-v1.2.5.apk",
+ "ukuran": 19693892,
+ "sha256": "7cd8f4485b530e5e6938e9bd329199111251fb50b05a25d67b92fbc12aade47b",
+ "dibuat": "2026-12-04 13:53"
 }
