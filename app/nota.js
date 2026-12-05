@@ -66,10 +66,93 @@
     var D = mode2 === 'af' ? afList() : pilihanBengkel(mode2), ada = D.indexOf(hurufBesar(F.toko)) >= 0, baru = mode2 !== 'af' && (!D.length || F.tokoBaru || (F.toko && !ada));
     if (baru) return '<label class="lb" for="ntToko">' + judul + '</label><input class="isian kapital" id="ntToko" data-f="toko" autocomplete="off" placeholder="' + esc(ph) + '" value="' + esc(F.toko) + '">'
       + (D.length ? '<button type="button" class="tKecil" data-n="tokoDaftar" style="margin-top:6px;min-height:38px">Pilih dari daftar (' + D.length + ')</button>' : '');
-    return '<label class="lb" for="ntToko">' + judul + '</label>' + tombolPilih('ntToko', 'toko:' + mode2, F.toko, mode2 === 'af' ? 'Pilih bengkel terafiliasi' : 'Pilih bengkel / toko (' + D.length + ')');
+    return '<label class="lb" for="ntToko">' + judul + '</label>' + tombolPilih('ntToko', 'toko:' + mode2, F.toko, mode2 === 'af' ? 'Pilih bengkel terafiliasi' : 'Pilih bengkel / toko (' + D.length + ')')
+      + (mode2 === 'af' && bisaTambahAf() ? '<button type="button" class="tKecil" data-n="tambahAf" style="margin-top:6px;min-height:38px">➕ Tambah bengkel</button>' : ''); /* tambah-bengkel-nota-5des */
   }
   function daftarKat() { var D = daftarKategori(); if (!D.length) D = KATEGORI0[F.jenisNota === 'KAS' ? 'KAS' : 'JASA'].slice(); var k = hurufBesar(F.kategori); if (k && D.indexOf(k) < 0) D.push(k); return D; }
   function kategoriHtml() { return '<label class="lb" for="ntKat">Kategori <span class="kecil">(opsional)</span></label>' + tombolPilih('ntKat', 'kat', F.kategori, 'Pilih kategori'); }
+  /* tambah-bengkel-nota-5des (Reza 5 Des: "sama tambahin fitur tambah bengkel di ajuan nota bengkel terafiliasi"): tombol "➕ Tambah bengkel"
+     di jenis Bengkel terafiliasi (di bawah pemilih + di dalam daftar pilihan) -> lembar isian (nama wajib, alamat & no HP opsional) -> kotak
+     "Periksa dulu" -> "Ya, tambahkan" -> server pusatNotaBengkelTambah menyimpan ke daftar bengkel terafiliasi (dicatat siapa & kapan) -> langsung
+     terpilih. Nama kembar (beda spasi / huruf / BKL-BENGKEL) tidak ditambah, langsung dipilih yang sudah ada. Tanpa alert/confirm. Server lama =
+     tombol tidak tampil (API.Pusat.punya). Lembar memakai lembarPil -> ikut tertutup oleh tutupPemilih / lupakan. */
+  var AF_UMUM = ['BENGKEL', 'BKL', 'TOKO', 'TK', 'CV', 'UD', 'PT', 'TB', 'BENGKAL'], AF_SINGKAT = { DS: 'DESA', JL: 'JALAN', JLN: 'JALAN', KEC: 'KECAMATAN', KAB: 'KABUPATEN', KEL: 'KELURAHAN', SP: 'SIMPANG', SIMP: 'SIMPANG', BKL: 'BENGKEL', TK: 'TOKO', BENGKAL: 'BENGKEL', MTR: 'MOTOR', ELEKTRIK: 'ELECTRIC' };
+  function kunciAf(t) { var w = hurufBesar(t).replace(/^[\s.,;:\-]+|[\s.,;:\-]+$/g, '').replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean).map(function (x) { return AF_SINGKAT[x] || x; }), k = w.filter(function (x) { return AF_UMUM.indexOf(x) < 0; }); return (k.length ? k : w).join('').replace(/[^A-Z0-9]/g, ''); }
+  function bisaTambahAf() { var P = API.Pusat; return !!(P && P.punya && P.dikenal && P.dikenal() && P.punya('pusatNotaBengkelTambah')); }
+  var TA = null;
+  function gayaTambahAf() {
+    if (document.getElementById('ntGayaTA')) return; var st = document.createElement('style'); st.id = 'ntGayaTA';
+    st.textContent = '.ntTAIsi{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}'
+      + '.ntTAIsi .isian{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:50px}.ntTAIsi .lb{display:block;margin:14px 0 6px}'
+      + '.ntTAKet{margin:14px 2px 6px;color:var(--redup);font-size:13px;line-height:1.45}.ntTAPesan{min-height:18px;margin:8px 2px;color:#d33;font-weight:700;font-size:13.5px}'
+      + '.ntTACek{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;padding:14px;margin-top:4px}.ntTACek b{grid-column:1/-1;font-size:15px}.ntTACek span{color:var(--redup);font-size:13px}.ntTACek strong{font-size:14.5px;word-break:break-word}'
+      + '.ntTATombol{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}.ntTATombol button{min-height:52px;margin:0}';
+    document.head.appendChild(st);
+  }
+  function bukaTambahAf(awal) {
+    tutupPemilih(); gayaNota(); gayaTambahAf();
+    TA = { nama: hurufBesar(awal), alamat: '', hp: '', tahap: 1, kirim: false, pesan: '' };
+    var d = document.createElement('div'); d.className = 'ntLembar ntTA'; lembarPil = d;
+    d.addEventListener('click', klikTambahAf);
+    document.body.appendChild(d);
+    if (window.visualViewport) { d._vv = function () { d.style.height = window.visualViewport.height + 'px'; d.style.top = window.visualViewport.offsetTop + 'px'; }; window.visualViewport.addEventListener('resize', d._vv); d._vv(); }
+    gambarTambahAf();
+    setTimeout(function () { var i = d.querySelector('[data-ta="nama"]'); if (i) i.focus(); }, 80);
+  }
+  function bacaTA() { if (!TA || !lembarPil) return; ['nama', 'alamat', 'hp'].forEach(function (k) { var el = lembarPil.querySelector('[data-ta="' + k + '"]'); if (el) TA[k] = el.value; }); }
+  function gambarTambahAf() {
+    var d = lembarPil; if (!d || !TA) return;
+    var h = '<div class="ntLKp"><b>➕ Tambah bengkel terafiliasi</b><button type="button" data-ta-n="tutup">Tutup</button></div><div class="ntTAIsi">';
+    if (TA.tahap === 1) {
+      h += '<label class="lb" for="ntTANama">Nama bengkel <i class="wajib">wajib</i></label><input class="isian kapital" id="ntTANama" data-ta="nama" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="mis. BENGKEL LAS SUMBER JAYA" value="' + esc(TA.nama) + '">'
+        + '<label class="lb" for="ntTAAlamat">Alamat <span class="kecil">(opsional)</span></label><input class="isian kapital" id="ntTAAlamat" data-ta="alamat" maxlength="150" autocomplete="off" autocapitalize="characters" placeholder="mis. JL. LINTAS PRABUMULIH KM 12" value="' + esc(TA.alamat) + '">'
+        + '<label class="lb" for="ntTAHp">No HP <span class="kecil">(opsional)</span></label><input class="isian" id="ntTAHp" data-ta="hp" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="0812xxxxxxxx" value="' + esc(TA.hp) + '">'
+        + '<div class="ntTAKet">Bengkel terafiliasi = bengkel tetap, dibayar hari Selasa / Jumat. Bengkel yang ditambah muncul di daftar untuk semua pengawas.</div>'
+        + '<div class="ntTAPesan">' + esc(TA.pesan) + '</div>'
+        + '<button type="button" class="tUtama" data-ta-n="lanjut">Lanjut</button>';
+    } else {
+      h += '<div class="kartu ntTACek"><b>Periksa dulu</b><span>Nama bengkel</span><strong>' + esc(TA.namaR) + '</strong>'
+        + (TA.alamatR ? '<span>Alamat</span><strong>' + esc(TA.alamatR) + '</strong>' : '') + (TA.hpR ? '<span>No HP</span><strong>' + esc(TA.hpR) + '</strong>' : '') + '</div>'
+        + '<div class="ntTAKet">Sesudah ditambah: masuk daftar bengkel terafiliasi (bayar Selasa / Jumat), tidak bisa dipakai lewat Pengajuan langsung, dan namamu dicatat sebagai yang menambah.</div>'
+        + '<div class="ntTAPesan">' + esc(TA.pesan) + '</div>'
+        + '<div class="ntTATombol"><button type="button" class="tKecil" data-ta-n="ubah"' + (TA.kirim ? ' disabled' : '') + '>‹ Ubah</button><button type="button" class="tUtama" data-ta-n="simpan"' + (TA.kirim ? ' disabled' : '') + '>' + (TA.kirim ? '<span class="putar"></span> Menyimpan...' : 'Ya, tambahkan') + '</button></div>';
+    }
+    d.innerHTML = h + '</div>';
+  }
+  function pakaiAf(nm) { if (!F) return; F.tokoBaru = false; F.toko = nm; var rw = riwayatRek(nm); if (rw.length && !F.rekNo && !F.rekening) isiRek(rw[0]); gambarForm(); if (R.getar) R.getar(); }
+  function terimaAf(h) {
+    if (!OPSI) return; var nm = hurufBesar(h.nama), k = kunciAf(nm), kena = false;
+    OPSI.bengkelAf = (Array.isArray(h.bengkelAf) && h.bengkelAf.length ? h.bengkelAf : (OPSI.bengkelAf || [])).map(hurufBesar);
+    if (OPSI.bengkelAf.indexOf(nm) < 0) OPSI.bengkelAf.push(nm);
+    var B = Array.isArray(OPSI.bengkel) ? OPSI.bengkel : (OPSI.bengkel = []);
+    B.forEach(function (x, i) { var n0 = typeof x === 'string' ? x : (x && (x.nama || x.bengkel)); if (n0 && kunciAf(n0) === k) { if (typeof x === 'string') B[i] = { nama: nm, af: true }; else { x.nama = nm; x.af = true; } kena = true; } });
+    if (!kena) B.unshift({ nama: nm, af: true });
+    try { Simpan.taruh('whlNotaOpsi', JSON.stringify(OPSI)); } catch (e) { /* simpanan HP gagal: daftar tetap ada di memori */ }
+  }
+  function simpanAf() {
+    var aku = TA, S = sesi(); if (!S || !S.tokenPusat) { aku.pesan = 'Sesi habis, masuk lagi.'; gambarTambahAf(); return; }
+    aku.kirim = true; aku.pesan = ''; gambarTambahAf();
+    API.Pusat.panggil('pusatNotaBengkelTambah', [S.tokenPusat, aku.namaR, aku.alamatR, aku.hpR], 30000).then(function (h) {
+      if (TA !== aku) return; aku.kirim = false;
+      if (h && h.ok && h.nama) { terimaAf(h); TA = null; tutupPemilih(); pakaiAf(hurufBesar(h.nama)); if (R.bunyi) R.bunyi('sukses'); if (R.getar) R.getar('sukses'); CTX.roti(h.ada ? 'Sudah ada di daftar, langsung dipilih: ' + hurufBesar(h.nama) : 'Bengkel ' + hurufBesar(h.nama) + ' ditambahkan & dipilih'); return; }
+      aku.pesan = h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Ditolak server.'); gambarTambahAf(); if (R.bunyi) R.bunyi('gagal');
+    }, function () { if (TA !== aku) return; aku.kirim = false; aku.pesan = 'Koneksi putus. Ketuk "Ya, tambahkan" lagi (tidak akan dobel).'; gambarTambahAf(); if (R.bunyi) R.bunyi('gagal'); });
+  }
+  function klikTambahAf(ev) {
+    var b = ev.target.closest('[data-ta-n]'); if (!b || !TA) return; var n = b.getAttribute('data-ta-n');
+    if (n === 'tutup') { if (TA.kirim) return; TA = null; tutupPemilih(); return; }
+    if (n === 'ubah') { if (TA.kirim) return; TA.tahap = 1; TA.pesan = ''; gambarTambahAf(); return; }
+    if (n === 'lanjut') {
+      bacaTA(); var nm = hurufBesar(TA.nama).replace(/^[\s.,;:\-]+|[\s.,;:\-]+$/g, ''), al = hurufBesar(TA.alamat).slice(0, 150), hp = String(TA.hp || '').replace(/[^\d+]/g, '');
+      var salah = nm.length < 3 ? 'Nama bengkel minimal 3 huruf.' : nm.length > 60 ? 'Nama bengkel maksimal 60 huruf.' : !/[A-Z]/.test(nm) ? 'Nama bengkel harus ada hurufnya.' : /(^|[^A-Z])(KWITANSI|KUITANSI|NOTA|PEMBAYARAN|STRUK|TRANSFER|BUKTI|INVOICE|FAKTUR)([^A-Z]|$)/.test(nm) ? 'Isi nama bengkelnya, bukan jenis dokumen.' : '';
+      if (!salah && hp) { hp = hp.replace(/^\+?62/, '0'); if (!/^0\d{8,13}$/.test(hp)) salah = 'No HP tidak valid (contoh 0812xxxxxxxx).'; }
+      if (salah) { TA.pesan = salah; gambarTambahAf(); if (R.bunyi) R.bunyi('gagal'); return; }
+      var k = kunciAf(nm), ada = afList().filter(function (x) { return kunciAf(x) === k; })[0];
+      if (ada) { TA = null; tutupPemilih(); pakaiAf(ada); CTX.roti('Sudah ada di daftar, langsung dipilih: ' + ada); return; }
+      TA.namaR = TA.nama = nm; TA.alamatR = TA.alamat = al; TA.hpR = TA.hp = hp; TA.tahap = 2; TA.pesan = ''; gambarTambahAf(); return;
+    }
+    if (n === 'simpan' && !TA.kirim) simpanAf();
+  }
   function afList() { var af = ((OPSI && OPSI.bengkelAf) || []).map(hurufBesar); daftarBengkel().forEach(function (x) { if (x.af && af.indexOf(x.nama) < 0) af.push(x.nama); }); return af; }
   function daftarLambung() { var A = (OPSI && (OPSI.lambung || OPSI.unit || OPSI.armada)) || [], lihat = {}; return A.map(function (x) { return hurufBesar(typeof x === 'string' ? x : (x.lambung || x.nama)); }).filter(function (x) { if (!x || lihat[x]) return false; lihat[x] = 1; return true; }); }
   /* v3.24 (Reza 10.51): PEMILIH SENDIRI (lembar penuh + kotak cari) untuk Bengkel / Lambung / Bank / Kategori; "➕ Tambah baru…" untuk bengkel & lambung */
@@ -113,9 +196,9 @@
     simpanIsian();
     if (kunci.indexOf('toko:') === 0) {
       var m2 = kunci.slice(5);
-      pemilih({ judul: m2 === 'af' ? 'Bengkel terafiliasi' : 'Bengkel / toko', daftar: m2 === 'af' ? afList() : pilihanBengkel(m2), nilai: hurufBesar(F.toko), baru: m2 === 'af' ? '' : '➕ Tambah bengkel baru…',
+      pemilih({ judul: m2 === 'af' ? 'Bengkel terafiliasi' : 'Bengkel / toko', daftar: m2 === 'af' ? afList() : pilihanBengkel(m2), nilai: hurufBesar(F.toko), baru: m2 === 'af' ? (bisaTambahAf() ? '➕ Tambah bengkel' : '') : '➕ Tambah bengkel baru…', /* tambah-bengkel-nota-5des */
         pilih: function (v) { F.tokoBaru = false; F.toko = v; var rw = riwayatRek(v); if (rw.length && !F.rekNo && !F.rekening) isiRek(rw[0]); gambarForm(); },
-        tambah: function (q) { F.tokoBaru = true; F.toko = q || ''; gambarForm(); setTimeout(function () { var t = document.getElementById('ntToko'); if (t) t.focus(); }, 60); } });
+        tambah: function (q) { if (m2 === 'af') { bukaTambahAf(q); return; } /* tambah-bengkel-nota-5des */ F.tokoBaru = true; F.toko = q || ''; gambarForm(); setTimeout(function () { var t = document.getElementById('ntToko'); if (t) t.focus(); }, 60); } });
       return;
     }
     if (kunci === 'kat') { pemilih({ judul: 'Kategori ' + (F.jenisNota === 'KAS' ? 'Kas' : 'Jasa'), daftar: [''].concat(daftarKat()).filter(function (x, i) { return i > 0; }), nilai: hurufBesar(F.kategori), baru: '', pilih: function (v) { F.kategori = v; gambarForm(); } }); return; }
@@ -738,6 +821,7 @@
     if (n.indexOf('hapusFoto:') === 0) { simpanIsian(); var q = n.slice(10), i0 = q.lastIndexOf(':'), tp = q.slice(0, i0); var L0 = ambilTempat(tp); L0.splice(+q.slice(i0 + 1), 1); gambarForm(); return; }
     if (n.indexOf('hapusVideo:') === 0) { simpanIsian(); var qv = n.slice(11), iv = qv.lastIndexOf(':'), tv = qv.slice(0, iv), Lv = ambilTempat(tv), x = Lv.splice(+qv.slice(iv + 1), 1)[0]; if (x) vHapus(x.vid).catch(function () { }); gambarForm(); return; }
     if (n === 'tokoDaftar') { simpanIsian(); F.tokoBaru = false; F.toko = ''; gambarForm(); return; }
+    if (n === 'tambahAf') { simpanIsian(); bukaTambahAf(''); return; } /* tambah-bengkel-nota-5des */
     if (n === 'tambahUnit') { simpanIsian(); if (F.unitR.length < maksUnit()) F.unitR.push(unitKosong()); gambarForm(); setTimeout(function () { var k = lapisEl && lapisEl.querySelectorAll('.notaUnitK'); if (k && k.length) k[k.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
     if (n.indexOf('hapusUnit:') === 0) { simpanIsian(); F.unitR.splice(+n.slice(10), 1); if (!F.unitR.length) F.unitR = [unitKosong()]; gambarForm(); return; }
     if (n === 'tambahBaris') { simpanIsian(); var akhir = F.baris[F.baris.length - 1] || barisKosong(); var nb = barisKosong(); nb.tglNota = akhir.tglNota || hariIni(); F.baris.push(nb); gambarForm(); setTimeout(function () { var k = lapisEl && lapisEl.querySelectorAll('.notaBarisK'); if (k && k.length) k[k.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
