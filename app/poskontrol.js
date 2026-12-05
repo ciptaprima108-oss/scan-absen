@@ -229,7 +229,7 @@
   }
   function menuBawah() {
     var s = saya(), b = '<div class="pkaMenu"' + (s.kwitansi || (str() && str().tahapB()) ? '' : ' style="grid-template-columns:1fr"') + '>';
-    if (s.kwitansi) b += '<button type="button" data-p="kwitansi">🧾 Kwitansi storing<small>' + (str() && str().tahapB() ? 'buat · rekap · batal' : 'info · cetak di halaman lama') + '</small></button>';
+    if (s.kwitansi) b += '<button type="button" data-p="kwitansi">🧾 Kwitansi storing<small>' + (kws() ? 'tiket aktif · buat · cetak' : str() && str().tahapB() ? 'buat · rekap · batal' : 'info · cetak di halaman lama') + '</small></button>';
     if (str()) b += str().menu(); /* pk-app-setara-web-26nov */
     b += '<button type="button" data-p="lama">🖥️ Pakai halaman lama<small>form Pos Kontrol web</small></button>';
     return b + '</div>';
@@ -295,6 +295,7 @@
   function htmlModal() {
     var t = M.t, j = M.jenis;
     if (ban() && (/^gb/.test(j) || (j === 'detail' && t && t.gb))) return ban().html(j, t); /* poskontrol-ganti-ban-25nov */
+    if (kws() && /^kw[A-Z]/.test(j)) return kws().html(j); /* storing-aktif-cetak-4des */
     if (str() && /^st/.test(j)) return str().html(j, t); /* pk-app-setara-web-26nov */
     if (j === 'detail') return htmlDetail(t);
     if (j === 'tunjuk') return htmlTunjuk(t);
@@ -558,7 +559,7 @@
 
   /* ---------- ketukan ---------- */
   function ubah(ev) {
-    var x = ev.target; if (str() && str().ubah(ev)) return; /* pk-app-setara-web-26nov */ if (ban() && ban().ubah(ev)) return; if (!M) return; /* poskontrol-ganti-ban-25nov */
+    var x = ev.target; if (kws() && kws().ubah(ev)) return; /* storing-aktif-cetak-4des */ if (str() && str().ubah(ev)) return; /* pk-app-setara-web-26nov */ if (ban() && ban().ubah(ev)) return; if (!M) return; /* poskontrol-ganti-ban-25nov */
     if (x.id === 'pkaBk' && ev.type === 'change') { M.bk = x.value; var w = el.querySelector('#pkaBkW'); if (w) { w.innerHTML = htmlBengkel(); var i = el.querySelector('#pkaBkTulis'); if (i) i.focus(); } }
     if (x.id === 'pkaBkTulis') M.bkTulis = x.value;
   }
@@ -571,6 +572,7 @@
     if (n === 'tutupModal') { tutupModal(); return; }
     if (n === 'segar') { muat(); return; }
     if (n === 'tab') { TAB = v; lapis(); return; }
+    if (kws() && kws().klik(n, v, b, ev)) return; /* storing-aktif-cetak-4des: menu 🧾 Kwitansi storing = tiket AKTIF + buat + cetak di app */
     if (str() && str().klik(n, v, b, ev)) return; /* pk-app-setara-web-26nov */
     if (n === 'lama') { bukaLama(); return; }
     if (n === 'lamaKws') { if (CTX && CTX.bukaWeb) CTX.bukaWeb(K.DASH + '?mode=maintenance&buka=kws'); return; } /* pk-app-setara-web-26nov: langsung panel Kwitansi storing (Bugi #3) */
@@ -621,7 +623,7 @@
   function lepasSiap() { if (!el) return; Array.prototype.slice.call(el.querySelectorAll('.pkaSiap')).forEach(function (b) { b.removeAttribute('data-siap'); b.classList.remove('pkaSiap'); if (b.getAttribute('data-asli')) b.textContent = b.getAttribute('data-asli'); }); }
 
   /** Keluar / ganti akun: buang semua data dari memori. */
-  function lupakan() { if (STR && STR.lupakan) STR.lupakan(); /* pk-app-setara-web-26nov */ if (BAN && BAN.lupakan) BAN.lupakan(); urut++; berhentiPoll(); D = null; M = null; TAB = ''; galat = ''; BENGKEL = null; KWS = null; TTD = {}; if (el) { try { el.remove(); } catch (e) { /* */ } el = null; } }
+  function lupakan() { if (KWA && KWA.lupakan) KWA.lupakan(); /* storing-aktif-cetak-4des */ if (STR && STR.lupakan) STR.lupakan(); /* pk-app-setara-web-26nov */ if (BAN && BAN.lupakan) BAN.lupakan(); urut++; berhentiPoll(); D = null; M = null; TAB = ''; galat = ''; BENGKEL = null; KWS = null; TTD = {}; if (el) { try { el.remove(); } catch (e) { /* */ } el = null; } }
 
   /* poskontrol-ganti-ban-25nov: jembatan ke poskontrol-ban.js (tiket GANTI BAN). Tanpa berkas itu = layar seperti sebelumnya. */
   var BAN = null;
@@ -645,6 +647,16 @@
         setTab: function (x) { TAB = x; }, gambarPapan: function () { lapis(); } });
     }
     return STR;
+  }
+  /* storing-aktif-cetak-4des: jembatan ke poskontrol-kws.js (kwitansi storing: tiket AKTIF, buat, cetak). Tanpa berkas itu = menu lama. */
+  var KWA = null;
+  function kws() {
+    if (!KWA && window.WHL_PK_KWS && window.WHL_PK_KWS.pasang) {
+      KWA = window.WHL_PK_KWS;
+      KWA.pasang({ esc: esc, panggil: panggil, roti: roti, lbPendek: lbPendek, saya: saya, modal: function () { return M; }, el: function () { return el; }, ctx: function () { return CTX; }, konfig: K,
+        bukaModal: bukaModal, tutupModal: tutupModal, gambarModal: gambarModal, msg: msg, kunci: kunci, kirim: kirim, duaKali: duaKali, lepasSiap: lepasSiap, baris: baris });
+    }
+    return KWA;
   }
   window.WHL_PK = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, urlLama: urlLama,
     _uji: { isi: function (d) { D = d; TAB = ''; }, papan: function () { return isiPapan(); }, kartu: kartu, kelompok: kelompokPetugas, tab: function (t) { TAB = t; }, modal: function () { return M; }, nama: function () { return M ? namaTerpilih() : ''; } } };
