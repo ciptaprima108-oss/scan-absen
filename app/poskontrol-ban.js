@@ -127,6 +127,7 @@
     if (s.proses && !(d.gb && d.gb.mati)) h += '<button type="button" class="gbBaru" data-p="gbBaru"><span class="ik">🛞</span><span>＋ Tiket Ganti Ban<small>unit → posisi ban → lokasi → tunjuk tyreman</small></span></button>';
     if (s.g === 'tyreman') h += '<div class="pkaPita br">🛞 Tiket ganti ban yang ditunjuk ke kamu. Waktu dihitung sejak ditunjuk. Ketuk <b>✅ Selesaikan ganti ban</b> waktu ban terpasang, <b>⏸ Tunggu ban</b> kalau menunggu ban / alat.</div>';
     if (s.proses && d.gb && (d.gb.cek || d.gb.belum)) h += '<button type="button" class="pkaPita" style="display:block;width:100%;text-align:left;font-weight:800" data-p="gbTindak">⚠️ Ganti ban perlu tindak lanjut: ' + (d.gb.cek ? d.gb.cek + ' seri ban PERLU CEK' : '') + (d.gb.cek && d.gb.belum ? ' · ' : '') + (d.gb.belum ? d.gb.belum + ' belum tersambung ke Data Ban' : '') + ' ›</button>';
+    if (window.WHL_PK_BANREV && window.WHL_PK_BANREV.boleh(s) && !(d.gb && d.gb.mati)) h += window.WHL_PK_BANREV.tombolAtas(); /* revisi-ban-tiket-5des */
     return h;
   }
   function saringHtml(l) {
@@ -176,6 +177,7 @@
     if (j === 'gbSelesai') return htmlSelesai(t);
     if (j === 'gbRingkas') return htmlRingkas();
     if (j === 'gbTindak') return htmlTindak();
+    if (j === 'gbRevisi') return window.WHL_PK_BANREV ? window.WHL_PK_BANREV.html(M(), t, A) : ''; /* revisi-ban-tiket-5des */
     return '';
   }
   function kepala(judul, t) { return A.kepalaModal(judul, t); }
@@ -190,6 +192,7 @@
     if (t.g === 'pending' && bisaKerja()) X += b('', 'gbLanjut', '▶ Lanjutkan', true) + b('hj', 'gbSelesaiBuka', '✅ Selesaikan', true);
     if ((t.g === 'dikerjakan' || t.g === 'pending') && renAktif()) X += b('abu', 'gbTunjukBuka', '📝 Pilih ban yang diganti (no seri)', true); /* pk-4-jenis-petugas-26nov */
     if (stN()) X += b('abu', 'cetak', '🖼️ Gambar tiket (simpan / bagikan)', true); /* pk-app-setara-web-26nov (Bugi #2) */
+    if (t.g === 'selesai' && window.WHL_PK_BANREV && window.WHL_PK_BANREV.boleh(s)) X += b('abu', 'gbRevBuka', '✏️ Revisi ban (salah jenis / no seri / merk)', true); /* revisi-ban-tiket-5des */
     if (s.proses && t.g !== 'selesai') X += b('abu', 'batal', '❌ Batalkan tiket', true);
     return h + '<div class="pkaAksiD">' + X + '</div><div class="pkaMsg"></div>';
   }
@@ -607,6 +610,7 @@
       if (n === 'gbPendingBuka' || n === 'pending') { A.bukaModal('gbPending', t, { alasan: '', catatan: '' }); return true; }
       if (n === 'gbSelesaiBuka' || n === 'selesai') { bukaSelesai(t); return true; }
     }
+    if (/^gbRev[A-Z]/.test(n)) return window.WHL_PK_BANREV ? window.WHL_PK_BANREV.klik(n, v, b, ev, A) : false; /* revisi-ban-tiket-5des */
     if (!/^gb/.test(n) || !m) return false;
     /* buat tiket */
     if (n === 'gbPos') { var i = m.pos.indexOf(v); if (i >= 0) m.pos.splice(i, 1); else m.pos.push(v); var pw = q('#gbPetaW'); if (pw) pw.innerHTML = petaBuat(); var rb = q('#gbRingB'); if (rb) rb.innerHTML = ringkasBuat(); return true; }
@@ -651,6 +655,7 @@
   function ubah(ev) {
     var x = ev.target, m = M();
     if (!m || !(/^gb/.test(m.jenis || '') || m.lc)) return false; /* pk-ban-seri-lama-30nov: + isian seri lama di pop-up tiket */
+    if (m.jenis === 'gbRevisi') return window.WHL_PK_BANREV ? window.WHL_PK_BANREV.ubah(ev, A) : false; /* revisi-ban-tiket-5des */
     if (x.id === 'gbUnit' && ev.type === 'change') {
       simpanIsianBuat(); m.lb = x.value; m.ch = null; m.pos = []; m.driver = ''; A.gambarModal();
       if (m.lb) { var lb = m.lb; muatChassis(lb, function (ch) { if (M() !== m || m.lb !== lb) return; m.ch = ch; var pw = q('#gbPetaW'); if (pw) pw.innerHTML = petaBuat(); }); }
