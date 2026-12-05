@@ -1,14 +1,14 @@
 {
- "versi": "1.2.5",
- "versionCode": 8,
+ "versi": "1.2.6",
+ "versionCode": 9,
  "minVersionCode": 1,
- "wajib": true,
+ "wajib": false,
  "catatan": [
-  "Foto DO PORT - ALR: kertas Jeti Port (No. SJB HA… / HB…) tidak lagi dibilang SALAH KERTAS, langsung terkirim otomatis",
-  "Kertas 107 - PORT yang difoto ke DO PORT - ALR tetap ditolak"
+  "Tombol 🗑 Kosongkan data di DO (sebelah foto ulang) kalau salah foto / salah DO",
+  "Daftar 📤 DO sudah terkirim: bisa dilihat & dikosongkan lalu foto ulang di DO yang benar"
  ],
- "apk": "GASPOL-WHL-v1.2.5.apk",
- "ukuran": 19693892,
- "sha256": "7cd8f4485b530e5e6938e9bd329199111251fb50b05a25d67b92fbc12aade47b",
- "dibuat": "2026-12-04 13:53"
+ "apk": "GASPOL-WHL-v1.2.6.apk",
+ "ukuran": 19694688,
+ "sha256": "9e80a62090b7b35f2d2edc3919d6ee0b4ad4ce078e8846e0bc88b92107d512e0",
+ "dibuat": "2026-12-05 09:41"
 }
