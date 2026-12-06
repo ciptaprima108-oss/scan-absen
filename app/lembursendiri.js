@@ -62,8 +62,9 @@
     if (ST && !ST.nyala) return false;
     gaya();
     if (ST && ST.sesi && ST.sesi.bolehAju) { buka(); cek(true); return true; }
+    var iSus = ST && ST.susulan ? ST.susulan.map(function (s) { return !!s.boleh; }).indexOf(true) : -1; if (iSus >= 0 && !(ST.sesi && !ST.sesi.sudahSelesai)) { bukaSus(iSus); cek(true); return true; } /* lembur-susulan-6des */
     if (!infoEl) { infoEl = document.createElement('div'); infoEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(infoEl); requestAnimationFrame(function () { if (infoEl) infoEl.classList.add('tampil'); });
-      infoEl.addEventListener('click', function (ev) { var b = ev.target.closest('[data-l],[data-lsd]'); if (!b) return; if (b.getAttribute('data-l') === 'infoTutup') tutupInfo(); else if (b.getAttribute('data-lsd') === 'aju') tutupInfo(); }); }
+      infoEl.addEventListener('click', function (ev) { var b = ev.target.closest('[data-l],[data-lsd]'); if (!b) return; if (b.getAttribute('data-l') === 'infoTutup') tutupInfo(); else if (/^(aju|sus)/.test(b.getAttribute('data-lsd') || '')) tutupInfo(); }); /* lembur-susulan-6des */ }
     gambarInfo(); cek(true); return true;
   }
 
@@ -136,11 +137,44 @@
       h += S.bolehAju ? '<button type="button" class="lsdTb u" data-lsd="aju">📝 Ajukan lembur (foto + keterangan)</button>'
         : !S.sudahSelesai ? '<button type="button" class="lsdTb" disabled>Bisa diajukan mulai jam ' + esc(jamT(S.akhir)) + '</button><div class="lsdKecil" style="text-align:center">Shift ' + esc(S.tglTeks) + (S.shift ? ' ' + esc(S.shift) : '') + ' selesai ' + esc(jamT(S.akhir)) + '</div>' : '';
     } else h += '<div class="lsdKecil">Ajuan lembur bisa dikirim kalau sudah absen masuk, shift sudah selesai, dan belum absen pulang.</div>';
+    (ST.susulan || []).forEach(function (s, i) { /* lembur-susulan-6des */
+      h += s.boleh ? '<button type="button" class="lsdTb u" data-lsd="sus:' + i + '">📝 Ajukan lembur susulan · ' + esc(s.tglTeks) + '</button><div class="lsdKecil" style="text-align:center">Sudah absen pulang ' + esc(jamT(s.pulang)) + ' · shift selesai ' + esc(jamT(s.akhir)) + ' · maks ' + String(s.maksJam).replace('.', ',') + ' jam · batas ' + esc(tglPendek(String(s.batas).slice(0, 10))) + ' ' + esc(jamT(String(s.batas).slice(11, 16))) + '</div>'
+        : '<div class="lsdKecil">Lembur susulan ' + esc(s.tglTeks) + ': ' + esc(s.alasan) + '</div>';
+    });
     (ST.riwayat || []).slice(0, 5).forEach(function (r) { h += '<div class="lsdKecil">' + esc(tglPendek(r.tgl)) + ' · ' + esc(jamT(r.mulai)) + '–' + esc(jamT(r.sampai)) + ' · pulang ' + esc(jamT(r.pulang)) + ' · ' + (r.status === 'DISETUJUI' ? '<b>dibayar ' + String(r.jamBayar).replace('.', ',') + ' jam</b>' : esc(r.status)) + '</div>'; });
     return h + '</div>';
   }
   function lengkap() { return !!F && String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10) && Number(F.jam) > 0 && !!F.besar; }
+  function susItem() { return F && F.sus != null && ST && ST.susulan ? ST.susulan[F.sus] : null; } /* lembur-susulan-6des */
+  function susJamTeks() { var s = susItem(); if (!s) return ''; return 'Dihitung ' + esc(jamT(s.mulai)) + ' s/d ±' + esc(jamTambah(s.mulai, F.jam)) + ' (absen pulang tercatat ' + esc(jamT(s.pulang)) + '). Tidak bisa melewati jam absen pulang.'; }
+  function cekSusHtml() {
+    var ketOk = String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10), jamOk = Number(F.jam) > 0, fotoOk = !!F.besar;
+    return '<h3>Sebelum dikirim ke pimpinan</h3><div class="lsdOk">✓ Sudah absen pulang (lembur susulan)</div>'
+      + '<div class="' + (jamOk ? 'lsdOk">✓' : 'lsdNo">✗') + ' Lama lembur dipilih</div><div class="' + (ketOk ? 'lsdOk">✓' : 'lsdNo">✗') + ' Keterangan kenapa harus lembur' + (ketOk ? '' : ' (min ' + ((ST && ST.ketMin) || 10) + ' huruf)') + '</div>'
+      + '<div class="' + (fotoOk ? 'lsdOk">✓ Foto bukti ada' : 'lsdNo">✗ Foto bukti belum ada') + '</div>' + (ketOk && jamOk && fotoOk ? '' : '<div class="lsdNo" style="margin-top:4px">Belum lengkap = belum dikirim ke pimpinan.</div>');
+  }
+  function gambarSus() {
+    var s = susItem(); if (!s || !s.boleh) { tutup(); return; }
+    var op = ''; for (var j = 0.5; j <= s.maksJam; j += 0.5) op += '<option value="' + j + '"' + (Number(F.jam) === j ? ' selected' : '') + '>' + String(j).replace('.', ',') + ' jam</option>';
+    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="tutup" aria-label="Kembali">‹</button><div class="nm">Kehadiran<b>Lembur susulan</b></div></div><div class="ksnIsi">'
+      + '<div class="lsdKt"><div class="lsdBr"><span>Tanggal kerja</span><b>' + esc(s.tglTeks) + (s.shift ? ' · ' + esc(s.shift) : '') + '</b></div><div class="lsdBr"><span>Shift selesai</span><b>' + esc(jamT(s.akhir)) + '</b></div>'
+      + '<div class="lsdBr"><span>Absen pulang</span><b class="lsdOk">✓ ' + esc(jamT(s.pulang)) + '</b></div><div class="lsdBr"><span>Lembur bisa diajukan</span><b>' + esc(jamT(s.mulai)) + '–' + esc(jamT(s.pulang)) + ' (maks ' + String(s.maksJam).replace('.', ',') + ' jam)</b></div></div>'
+      + '<label class="lsdLbl" for="lsdJmS">Lembur berapa jam?</label><select id="lsdJmS" class="lsdIn">' + op + '</select>'
+      + '<div class="lsdKecil" style="margin:6px 4px 0" id="lsdJamInfo">' + susJamTeks() + '</div>'
+      + '<label class="lsdLbl" for="lsdKet">Keterangan: kenapa harus lembur? (wajib)</label><textarea id="lsdKet" class="lsdIn" rows="3" maxlength="200" placeholder="Contoh: selesaikan perbaikan rem WHL 1020, unit dipakai shift malam">' + esc(F.ket || '') + '</textarea>'
+      + '<label class="lsdLbl">Foto bukti (wajib)</label><label class="lsdFoto">' + (F.besar ? '<img alt="Foto bukti" src="data:image/jpeg;base64,' + F.kecil + '">' : '📷 Ambil / pilih foto') + '<input type="file" accept="image/*" capture="environment" id="lsdFile" style="display:none"></label>'
+      + '<div class="lsdKt lsdCek" style="margin-top:12px" id="lsdCekIsi">' + cekSusHtml() + '</div>'
+      + '<button type="button" class="lsdTb u" data-l="kirim"' + (lengkap() && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim foto + data (±' + Math.max(1, Math.round(String(F.besar || '').length * 0.75 / 1024)) + ' KB)…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Batas lembur susulan shift ini: ' + esc(tglPendek(String(s.batas).slice(0, 10))) + ' jam ' + esc(jamT(String(s.batas).slice(11, 16))) + '. Tetap perlu ACC pimpinan.</div></div>';
+  }
+  function bukaSus(i) {
+    var s = ST && ST.susulan && ST.susulan[i]; if (!s || !s.boleh) return; gaya();
+    F = { sus: i, tgl: s.tgl, masuk: s.masuk, jam: s.maksJam, ket: '', besar: '', kecil: '' };
+    if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
+      lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); lapisEl.addEventListener('change', fileLapis); }
+    gambarLapis();
+  }
   function cekHtml() {
+    if (F && F.sus != null) return cekSusHtml(); /* lembur-susulan-6des */
     var ketOk = String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10), jamOk = Number(F.jam) > 0, fotoOk = !!F.besar;
     return '<h3>Sebelum dikirim ke pimpinan</h3><div class="lsdOk">✓ Shift sudah selesai, belum absen pulang</div>'
       + '<div class="' + (jamOk ? 'lsdOk">✓' : 'lsdNo">✗') + ' Lama lembur dipilih</div><div class="' + (ketOk ? 'lsdOk">✓' : 'lsdNo">✗') + ' Keterangan kenapa harus lembur' + (ketOk ? '' : ' (min ' + ((ST && ST.ketMin) || 10) + ' huruf)') + '</div>'
@@ -150,6 +184,7 @@
   function jamSekarang() { var d = new Date(Date.now() + 7 * 3600000); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
   function gambarLapis() {
     if (!lapisEl) return;
+    if (F && F.sus != null) { gambarSus(); return; } /* lembur-susulan-6des */
     var s = ST && ST.sesi; if (!s || !F) { tutup(); return; }
     var semua = lengkap(), mk = (ST && ST.maksJam) || 5, op = '', kini = jamSekarang();
     for (var j = 0.5; j <= mk; j += 0.5) op += '<option value="' + j + '"' + (Number(F.jam) === j ? ' selected' : '') + '>' + String(j).replace('.', ',') + ' jam</option>';
@@ -173,7 +208,7 @@
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); }
   function ketikLapis(ev) {
     var t = ev.target; if (!F || !t) return;
-    if (t.id === 'lsdJm') { F.jam = Number(t.value) || 0; var ji = document.getElementById('lsdJamInfo'), k = jamSekarang(); if (ji) ji.innerHTML = 'Dihitung dari jam ajuan dikirim (jam server, sekarang ±' + esc(jamT(k)) + ') s/d ±' + esc(jamTambah(k, F.jam)) + '. ACC pimpinan tidak menggeser jam mulai. Dibayar sampai jam absen pulang.'; } else if (t.id === 'lsdKet') F.ket = t.value; else return;
+    if (t.id === 'lsdJm') { F.jam = Number(t.value) || 0; var ji = document.getElementById('lsdJamInfo'), k = jamSekarang(); if (ji) ji.innerHTML = 'Dihitung dari jam ajuan dikirim (jam server, sekarang ±' + esc(jamT(k)) + ') s/d ±' + esc(jamTambah(k, F.jam)) + '. ACC pimpinan tidak menggeser jam mulai. Dibayar sampai jam absen pulang.'; } else if (t.id === 'lsdKet') F.ket = t.value; else if (t.id === 'lsdJmS') { F.jam = Number(t.value) || 0; var jS = document.getElementById('lsdJamInfo'); if (jS) jS.innerHTML = susJamTeks(); } else return; /* lembur-susulan-6des */
     var b = lapisEl.querySelector('[data-l="kirim"]'), c = document.getElementById('lsdCekIsi');
     if (b) b.disabled = !lengkap() || sibuk; if (c) c.innerHTML = cekHtml(); /* tanpa gambar ulang isian: fokus & papan ketik tetap */
   }
@@ -194,14 +229,14 @@
     if (a === 'tutup') { tutup(); return; }
     if (a === 'kirim' && F && !sibuk) {
       sibuk = true; gambarLapis();
-      panggil('ajukan', { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: 'C' + Date.now() }, 90000).then(function (h) {
+      panggil(F.sus != null ? 'susulan' : 'ajukan', F.sus != null ? { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: 'C' + Date.now(), tgl: F.tgl, masuk: F.masuk } : { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: 'C' + Date.now() }, 90000) /* lembur-susulan-6des */.then(function (h) {
         sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); tutup(); cek(true); return; }
         roti((h && h.pesan) || 'Belum terkirim.'); gambarLapis();
       }, function (e) { sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); gambarLapis(); });
     }
   }
   var klikPasang = false;
-  function pasangKlik() { if (klikPasang) return; klikPasang = true; document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-lsd]') : null; if (!b) return; var p = b.getAttribute('data-lsd').split(':'); if (p[0] === 'aju') buka(); }); }
+  function pasangKlik() { if (klikPasang) return; klikPasang = true; document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-lsd]') : null; if (!b) return; var p = b.getAttribute('data-lsd').split(':'); if (p[0] === 'aju') buka(); else if (p[0] === 'sus') bukaSus(Number(p[1]) || 0); /* lembur-susulan-6des */ }); }
 
   function mulai(o) {
     O = o || O; pasangKlik();
