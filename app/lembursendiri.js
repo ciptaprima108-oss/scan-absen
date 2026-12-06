@@ -39,6 +39,34 @@
     document.head.appendChild(st);
   }
 
+  /* ---------- lembur-foto-ajukan-6des (Reza 6 Des: "foto lembur masukin waktu ajukan lembur, kenapa lama masuknya") ----------
+   * 1) Tombol utama "Ajukan lembur" (lembur.js bukaAju) memanggil utama(): bisa ajukan = langsung form foto + keterangan; belum bisa = layar info (alasan + jam).
+   * 2) Tombol aktif TEPAT jam selesai shift: server kirim akhirMs/kiniMs, App menjadwalkan cek segar (dulu bisa telat s/d 3 + 10 menit). */
+  var infoEl = null, jadwal = 0;
+  function jadwalSelesai(h) {
+    if (jadwal) { clearTimeout(jadwal); jadwal = 0; }
+    var s = h && h.sesi; if (!s || s.sudahSelesai || !s.akhirMs || !s.kiniMs) return;
+    var t = s.akhirMs - s.kiniMs + 15000; if (t > 0 && t < 6 * 3600000) jadwal = setTimeout(function () { jadwal = 0; cek(true); }, t);
+  }
+  function gambarInfo() {
+    if (!infoEl) return;
+    var isiInfo = !ST ? '<div class="lsdKt"><p class="lsdP">Memuat status lembur…</p></div>' : tombol(CTX) + '<div class="lsdCat">Foto bukti + keterangan diisi di form ajukan. Tombol aktif otomatis saat shift selesai.</div>';
+    infoEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="infoTutup" aria-label="Kembali">‹</button><div class="nm">Kehadiran<b>Ajukan lembur</b></div></div><div class="ksnIsi">' + isiInfo + '</div>';
+  }
+  function tutupInfo() { if (!infoEl) return; var d = infoEl; infoEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); }
+  /** true = ditangani di sini (saklar NYALA / status sedang dimuat); false = alur lama lembur.js. */
+  function utama(ctx) {
+    CTX = ctx || CTX; pasangKlik();
+    if (!punya() || !token()) return false;
+    var S = sesi(); if (!S || !S.user || S.user.peran === 'driver') return false;
+    if (ST && !ST.nyala) return false;
+    gaya();
+    if (ST && ST.sesi && ST.sesi.bolehAju) { buka(); cek(true); return true; }
+    if (!infoEl) { infoEl = document.createElement('div'); infoEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(infoEl); requestAnimationFrame(function () { if (infoEl) infoEl.classList.add('tampil'); });
+      infoEl.addEventListener('click', function (ev) { var b = ev.target.closest('[data-l],[data-lsd]'); if (!b) return; if (b.getAttribute('data-l') === 'infoTutup') tutupInfo(); else if (b.getAttribute('data-lsd') === 'aju') tutupInfo(); }); }
+    gambarInfo(); cek(true); return true;
+  }
+
   /* ---------- status ---------- */
   function cek(segar) {
     if (cekJalan || !punya() || !token()) return;
@@ -47,6 +75,7 @@
     panggil('status', segar ? { segar: true } : null, 30000).then(function (h) {
       cekJalan = false; if (!h || !h.ok) return;
       ST = h; if (h.nyala && h.blokir) kunci(h.blokir); else lepas();
+      jadwalSelesai(h); if (infoEl) { if (!h.nyala) tutupInfo(); else if (h.sesi && h.sesi.bolehAju && !lapisEl) { tutupInfo(); buka(); } else gambarInfo(); } /* lembur-foto-ajukan-6des */
       perbarui(); if (lapisEl) gambarLapis();
     }, function () { cekJalan = false; });
   }
@@ -132,7 +161,7 @@
       + '<label class="lsdLbl" for="lsdKet">Keterangan: kenapa harus lembur? (wajib)</label><textarea id="lsdKet" class="lsdIn" rows="3" maxlength="200" placeholder="Contoh: perbaikan unit storing WHL 1020 di KM 40, unit harus jalan malam ini">' + esc(F.ket || '') + '</textarea>'
       + '<label class="lsdLbl">Foto bukti (wajib)</label><label class="lsdFoto">' + (F.besar ? '<img alt="Foto bukti" src="data:image/jpeg;base64,' + F.kecil + '">' : '📷 Ambil / pilih foto') + '<input type="file" accept="image/*" capture="environment" id="lsdFile" style="display:none"></label>'
       + '<div class="lsdKt lsdCek" style="margin-top:12px" id="lsdCekIsi">' + cekHtml() + '</div>'
-      + '<button type="button" class="lsdTb u" data-l="kirim"' + (semua && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Selama menunggu ACC kamu tetap tercatat bertugas di Pos Kontrol (tidak terkunci).</div></div>';
+      + '<button type="button" class="lsdTb u" data-l="kirim"' + (semua && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim foto + data (±' + Math.max(1, Math.round(String((F && F.besar) || '').length * 0.75 / 1024)) + ' KB)…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Selama menunggu ACC kamu tetap tercatat bertugas di Pos Kontrol (tidak terkunci).</div></div>';
   }
   function buka() {
     gaya(); if (!ST || !ST.sesi || !ST.sesi.bolehAju) return;
@@ -158,7 +187,7 @@
   function fileLapis(ev) {
     var t = ev.target; if (!t || t.id !== 'lsdFile' || !t.files || !t.files[0] || !F) return; var f = t.files[0]; t.value = '';
     var ket = document.getElementById('lsdKet'); if (ket) F.ket = ket.value;
-    Promise.all([kecilkan(f, 1280, 0.72), kecilkan(f, 360, 0.6)]).then(function (b) { F.besar = b[0]; F.kecil = b[1]; gambarLapis(); }, function (e) { roti((e && e.message) || 'Foto tidak terbaca.'); });
+    Promise.all([kecilkan(f, 1024, 0.68), kecilkan(f, 360, 0.6)]).then(function (b) { F.besar = b[0]; F.kecil = b[1]; gambarLapis(); } /* lembur-foto-ajukan-6des */, function (e) { roti((e && e.message) || 'Foto tidak terbaca.'); });
   }
   function klikLapis(ev) {
     var t = ev.target.closest('[data-l]'); if (!t || !lapisEl || !lapisEl.contains(t)) return; var a = t.getAttribute('data-l');
@@ -181,6 +210,6 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - cekTerakhir > 3 * 60000) cek(false); });
       setInterval(function () { if (!document.hidden && Date.now() - cekTerakhir > 10 * 60000) cek(false); }, 60000); }
   }
-  function lupakan() { ST = null; F = null; lepas(); tutup(); }
-  window.WHL_LSD = { mulai: mulai, cek: cek, tombol: tombol, buka: buka, lupakan: lupakan, _st: function (s) { ST = s; }, _kunci: kunci };
+  function lupakan() { ST = null; F = null; lepas(); tutup(); if (infoEl) tutupInfo(); if (jadwal) { clearTimeout(jadwal); jadwal = 0; } } /* lembur-foto-ajukan-6des */
+  window.WHL_LSD = { mulai: mulai, cek: cek, tombol: tombol, buka: buka, lupakan: lupakan, utama: utama /* lembur-foto-ajukan-6des */, _st: function (s) { ST = s; }, _kunci: kunci };
 })();

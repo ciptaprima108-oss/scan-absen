@@ -134,7 +134,7 @@
     ANTRE = null; galat = ''; lapis();
     panggil('antre', [], 30000).then(function (h) { if (h && h.login === false) galat = 'Sesi habis. Keluar lalu masuk lagi.'; else if (h && h.tolak) galat = h.pesan || 'Persetujuan lembur khusus pimpinan.'; else if (!h || !h.ok) galat = (h && h.pesan) || 'Belum bisa dimuat.'; else ANTRE = (h.list || []).filter(function (a) { return !JALAN_P[a.id]; }); /* percepat-app-20nov */ if (lapisEl) lapis(); }, function (e) { galat = e.message; if (lapisEl) lapis(); });
   }
-  function bukaAju(ctx) { CTX = ctx || CTX; if (!aktif()) { segera(); return; } mode = 'aju'; LIST = null; lapis(); muatList(); muat(); }
+  function bukaAju(ctx) { CTX = ctx || CTX; if (window.WHL_LSD && window.WHL_LSD.utama && window.WHL_LSD.utama(CTX)) return; /* lembur-foto-ajukan-6des: foto diambil di form ajukan */ if (!aktif()) { segera(); return; } mode = 'aju'; LIST = null; lapis(); muatList(); muat(); }
   function bukaAcc(ctx) { CTX = ctx || CTX; if (!aktif() || !punya('antre')) { segera(); return; } mode = 'acc'; yakin = ''; tolakId = ''; lapis(); muatAntre(); }
   function cid() { var a = new Uint8Array(8); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 8; i++) a[i] = Math.random() * 256; } return 'LB' + Date.now().toString(36) + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   var CID = '';
