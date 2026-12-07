@@ -375,7 +375,7 @@
     if (FORM.mode === 'driver') return isiFormDriver(); /* app-tambah-driver-29nov */
     var baru = FORM.mode === 'baru', idn = baru || FORM.bolehIdentitas, J = OPSI ? OPSI.jabatan.map(function (x) { return x.j; }) : ['TYREMAN', 'MEKANIK MAINTENANCE'];
     var h = '<div class="kbF">';
-    h += baru ? '<div class="kbIdBaru">ID karyawan dibuat <b>otomatis</b> saat Simpan' + (OPSI && OPSI.idBerikut ? ' (perkiraan <b>' + esc(OPSI.idBerikut) + '</b>)' : '') + '. Tidak perlu diketik.</div>'
+    h += baru ? '<div class="kbIdBaru">ID karyawan dibuat <b>otomatis</b> saat Simpan' + (OPSI && OPSI.idBerikut ? ' (perkiraan <b>' + esc(OPSI.idBerikut) + '</b>)' : '') + '. Tidak perlu diketik.' + (OPSI && OPSI.empBerikut ? ' Employee ID HR juga otomatis (perkiraan <b>' + esc(OPSI.empBerikut) + '</b>) kalau kotaknya dikosongkan.' : '') + '</div>' /* empid-otomatis-foto-staf-7des */
       : '<div class="kbIdBaru">Melengkapi <b>' + esc(FORM.id) + '</b>' + (idn ? '' : ' · nama & jabatan di sistem tidak diubah dari sini') + '</div>';
     h += kotakUnggah('KTP', '1. Foto KTP', 'Foto KTP lurus, terang, tidak silau. AI ' + (OPSI && OPSI.ai ? '(' + esc(OPSI.ai) + ') ' : '') + 'mengisi NIK, nama, lahir, alamat. Cek lagi sebelum simpan.');
     h += kotakUnggah('SIM', '2. Foto SIM' + (FORM.jenis === 'DRIVER' ? ' <span class="wajib">*</span>' : ' (kalau ada)'), 'No SIM, golongan, dan masa berlaku terisi otomatis.');
@@ -388,7 +388,7 @@
     h += '<div class="dua"><div>' + inp('hp', 'No HP (manual)', { wajib: baru, tipe: 'tel', num: true, max: 16 }) + '</div><div>' + inp('tglMasuk', 'Tgl masuk kerja (manual)', { wajib: baru, tipe: 'date' }) + '</div></div>';
     h += inp('nikKtp', 'NIK KTP (16 angka)', { tipe: 'text', num: true, max: 16 });
     h += inp('noKk', 'No KK (16 angka)', { tipe: 'text', num: true, max: 16 }); /* kk-rekening-2des */
-    h += '<div class="dua"><div>' + inp('ibu', 'Nama ibu kandung', { max: 60 }) + '</div><div>' + inp('hrId', 'Employee ID (HR, beda dengan ID WHL)', { max: 30 }) + '</div></div>'; /* master-karyawan-3des */
+    h += '<div class="dua"><div>' + inp('ibu', 'Nama ibu kandung', { max: 60 }) + '</div><div>' + inp('hrId', FORM.mode === 'baru' ? 'Employee ID HR (kosongkan = otomatis' + (OPSI && OPSI.empBerikut ? ' ' + OPSI.empBerikut : '') + ')' : 'Employee ID HR (contoh 2026-040, magang 2026-011-M)', { max: 12 }) + '</div></div>'; /* master-karyawan-3des */
     h += '<div class="dua"><div>' + inp('tempatLahir', 'Tempat lahir', { max: 40 }) + '</div><div>' + inp('tglLahir', 'Tgl lahir', { tipe: 'date' }) + '</div></div>';
     h += '<div class="dua"><div>' + inp('jk', 'Jenis kelamin', { pilih: ['LAKI-LAKI', 'PEREMPUAN'] }) + '</div><div>' + inp('agama', 'Agama', { pilih: ['ISLAM', 'KRISTEN', 'KATOLIK', 'HINDU', 'BUDDHA', 'KONGHUCU'] }) + '</div></div>';
     h += inp('alamat', 'Alamat (sesuai KTP)', { panjang: true });
