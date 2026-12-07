@@ -25,7 +25,12 @@
   function sesi() { return CTX && CTX.sesi(); }
   function roti(t) { if (CTX && CTX.roti) CTX.roti(t); }
   function getar() { try { if (window.WHL_RASA && window.WHL_RASA.getar) window.WHL_RASA.getar(); } catch (e) { /* */ } }
-  function panggil(aksi, data, ms) { var S = sesi(); return API.Pusat.panggil('pusatPosKontrol', [S && S.tokenPusat, aksi, data || {}], ms || 30000); }
+  var PKA_BOLEH_CACHE = /^(papan|pilihan|kwitansi|pksBuat|pks(Pilihan|Storing|Petugas|Riwayat|Belum|KwsRekap)|gb(Pilihan|Chassis|Tindak|CekSeri|RevisiDaftar|RevisiInfo)|pkk(Daftar|Rekap|Lihat))$/; /* poskontrol-load-failed-6des: baca + buat tiket baru */
+  function panggil(aksi, data, ms) {
+    var S = sesi();
+    if (D && D.dariCache && !PKA_BOLEH_CACHE.test(String(aksi || ''))) { if (!memuat) muat(true); return Promise.reject(new Error('Papan masih data simpanan HP (belum tersambung ke server). Tunggu papan tersegarkan, lalu ulangi.')); } /* poskontrol-load-failed-6des */
+    return API.Pusat.panggil('pusatPosKontrol', [S && S.tokenPusat, aksi, data || {}], ms || 30000);
+  }
   function umur(m) { m = Math.max(0, Math.round(Number(m) || 0)); var h = Math.floor(m / 1440), j = Math.floor(m % 1440 / 60), n = m % 60; return h ? h + 'h ' + j + 'j' : (j ? j + 'j ' + n + 'm' : n + 'm'); }
   function jamPendek(s) { s = String(s || ''); return s.length >= 16 ? s.slice(0, 5) + ' ' + s.slice(11, 16) : s; }
   function lbPendek(s) { return String(s || '').replace(/^WHL\s*/i, ''); }
@@ -157,22 +162,48 @@
     if (!boleh()) { roti('Pos Kontrol khusus pengawas, mekanik, admin & pimpinan.'); return; }
     lapis(); muat(); mulaiPoll();
   }
+  /* poskontrol-load-failed-6des (Posko, 6 Des): "Load failed" (iPhone) / "Failed to fetch" (Android) = fetch gagal di tingkat jaringan:
+     sinyal putus, app baru kembali dari latar, ATAU halaman galat Google tanpa izin CORS (server sibuk / batas eksekusi serentak / kuota).
+     Dulu: 1x coba, gagal = layar merah kosong. Sekarang: papan dicoba ulang otomatis (3x, jeda 2,5 & 6 dtk), pesan jelas,
+     dan data papan terakhir dari simpanan HP (localStorage, per akun, maks 12 jam) langsung tampil supaya layar tidak kosong. */
+  var PKA_CACHE = 'whlPkPapan', PKA_CACHE_MS = 12 * 3600000, PKA_JEDA = [2500, 6000], UL = '';
+  function galatJaringan(e) { var t = String((e && e.message) || e || ''); return !t || /load failed|failed to fetch|networkerror|network request failed|network connection was lost|internet connection appears|timed out|lama menjawab|sibuk|HTTP 5\d\d|HTTP 429|abort/i.test(t); }
+  function pesanGagal(e) { var t = String((e && e.message) || ''); return galatJaringan(e) ? 'Sinyal / server lambat — belum tersambung ke server' + (t ? ' (' + t + ')' : '') + '.' : (t || 'Papan belum bisa dimuat.'); }
+  function kunciCache() { var S = sesi(), u = S && S.user; return u ? String(u.id || u.nrp || u.nama || '') : ''; }
+  function simpanCache(h) { try { var k = kunciCache(); if (!k || !h) return; var s = JSON.stringify({ u: k, t: Date.now(), d: h }); if (s.length < 1500000) localStorage.setItem(PKA_CACHE, s); } catch (e) { /* penuh / mode privat */ } }
+  function ambilCache() { try { var c = JSON.parse(localStorage.getItem(PKA_CACHE) || 'null'); if (!c || !c.d || !c.d.ok || c.u !== kunciCache() || Date.now() - c.t > PKA_CACHE_MS) return null; c.d.dariCache = true; c.d.cacheT = c.t; return c.d; } catch (e) { return null; } }
+  function buangCache() { try { localStorage.removeItem(PKA_CACHE); } catch (e) { /* */ } }
+  function jamHp(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
   function muat(diam) {
-    var aku = ++urut; memuat = true; if (!diam) galat = ''; if (el) segarkanKepala();
-    return panggil('papan', {}, 30000).then(function (h) {
-      if (aku !== urut) return; memuat = false;
-      if (!h || !h.ok) {
-        galat = (h && h.pesan) || 'Papan belum bisa dimuat.';
-        if (h && h.login === false && CTX && CTX.sesiHabis) { tutup(); CTX.sesiHabis(); return; }
-        if (h && h.mati) { tutup(); roti(galat); bukaLama(); return; }
-      } else { D = h; galat = ''; if (!TAB) TAB = tabAwal(); }
-      if (CARI_LB && D === h) { var cl = CARI_LB; CARI_LB = ''; if (bukaLambung(cl)) return; } /* pk-4-jenis-petugas-26nov */
-      gambarPapan();
-    }, function (e) {
-      if (aku !== urut) return; memuat = false;
-      galat = (e && e.message) || 'Tidak ada sinyal. Coba lagi.';
-      gambarPapan();
-    });
+    var aku = ++urut, maks = diam ? 2 : 3; memuat = true; UL = ''; if (!diam) galat = ''; if (el) segarkanKepala();
+    if (!D) { var c = ambilCache(); if (c) { D = c; if (!TAB) TAB = tabAwal(); if (el) gambarPapan(); } }
+    function ulang(ke, e) {
+      UL = 'Sinyal / server lambat, mencoba lagi… (' + (ke + 1) + '/' + maks + ')';
+      if (!diam || !D || D.dariCache) gambarPapan();
+      return new Promise(function (ok) { setTimeout(ok, PKA_JEDA[ke - 1] || 6000); }).then(function () { if (aku !== urut) return; if (!el) { memuat = false; UL = ''; return; } return coba(ke + 1); });
+    }
+    function coba(ke) {
+      return panggil('papan', {}, 30000).then(function (h) {
+        if (aku !== urut) return;
+        if (h && h.sibuk && ke < maks) return ulang(ke, null);
+        memuat = false; UL = '';
+        if (!h || !h.ok) {
+          galat = (h && h.pesan) || 'Papan belum bisa dimuat.';
+          if (h && h.login === false) buangCache();
+          if (h && h.login === false && CTX && CTX.sesiHabis) { tutup(); CTX.sesiHabis(); return; }
+          if (h && h.mati) { tutup(); roti(galat); bukaLama(); return; }
+        } else { D = h; galat = ''; simpanCache(h); if (!TAB) TAB = tabAwal(); }
+        if (CARI_LB && D === h) { var cl = CARI_LB; CARI_LB = ''; if (bukaLambung(cl)) return; } /* pk-4-jenis-petugas-26nov */
+        gambarPapan();
+      }, function (e) {
+        if (aku !== urut) return;
+        if (galatJaringan(e) && ke < maks) return ulang(ke, e);
+        memuat = false; UL = '';
+        galat = pesanGagal(e);
+        gambarPapan();
+      });
+    }
+    return coba(1);
   }
   function segarkanKepala() { var b = el && el.querySelector('.ksnKp .segar'); if (b) b.classList.toggle('putar', memuat); }
   function sibuk() { return !!M || Date.now() - SENTUH < 2500 || (el && el.querySelector('.pkaSiap')); }
@@ -186,7 +217,7 @@
     }, POLL_MS);
   }
   function berhentiPoll() { if (tPoll) clearInterval(tPoll); tPoll = null; }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && el && !M && !memuat) muat(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && el && !M && !memuat) setTimeout(function () { if (!document.hidden && el && !M && !memuat) muat(true); }, 1200); }); /* poskontrol-load-failed-6des */
 
   /* ---------- papan ---------- */
   function tiketDi(g) { return ((D && D.tiket) || []).filter(function (t) { return t.g === g; }); }
@@ -197,13 +228,16 @@
   }
   function tabTampil() { return saya().semua ? TABS : TABS.filter(function (x) { return x[0] === 'dikerjakan' || x[0] === 'pending' || x[0] === 'selesai'; }); }
   function isiPapan() {
-    if (!D) return galat ? '<div class="pkaPita mrh">⚠️ ' + esc(galat) + '</div><button type="button" class="pkaTombol" data-p="segar">Coba lagi</button>' + menuBawah()
+    if (!D) return UL ? '<div class="pkaPita"><span class="putar"></span> 📶 ' + esc(UL) + '</div>' + menuBawah() /* poskontrol-load-failed-6des */
+      : galat ? '<div class="pkaPita mrh">⚠️ ' + esc(galat) + '<br><small>Dicoba lagi otomatis tiap 20 dtk. Ketuk Coba lagi kalau sinyal sudah bagus.</small></div><button type="button" class="pkaTombol" data-p="segar">Coba lagi</button>' + menuBawah()
       : '<div class="pkaKosong"><span class="putar"></span> Memuat papan Pos Kontrol…</div>';
     var s = saya(), h = '';
     h += '<div class="pkaSaya"><span class="tt' + (s.aktif ? '' : ' mati') + '"></span><div class="tx"><b>' + esc(s.nama) + '</b> · ' + esc(namaGrup(s.g)) + ' · ' + esc(s.ket || '') + '<br>'
       + (s.proses ? 'Kamu bisa tunjuk mekanik, selesaikan, pending & batalkan tiket.' : s.mekanik ? 'Tampil tiket yang ditunjuk ke kamu. Kamu bisa selesaikan / pending tiket milikmu.' : s.g === 'pengawas' ? 'Absen masuk dulu di menu Kehadiran supaya bisa memproses tiket.' : 'Lihat saja.') + '</div></div>';
     if (ban()) h += ban().atas(); /* poskontrol-ganti-ban-25nov */
     if (str()) h += str().atas(); /* pk-app-setara-web-26nov */
+    if (D.dariCache) h += '<div class="pkaPita">📦 Data simpanan HP jam ' + esc(jamHp(D.cacheT)) + ' — ' + esc(UL || (memuat ? 'menyambung ke server…' : 'belum tersambung ke server.')) + '<br><small>Tunjuk / selesaikan / pending aktif lagi sesudah papan tersegarkan.</small></div>'; /* poskontrol-load-failed-6des */
+    else if (UL) h += '<div class="pkaPita">📶 ' + esc(UL) + '</div>';
     if (galat) h += '<div class="pkaPita mrh">⚠️ ' + esc(galat) + ' · data terakhir ditampilkan.</div>';
     if (D.galat) h += '<div class="pkaPita">Sebagian data server: ' + esc(D.galat) + '</div>';
     if (!s.semua && D.jml && D.jml.menunggu) h += '<div class="pkaPita br">👷 ' + D.jml.menunggu + ' unit menunggu ditunjuk pengawas.</div>';
@@ -580,6 +614,7 @@
     if (ban() && ban().klik(n, v, b, ev)) return; /* poskontrol-ganti-ban-25nov */
     var bi = ev.target.closest('.pkaK button[data-p]');
     if (n === 'det') { if (bi && bi !== b) return; var td = cariT(v); if (td) bukaModal('detail', td); return; }
+    if (D && D.dariCache && /^(tunjuk|selesai|pending|ganti|batal|revisi|lanjutYa)$/.test(n)) { roti('Papan masih data simpanan HP — tunggu tersambung ke server dulu.'); if (!memuat) muat(); return; } /* poskontrol-load-failed-6des */
     if (bi || /^(tunjuk|selesai|pending|ganti|batal|revisi|cetak|lamaT|lanjut|lanjutYa)$/.test(n) && v) {
       var t = cariT(v);
       if (!t && /^(tunjuk|selesai|pending|ganti|batal|revisi|cetak|lamaT|lanjut|lanjutYa)$/.test(n)) { roti('Tiket sudah berubah. Papan dimuat ulang.'); muat(true); return; }
@@ -623,7 +658,7 @@
   function lepasSiap() { if (!el) return; Array.prototype.slice.call(el.querySelectorAll('.pkaSiap')).forEach(function (b) { b.removeAttribute('data-siap'); b.classList.remove('pkaSiap'); if (b.getAttribute('data-asli')) b.textContent = b.getAttribute('data-asli'); }); }
 
   /** Keluar / ganti akun: buang semua data dari memori. */
-  function lupakan() { if (KWA && KWA.lupakan) KWA.lupakan(); /* storing-aktif-cetak-4des */ if (STR && STR.lupakan) STR.lupakan(); /* pk-app-setara-web-26nov */ if (BAN && BAN.lupakan) BAN.lupakan(); urut++; berhentiPoll(); D = null; M = null; TAB = ''; galat = ''; BENGKEL = null; KWS = null; TTD = {}; if (el) { try { el.remove(); } catch (e) { /* */ } el = null; } }
+  function lupakan() { if (KWA && KWA.lupakan) KWA.lupakan(); /* storing-aktif-cetak-4des */ if (STR && STR.lupakan) STR.lupakan(); /* pk-app-setara-web-26nov */ if (BAN && BAN.lupakan) BAN.lupakan(); urut++; berhentiPoll(); buangCache(); /* poskontrol-load-failed-6des */ D = null; M = null; TAB = ''; UL = ''; galat = ''; BENGKEL = null; KWS = null; TTD = {}; if (el) { try { el.remove(); } catch (e) { /* */ } el = null; } }
 
   /* poskontrol-ganti-ban-25nov: jembatan ke poskontrol-ban.js (tiket GANTI BAN). Tanpa berkas itu = layar seperti sebelumnya. */
   var BAN = null;
