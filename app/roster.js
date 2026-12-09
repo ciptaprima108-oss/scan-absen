@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var API = window.WHL_API, R = window.WHL_RASA || {};
-  var CTX = null, lapisEl = null, TAB = 'saya', SAYA = null, STAF = null, F = { mode: 'minggu', divisi: '', nama: '' }, MUAT = false;
+  var CTX = null, lapisEl = null, TAB = 'saya', SAYA = null, STAF = null, F = { mode: 'minggu', divisi: '', nama: '', dari: '', sampai: '' }, MUAT = false; /* resign-roster-9des */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sesi() { return CTX && CTX.sesi ? CTX.sesi() : null; }
   function roti(t) { if (CTX && CTX.roti) CTX.roti(t); }
@@ -78,6 +78,7 @@
   function rentang() {
     var t = tglWib(0), dow = new Date(t + 'T00:00:00Z').getUTCDay(), senin = tglWib(-((dow + 6) % 7)), minggu = tglWib(6 - ((dow + 6) % 7));
     if (F.mode === 'minggu') return { dari: senin, sampai: minggu };
+    if (F.mode === 'pilih' && F.dari && F.sampai) return { dari: F.dari, sampai: F.sampai }; /* resign-roster-9des: rentang bebas, server maks 62 hari */
     if (F.mode === 'bulanDepan') return { bulan: geserBulan(t.slice(0, 7), 1) };
     return { bulan: t.slice(0, 7) };
   }
@@ -91,7 +92,8 @@
   }
   var DIVISI = [];
   function gambarStaf() {
-    var h = '<div class="rsMode">' + [['minggu', 'Minggu ini'], ['bulan', 'Bulan ini'], ['bulanDepan', 'Bulan depan']].map(function (x) { return '<button type="button" data-rs="mode:' + x[0] + '" class="' + (F.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
+    var h = '<div class="rsMode">' + [['minggu', 'Minggu ini'], ['bulan', 'Bulan ini'], ['bulanDepan', 'Bulan depan'], ['pilih', 'Pilih tanggal']].map(function (x) { return '<button type="button" data-rs="mode:' + x[0] + '" class="' + (F.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + (F.mode === 'pilih' ? '<div class="rsSaring"><input id="rsDari" type="date" aria-label="Dari tanggal" value="' + esc(F.dari) + '"><input id="rsSampai" type="date" aria-label="Sampai tanggal" value="' + esc(F.sampai) + '"></div><div class="kecil" style="margin:0 4px 8px">Pilih tanggal mulai & selesai (maks 62 hari). Excel / PDF ikut tanggal yang tampil.</div>' : '') /* resign-roster-9des */
       + '<div class="rsSaring"><select id="rsDivisi" aria-label="Divisi"><option value="">Semua divisi</option>' + DIVISI.map(function (d) { return '<option' + (F.divisi === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'
       + '<input id="rsNama" type="search" placeholder="Cari nama… (Enter)" value="' + esc(F.nama) + '" autocomplete="off" class="kapital"></div>';
     if (!STAF) { lapis(h + tunggu()); return; } if (STAF.galat) { lapis(h + gagalHtml(STAF.galat)); return; }
@@ -141,11 +143,12 @@
     if (n === 'tutup') { if (R.bunyi) R.bunyi('tutup'); tutup(); return; }
     if (n === 'ulang') { if (TAB === 'saya') muatSaya(); else muatStaf(); return; }
     if (n.indexOf('tab:') === 0) { TAB = n.slice(4); if (TAB === 'saya') { if (SAYA && !SAYA.galat) gambarSaya(); else muatSaya(); } else { if (STAF && !STAF.galat) gambarStaf(); else muatStaf(); } return; }
-    if (n.indexOf('mode:') === 0) { F.mode = n.slice(5); if (R.getar) R.getar(); muatStaf(); return; }
+    if (n.indexOf('mode:') === 0) { F.mode = n.slice(5); if (F.mode === 'pilih' && !(F.dari && F.sampai)) { F.dari = tglWib(0); F.sampai = tglWib(30); } /* resign-roster-9des */ if (R.getar) R.getar(); muatStaf(); return; }
     if (n.indexOf('excel:') === 0) { excel(n.slice(6)); return; }
     if (n.indexOf('pdf:') === 0) { pdf(n.slice(4)); return; }
   }
-  function ganti(ev) { if (ev.target.id === 'rsDivisi') { F.divisi = ev.target.value; muatStaf(); } else if (ev.target.id === 'rsNama') { F.nama = ev.target.value.trim(); muatStaf(); } }
+  function ganti(ev) { if (ev.target.id === 'rsDari' || ev.target.id === 'rsSampai') { F[ev.target.id === 'rsDari' ? 'dari' : 'sampai'] = ev.target.value; if (F.dari && F.sampai) muatStaf(); return; } /* resign-roster-9des */
+    if (ev.target.id === 'rsDivisi') { F.divisi = ev.target.value; muatStaf(); } else if (ev.target.id === 'rsNama') { F.nama = ev.target.value.trim(); muatStaf(); } }
   function buka(ctx, tab) { CTX = ctx || CTX; if (!boleh()) { roti('Roster belum tersedia di server.'); return; } TAB = tab === 'staf' && punya('pusatRosterStaf') ? 'staf' : 'saya'; gaya(); if (TAB === 'saya') muatSaya(); else muatStaf(); }
   function kartuHtml() {
     return '<div class="kartu hdK"><div class="hdAtas"><span class="ik">' + (window.WHL_ILUS ? window.WHL_ILUS('jadwal') || window.WHL_ILUS('jam') : '') + '</span><span class="tx"><b>Roster</b><small>Jadwal kerja / OFF / cuti kamu dan seluruh staf.</small></span></div>'
