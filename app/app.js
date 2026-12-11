@@ -1398,6 +1398,8 @@
       h += kartuHadir('jam', 'Lembur <span class="chip kuning">Segera hadir</span>', 'Pengajuan & persetujuan lembur langsung dari app.', ['Karyawan: ajukan jam lembur + pekerjaannya.', 'Pimpinan: setujui / tolak lembur tim, dapat notifikasi.', 'Aktif otomatis begitu server lembur siap (cukup buka ulang app).'],
         '<div class="hdTombol"><button type="button" class="tKecil" data-aksi="lembur">Lembur</button></div>', ' hdSegera');
     }
+    /* 3b. perjalanan-dinas-9des: kartu Perjalanan Dinas (perdin.js), tampil kalau server punya pusatPerdin */
+    if (window.WHL_PERDIN && window.WHL_PERDIN.boleh(SESI)) { window.WHL_PERDIN.pasang(ctxLembur()); h += window.WHL_PERDIN.kartuHtml(kartuHadir); }
     /* 4. v3.32 Roster (roster-app-17nov): tampil kalau server punya pusatRosterSaya */
     if (window.WHL_ROSTER && window.WHL_ROSTER.boleh(SESI)) { window.WHL_ROSTER.pasang(ctxNota()); h += window.WHL_ROSTER.kartuHtml(); }
     return h;
