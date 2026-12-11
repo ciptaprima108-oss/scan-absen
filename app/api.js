@@ -173,6 +173,7 @@
     baruDicek: function (ms) { return cekTerakhir > 0 && Date.now() - cekTerakhir < (ms || 60000); }, /* v3.38: daftar fungsi baru saja terbaca dari server (bukan simpanan HP) */
     dikenal: function () { return pusatFn.length > 0; }, /* v3.9.2: false = daftar fungsi server belum pernah terbaca (ping gagal), bukan berarti fitur tidak ada */ /* mis. punya('pusatForumToken') = forum sudah dipasang di server */
     cekKartu: function (id) { return rpc(K.DASH, 'pusat', 'pusatCekKartu', [id]); },
+    aksesSite: function (sesi, aksi, id, akses) { return rpc(K.DASH, 'pusat', 'pusatAksesSite', [sesi.tokenPusat, aksi || 'daftar', id || '', akses || ''], 30000); }, /* akses-site-11des */
     login: function (id, pin) { return rpc(K.DASH, 'pusat', 'pusatLogin', [id, pin]); },
     forumToken: function (sesi) { return rpc(K.DASH, 'pusat', 'pusatForumToken', [sesi.tokenPusat], 20000); }, /* forum-12nov: custom token Firebase */
     /* notif-push-13nov: daftarkan token FCM HP ini + minta server kirim notifikasi forum (server memeriksa pesan di Firestore dulu) */

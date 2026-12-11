@@ -80,13 +80,18 @@
     var T = window.WHL_SITE_TEMA; if (T) { var W = T.warna(s); return '<button type="button" class="app sitePilih sitePrem' + (aktif ? ' aktif' : '') + '" data-site="' + esc(s.kode) + '" style="--sw:' + esc(W.utama) + ';--swt:' + esc(T.rgba(W.utama, 0.14)) + '">' + T.logo(s, 52) + '<span class="tx"><b>' + esc(s.nama) + '</b><small>' + (aktif ? 'Sedang dibuka' : esc(s.wilayah || 'PT. Whale Holder Logistic')) + '</small></span>' + (aktif ? '<span class="siteCek">✓ Aktif</span>' : '<span class="siteMasuk" aria-hidden="true">›</span>') + '</button>'; } /* tombol-site-beranda-11des */
     return '<button type="button" class="app sitePilih" data-site="' + esc(s.kode) + '"><span class="ik" style="padding:0;overflow:hidden"><span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;background:' + esc(s.warna || '#1565C0') + ';color:#fff;font-weight:900;font-size:12px;letter-spacing:.3px">' + esc(s.kode) + '</span></span><span class="tx"><b>' + esc(s.nama) + '</b><small>' + (aktif ? 'Sedang dibuka' : 'PT. Whale Holder Logistic') + '</small></span>' + (aktif ? '<span class="chip">Aktif</span>' : '') + '</button>';
   }
-  function daftarHtml(tandai) { return siap().map(function (s) { return tombolSite(s, tandai && AKTIF && AKTIF.kode === s.kode); }).join(''); }
+  /* akses-site-11des: site yang boleh dibuka USER INI (dari login: user.sites). Layar depan sebelum login tetap menampilkan semua site. */
+  var KB = 'whlAppSiteBoleh', BOLEH = null;
+  try { var b0 = JSON.parse(POLOS.ambil(KB) || 'null'); if (b0 && Array.isArray(b0.s) && b0.s.length) BOLEH = b0.s; } catch (e) { /* */ }
+  function aturBoleh(L) { if (!Array.isArray(L) || !L.length) return; L = L.filter(function (k) { return /^[A-Z0-9]{2,12}$/.test(String(k)); }); if (!L.length || JSON.stringify(L) === JSON.stringify(BOLEH)) return; BOLEH = L; POLOS.taruh(KB, JSON.stringify({ s: L, t: Date.now() })); }
+  function siapSaya() { return siap().filter(function (s) { return !BOLEH || BOLEH.indexOf(s.kode) >= 0 || (AKTIF && AKTIF.kode === s.kode); }); }
+  function daftarHtml(tandai, saya) { return (saya ? siapSaya() : siap()).map(function (s) { return tombolSite(s, tandai && AKTIF && AKTIF.kode === s.kode); }).join(''); }
   function pilih(o) {
     o = o || {};
     return new Promise(function (selesai) {
       var d = document.createElement('div'); d.className = 'tirai buka siteTirai'; d.style.zIndex = '2147483000';
       d.innerHTML = '<div class="lembar"><div class="pegangan"></div><h3>' + esc(o.judul || 'Pilih site') + '</h3><div class="kecil" style="margin:4px 0 14px;font-size:14px">' + esc(o.ket || 'Mau buka site yang mana?') + '</div>'
-        + daftarHtml(true) + '<button type="button" class="tKecil" data-site="" style="width:100%;margin-top:6px">Batal</button></div>';
+        + daftarHtml(true, o.saya) + (o.kelola ? '<button type="button" class="tKecil" data-site="__akses" style="width:100%;margin-top:10px">👥 Atur akses site karyawan</button>' : '') /* akses-site-11des */ + '<button type="button" class="tKecil" data-site="" style="width:100%;margin-top:6px">Batal</button></div>';
       document.body.appendChild(d);
       try { window.WHL_RASA.bunyi('sheet'); } catch (e) { /* */ }
       d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-site]'); if (!b && ev.target !== d) return; d.remove(); selesai(b ? b.getAttribute('data-site') : ''); });
@@ -97,6 +102,7 @@
     URL_SITES: URL_SITES,
     aktif: function () { return AKTIF; }, cari: cari, siap: siap, lain: lain, segarkan: segarkan, pakai: pakai, ambilPesan: ambilPesan, pilih: pilih, daftarHtml: daftarHtml,
     banyak: function () { return siap().length > 1; },
+    banyakSaya: function () { return siapSaya().length > 1; }, aturBoleh: aturBoleh, boleh: function () { return BOLEH; }, /* akses-site-11des */
     fitur: function (k) { var f = lain() && AKTIF.FITUR; return !f || f[k] !== false; },
     /* sites.json per site "SEMBUNYI" (dihapus dari site itu) & "BEKU" (dibekukan sementara). Dua-duanya membuat menu/kartu/banner TIDAK tampil.
        id: jalan, hazard, poin, kuis, kuesioner, nilai, app:<nama kartu Aplikasi>, kartu:<topik Beranda> */
