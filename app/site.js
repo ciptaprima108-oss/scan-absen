@@ -77,6 +77,7 @@
 
   /* ---------- lembar pilih site (gaya lembar tanya WHL; dipakai dari menu Akun) ---------- */
   function tombolSite(s, aktif) {
+    var T = window.WHL_SITE_TEMA; if (T) { var W = T.warna(s); return '<button type="button" class="app sitePilih sitePrem' + (aktif ? ' aktif' : '') + '" data-site="' + esc(s.kode) + '" style="--sw:' + esc(W.utama) + ';--swt:' + esc(T.rgba(W.utama, 0.14)) + '">' + T.logo(s, 52) + '<span class="tx"><b>' + esc(s.nama) + '</b><small>' + (aktif ? 'Sedang dibuka' : esc(s.wilayah || 'PT. Whale Holder Logistic')) + '</small></span>' + (aktif ? '<span class="siteCek">✓ Aktif</span>' : '<span class="siteMasuk" aria-hidden="true">›</span>') + '</button>'; } /* tombol-site-beranda-11des */
     return '<button type="button" class="app sitePilih" data-site="' + esc(s.kode) + '"><span class="ik" style="padding:0;overflow:hidden"><span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:inherit;background:' + esc(s.warna || '#1565C0') + ';color:#fff;font-weight:900;font-size:12px;letter-spacing:.3px">' + esc(s.kode) + '</span></span><span class="tx"><b>' + esc(s.nama) + '</b><small>' + (aktif ? 'Sedang dibuka' : 'PT. Whale Holder Logistic') + '</small></span>' + (aktif ? '<span class="chip">Aktif</span>' : '') + '</button>';
   }
   function daftarHtml(tandai) { return siap().map(function (s) { return tombolSite(s, tandai && AKTIF && AKTIF.kode === s.kode); }).join(''); }

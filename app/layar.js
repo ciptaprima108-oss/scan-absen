@@ -30,6 +30,9 @@
     H.style.setProperty('--vvTinggi', Math.round(t) + 'px'); H.style.setProperty('--vvAtas', Math.round(a) + 'px');
     var kbVv = !!vv && t < maks * 0.78 && aktifIsian(), kbIh = ih < maks * 0.78; /* iPhone: cuma visualViewport yang mengecil; Android: innerHeight */
     H.classList.toggle('vv-kb', kbVv); H.classList.toggle('kb-buka', kbVv || kbIh);
+    var g = 0; if (vv && !kbVv && !kbIh) { g = Math.round(vv.offsetTop + vv.height - ih); if (g < 2 || g > 900) g = 0; } /* tombol-site-beranda-11des: dasar layar terlihat lebih bawah dari dasar layout = bar melayang */
+    if (g !== ukur.g) { ukur.g = g; H.style.setProperty('--navGeser', g + 'px'); }
+    var lw = (window.pageYOffset || 0) > 8; if (lw !== ukur.lw) { ukur.lw = lw; H.classList.toggle('gulir-lewat', lw); }
   }
   function pulih() { /* sesudah keyboard tutup / app kembali: buang geseran halaman yang tertinggal */
     if (aktifIsian()) { ukur(); return; }
@@ -44,6 +47,7 @@
   if (document.body) pantau(); else document.addEventListener('DOMContentLoaded', pantau);
   if (vv) { vv.addEventListener('resize', function () { ukur(); if (!aktifIsian()) pulihNanti(); }); vv.addEventListener('scroll', ukur); }
   window.addEventListener('resize', ukur);
+  var rafU = 0; window.addEventListener('scroll', function () { if (!rafU) rafU = requestAnimationFrame(function () { rafU = 0; ukur(); }); }, { passive: true }); /* tombol-site-beranda-11des */
   window.addEventListener('orientationchange', function () { maks = 0; setTimeout(ukur, 400); });
   document.addEventListener('focusin', function () { setTimeout(ukur, 60); setTimeout(ukur, 400); });
   document.addEventListener('focusout', function () { setTimeout(function () { if (!aktifIsian()) pulih(); }, 80); setTimeout(pulih, 450); });

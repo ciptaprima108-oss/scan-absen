@@ -18,12 +18,13 @@
     u: ['#C9B8FF', '#7A5CF0', '#4B2FB8'],   // ungu (tahap1-16nov)
     k: ['#5B5F6B', '#2E323B', '#14161B']    // arang / batu bara (tahap1-16nov)
   };
+  try { var PS = window.WHL_SITE_TEMA && window.WHL_SITE_TEMA.ilus(); if (PS) Object.keys(PS).forEach(function (x) { WARNA[x] = PS[x]; }); } catch (e) { /* */ } /* tombol-site-beranda-11des: warna ikon ikut site */
   function defs(u) {
     var h = '<defs>';
     Object.keys(WARNA).forEach(function (k) { var c = WARNA[k]; h += '<linearGradient id="' + u + k + '" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="0.55" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient>'; });
     h += '<radialGradient id="' + u + 'kil" cx="0.3" cy="0.22" r="0.6"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
     h += '<filter id="' + u + 'bay" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>';
-    h += '<filter id="' + u + 'jatuh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#0B2F6B" flood-opacity=".28"/></filter>';
+    h += '<filter id="' + u + 'jatuh" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="a"/><feSpecularLighting in="a" surfaceScale="2.6" specularConstant=".75" specularExponent="20" lighting-color="#ffffff" result="s"><feDistantLight azimuth="225" elevation="50"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".6" k4="0" result="t"/><feGaussianBlur in="SourceAlpha" stdDeviation="1.5"/><feOffset dy="2" result="o"/><feFlood flood-color="' + WARNA.bt[2] + '" flood-opacity=".32"/><feComposite in2="o" operator="in" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="t"/></feMerge></filter>'; /* tombol-site-beranda-11des: timbul 3D */
     return h + '</defs>';
   }
   /* bentuk: f(u) -> isi svg. F(k) = url gradien; K = sorot cahaya */
@@ -173,7 +174,7 @@
     var k = B[nama] ? nama : (AKA[nama] || 'lainnya'), u = 'i3' + (++n) + '_';
     var F = function (x) { return 'url(#' + u + x + ')'; }, K = 'url(#' + u + 'kil)';
     return '<svg class="ilus ilus3d" viewBox="0 0 64 64" aria-hidden="true">' + defs(u)
-      + '<ellipse cx="32" cy="59" rx="19" ry="3.2" fill="#0B2F6B" opacity=".16" filter="url(#' + u + 'bay)"/>'
+      + '<ellipse cx="32" cy="59" rx="19" ry="3.2" fill="' + WARNA.bt[2] + '" opacity=".16" filter="url(#' + u + 'bay)"/>'
       + '<g filter="url(#' + u + 'jatuh)">' + B[k](F, K) + '</g></svg>';
   }
   window.WHL_ILUS = ilus;

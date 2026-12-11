@@ -18,7 +18,44 @@
 #kartuSite .sitePilih, .siteTirai .sitePilih { width:100%; margin:0 0 10px; }
 .siteLogin { display:flex; align-items:center; gap:8px; width:100%; margin:0 0 12px; padding:9px 12px; border:1px solid var(--garis, #dbe3ee); border-radius:14px; background:transparent; color:inherit; font:700 14px/1.25 inherit; font-family:inherit; text-align:left; cursor:pointer; min-height:44px; }
 .siteLogin span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; } .siteLogin b { color:#1565C0; font-weight:800; white-space:nowrap; } [data-tema="gelap"] .siteLogin b { color:#90CAF9; }
-.siteLabel { display:inline-flex; align-items:center; gap:7px; max-width:100%; margin-top:8px; padding:5px 12px; border:0; border-radius:99px; background:rgba(255,255,255,.22); color:#fff; font:800 13px/1.2 inherit; font-family:inherit; min-height:30px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+/* tombol-site-beranda-11des: tombol site premium di kepala Beranda + kartu pilih site (semua site) */
+.siteLabel { position:relative; display:inline-flex; align-items:center; gap:10px; max-width:100%; margin:14px 0 0; padding:6px 8px 6px 6px; border:1px solid rgba(255,255,255,.5); border-radius:20px; background:linear-gradient(135deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.10) 100%); -webkit-backdrop-filter:blur(12px) saturate(140%); backdrop-filter:blur(12px) saturate(140%); color:#fff; font-family:inherit; text-align:left; cursor:pointer; box-shadow:0 10px 26px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.08); -webkit-tap-highlight-color:transparent; transition:transform .15s ease, box-shadow .15s ease; }
+.siteLabel:active { transform:translateY(1px) scale(.985); box-shadow:0 5px 14px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.5); }
+.siteLabel .siteTeks { display:flex; flex-direction:column; min-width:0; line-height:1.15; padding-right:2px; }
+.siteLabel .siteTeks small { font-size:10.5px; font-weight:800; letter-spacing:.14em; opacity:.82; text-transform:uppercase; }
+.siteLabel .siteNama { font-size:16px; font-weight:800; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 2px rgba(0,0,0,.18); }
+.siteLabel .sitePanah { flex:0 0 30px; width:30px; height:30px; margin-left:4px; border-radius:50%; display:grid; place-items:center; background:#fff; color:var(--utama); box-shadow:0 3px 8px rgba(0,0,0,.18); }
+.siteLabel .sitePanah svg { width:16px; height:16px; }
+.siteLabel + .sapa { margin-top:12px; }
+html[data-tema="gelap"] .siteLabel { background:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 100%); border-color:rgba(255,255,255,.28); }
+html[data-tema="gelap"] .siteLabel .sitePanah { background:rgba(255,255,255,.92); }
+.siteLogo { position:relative; display:inline-block; flex:none; border-radius:28%; filter:drop-shadow(0 4px 7px rgba(0,0,0,.28)); }
+.siteLogo svg, .siteLogo img { display:block; width:100%; height:100%; border-radius:28%; object-fit:cover; }
+.sitePilih.sitePrem { position:relative; display:flex; align-items:center; gap:14px; width:100%; margin:0 0 12px; padding:14px 14px 14px 12px; border:1.5px solid var(--garis); border-radius:20px; background:linear-gradient(135deg,var(--panel) 0%,var(--panel) 55%,var(--swt) 100%); box-shadow:0 1px 2px rgba(16,42,84,.06),0 8px 22px rgba(16,42,84,.08); text-align:left; overflow:hidden; }
+.sitePilih.sitePrem::before { content:""; position:absolute; left:0; top:14px; bottom:14px; width:4px; border-radius:0 4px 4px 0; background:var(--sw); }
+.sitePilih.sitePrem .tx { flex:1; min-width:0; } .sitePilih.sitePrem .tx b { display:block; font-size:16px; font-weight:800; letter-spacing:.01em; } .sitePilih.sitePrem .tx small { display:block; margin-top:2px; }
+.sitePilih.sitePrem.aktif { border-color:var(--sw); box-shadow:0 0 0 3px var(--swt),0 10px 26px rgba(16,42,84,.12); }
+.sitePilih.sitePrem .siteCek { flex:none; padding:5px 10px; border-radius:99px; background:var(--sw); color:#fff; font-size:12px; font-weight:800; box-shadow:0 3px 8px var(--swt); }
+.sitePilih.sitePrem .siteMasuk { flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--swt); color:var(--sw); font-size:20px; font-weight:800; }
+html[data-tema="gelap"] .sitePilih.sitePrem { box-shadow:0 8px 22px rgba(0,0,0,.3); } html[data-tema="gelap"] .sitePilih.sitePrem .siteMasuk { color:#fff; }
+.siteTirai .lembar h3 { font-size:21px; letter-spacing:-.01em; }
+/* tombol-site-beranda-11des: ikon layanan premium = ubin kaca lembut + ikon 3D timbul (Beranda, Lainnya, Aplikasi, Kotak masuk) */
+#layarApp .ly span, .lembarLy .ly span { width:64px; height:64px; border-radius:21px; display:grid; place-items:center; background:linear-gradient(160deg,#ffffff 0%,var(--tint) 100%) !important; border:1px solid rgba(16,42,84,.06); box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(16,42,84,.05),0 8px 18px -6px rgba(16,42,84,.22),0 2px 4px rgba(16,42,84,.06); }
+#layarApp .ly span .ilus, .lembarLy .ly span .ilus { width:46px; height:46px; filter:none; overflow:visible; }
+#layarApp .ly:last-child span { background:linear-gradient(160deg,#ffffff 0%,var(--panel2) 100%) !important; }
+#layarApp .app .ik { width:48px; height:48px; flex:0 0 48px; border-radius:16px; display:grid; place-items:center; background:linear-gradient(160deg,#ffffff 0%,var(--tint) 100%) !important; border:1px solid rgba(16,42,84,.06); box-shadow:inset 0 1px 0 #fff,0 6px 14px -6px rgba(16,42,84,.25); }
+#layarApp .app .ik .ilus { width:36px; height:36px; }
+#layarApp .kmI { width:46px; height:46px; border-radius:15px; background:linear-gradient(160deg,#ffffff 0%,var(--tint) 100%) !important; border:1px solid rgba(16,42,84,.06); box-shadow:inset 0 1px 0 #fff,0 6px 14px -6px rgba(16,42,84,.25); } #layarApp .kmI .ilus { width:34px; height:34px; }
+html[data-tema="gelap"] #layarApp .ly span, html[data-tema="gelap"] .lembarLy .ly span, html[data-tema="gelap"] #layarApp .app .ik, html[data-tema="gelap"] #layarApp .kmI { background:linear-gradient(160deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.03) 100%) !important; border-color:rgba(255,255,255,.08); box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 20px -8px rgba(0,0,0,.6); }
+#layarApp .ly:active span { transform:translateY(1px) scale(.95); }
+/* tombol-site-beranda-11des: bar bawah iPhone menempel di dasar (Reza: "barnya di iphone ngikut truss"). layar.js mengukur selisih dasar layar terlihat (visualViewport)
+   vs dasar layout iOS yang basi -> --navGeser; bar & kotak melayang digeser turun sebesar itu. Latar bar diperpanjang ke bawah supaya tidak ada isi tembus. */
+@media (max-width:767px) {
+  #layarApp .nav { background:var(--panel); transform:translate3d(0,var(--navGeser,0px),0); }
+  #layarApp .nav::after { content:""; position:absolute; left:0; right:0; top:calc(100% - 1px); height:100vh; background:var(--panel); pointer-events:none; }
+  #layarApp .melayang { transform:translate3d(0,var(--navGeser,0px),0); }
+  html.gulir-lewat body::before { content:""; position:fixed; left:0; right:0; top:0; height:env(safe-area-inset-top); background:var(--panel); box-shadow:0 1px 0 var(--garis); z-index:9; pointer-events:none; }
+}
 #layarLogin.pilihSite #kartuLogin, #layarLogin.pilihSite #bioMasuk { display:none !important; }
 .siteLabel b { font-weight:900; opacity:.95; } .siteTitik { width:10px; height:10px; border-radius:50%; box-shadow:0 0 0 2px rgba(255,255,255,.85); flex:0 0 10px; }
 </style>
@@ -80,9 +117,10 @@
       <button class="kb akun" id="tAkun" type="button" aria-label="Akun saya">?</button>
     </div>
     <div id="kpSapa">
+      <button type="button" id="siteLabel" class="siteLabel sembunyi" aria-label="Site aktif"></button><!-- tombol-site-beranda-11des: site aktif di atas sapaan, tampil di SEMUA site (SERVO juga), ketuk = Ganti site -->
       <div class="sapa" id="sapa"></div><div class="sub" id="subTab"></div>
       <button type="button" class="cariPil" id="tCari"><span data-ikon="cari"></span><span>Cari aplikasi atau menu</span></button>
-      <div class="pills" id="pills"></div><div id="kpDiri"></div><button type="button" id="siteLabel" class="siteLabel sembunyi" aria-label="Site aktif"></button><!-- pilih-site-appwhl-10des: hanya tampil di site selain SERVO -->
+      <div class="pills" id="pills"></div><div id="kpDiri"></div><!-- tombol-site-beranda-11des: tombol site pindah ke atas sapaan -->
     </div>
     <span id="jam" class="sembunyi"></span>
   </div>
@@ -104,15 +142,16 @@
 <div class="roti" id="roti"></div>
 
 <script src="simpan-site.js?v=da0247e9"></script><!-- pilih-site-appwhl-10des: WAJIB paling awal (penyimpanan per site) -->
-<script src="konfig.js?v=5152c73a"></script>
+<script src="konfig.js?v=ac6ebd4d"></script>
 <script src="sites-bawaan.js?v=22904f66"></script>
-<script src="site.js?v=a254a1e6"></script><!-- pilih-site-appwhl-10des -->
-<script src="layar.js?v=9a078aac"></script>
+<script src="site.js?v=17887491"></script><!-- pilih-site-appwhl-10des -->
+<script src="site-tema.js?v=b57a3998"></script><!-- tombol-site-beranda-11des: tema warna & lambang per site -->
+<script src="layar.js?v=c2317ea9"></script>
 <script src="tiruan.js?v=df2538da"></script>
 <script src="api.js?v=035ec569"></script>
 <script src="rasa.js?v=1d5ffa47"></script>
 <script src="ikon.js?v=7e3b09ba"></script>
-<script src="ilus3d.js?v=19a67d77"></script>
+<script src="ilus3d.js?v=87065b6f"></script>
 <script src="kirim-aman.js?v=a50f4060"></script><!-- kuis-kirim-aman-30nov -->
 <script src="kuesioner.js?v=4085f07c"></script>
 <script src="skema-rute.js?v=bb9a3478"></script>
@@ -181,7 +220,7 @@
 <script src="asisten.js?v=4b0f587a"></script>
 </template>
 <script src="site-beku.js?v=2979d6e0"></script><!-- pilih-site-appwhl-10des: SEMBUNYI/BEKU per site -->
-<script src="app.js?v=118ab474"></script>
+<script src="app.js?v=121942bc"></script>
 <script src="laptop.js?v=62a0d2f0"></script>
 </body>
 </html>
