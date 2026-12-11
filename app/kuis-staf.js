@@ -190,6 +190,7 @@
   function periksaPra() {
     if (document.hidden) return;
     var S = sesi(); if (!S || !S.user) return;
+    if (window.WHL_SITE && window.WHL_SITE.mati && window.WHL_SITE.mati('kuis')) return; /* pilih-site-appwhl-10des */
     var d = KG() && KG().data(), r = d && d.kuis; if (!r || r.terbuka || !r.berikut || !r.berikut.mulai) return;
     var sisa = msWib(r.berikut.mulai) - kini(); if (sisa <= 0 || sisa > PRA_MENIT * 60000) return;
     if (pra({ sesi: r.berikut.id })) roti('⏰ Saatnya Kuis WHL! Sesi ' + jamT(r.berikut.jam) + ' dibuka ' + lagi(sisa) + '.');

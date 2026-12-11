@@ -13,15 +13,16 @@
 
   /* ---------- penyimpanan ---------- */
   function plugin() { try { var c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.Preferences ? c.Plugins.Preferences : null; } catch (e) { return null; } }
+  var KS = function (k) { return window.WHL_SIMPAN_KUNCI ? window.WHL_SIMPAN_KUNCI(k) : k; }; /* pilih-site-appwhl-10des: Preferences APK per site (SERVO = kunci polos) */
   var Simpan = {
     ambil: function (k) {
       var p = plugin();
-      if (p) return p.get({ key: k }).then(function (r) { return r && r.value != null ? r.value : ''; }, function () { return ''; });
+      if (p) return p.get({ key: KS(k) }).then(function (r) { return r && r.value != null ? r.value : ''; }, function () { return ''; });
       try { return Promise.resolve(localStorage.getItem(k) || ''); } catch (e) { return Promise.resolve(''); }
     },
     taruh: function (k, v) {
       var p = plugin();
-      if (p) return (v == null ? p.remove({ key: k }) : p.set({ key: k, value: String(v) })).then(function () { }, function () { });
+      if (p) return (v == null ? p.remove({ key: KS(k) }) : p.set({ key: KS(k), value: String(v) })).then(function () { }, function () { });
       try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) { /* */ }
       return Promise.resolve();
     },
@@ -61,6 +62,7 @@
   /** isi simpanan dari hasil pusatBeranda (1 eksekusi server menggantikan beberapa RPC baca) */
   function isiMemo(fn, args, hasil) { if (hasil == null) return; MEMO[fn + '|' + JSON.stringify(args || [])] = { janji: Promise.resolve(hasil), jalan: false, isi: true, t: Date.now() }; }
   function rpcJaringan(url, api, fn, args, ms) {
+    if (!url) return Promise.reject(new Error('Fitur ini belum tersedia di site ini.')); /* pilih-site-appwhl-10des: alamat site kosong (mis. ABSEN MTB) -> jangan POST ke halaman sendiri */
     window.WHL_RPC_LOG.push({ fn: fn, t: Date.now() });
     return denganBatas(fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: api, fn: fn, args: args || [] }), redirect: 'follow', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -69,6 +71,7 @@
   /** v3.20 (audit bug #10): pesan kunci server berbahasa Inggris -> bahasa kita */
   function rapiPesan(t) { t = String(t == null ? '' : t); return /lock timeout|another process was holding the lock|too many simultaneous invocations|Service invoked too many times/i.test(t) ? 'Server sedang sibuk, coba lagi sebentar (± 1 menit).' : t; }
   function ambilJson(url, ms) {
+    if (!url || /^\?/.test(String(url))) return Promise.reject(new Error('Fitur ini belum tersedia di site ini.')); /* pilih-site-appwhl-10des */
     return denganBatas(fetch(url, { redirect: 'follow', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), ms || 30000);
   }
   function perangkat() { var u = navigator.userAgent; return /iPhone|iPad/.test(u) ? 'iphone' : /Android/.test(u) ? 'android' : 'lain'; }

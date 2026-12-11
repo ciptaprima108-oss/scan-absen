@@ -6,7 +6,7 @@
  * APK mode uji JANGAN disebar: di HP sungguhan emulator laptop tidak terjangkau.
  */
 window.WHL_FORUM_KONFIG = {
-  aktif: true,
+  aktif: !(window.WHL_SITE && !window.WHL_SITE.fitur('FORUM')), /* pilih-site-appwhl-10des: forum Firebase WHL hanya di site dengan FITUR.FORUM (SERVO = nyala) */
   mode: 'produksi', // 'emulator' | 'produksi'
   firebase: {"apiKey": "AIzaSyB3Q5O6vnQcQfbpNNIbpWgJveXZO_NaSxw", "authDomain": "whl-app-27862.firebaseapp.com", "projectId": "whl-app-27862", "storageBucket": "whl-app-27862.firebasestorage.app", "messagingSenderId": "767196688829", "appId": "1:767196688829:web:81f7db8ae4304250e1a2d4"}, // dari Firebase Console (BUKAN rahasia; keamanan = aturan Firestore)
   emulator: { host: '', auth: 9099, firestore: 8080, storage: 9199 }, // host '' = otomatis: 127.0.0.1 di browser uji, 10.0.2.2 di emulator Android Studio

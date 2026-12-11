@@ -14,6 +14,14 @@
 <link rel="stylesheet" href="tema-whl.css?v=041db8a0">
 <link rel="stylesheet" href="kegiatan.css?v=45bdc125">
 <link rel="stylesheet" href="laptop.css?v=7655004e">
+<style>/* pilih-site-appwhl-10des: pilih site di layar depan + label site */
+#kartuSite .sitePilih, .siteTirai .sitePilih { width:100%; margin:0 0 10px; }
+.siteLogin { display:flex; align-items:center; gap:8px; width:100%; margin:0 0 12px; padding:9px 12px; border:1px solid var(--garis, #dbe3ee); border-radius:14px; background:transparent; color:inherit; font:700 14px/1.25 inherit; font-family:inherit; text-align:left; cursor:pointer; min-height:44px; }
+.siteLogin span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; } .siteLogin b { color:#1565C0; font-weight:800; white-space:nowrap; } [data-tema="gelap"] .siteLogin b { color:#90CAF9; }
+.siteLabel { display:inline-flex; align-items:center; gap:7px; max-width:100%; margin-top:8px; padding:5px 12px; border:0; border-radius:99px; background:rgba(255,255,255,.22); color:#fff; font:800 13px/1.2 inherit; font-family:inherit; min-height:30px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+#layarLogin.pilihSite #kartuLogin, #layarLogin.pilihSite #bioMasuk { display:none !important; }
+.siteLabel b { font-weight:900; opacity:.95; } .siteTitik { width:10px; height:10px; border-radius:50%; box-shadow:0 0 0 2px rgba(255,255,255,.85); flex:0 0 10px; }
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1565C0">
 <meta name="mobile-web-app-capable" content="yes">
@@ -38,8 +46,14 @@
   <div class="lgPita"></div>
   <div class="wrap">
     <div class="lgKepala"><span class="av besar"><img src="img/logo-whl-biru.png" alt="Logo WHL"></span><h1>Pusat WHL</h1><p>PT. Whale Holder Logistic</p></div>
+    <div class="kartu sembunyi" id="kartuSite"><!-- pilih-site-appwhl-10des -->
+      <div class="judulK">Pilih site kamu</div>
+      <div class="kecil" style="margin:4px 0 14px">Kamu kerja di site mana? Pilihan ini diingat di HP ini, bisa diganti kapan saja.</div>
+      <div id="daftarSite"></div>
+    </div>
     <div id="bioMasuk"></div>
     <div class="kartu" id="kartuLogin">
+      <button type="button" id="tSiteLogin" class="siteLogin sembunyi" aria-label="Ganti site"></button><!-- pilih-site-appwhl-10des -->
       <div class="judulK">Masuk dulu ya</div>
       <div class="kecil" style="margin-top:4px">Ketik nomor di ID card kamu. Sesudah itu masukkan PIN <b>Pusat WHL</b>.</div>
       <label class="lb" for="inId">Nomor ID card / NRP</label>
@@ -68,7 +82,7 @@
     <div id="kpSapa">
       <div class="sapa" id="sapa"></div><div class="sub" id="subTab"></div>
       <button type="button" class="cariPil" id="tCari"><span data-ikon="cari"></span><span>Cari aplikasi atau menu</span></button>
-      <div class="pills" id="pills"></div><div id="kpDiri"></div>
+      <div class="pills" id="pills"></div><div id="kpDiri"></div><button type="button" id="siteLabel" class="siteLabel sembunyi" aria-label="Site aktif"></button><!-- pilih-site-appwhl-10des: hanya tampil di site selain SERVO -->
     </div>
     <span id="jam" class="sembunyi"></span>
   </div>
@@ -89,25 +103,28 @@
 <div class="tirai" id="tirai"><div class="lembar" id="lembar"></div></div>
 <div class="roti" id="roti"></div>
 
-<script src="konfig.js?v=cf7d9a82"></script>
+<script src="simpan-site.js?v=da0247e9"></script><!-- pilih-site-appwhl-10des: WAJIB paling awal (penyimpanan per site) -->
+<script src="konfig.js?v=5152c73a"></script>
+<script src="sites-bawaan.js?v=22904f66"></script>
+<script src="site.js?v=a254a1e6"></script><!-- pilih-site-appwhl-10des -->
 <script src="layar.js?v=9a078aac"></script>
 <script src="tiruan.js?v=df2538da"></script>
-<script src="api.js?v=475ba4a7"></script>
+<script src="api.js?v=035ec569"></script>
 <script src="rasa.js?v=1d5ffa47"></script>
 <script src="ikon.js?v=7e3b09ba"></script>
 <script src="ilus3d.js?v=19a67d77"></script>
 <script src="kirim-aman.js?v=a50f4060"></script><!-- kuis-kirim-aman-30nov -->
 <script src="kuesioner.js?v=4085f07c"></script>
 <script src="skema-rute.js?v=bb9a3478"></script>
-<script src="forum-konfig.js?v=416e5351"></script>
+<script src="forum-konfig.js?v=c3be5342"></script>
 <script src="forum.js?v=b541e128"></script>
 <script src="biometrik.js?v=5307ab76"></script>
-<script src="banner.js?v=6c9d50db"></script>
+<script src="banner.js?v=5efaf891"></script>
 <script src="online.js?v=71ce6b47"></script>
 <script src="kegiatan.js?v=11b6e809"></script>
 <script src="ultah.js?v=987a2c7f"></script>
 <script src="kuis.js?v=82dc57d6"></script>
-<script src="kuis-staf.js?v=9ee802fa"></script>
+<script src="kuis-staf.js?v=992f559b"></script>
 <script src="lib/qr-whl.js?v=de6c4a99"></script>
 <script src="driver.js?v=f8d18967"></script>
 <script src="hazard.js?v=da5dd5c5"></script>
@@ -163,7 +180,8 @@
 <script src="laporan-direksi.js?v=ffd4591d"></script>
 <script src="asisten.js?v=4b0f587a"></script>
 </template>
-<script src="app.js?v=6fbc1c92"></script>
+<script src="site-beku.js?v=2979d6e0"></script><!-- pilih-site-appwhl-10des: SEMBUNYI/BEKU per site -->
+<script src="app.js?v=118ab474"></script>
 <script src="laptop.js?v=62a0d2f0"></script>
 </body>
 </html>

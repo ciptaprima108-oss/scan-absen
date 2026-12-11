@@ -177,7 +177,10 @@
   </div>
 </div>
 
+<script src="simpan-site.js?v=da0247e9"></script>
 <script src="konfig.js"></script>
+<script src="sites-bawaan.js?v=22904f66"></script>
+<script src="site.js?v=a254a1e6"></script>
 <script src="api.js"></script>
 <script src="rasa.js"></script>
 <link rel="stylesheet" href="gaya-absen.css">
@@ -188,7 +191,7 @@
   function tampilGalat(t) { var e = document.getElementById("galat"); if (e) { e.textContent = "Error halaman: " + String(t).slice(0, 220) + " (foto layar ini, kirim ke Reza)"; e.classList.remove("sembunyi"); } }
   window.addEventListener("error", function (e) { tampilGalat((e.message || "error") + (e.lineno ? " @" + e.lineno : "")); });
   window.addEventListener("unhandledrejection", function (e) { var r = e.reason; tampilGalat((r && r.message) || String(r)); });
-  var API_EXEC = (window.WHL_KONFIG && window.WHL_KONFIG.ABSEN) || ("https:" + "/" + "/script.google.com/macros/s/AKfycbyJBXvN79b4y9eunDSRigMXmDOS4kW3K5ZF0ZEbGCKT1-WPqi-zEica0r7M__-dqwqhDQ/exec");
+  var API_EXEC = (window.WHL_KONFIG && window.WHL_KONFIG.ABSEN) || (window.WHL_SITE && window.WHL_SITE.lain() ? "" : ("https:" + "/" + "/script.google.com/macros/s/AKfycbyJBXvN79b4y9eunDSRigMXmDOS4kW3K5ZF0ZEbGCKT1-WPqi-zEica0r7M__-dqwqhDQ/exec")); if (!API_EXEC) setTimeout(function () { tampilGalat("Absen mandiri belum tersedia di site ini."); }, 0); /* pilih-site-appwhl-10des: site lain tanpa ABSEN tidak jatuh ke server Servo */
   /* pengenal wajah: 1) folder "wajah" di situs ini sendiri (tidak bergantung CDN), 2) jsdelivr, 3) unpkg */
   var SUMBER_WAJAH = ["wajah", "https:" + "/" + "/cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13", "https:" + "/" + "/unpkg.com/@vladmandic/face-api@1.7.13"];
   var BERKAS_WAJAH = ["dist/face-api.js", "model/tiny_face_detector_model-weights_manifest.json", "model/tiny_face_detector_model.bin", "model/face_landmark_68_model-weights_manifest.json", "model/face_landmark_68_model.bin", "model/face_recognition_model-weights_manifest.json", "model/face_recognition_model.bin"];

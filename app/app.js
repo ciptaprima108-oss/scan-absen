@@ -4,6 +4,7 @@
   var K = window.WHL_KONFIG, T = window.WHL_TIRUAN, API = window.WHL_API, Simpan = API.Simpan, R = window.WHL_RASA;
   var KUNCI_SESI = 'whlV2Sesi', KUNCI_TEMA = 'whlV2Tema', KUNCI_ABM = 'abmToken';
   var $ = function (i) { return document.getElementById(i); };
+  var SITE = window.WHL_SITE, LAIN = !!(SITE && SITE.lain()), SU = function (k) { return SITE ? SITE.app(k) : ''; }, GPSU = function (u) { return LAIN ? SU('GPS') : u; }; /* pilih-site-appwhl-10des: LAIN = site selain SERVO (SERVO = perilaku lama) */
   var SESI = null, D = {}, tab = 'beranda', ABSEN = null, KPI = null, PROFIL = null, saringUnit = 'semua', cariUnit = '', cariApp = '', KSN = null, FORUM = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -48,7 +49,7 @@
   function keLogin(pesan) {
     if (window.WHL_PANTAU) try { window.WHL_PANTAU.lupakan(); } catch (eP) { /* */ } /* peran-pantau-owner-28nov */
     bersihModul(); SESI = null; D = {}; ABSEN = null; KPI = null; PROFIL = null; KSN = null; if (window.WHL_KSN) window.WHL_KSN.lupa(); if (window.WHL_FORUM) window.WHL_FORUM.keluar(); FORUM = null; lepasPush(); simpanSesi();
-    $('pesanLogin').textContent = pesan || ''; sibuk(false); layar('layarLogin'); gambarBioLogin();
+    $('pesanLogin').textContent = pesan || ''; sibuk(false); layar('layarLogin'); gambarBioLogin(); gambarSiteLogin(); /* pilih-site-appwhl-10des */
   }
 
   /* ---------- v3.9 MASUK BIOMETRIK (Face ID / Touch ID / sidik jari HP) ---------- */
@@ -123,13 +124,14 @@
   function pesanLogin(t) { $('pesanLogin').textContent = t || ''; if (t) { R.bunyi('gagal'); R.getar('awas'); } }
   function sibuk(y) { $('tMasuk').disabled = y; $('tMasuk').innerHTML = y ? '<span class="putar"></span> &nbsp;Memeriksa...' : 'Lanjut'; }
   function lanjut() {
+    if (SITE && !SITE.aktif()) { gambarSiteLogin(); return; } /* pilih-site-appwhl-10des: pilih site dulu */
     var id = $('inId').value.trim().toUpperCase(); $('inId').value = id; $('inId').blur();
     if (id.replace(/[^A-Z0-9]/g, '').length < 4) { pesanLogin('Isi dulu nomor ID card / NRP kamu, contoh WHL-01003.'); return; }
     if (!navigator.onLine) { pesanLogin('Tidak ada internet. Nyalakan data / WiFi lalu coba lagi.'); return; }
     sibuk(true); $('pesanLogin').textContent = '';
     API.Pusat.deteksi().then(function (asli) { return asli ? API.Pusat.cekKartu(id) : { ok: true }; }).then(function (c) {
       sibuk(false);
-      if (!c.ok) { pesanLogin(c.pesan || 'Nomor tidak dikenal. Cek lagi nomor di ID card.'); return; }
+      if (!c.ok) { pesanLogin(pesanSite(c.pesan || 'Nomor tidak dikenal. Cek lagi nomor di ID card.')); return; } /* pilih-site-appwhl-10des: salah site = pesan jelas */
       if (c.buatPin) return alurBuatPin(id, c.nama);
       var pk = pesanKunci; pesanKunci = ''; /* v3.34 */
       return R.mintaPin({ judul: 'Masukkan PIN', ket: (pk ? pk + ' ' : '') + (c.nama ? 'Halo ' + c.nama + '. ' : '') + 'PIN Pusat WHL kamu (4 angka)' }, function (pin) { return cobaMasuk(id, pin); });
@@ -168,6 +170,7 @@
       var token = r.token; delete r.token; delete r.ok;
       var s = { mode: 'asli', tokenPusat: token, tokenAbm: '', abmPesan: '', user: r, idKetik: id, namaLengkap: r.namaLengkap || r.nama, jabatan: r.jabatan || '',
         idProfil: /^WHL-?D/i.test(r.idKartu || '') ? r.idKartu : (r.nrp || r.idKartu || id) };
+      if (LAIN) s.site = K.SITE.kode; /* pilih-site-appwhl-10des: sesi bertanda site (SERVO tanpa tanda = sesi lama tetap sah) */
       if (r.peran === 'pantau') { selesaiMasuk(s); return null; } /* peran-pantau-owner-28nov: akun pantau tanpa absen mandiri */
       if (r.peran === 'driver') { selesaiMasuk(s); return null; } /* v3.29: driver tanpa absen mandiri */
       return API.Absen.login(id, pin).then(function (h) {
@@ -245,8 +248,72 @@
     { ic: '📝', n: 'Pengajuan Izin', k: 'Izin / sakit / cuti', u: K.ABSEN + '?mode=izin', aksi: 'izinAju', ikn: 'dokumen' /* app-lemot-2des (Bugi #4): form web ?mode=izin ditutup sejak Absensi V62 -> form izin di app */ }
   ];
   var INPUT_PERAN = { pimpinan: [6, 5, 4, 1, 2, 3, 7], penuh: [4, 6, 5, 1, 2, 3, 7], pengawas: [6, 5, 7], mekanik: [5, 7], tyreman: [5, 7], karyawan: [7], hrd: [7] /* app-hrd-seperti-karyawan-27nov: seperti karyawan umum */, admin: [4, 7], adminhse: [1, 2, 3, 7], hse: [1, 6, 5, 7], logistik: [7], fuelman: [7], kreatif: [7], driver: [] };
-  function alamat(a) { return a.u || (a.id ? 'https://script.google.com/macros/s/' + a.id + '/exec' : ''); }
-  function appsSaya() { var A = (SESI && SESI.user.apps) || []; return APPS.filter(function (a) { return A.indexOf('*') >= 0 || A.indexOf(a.d) >= 0 || (a.g && A.indexOf(a.g) >= 0); }); }
+  /* ---------- pilih-site-appwhl-10des: PILIH SITE (SERVO / MURATARA - BAYUNG, daftar dari sites.json) ----------
+     Site dipilih di layar depan SEBELUM login dan diingat di HP. HP yang sudah punya sesi (user Servo lama) otomatis = SERVO tanpa ditanya.
+     Site selain SERVO: alamat app lain dari sites.json (APP), menu khusus site (MENU), menu SEMBUNYI/BEKU disembunyikan. SERVO = daftar lama persis. */
+  if (LAIN) {
+    var PETA_APP = { 'GPS TrackSolid': 'GPS', 'Analisa Insiden WHL': 'INSIDEN', 'Kuota 107': 'KUOTA107', 'Stok Solar WHL': 'SOLAR', 'Ceklis Inventaris': 'CEKLIS', 'Commissioning & Kimper': 'COMMISSIONING', 'Laporan Awal Kejadian': 'INSIDEN', 'Input Insiden': 'INSIDEN', 'Scan Absen (tablet briefing)': 'SCANABSEN' };
+    APPS.concat(INPUT).forEach(function (a) { var k = PETA_APP[a.n]; if (k) { a.u = SU(k); delete a.id; } });
+    SITE.menu().forEach(function (m) { /* sites.json MENU: { n, k, ikon, d, dasar: INPUTDO|DASH|ABSEN, mode, peran: [...], kunci } */
+      if (!m || !m.n) return; var dasar = String(K[m.dasar || 'INPUTDO'] || ''); if (dasar.indexOf('http') !== 0) return;
+      APPS.push({ n: String(m.n), ic: m.ic || '', ik: m.ikon || '', ikn: m.ikon || '', d: m.d || 'do', k: String(m.k || ''), u: m.mode ? dasar + (dasar.indexOf('?') < 0 ? '?' : '&') + 'mode=' + encodeURIComponent(m.mode) : dasar, kunci: m.kunci || '', peran: Array.isArray(m.peran) ? m.peran : null });
+    });
+  }
+  function bukanMati(x) { if (!SITE || !x) return true; var id = x[1] === 'Nilai saya' ? 'nilai' : (x[4] || x[2]); return !(SITE.mati(id) || (x[4] && SITE.mati(x[4])) || (x[2] === 'ksn' && SITE.mati('kuesioner')) || (x[2] === 'kg:kuis' && SITE.mati('kuis'))); }
+  function pesanSite(p) {
+    if (!SITE || !SITE.aktif() || !SITE.banyak() || !/tidak ditemukan|tidak dikenal|tidak terdaftar|belum terdaftar/i.test(String(p || ''))) return p;
+    return 'Nomor ini tidak terdaftar di ' + SITE.aktif().nama + '. Kalau kamu kerja di site lain, ketuk "Ganti site" di atas lalu pilih site kamu.';
+  }
+  function gambarSiteLogin() {
+    var ks = $('kartuSite'), tl = $('tSiteLogin'); if (!SITE || !ks) return;
+    var s = SITE.aktif(), buka = !s || !!gambarSiteLogin.buka;
+    ks.classList.toggle('sembunyi', !buka); $('layarLogin').classList.toggle('pilihSite', buka); /* kotak ID & biometrik disembunyikan lewat kelas induk (gambarBioLogin tidak bisa menimpanya) */
+    if (buka) $('daftarSite').innerHTML = SITE.daftarHtml(!!s) + (s ? '<button type="button" class="tKecil" data-site-batal="1" style="width:100%">Batal</button>' : '');
+    else if (tl) { tl.innerHTML = '<span class="siteTitik" style="box-shadow:none;background:' + esc(s.warna || '#1565C0') + '"></span><span>' + esc(s.nama) + '</span>' + (SITE.banyak() ? '<b>Ganti site ⇄</b>' : ''); tl.classList.remove('sembunyi'); }
+  }
+  function pasangSiteLogin() {
+    if (!SITE) return;
+    $('daftarSite').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-site],[data-site-batal]'); if (!b) return; R.getar();
+      gambarSiteLogin.buka = false;
+      if (b.hasAttribute('data-site-batal')) { gambarSiteLogin(); return; }
+      var kode = b.getAttribute('data-site'), lama = SITE.aktif() ? SITE.aktif().kode : '';
+      if (kode !== lama) $('pesanLogin').textContent = '';
+      if (SITE.pakai(kode)) return; /* site dengan penyimpanan lain -> halaman dimuat ulang */
+      gambarSiteLogin(); gambarBioLogin();
+    });
+    $('tSiteLogin').onclick = function () { if (!SITE.banyak()) return; R.getar(); gambarSiteLogin.buka = true; gambarSiteLogin(); };
+    if (!SITE.fitur('FORUM')) { var nf = $('navForum'); if (nf) { nf.style.display = 'none'; if (nf.parentNode) nf.parentNode.style.gridTemplateColumns = 'repeat(4,1fr)'; } } /* site tanpa forum: tombol Forum disembunyikan */
+  }
+  /* HP yang sudah punya sesi / akun biometrik dari sebelum ada pilih site = user SERVO lama -> SERVO otomatis, tidak ditanya, tidak ter-logout */
+  function cekSiteAwal() {
+    var ada = false;
+    try { var t0 = JSON.parse(sessionStorage.getItem(KUNCI_TERBUKA) || 'null'); ada = !!(t0 && t0.user); } catch (e) { /* */ }
+    if (!ada && window.WHL_LAYAR) { try { var t1 = window.WHL_LAYAR.ambilSesi(); ada = !!(t1 && t1.user); } catch (e) { /* */ } }
+    return Promise.all([Simpan.ambil(KUNCI_SESI), Simpan.ambil('whlBioDaftar')]).then(function (v) {
+      try { var s0 = JSON.parse(v[0] || 'null'); if (s0 && s0.user) ada = true; } catch (e) { /* */ }
+      try { var b = JSON.parse(v[1] || '[]'); if (Array.isArray(b) && b.length) ada = true; } catch (e) { /* */ }
+      if (ada) SITE.pakai('SERVO');
+    });
+  }
+  function gantiSite() {
+    if (!SITE) return;
+    SITE.pilih({ judul: 'Ganti site', ket: 'Pilih site yang mau dibuka. Sesi tiap site disimpan terpisah; site yang belum pernah dibuka minta ID & PIN site itu.' }).then(function (kode) {
+      if (!kode || (SITE.aktif() && kode === SITE.aktif().kode)) return;
+      var s = SITE.cari(kode) || { nama: kode };
+      simpanSesi().then(function () { if (!SITE.pakai(kode, 'Masuk untuk membuka ' + s.nama + '.')) location.reload(); });
+    });
+  }
+  function barisSite() {
+    if (!SITE || !SITE.banyak()) return ''; var s = SITE.aktif() || { nama: 'SITE SERVO' };
+    return '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Site: ' + esc(s.nama) + '</b><div class="kecil">Pindah ke site lain. Sesi & data tiap site disimpan terpisah.</div></div><button type="button" class="tKecil" data-aksi="gantiSite">Ganti site ⇄</button></div>';
+  }
+  function alamat(a) { if (LAIN && a.u && String(a.u).charAt(0) === '?') return ''; /* pilih-site-appwhl-10des: alamat dasar site kosong + '?mode=..' = tidak ada */ return a.u || (a.id ? 'https://script.google.com/macros/s/' + a.id + '/exec' : ''); }
+  function appsSaya() { var A = (SESI && SESI.user.apps) || []; return APPS.filter(function (a) {
+    if (LAIN && !alamat(a)) return false; /* pilih-site-appwhl-10des: app yang tidak ada di site ini disembunyikan */
+    if (SITE && SITE.mati('app:' + a.n)) return false; /* pilih-site-appwhl-10des: sites.json SEMBUNYI/BEKU */
+    if (a.peran) return A.indexOf('*') >= 0 || (!!SESI && a.peran.indexOf(SESI.user.peran) >= 0); /* pilih-site-appwhl-10des: menu khusus site = per peran */
+    return A.indexOf('*') >= 0 || A.indexOf(a.d) >= 0 || (a.g && A.indexOf(a.g) >= 0); }); }
   function bolehUnit() { return !!SESI && ((SESI.user.rinci || []).indexOf('unit') >= 0 || SESI.user.admin || T.UNIT_PERAN.indexOf(SESI.user.peran) >= 0); }
   /* Buka sistem lain yang masih halaman web.
      APK: di WebView yang sama (tombol Back kembali). App web terpasang (iPhone/Android): keluar dari lingkup app -> HP membukanya di
@@ -264,6 +331,7 @@
   }
   function kartuApp(a) {
     var u = alamat(a);
+    if (LAIN && !u && !a.ke && !a.aksi) return ''; /* pilih-site-appwhl-10des: alamat kosong di site ini (mis. GPS di MTB) = kartu tidak tampil */
     if (a.aksi && window.WHL_IZIN && window.WHL_IZIN.aktif && window.WHL_IZIN.aktif()) return '<button type="button" class="app" data-aksi="' + esc(a.aksi) + '" data-tutup-lembar="1"><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.n) + '</b><small>' + esc(a.k) + '</small></span><span class="chip">App</span>' + IK('kanan', 'kmP') + '</button>'; /* app-lemot-2des (Bugi #4) */
     var pkAsli = !!(window.WHL_PK && window.WHL_PK.boleh(SESI)); /* pk-4-jenis-petugas-26nov */
     if (a.pkSamping && pkAsli && !a.pkSudah) { var a2 = {}; Object.keys(a).forEach(function (k) { a2[k] = a[k]; }); a2.pkSudah = 1; /* Pak Fanza 26 Nov: Menu Input tetap ke web, kartu Pos Kontrol native di sebelahnya */
@@ -669,10 +737,11 @@
   var forumCoba = 0, forumTunda = null, FORUM_ST = '';
   function forumUlang() { clearTimeout(forumTunda); var j = [20, 60, 120][forumCoba] || 300; forumCoba++; forumTunda = setTimeout(function () { if (SESI && !(window.WHL_FORUM && window.WHL_FORUM.siap())) API.Pusat.cekUlang(true).then(muatForum); }, j * 1000); }
   function forumStatus() {
+    if (SITE && !SITE.fitur('FORUM')) return ''; /* pilih-site-appwhl-10des */
     if (!window.WHL_FORUM || !API.Pusat.asli() || (FORUM && (FORUM.ditolak || (FORUM.disiapkan && API.Pusat.dikenal()))) || window.WHL_FORUM.siap()) return '';
     return '<div class="forumSt">' + (FORUM_ST === 'gagal' ? IK('forum') + '<span>Forum belum tersambung (sinyal lemah?). Mencoba lagi otomatis.</span><button type="button" data-aksi="forumUlang">Coba lagi</button>' : '<span class="putar"></span><span>Menyambung ke Forum…</span>') + '</div>';
   }
-  function muatForum() { if (!SESI || !window.WHL_FORUM || !API.Pusat.asli()) return; /* app-hrd-seperti-karyawan-27nov: hrd ikut forum */ FORUM_ST = 'menyambung'; window.WHL_FORUM.mulai(ctxForum()).then(function (h) { FORUM = h; FORUM_ST = h && h.ok ? 'ok' : (h && h.disiapkan && !API.Pusat.dikenal()) || !(h && h.disiapkan) ? 'gagal' : 'disiapkan'; if (h && h.ok) { forumCoba = 0; clearTimeout(forumTunda); } else if (!h || (!h.ditolak && !h.disiapkan)) forumUlang(); else if (h.disiapkan) forumUlang(); gambar(); if (h && h.ok && window.WHL_BANNER) window.WHL_BANNER.muat().then(function (ada) { if (ada && tab === 'beranda') gambar(); }); if (h && h.ok && window.WHL_ONLINE) window.WHL_ONLINE.mulai({ sesi: function () { return SESI; }, perbarui: function () { if (tab === 'beranda') gambar(); } }); }); }
+  function muatForum() { if (!SESI || !window.WHL_FORUM || !API.Pusat.asli()) return; if (SITE && !SITE.fitur('FORUM')) return; /* pilih-site-appwhl-10des: forum Firebase WHL tidak dipakai di site tanpa FORUM (banner/forum Servo tidak ikut) */ /* app-hrd-seperti-karyawan-27nov: hrd ikut forum */ FORUM_ST = 'menyambung'; window.WHL_FORUM.mulai(ctxForum()).then(function (h) { FORUM = h; FORUM_ST = h && h.ok ? 'ok' : (h && h.disiapkan && !API.Pusat.dikenal()) || !(h && h.disiapkan) ? 'gagal' : 'disiapkan'; if (h && h.ok) { forumCoba = 0; clearTimeout(forumTunda); } else if (!h || (!h.ditolak && !h.disiapkan)) forumUlang(); else if (h.disiapkan) forumUlang(); gambar(); if (h && h.ok && window.WHL_BANNER) window.WHL_BANNER.muat().then(function (ada) { if (ada && tab === 'beranda') gambar(); }); if (h && h.ok && window.WHL_ONLINE) window.WHL_ONLINE.mulai({ sesi: function () { return SESI; }, perbarui: function () { if (tab === 'beranda') gambar(); } }); }); }
   /* v3.9: nama staf yang sedang bertugas (absen hari ini) untuk mengisi peserta banner — hanya dipakai admin di Kelola banner */
   function bertugasNama() { return API.Pusat.ringkasan(SESI, 'bertugas', true).then(function (r) { var P = (r && r.bertugas && r.bertugas.petugas) || []; return P.map(function (x) { return String(x.nama || '').trim(); }).filter(Boolean); }); }
   function muatAksesGaji() { if (!window.WHL_GAJI || !SESI) return; window.WHL_GAJI.muatAkses(ctxNota()).then(function () { try { if (SESI && tab === 'beranda' && !$('layarApp').classList.contains('sembunyi')) gambar(); } catch (e) { /* */ } }); }
@@ -690,7 +759,7 @@
   function muatLembur() { muatIzin(); if (window.WHL_LEMBUR && SESI) window.WHL_LEMBUR.muat(ctxLembur()); } /* v3.15: status lembur hari ini + jumlah menunggu ACC (kalau server lembur sudah ada) */
   function ctxBanner() { return { bertugas: bertugasNama, roti: roti, perbarui: function () { if (tab === 'beranda') gambar(); }, tab: function (t) { keTab(t); }, web: bukaWeb,
     forum: function (r) { if (window.WHL_FORUM) window.WHL_FORUM.bukaKe(ctxForum(), r); }, aksi: function (n) { if (n === 'ksn' && window.WHL_KSN) window.WHL_KSN.buka(ctxKsn()); } }; }
-  function forumTampil() { return !!window.WHL_FORUM && API.Pusat.asli() && !(FORUM && FORUM.ditolak); } /* app-hrd-seperti-karyawan-27nov: hrd ikut forum */
+  function forumTampil() { return !!window.WHL_FORUM && (!SITE || SITE.fitur('FORUM')) /* pilih-site-appwhl-10des */ && API.Pusat.asli() && !(FORUM && FORUM.ditolak); } /* app-hrd-seperti-karyawan-27nov: hrd ikut forum */
   function forumBaru() { return window.WHL_FORUM && window.WHL_FORUM.siap() ? window.WHL_FORUM.totalBaru() : 0; }
 
   /* ---------- muat data ---------- */
@@ -853,6 +922,7 @@
     if (hitungProyeksi() && !adalahDriver()) tambah(['proyeksi', 'Proyeksi', 'proyeksi', 0, 'proyeksi']);
     if (KSN && KSN.ada && KSN.k3) tambah(['insiden', 'Penilaian K3', 'k3', 0, 'k3']);
     if (window.WHL_BANNER && window.WHL_BANNER.admin()) tambah(['kreatif', 'Kelola banner', 'kelolaBanner', 0, 'kelolaBanner']);
+    L = L.filter(bukanMati); /* pilih-site-appwhl-10des: ubin SEMBUNYI/BEKU site aktif */
     return window.WHL_HUB ? window.WHL_HUB.gabung(L) : L; /* v3.31 hub: Hazard / Gaji & Kasbon / Poin WHL jadi 1 ikon */
   }
   /** bawaan: urutan lama (7 ikon pertama) tanpa tambahan "Lainnya"; pimpinan/penuh: Ajuan kasbon ikut tampil (Reza 15 Nov) */
@@ -975,6 +1045,7 @@
     A.push(['profil', 'Nilai saya', 'tab:akun']);
     A.push(['akun', 'Akun', 'tab:akun']);
     if (window.WHL_BANNER && window.WHL_BANNER.admin()) A.push(['kreatif', 'Kelola banner', 'kelolaBanner', 0, 'kelolaBanner']);
+    A = A.filter(bukanMati); /* pilih-site-appwhl-10des */
     var W = appsSaya().filter(function (a) { return !(a.ke === 'posKontrol' && window.WHL_PK && window.WHL_PK.boleh(SESI)); }) /* pk-4-jenis-petugas-26nov */.map(function (a) { return [a.ik || IKON_DIV[a.d] || 'web', a.n.replace(/ WHL$/, '').replace(/^Live Monitor /, ''), 'web:' + alamat(a), 0, 'app:' + a.n]; });
     /* app-ubin-pusatweb-27nov: ubin "Pusat WHL web" DIBUANG untuk semua peran (halaman webnya sendiri tidak diubah) */
     bukaLembar('<div class="lembarLy"><div class="atrBaris"><button type="button" class="atrTombol" data-ke="aturBeranda">✏️ Atur ikon Beranda</button></div><h3>Layanan WHL</h3><div class="layanan">' + (window.WHL_HUB ? window.WHL_HUB.gabung(A) : A).map(petakLy).join('') + '</div>'
@@ -1072,6 +1143,7 @@
     if (u.peran !== 'driver' && ABSEN && ABSEN.ok) { var c = ABSEN.hari || [], m = c.filter(function (x) { return x.tipe === 'Masuk'; })[0], pl = c.filter(function (x) { return /^Pulang/.test(x.tipe); })[0]; pil += '<button type="button" class="pill' + (m ? ' hijau' : '') + '" data-ke="tab:absen">' + (m ? '✅ Masuk ' + esc(String(m.jam).replace(':', '.')) + (m.status === 'Telat' ? ' · telat' : '') : '🕘 Belum absen masuk') + (pl ? ' · pulang ' + esc(String(pl.jam).replace(':', '.')) : '') + '</button>'; }
     var NS = nilaiSaya(); if (NS && NS.nilai != null) pil += '<button type="button" class="pill" data-ke="tab:akun">🏅 Nilai ' + esc(NS.nilai) + ' · ' + esc(NS.kategori || '') + (NS.label ? ' (sementara)' : '') + '</button>';
     $('pills').innerHTML = pil;
+    var sl = $('siteLabel'); if (sl && LAIN && K.SITE) { sl.innerHTML = '<span class="siteTitik" style="background:' + esc(K.SITE.warna || '#fff') + '"></span>' + esc(K.SITE.nama) + (SITE.banyak() ? ' <b>· Ganti site ⇄</b>' : ''); sl.setAttribute('data-aksi', 'gantiSite'); sl.classList.remove('sembunyi'); } /* pilih-site-appwhl-10des: label site hanya di site selain SERVO */
     $('kpDiri').innerHTML = '<button type="button" class="diriChip" data-ke="tab:akun">' + ((T.NAMA_PERAN[u.peran] && { pimpinan: '⭐', penuh: '🔓', pengawas: '🦺', mekanik: '🔧', tyreman: '⚙️', hrd: '🗃️', admin: '🗂️', adminhse: '🧑‍💼', hse: '⛑️', logistik: '📦', fuelman: '⛽', kreatif: '🎬', driver: '🚚' }[u.peran]) || '👤') + ' ' + esc(nama.toUpperCase()) + (window.WHL_ULTAH && window.WHL_ULTAH.saya() ? ' 🎂' : '') + ' · ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</button>';
   }
   /* ---------- tahap1-16nov KARTU "HARI INI" RINGKAS (pengawas/staf): 1 strip, 4 angka kecil. Data RPC pusatHariIniPengawas(token) (Armand,
@@ -1140,7 +1212,7 @@
         + '<div class="uh-ket">RFU = total unit dikurangi unit yang tiket perbaikannya masih terbuka. Ketuk untuk lihat semua unit.</div></button>';
     }
     /* Kartu topik berwarna per divisi, urutan = URUT_KARTU web, disaring hak peran (user.kartu dari server) */
-    var L = URUT_KARTU.filter(function (k) { return kartu.indexOf(k) >= 0 && k !== 'kreatif' && k !== 'absensi'; }); /* v2.6: kartu Absensi (jumlah hadir/telat/belum) tidak ditampilkan */
+    var L = URUT_KARTU.filter(function (k) { return kartu.indexOf(k) >= 0 && k !== 'kreatif' && k !== 'absensi' && !(SITE && SITE.mati('kartu:' + k)) /* pilih-site-appwhl-10des */; }); /* v2.6: kartu Absensi (jumlah hadir/telat/belum) tidak ditampilkan */
     if (L.length) h += '<h2 class="bagW">Ringkasan hari ini <span><button type="button" class="chip" data-aksi="segar">' + IK('segar') + ' Segarkan</button></span></h2><div class="gridKt">' + L.map(kartuTopik).join('') + '</div>';
     return h;
   }
@@ -1275,7 +1347,7 @@
       + '<div class="kecil" style="margin:12px 2px 8px">' + (window.WHL_PK && window.WHL_PK.boleh(SESI) ? 'Tombol di bawah membuka <b>Pos Kontrol di app</b>, langsung ke tiket <b>' + esc(x.l) + '</b>.' : form ? 'Tombol di bawah membuka form Pos Kontrol dengan lambung <b>' + esc(x.l) + '</b> sudah terpilih (halaman web, di dalam app). Pilih tiketnya lalu ' + esc(aksi.toLowerCase()) + '.' : 'Tindakan dilakukan di form Pos Kontrol (halaman web, di dalam app). Cari lambung <b>' + esc(x.l) + '</b> di sana.') + '</div>'
       + (form ? kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Form Pos Kontrol · ' + x.l, u: form, ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l }) : kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Menu Input: Pos Kontrol', u: K.DASH + '?mode=menu', ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l })) /* pk-4-jenis-petugas-26nov */
       + kartuApp({ n: 'Layar penuh / TV Pos Kontrol', ic: '📺', d: 'pos', k: 'Papan semua tiket layar penuh (bagian dari Input Pos Kontrol Unit)', u: K.DASH + '?mode=monitor', ke: 'posKontrol', sembunyiApp: 1 /* pending-pisah-gantung-1des */ })
-      + kartuApp({ n: 'Lihat posisi di GPS', ic: '📍', d: 'gps', k: 'Tracking GPS WHL', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ })
+      + kartuApp({ n: 'Lihat posisi di GPS', ic: '📍', d: 'gps', k: 'Tracking GPS WHL', u: GPSU('https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps') /* GPS_KE_DASHBOARD_4DES */ })
       + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
   }
   function bagianTindak(ringkas) {
@@ -1310,7 +1382,7 @@
       + '<div class="lgds"><span class="lgd">🚚 ' + k.jalan + ' di jalan</span><span class="lgd"><i style="background:#22c55e"></i>' + k.muat + ' bermuatan</span><span class="lgd"><i style="background:#cbd5e1"></i>' + k.kosong + ' kosong</span><span class="lgd"><i style="background:#ef4444"></i>' + perb + ' perbaikan</span><span class="lgd"><i style="background:#7b8a9e"></i>' + sb + ' standby</span></div>'
       + '<div class="peta-isi" id="petaIsiApp" data-mode="' + md + '">' + k.svg + '</div><div class="peta-pop" id="petaPopApp" role="status"></div>'
       + '<div class="peta-ket">Skema rute GPS (sama dengan halaman GPS) · ' + k.unit + ' unit · truk di jalan = posisi GPS 5 menitan ditaruh di ruas terdekat' + (k.tdk.length ? ' · ' + k.tdk.length + ' belum terpetakan: ' + k.tdk.map(function (u) { return esc(u.pendek); }).join(', ') : '') + (GS.updated ? ' · ' + esc(GS.updated) : '') + '</div>'
-      + kartuApp({ n: 'Buka skema lengkap', ikn: 'peta', d: 'gps', k: 'Tracking GPS WHL · tab Skema Rute', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ }) + '</section>';
+      + kartuApp({ n: 'Buka skema lengkap', ikn: 'peta', d: 'gps', k: 'Tracking GPS WHL · tab Skema Rute', u: GPSU('https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps') /* GPS_KE_DASHBOARD_4DES */ }) + '</section>';
   }
   function bagianSkemaZona() {
     if (!D.gps) return ''; if (!ok('gps')) return '<h2 class="bagW">🛣️ Skema rute</h2><div class="kartu"><div class="kecil">GPS tidak terbaca.</div></div>';
@@ -1336,7 +1408,7 @@
     if (lain.length) h += baris('❔', 'Belum terbaca', 'GPS belum mengirim posisi', lain, 'jalan');
     return '<h2 class="bagW">🛣️ Skema rute <span>' + PT.length + ' unit GPS' + contoh() + '</span></h2><div class="kartu skema"><div class="skLeg"><span class="skU isi">123</span> bermuatan <span class="skU">123</span> kosong' + (D.gps.updated ? ' · data ' + esc(String(D.gps.updated).slice(-5).replace(':', '.')) : '') + '</div>' + h
       + '<div class="kecil" style="margin-top:8px">Skema sederhana dari zona GPS tiap unit. Jarak & posisi persis di jalan ada di skema lengkap.</div>'
-      + kartuApp({ n: 'Buka skema lengkap', ic: '🗺️', d: 'gps', k: 'Skema rute & peta di Tracking GPS', u: 'https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps' /* GPS_KE_DASHBOARD_4DES */ }) + '</div>';
+      + kartuApp({ n: 'Buka skema lengkap', ic: '🗺️', d: 'gps', k: 'Skema rute & peta di Tracking GPS', u: GPSU('https://script.google.com/macros/s/AKfycbzqJ0nKotpl-TjuTHLTMcOZpYZSeWdE9VWHFw0h712aoMagPDZJMQ--7W-kDtCxPvw/exec?mode=gps') /* GPS_KE_DASHBOARD_4DES */ }) + '</div>';
   }
   function gambarUnit() {
     if (!ok('pos')) return segmenAkt() + (D.galat ? R.kosong('Unit gagal dimuat', D.galat) : R.kerangka('daftar') + R.kerangka('daftar'));
@@ -1529,7 +1601,7 @@
       + '<div class="baris" style="align-items:center"><div style="flex:1"><b>Tema</b><div class="kecil">Gelap / terang</div></div><button type="button" class="tKecil" data-aksi="tema">' + (document.documentElement.getAttribute('data-tema') === 'gelap' ? '☀️ Terang' : '🌙 Gelap') + '</button></div>'
       + '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Suara</b><div class="kecil">Bunyi ketuk, berhasil, gagal</div></div><button type="button" class="saklar' + (R.setel.suara ? ' on' : '') + '" data-aksi="suara" role="switch" aria-checked="' + R.setel.suara + '" aria-label="Suara"><i></i></button></div>'
       + '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Getar</b><div class="kecil">Getar saat berhasil / PIN salah</div></div><button type="button" class="saklar' + (R.setel.getar ? ' on' : '') + '" data-aksi="getarSetel" role="switch" aria-checked="' + R.setel.getar + '" aria-label="Getar"><i></i></button></div>'
-      + barisBio() + barisOnline() + barisSuaraKeras() + pushBaris() + (bolehUnit() && !PUSH.aktif && jembatan() ? '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Cek tiket berkala</b><div class="kecil">Storing, tiket gantung, tunggu mekanik. Dicek ±15 menit sekali walau app ditutup' + (jembatan() ? '' : ' (hanya di app Android)') + '.</div></div><button type="button" class="saklar' + (NOTIF.tiket ? ' on' : '') + '" data-aksi="notifTiket" role="switch" aria-checked="' + !!NOTIF.tiket + '" aria-label="Notifikasi tiket"><i></i></button></div>'
+      + barisSite() /* pilih-site-appwhl-10des */ + barisBio() + barisOnline() + barisSuaraKeras() + pushBaris() + (bolehUnit() && !PUSH.aktif && jembatan() ? '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Cek tiket berkala</b><div class="kecil">Storing, tiket gantung, tunggu mekanik. Dicek ±15 menit sekali walau app ditutup' + (jembatan() ? '' : ' (hanya di app Android)') + '.</div></div><button type="button" class="saklar' + (NOTIF.tiket ? ' on' : '') + '" data-aksi="notifTiket" role="switch" aria-checked="' + !!NOTIF.tiket + '" aria-label="Notifikasi tiket"><i></i></button></div>'
         + (NOTIF.tiket && jembatan() ? '<button type="button" class="tKecil" data-aksi="ujiNotif" style="width:100%;margin-top:10px">Periksa tiket sekarang</button><div class="kecil" style="margin-top:6px">Notifikasi hanya muncul untuk tiket BARU sejak pemeriksaan sebelumnya. Android bisa menunda pemeriksaan saat hemat baterai; izinkan WHL "tanpa batasan baterai" supaya lebih tepat waktu.</div>' : '') : '')
       + '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Ganti PIN</b><div class="kecil">' + (API.Pusat.asli() ? 'PIN Pusat WHL (dipakai di semua tempat)' : 'Sementara lewat Pusat WHL versi web') + '</div></div><button type="button" class="tKecil" data-aksi="gantiPin">' + (API.Pusat.asli() ? 'Ganti' : 'Buka web') + '</button></div>'
       + (window.WHL_PASANG && window.WHL_PASANG.bisa() ? '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Pasang di layar utama</b><div class="kecil">Buka WHL seperti aplikasi</div></div><button type="button" class="tKecil" data-aksi="pasang">Caranya</button></div>' : '')
@@ -1632,6 +1704,7 @@
     else if (a === 'kotakHapus') { KOTAK = []; simpanKotak(); gambar(); aturTanda(); roti('Notifikasi dibersihkan.'); }
     else if (a === 'online') { var on2 = !window.WHL_ONLINE.tampil(); window.WHL_ONLINE.aturTampil(on2); gambar(); roti(on2 ? 'Status online kamu ditampilkan.' : 'Status online disembunyikan.'); }
     else if (a === 'bio') { if (SESI && SESI.bio) bioMatikan(); else bioAktifkan(); }
+    else if (a === 'gantiSite') { R.getar(); gantiSite(); } /* pilih-site-appwhl-10des */
     else if (a === 'forumUlang') { forumCoba = 0; FORUM_ST = 'menyambung'; gambar(); API.Pusat.cekUlang(true).then(muatForum); }
     else if (a === 'cekRilis') { if (window.WHL_RILIS) window.WHL_RILIS.cekManual(roti); }
     else if (a === 'suaraKeras') {
@@ -1668,6 +1741,7 @@
     if (ev.target.id === 'cariBeranda' && ev.target.value.trim()) { cariApp = ev.target.value; keTab('apps'); var c = $('cariApp'); if (c) { c.focus(); try { c.setSelectionRange(cariApp.length, cariApp.length); } catch (e) { /* */ } } }
   });
   $('tMasuk').onclick = lanjut;
+  pasangSiteLogin(); /* pilih-site-appwhl-10des */
   $('inId').addEventListener('keydown', function (e) { if (e.key === 'Enter') lanjut(); });
   $('inId').addEventListener('focusout', function () { this.value = this.value.trim().toUpperCase(); });
   Array.prototype.forEach.call(document.querySelectorAll('.versi'), function (e) { e.textContent = K.VERSI; });
@@ -1687,6 +1761,7 @@
 
   /* ---------- mulai ---------- */
   function mulai() {
+    if (SITE && !SITE.aktif() && !mulai.cekSite) { mulai.cekSite = 1; cekSiteAwal().then(mulai, mulai); return; } /* pilih-site-appwhl-10des: user lama = SERVO otomatis */
     /* app-lemot-2des (Bugi #14b): belum ada sesi di HP ini -> layar masuk langsung tampil, tidak menunggu pusatPing (maks 15 dtk). Tombol Lanjut tetap menunggu deteksi. */
     var det = API.Pusat.deteksi();
     Simpan.ambil(KUNCI_SESI).then(function (v) {
@@ -1703,7 +1778,9 @@
       var pesan = ''; try { pesan = sessionStorage.getItem('whlV2Pesan') || ''; sessionStorage.removeItem('whlV2Pesan'); } catch (e) { /* */ }
       if (!s || !s.user) { var t0 = null; try { t0 = JSON.parse(sessionStorage.getItem(KUNCI_TERBUKA) || 'null'); } catch (e) { t0 = null; } if (t0 && t0.user) s = t0; }
       if ((!s || !s.user) && window.WHL_LAYAR) { var t1 = window.WHL_LAYAR.ambilSesi(); if (t1 && t1.user) s = t1; } /* v3.33 layar.js: akun biometrik, HP mematikan app di latar < 4 jam -> langsung masuk */
+      if (SITE) pesan = pesan || SITE.ambilPesan(); /* pilih-site-appwhl-10des */
       if (!s || !s.user) { keLogin(pesan); return; }
+      if (SITE && (s.site || 'SERVO') !== ((K.SITE && K.SITE.kode) || 'SERVO')) { keLogin('Masuk lagi ya.'); return; } /* pilih-site-appwhl-10des: sesi milik site lain tidak dipakai */
       if (s.user.peran === 'driver' && !driverSiap()) { /* v3.38: ping ulang dulu; sinyal lemah = pesan + Coba lagi (sesi tetap tersimpan) */
         var r2 = [JSON.stringify(s), r[1]];
         layar('layarLogin'); sibuk(true); $('pesanLogin').textContent = 'Menyambung ke server Pusat WHL...';

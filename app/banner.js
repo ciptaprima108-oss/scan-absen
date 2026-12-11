@@ -23,6 +23,7 @@
   function bawaan() {
     var L = [{ id: 'b-sambut', judul: 'Selamat datang di WHL App', sub: 'Pusat WHL, forum, notifikasi & nilai kerja dalam satu app.', ilus: 'truk', warna: 'biru', tujuan: { jenis: 'tab', nilai: 'apps' } },
       { id: 'b-notif', judul: 'Aktifkan notifikasi', sub: 'Pesan forum & tiket Pos Kontrol langsung berbunyi walau app ditutup.', ilus: 'notif', warna: 'tua', tujuan: { jenis: 'tab', nilai: 'akun' } }];
+    if (window.WHL_SITE && window.WHL_SITE.mati && window.WHL_SITE.mati('kuesioner')) return L; /* pilih-site-appwhl-10des: banner kuesioner ikut dibekukan */
     var t = tglKe(); L.push({ id: 'b-ksn', judul: t >= 25 ? 'Kuesioner rekan kerja dibuka' : 'Kuesioner dibuka tanggal 25', sub: t >= 25 ? 'Nilai sikap & kepatuhan SOP rekan kerja, anonim.' : 'Siapkan penilaian rekan kerja kamu sampai akhir bulan.', ilus: 'ksn', warna: 'ungu', tujuan: { jenis: 'aksi', nilai: 'ksn' } });
     return L;
   }
