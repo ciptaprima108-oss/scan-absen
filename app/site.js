@@ -98,8 +98,38 @@
     });
   }
 
+  /* ---------- satu-app-whl-12des: MODE KIOS GASPOL (pindahan APK WHL Site). Hanya site yang punya GASPOL di sites.json & bukan SERVO (sekarang: MURATARA).
+     Halaman GASPOL-nya sendiri tetap di repo whl-site/gaspol-mtb, tidak diubah. Pilihan kios milik HP: localStorage polos "whlAppKios". ---------- */
+  var KIOS = 'whlAppKios', kiosEl = null;
+  function adaKios() { return lain() && sah(AKTIF.GASPOL); }
+  function bukaKios() {
+    if (!adaKios()) return false;
+    tutupKios(true); POLOS.taruh(KIOS, AKTIF.kode);
+    var d = document.createElement('div'); d.className = 'kiosGaspol';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483600;background:#0b131c;display:flex;flex-direction:column');
+    d.innerHTML = '<iframe title="GASPOL ' + esc(AKTIF.nama) + '" allow="camera; microphone; geolocation; fullscreen; clipboard-write" style="flex:1;border:0;width:100%;background:#0b131c"></iframe>'
+      + '<button type="button" class="kiosKeluar" aria-label="Keluar mode kios (tahan 3 detik)" style="position:absolute;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:16px">✕</button>'
+      + '<div class="kiosPesan" style="position:absolute;left:50%;bottom:calc(50px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 14px;border-radius:12px;font:600 13px system-ui;display:none">Tahan 3 detik untuk keluar mode kios</div>';
+    d.querySelector('iframe').src = AKTIF.GASPOL;
+    var tb = d.querySelector('.kiosKeluar'), ps = d.querySelector('.kiosPesan'), t = null;
+    var henti = function () { clearTimeout(t); setTimeout(function () { ps.style.display = 'none'; }, 900); };
+    tb.addEventListener('pointerdown', function (ev) { ev.preventDefault(); clearTimeout(t); ps.style.display = 'block'; t = setTimeout(function () { tutupKios(); }, 3000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { tb.addEventListener(n, henti); });
+    document.body.appendChild(d); kiosEl = d;
+    try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { }); } catch (e) { /* */ }
+    return true;
+  }
+  function tutupKios(diam) {
+    if (!diam) POLOS.taruh(KIOS, null);
+    if (kiosEl) { kiosEl.remove(); kiosEl = null; try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () { }); } catch (e) { /* */ } }
+  }
+  /* tablet yang terakhir dalam mode kios -> langsung GASPOL saat app dinyalakan (hanya index.html, hanya di site yang sama) */
+  function kiosOtomatis() { if (document.getElementById('layarLogin') && adaKios() && POLOS.ambil(KIOS) === AKTIF.kode) bukaKios(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kiosOtomatis); else setTimeout(kiosOtomatis, 0);
+
   window.WHL_SITE = {
     URL_SITES: URL_SITES,
+    adaKios: adaKios, bukaKios: bukaKios, tutupKios: tutupKios, kios: function () { return !!kiosEl; }, /* satu-app-whl-12des */
     aktif: function () { return AKTIF; }, cari: cari, siap: siap, lain: lain, segarkan: segarkan, pakai: pakai, ambilPesan: ambilPesan, pilih: pilih, daftarHtml: daftarHtml,
     banyak: function () { return siap().length > 1; },
     banyakSaya: function () { return siapSaya().length > 1; }, aturBoleh: aturBoleh, boleh: function () { return BOLEH; }, /* akses-site-11des */

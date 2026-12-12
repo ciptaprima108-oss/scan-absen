@@ -145,7 +145,7 @@
     return h + '</div>';
   }
   function lengkap() { return !!F && String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10) && Number(F.jam) > 0 && !!F.besar; }
-  function susItem() { return F && F.sus != null && ST && ST.susulan ? ST.susulan[F.sus] : null; } /* lembur-susulan-6des */
+  function susItem() { if (!F || F.sus == null || !ST || !ST.susulan) return null; for (var i = 0; i < ST.susulan.length; i++) { var s = ST.susulan[i]; if (s && s.tgl === F.tgl && String(s.masuk || '').slice(0, 16) === String(F.masuk || '').slice(0, 16)) return s; } return null; } /* lembur-susulan-6des; fix-lembur-bugi-7des #17: cari dari tanggal kerja + jam masuk, bukan urutan daftar */
   function susJamTeks() { var s = susItem(); if (!s) return ''; return 'Dihitung ' + esc(jamT(s.mulai)) + ' s/d ±' + esc(jamTambah(s.mulai, F.jam)) + ' (absen pulang tercatat ' + esc(jamT(s.pulang)) + '). Tidak bisa melewati jam absen pulang.'; }
   function cekSusHtml() {
     var ketOk = String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10), jamOk = Number(F.jam) > 0, fotoOk = !!F.besar;
@@ -168,7 +168,7 @@
   }
   function bukaSus(i) {
     var s = ST && ST.susulan && ST.susulan[i]; if (!s || !s.boleh) return; gaya();
-    F = { sus: i, tgl: s.tgl, masuk: s.masuk, jam: s.maksJam, ket: '', besar: '', kecil: '' };
+    F = { sus: i, tgl: s.tgl, masuk: s.masuk, jam: s.maksJam, ket: '', besar: '', kecil: '', cid: 'C' + Date.now() + Math.floor(Math.random() * 1000) }; /* fix-lembur-bugi-7des #17 */
     if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); lapisEl.addEventListener('change', fileLapis); }
     gambarLapis();
@@ -200,7 +200,7 @@
   }
   function buka() {
     gaya(); if (!ST || !ST.sesi || !ST.sesi.bolehAju) return;
-    F = { jam: 2, ket: '', besar: '', kecil: '' };
+    F = { jam: 2, ket: '', besar: '', kecil: '', cid: 'C' + Date.now() + Math.floor(Math.random() * 1000) }; /* fix-lembur-bugi-7des #17 */
     if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); lapisEl.addEventListener('change', fileLapis); }
     gambarLapis();
@@ -229,7 +229,7 @@
     if (a === 'tutup') { tutup(); return; }
     if (a === 'kirim' && F && !sibuk) {
       sibuk = true; gambarLapis();
-      panggil(F.sus != null ? 'susulan' : 'ajukan', F.sus != null ? { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: 'C' + Date.now(), tgl: F.tgl, masuk: F.masuk } : { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: 'C' + Date.now() }, 90000) /* lembur-susulan-6des */.then(function (h) {
+      panggil(F.sus != null ? 'susulan' : 'ajukan', F.sus != null ? { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()), tgl: F.tgl, masuk: F.masuk } : { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()) }, 90000) /* fix-lembur-bugi-7des #17 */ /* lembur-susulan-6des */.then(function (h) {
         sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); tutup(); cek(true); return; }
         roti((h && h.pesan) || 'Belum terkirim.'); gambarLapis();
       }, function (e) { sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); gambarLapis(); });

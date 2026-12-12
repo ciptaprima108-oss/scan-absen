@@ -322,6 +322,7 @@
   function gambarDaftar(A, galat) {
     A = A || [];
     var h = '<button type="button" class="tUtama" data-k="tab:baru" style="margin:0 0 12px">' + IK('input') + ' Ajukan kasbon / cicilan HP</button>';
+    if (window.WHL_HRD && window.WHL_HRD.mode && window.WHL_HRD.mode(sesi())) h += '<button type="button" class="pitaData" data-k="hrdKasbon" style="width:100%;text-align:left">' + IK('kotak') + '<span><b>Lihat kasbon &amp; cicilan HP semua orang</b> · Ruang HRD (lihat saja)</span></button>'; /* hrd-lihat-kasbon-9des */
     if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : '') + '</span><button type="button" data-k="muatUlang">Coba lagi</button></div>';
     if (BOLEHACC && PIMP.length) h += '<button type="button" class="pitaData" data-k="tab:acc" style="width:100%;text-align:left">' + IK('centang') + '<span><b>' + PIMP.length + ' ajuan</b> menunggu ACC kamu.</span></button>';
     if (A.length) h += '<h2 class="bagW">Belum terkirim <span>' + A.length + '</span></h2><div class="kartu daftarKm">' + A.map(function (x, i) {
@@ -604,6 +605,7 @@
     if (n === 'kembali') { if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); daftar('daftar'); } else tutup(); return; }
     if (n.indexOf('tab:') === 0) { var t = n.slice(4); tabOtomatis = false; if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); } tolakId = ''; if (t === 'baru') bukaForm(); else daftar(t); return; }
     if (n === 'muatUlang') { daftar(tab); return; }
+    if (n === 'hrdKasbon') { var cH = CTX; tutup(); if (window.WHL_HRD && window.WHL_HRD.buka) window.WHL_HRD.buka(cH, 'hutang'); return; } /* hrd-lihat-kasbon-9des */
     if (n === 'ulangOpsi') { bukaForm(); return; }
     if (n === 'buangDraf') { hapusDraf(); F = formKosong(); rapikan(); pesanForm = ''; gambarForm(); return; }
     if (n.indexOf('set:') === 0) { simpanIsian(); var p = n.split(':'); F[p[1]] = p.slice(2).join(':'); rapikan(); pesanForm = ''; gambarForm(); simpanDraf(); R.getar && R.getar(); return; }

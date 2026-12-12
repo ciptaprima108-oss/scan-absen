@@ -254,6 +254,7 @@
   if (LAIN) {
     var PETA_APP = { 'GPS TrackSolid': 'GPS', 'Analisa Insiden WHL': 'INSIDEN', 'Kuota 107': 'KUOTA107', 'Stok Solar WHL': 'SOLAR', 'Ceklis Inventaris': 'CEKLIS', 'Commissioning & Kimper': 'COMMISSIONING', 'Laporan Awal Kejadian': 'INSIDEN', 'Input Insiden': 'INSIDEN', 'Scan Absen (tablet briefing)': 'SCANABSEN' };
     APPS.concat(INPUT).forEach(function (a) { var k = PETA_APP[a.n]; if (k) { a.u = SU(k); delete a.id; } });
+    APPS.push({ n: 'Mode Kios GASPOL', ic: '📟', d: 'pos', k: 'Tablet pos: GASPOL layar penuh, terbuka otomatis', u: SITE.adaKios && SITE.adaKios() ? K.GASPOL : '' }); /* satu-app-whl-12des: pindahan APK WHL Site, alamat kosong = tidak tampil */
     SITE.menu().forEach(function (m) { /* sites.json MENU: { n, k, ikon, d, dasar: INPUTDO|DASH|ABSEN, mode, peran: [...], kunci } */
       if (!m || !m.n) return; var dasar = String(K[m.dasar || 'INPUTDO'] || ''); if (dasar.indexOf('http') !== 0) return;
       APPS.push({ n: String(m.n), ic: m.ic || '', ik: m.ikon || '', ikn: m.ikon || '', d: m.d || 'do', k: String(m.k || ''), u: m.mode ? dasar + (dasar.indexOf('?') < 0 ? '?' : '&') + 'mode=' + encodeURIComponent(m.mode) : dasar, kunci: m.kunci || '', peran: Array.isArray(m.peran) ? m.peran : null });
@@ -267,6 +268,7 @@
   function gambarSiteLogin() {
     var ks = $('kartuSite'), tl = $('tSiteLogin'); if (!SITE || !ks) return;
     var s = SITE.aktif(), buka = !s || !!gambarSiteLogin.buka;
+    var tk = $('tKiosGaspol'); if (tk) { tk.classList.toggle('sembunyi', buka || !(SITE.adaKios && SITE.adaKios())); tk.onclick = function () { R.getar(); SITE.bukaKios(); }; } /* satu-app-whl-12des: tablet pos, tanpa login */
     ks.classList.toggle('sembunyi', !buka); $('layarLogin').classList.toggle('pilihSite', buka); /* kotak ID & biometrik disembunyikan lewat kelas induk (gambarBioLogin tidak bisa menimpanya) */
     if (buka) $('daftarSite').innerHTML = SITE.daftarHtml(!!s) + (s ? '<button type="button" class="tKecil" data-site-batal="1" style="width:100%">Batal</button>' : '');
     else if (tl) { tl.innerHTML = '<span class="siteTitik" style="box-shadow:none;background:' + esc(s.warna || '#1565C0') + '"></span><span>' + esc(s.nama) + '</span>' + (SITE.banyak() ? '<b>Ganti site ⇄</b>' : ''); tl.classList.remove('sembunyi'); }
@@ -321,7 +323,7 @@
      peramban dalam-app dengan tombol Selesai/tutup untuk kembali. Browser biasa: tab baru, app tetap terbuka di tab ini. */
   function ctxDashApp() { return { sesi: function () { return SESI; }, roti: roti, sesiHabis: function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }, lengkap: function (u) { bukaWeb.lengkap = true; try { bukaWeb(u || K.DASH); } finally { bukaWeb.lengkap = false; } }, pk: function (l) { if (!(window.WHL_PK && window.WHL_PK.boleh(SESI))) return false; window.WHL_PK.buka(ctxDriver(), { lb: l }); return true; } }; } /* dashboard-app-native-11des */
   function bukaWeb(url) {
-    if (!url) return; if (url === K.DASH && !bukaWeb.lengkap && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI)) { window.WHL_DASHAPP.buka(ctxDashApp()); return; } /* dashboard-app-native-11des: Dashboard WHL tampil di dalam app, versi web lewat tombol Buka versi lengkap */
+    if (!url) return; if (LAIN && K.GASPOL && url === K.GASPOL) { SITE.bukaKios(); return; } /* satu-app-whl-12des: GASPOL = mode kios layar penuh */ if (url === K.DASH && !bukaWeb.lengkap && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI)) { window.WHL_DASHAPP.buka(ctxDashApp()); return; } /* dashboard-app-native-11des: Dashboard WHL tampil di dalam app, versi web lewat tombol Buka versi lengkap */
     if (!navigator.onLine) { roti('Tidak ada internet.'); return; }
     try { sessionStorage.setItem('whlV2Tab', tab); } catch (e) { /* */ }
     var AD = window.AndroidDownloader; if (AD && typeof AD.bukaWeb === 'function') { try { AD.bukaWeb(url); return; } catch (e) { /* */ } } /* v3.6 (audit T2): APK -> WebView terpisah tanpa token */
