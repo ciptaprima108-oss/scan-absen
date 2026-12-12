@@ -33,7 +33,7 @@
       + '.lsdCat{font-size:12px;color:var(--redup);line-height:1.5;margin-top:12px;text-align:center}'
       + '.lsdLbl{display:block;font-size:12.5px;font-weight:800;color:var(--redup);margin:12px 4px 5px}.lsdIn{width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;border:1px solid var(--garis);background:var(--panel);color:var(--teks);padding:10px 12px;font-size:16px;font-family:inherit}'
       + '.lsdDua{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lsdFoto{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--garis);border-radius:14px;min-height:64px;padding:12px;font-weight:800;color:var(--redup);cursor:pointer}'
-      + '.lsdFoto img{max-width:100%;max-height:220px;border-radius:10px}.lsdCek div{font-size:13.5px;font-weight:800;padding:3px 0}'
+      + 'button.lsdFoto{width:100%;background:var(--panel);font-size:15px;font-family:inherit}.lsdFoto img{max-width:100%;max-height:220px;border-radius:10px}.lsdCek div{font-size:13.5px;font-weight:800;padding:3px 0}'
       + '.lsdShift{padding:11px 2px}.lsdShift + .lsdShift{border-top:1px solid var(--garis)}.lsdShift b{font-size:14px}.lsdKecil{font-size:12.5px;color:var(--redup);line-height:1.5;margin-top:2px}'
       + '.lsdLapis .ksnIsi{padding-bottom:40px}html.lsd-kunci .lsdLapis,html.lsd-kunci #roti{z-index:2147482000}';
     document.head.appendChild(st);
@@ -96,7 +96,7 @@
       + '<div class="lsdBr"><span>Absen masuk</span><b>' + esc(jamT(b.jamMasuk)) + '</b></div><div class="lsdBr"><span>Jam pulang roster</span><b>' + esc(jamT(b.akhir)) + (b.akhirTgl && b.akhirTgl !== b.tgl ? ' (' + esc(tglPendek(b.akhirTgl)) + ')' : '') + '</b></div>'
       + '<div class="lsdBr"><span>Absen pulang</span><b class="lsdNo">BELUM ADA</b></div></div>';
     if (!j) {
-      h += '<div class="lsdKt"><p class="lsdP">Tanpa absen pulang, <b>lembur kamu tidak bisa diajukan</b> dan tidak dihitung. Jam absen tetap jam server dan lokasi tetap dicek (Fake GPS ditolak).</p></div>'
+      h += '<div class="lsdKt"><p class="lsdP">Tanpa absen pulang atau penjelasan, <b>lembur kamu tidak bisa diajukan</b> dan tidak dihitung. Sesudah absen pulang / penjelasan terkirim, lembur shift ini masih bisa diajukan <b>susulan</b> (foto + ACC pimpinan). Jam absen tetap jam server dan lokasi tetap dicek (Fake GPS ditolak).</p></div>'
         + (b.bolehPulang ? '<button type="button" class="lsdTb u" data-g="pulang">📍 Absen pulang sekarang</button>' : '<div class="lsdKt"><p class="lsdP lsdNo"><b>Sudah lewat batas absen pulang (20 jam sejak masuk).</b> Jangan absen sekarang (nanti tercatat masuk baru) — jelaskan ke Pak Fanza & Pak Reza.</p></div>')
         + '<button type="button" class="lsdTb" data-g="jelas">Saya lupa absen pulang — jelaskan</button>'
         + '<div class="lsdCat">"Jelaskan" = isi jam pulang sebenarnya + alasan. Dikirim ke <b>Pak Fanza dan Pak Reza</b> (bukan HRD). Sesudah itu App bisa dipakai lagi.</div>';
@@ -138,7 +138,7 @@
         : !S.sudahSelesai ? '<button type="button" class="lsdTb" disabled>Bisa diajukan mulai jam ' + esc(jamT(S.akhir)) + '</button><div class="lsdKecil" style="text-align:center">Shift ' + esc(S.tglTeks) + (S.shift ? ' ' + esc(S.shift) : '') + ' selesai ' + esc(jamT(S.akhir)) + '</div>' : '';
     } else h += '<div class="lsdKecil">Ajuan lembur bisa dikirim kalau sudah absen masuk, shift sudah selesai, dan belum absen pulang.</div>';
     (ST.susulan || []).forEach(function (s, i) { /* lembur-susulan-6des */
-      h += s.boleh ? '<button type="button" class="lsdTb u" data-lsd="sus:' + i + '">📝 Ajukan lembur susulan · ' + esc(s.tglTeks) + '</button><div class="lsdKecil" style="text-align:center">Sudah absen pulang ' + esc(jamT(s.pulang)) + ' · shift selesai ' + esc(jamT(s.akhir)) + ' · maks ' + String(s.maksJam).replace('.', ',') + ' jam · batas ' + esc(tglPendek(String(s.batas).slice(0, 10))) + ' ' + esc(jamT(String(s.batas).slice(11, 16))) + '</div>'
+      h += s.boleh ? '<button type="button" class="lsdTb u" data-lsd="sus:' + i + '">📝 Ajukan lembur susulan · ' + esc(s.tglTeks) + '</button><div class="lsdKecil" style="text-align:center">' + (s.lupa ? 'Lupa absen pulang, jam pulang ' + esc(jamT(s.pulang)) + ' dari penjelasan kamu' : 'Sudah absen pulang ' + esc(jamT(s.pulang))) + ' · shift selesai ' + esc(jamT(s.akhir)) + ' · maks ' + String(s.maksJam).replace('.', ',') + ' jam · batas ' + esc(tglPendek(String(s.batas).slice(0, 10))) + ' ' + esc(jamT(String(s.batas).slice(11, 16))) + '</div>'
         : '<div class="lsdKecil">Lembur susulan ' + esc(s.tglTeks) + ': ' + esc(s.alasan) + '</div>';
     });
     (ST.riwayat || []).slice(0, 5).forEach(function (r) { h += '<div class="lsdKecil">' + esc(tglPendek(r.tgl)) + ' · ' + esc(jamT(r.mulai)) + '–' + esc(jamT(r.sampai)) + ' · pulang ' + esc(jamT(r.pulang)) + ' · ' + (r.status === 'DISETUJUI' ? '<b>dibayar ' + String(r.jamBayar).replace('.', ',') + ' jam</b>' : esc(r.status)) + '</div>'; });
@@ -146,10 +146,10 @@
   }
   function lengkap() { return !!F && String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10) && Number(F.jam) > 0 && !!F.besar; }
   function susItem() { if (!F || F.sus == null || !ST || !ST.susulan) return null; for (var i = 0; i < ST.susulan.length; i++) { var s = ST.susulan[i]; if (s && s.tgl === F.tgl && String(s.masuk || '').slice(0, 16) === String(F.masuk || '').slice(0, 16)) return s; } return null; } /* lembur-susulan-6des; fix-lembur-bugi-7des #17: cari dari tanggal kerja + jam masuk, bukan urutan daftar */
-  function susJamTeks() { var s = susItem(); if (!s) return ''; return 'Dihitung ' + esc(jamT(s.mulai)) + ' s/d ±' + esc(jamTambah(s.mulai, F.jam)) + ' (absen pulang tercatat ' + esc(jamT(s.pulang)) + '). Tidak bisa melewati jam absen pulang.'; }
+  function susJamTeks() { var s = susItem(); if (!s) return ''; return 'Dihitung ' + esc(jamT(s.mulai)) + ' s/d ±' + esc(jamTambah(s.mulai, F.jam)) + ' (' + (s.lupa ? 'jam pulang di penjelasan ' : 'absen pulang tercatat ') + esc(jamT(s.pulang)) + '). Tidak bisa melewati jam ' + (s.lupa ? 'itu' : 'absen pulang') + '.'; } /* lembur-aturan-12des */
   function cekSusHtml() {
     var ketOk = String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10), jamOk = Number(F.jam) > 0, fotoOk = !!F.besar;
-    return '<h3>Sebelum dikirim ke pimpinan</h3><div class="lsdOk">✓ Sudah absen pulang (lembur susulan)</div>'
+    return '<h3>Sebelum dikirim ke pimpinan</h3><div class="lsdOk">✓ ' + ((susItem() || {}).lupa ? 'Lupa absen pulang, sudah dijelaskan (lembur susulan)' : 'Sudah absen pulang (lembur susulan)') + '</div>'
       + '<div class="' + (jamOk ? 'lsdOk">✓' : 'lsdNo">✗') + ' Lama lembur dipilih</div><div class="' + (ketOk ? 'lsdOk">✓' : 'lsdNo">✗') + ' Keterangan kenapa harus lembur' + (ketOk ? '' : ' (min ' + ((ST && ST.ketMin) || 10) + ' huruf)') + '</div>'
       + '<div class="' + (fotoOk ? 'lsdOk">✓ Foto bukti ada' : 'lsdNo">✗ Foto bukti belum ada') + '</div>' + (ketOk && jamOk && fotoOk ? '' : '<div class="lsdNo" style="margin-top:4px">Belum lengkap = belum dikirim ke pimpinan.</div>');
   }
@@ -158,11 +158,11 @@
     var op = ''; for (var j = 0.5; j <= s.maksJam; j += 0.5) op += '<option value="' + j + '"' + (Number(F.jam) === j ? ' selected' : '') + '>' + String(j).replace('.', ',') + ' jam</option>';
     lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="tutup" aria-label="Kembali">‹</button><div class="nm">Kehadiran<b>Lembur susulan</b></div></div><div class="ksnIsi">'
       + '<div class="lsdKt"><div class="lsdBr"><span>Tanggal kerja</span><b>' + esc(s.tglTeks) + (s.shift ? ' · ' + esc(s.shift) : '') + '</b></div><div class="lsdBr"><span>Shift selesai</span><b>' + esc(jamT(s.akhir)) + '</b></div>'
-      + '<div class="lsdBr"><span>Absen pulang</span><b class="lsdOk">✓ ' + esc(jamT(s.pulang)) + '</b></div><div class="lsdBr"><span>Lembur bisa diajukan</span><b>' + esc(jamT(s.mulai)) + '–' + esc(jamT(s.pulang)) + ' (maks ' + String(s.maksJam).replace('.', ',') + ' jam)</b></div></div>'
+      + '<div class="lsdBr"><span>' + (s.lupa ? 'Jam pulang (dari penjelasan)' : 'Absen pulang') + '</span><b class="' + (s.lupa ? '">' : 'lsdOk">✓ ') + esc(jamT(s.pulang)) + '</b></div><div class="lsdBr"><span>Lembur bisa diajukan</span><b>' + esc(jamT(s.mulai)) + '–' + esc(jamT(s.pulang)) + ' (maks ' + String(s.maksJam).replace('.', ',') + ' jam)</b></div></div>'
       + '<label class="lsdLbl" for="lsdJmS">Lembur berapa jam?</label><select id="lsdJmS" class="lsdIn">' + op + '</select>'
       + '<div class="lsdKecil" style="margin:6px 4px 0" id="lsdJamInfo">' + susJamTeks() + '</div>'
       + '<label class="lsdLbl" for="lsdKet">Keterangan: kenapa harus lembur? (wajib)</label><textarea id="lsdKet" class="lsdIn" rows="3" maxlength="200" placeholder="Contoh: selesaikan perbaikan rem WHL 1020, unit dipakai shift malam">' + esc(F.ket || '') + '</textarea>'
-      + '<label class="lsdLbl">Foto bukti (wajib)</label><label class="lsdFoto">' + (F.besar ? '<img alt="Foto bukti" src="data:image/jpeg;base64,' + F.kecil + '">' : '📷 Ambil / pilih foto') + '<input type="file" accept="image/*" capture="environment" id="lsdFile" style="display:none"></label>'
+      + '<label class="lsdLbl">Foto bukti (wajib, langsung dari kamera)</label><button type="button" class="lsdFoto" data-l="foto">' + (F.besar ? '<img alt="Foto bukti, ketuk untuk foto ulang" src="data:image/jpeg;base64,' + F.kecil + '">' : '📷 Buka kamera') + '</button>'
       + '<div class="lsdKt lsdCek" style="margin-top:12px" id="lsdCekIsi">' + cekSusHtml() + '</div>'
       + '<button type="button" class="lsdTb u" data-l="kirim"' + (lengkap() && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim foto + data (±' + Math.max(1, Math.round(String(F.besar || '').length * 0.75 / 1024)) + ' KB)…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Batas lembur susulan shift ini: ' + esc(tglPendek(String(s.batas).slice(0, 10))) + ' jam ' + esc(jamT(String(s.batas).slice(11, 16))) + '. Tetap perlu ACC pimpinan.</div></div>';
   }
@@ -170,7 +170,7 @@
     var s = ST && ST.susulan && ST.susulan[i]; if (!s || !s.boleh) return; gaya();
     F = { sus: i, tgl: s.tgl, masuk: s.masuk, jam: s.maksJam, ket: '', besar: '', kecil: '', cid: 'C' + Date.now() + Math.floor(Math.random() * 1000) }; /* fix-lembur-bugi-7des #17 */
     if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
-      lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); lapisEl.addEventListener('change', fileLapis); }
+      lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); }
     gambarLapis();
   }
   function cekHtml() {
@@ -194,7 +194,7 @@
       + '<label class="lsdLbl" for="lsdJm">Minta lembur berapa jam?</label><select id="lsdJm" class="lsdIn">' + op + '</select>'
       + '<div class="lsdKecil" style="margin:6px 4px 0" id="lsdJamInfo">Dihitung dari jam ajuan dikirim (jam server, sekarang ±' + esc(jamT(kini)) + ') s/d ±' + esc(jamTambah(kini, F.jam)) + '. ACC pimpinan tidak menggeser jam mulai. Dibayar sampai jam absen pulang.</div>'
       + '<label class="lsdLbl" for="lsdKet">Keterangan: kenapa harus lembur? (wajib)</label><textarea id="lsdKet" class="lsdIn" rows="3" maxlength="200" placeholder="Contoh: perbaikan unit storing WHL 1020 di KM 40, unit harus jalan malam ini">' + esc(F.ket || '') + '</textarea>'
-      + '<label class="lsdLbl">Foto bukti (wajib)</label><label class="lsdFoto">' + (F.besar ? '<img alt="Foto bukti" src="data:image/jpeg;base64,' + F.kecil + '">' : '📷 Ambil / pilih foto') + '<input type="file" accept="image/*" capture="environment" id="lsdFile" style="display:none"></label>'
+      + '<label class="lsdLbl">Foto bukti (wajib, langsung dari kamera)</label><button type="button" class="lsdFoto" data-l="foto">' + (F.besar ? '<img alt="Foto bukti, ketuk untuk foto ulang" src="data:image/jpeg;base64,' + F.kecil + '">' : '📷 Buka kamera') + '</button>'
       + '<div class="lsdKt lsdCek" style="margin-top:12px" id="lsdCekIsi">' + cekHtml() + '</div>'
       + '<button type="button" class="lsdTb u" data-l="kirim"' + (semua && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim foto + data (±' + Math.max(1, Math.round(String((F && F.besar) || '').length * 0.75 / 1024)) + ' KB)…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Selama menunggu ACC kamu tetap tercatat bertugas di Pos Kontrol (tidak terkunci).</div></div>';
   }
@@ -202,7 +202,7 @@
     gaya(); if (!ST || !ST.sesi || !ST.sesi.bolehAju) return;
     F = { jam: 2, ket: '', besar: '', kecil: '', cid: 'C' + Date.now() + Math.floor(Math.random() * 1000) }; /* fix-lembur-bugi-7des #17 */
     if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
-      lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); lapisEl.addEventListener('change', fileLapis); }
+      lapisEl.addEventListener('click', klikLapis); lapisEl.addEventListener('input', ketikLapis); }
     gambarLapis();
   }
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); }
@@ -212,24 +212,19 @@
     var b = lapisEl.querySelector('[data-l="kirim"]'), c = document.getElementById('lsdCekIsi');
     if (b) b.disabled = !lengkap() || sibuk; if (c) c.innerHTML = cekHtml(); /* tanpa gambar ulang isian: fokus & papan ketik tetap */
   }
-  function kecilkan(file, maks, mutu) {
-    return new Promise(function (ok, gagal) {
-      var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () { try { var s = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s)); var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', mutu).split(',')[1]); } catch (e) { URL.revokeObjectURL(url); gagal(e); } };
-      img.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('Foto tidak terbaca.')); }; img.src = url;
-    });
-  }
-  function fileLapis(ev) {
-    var t = ev.target; if (!t || t.id !== 'lsdFile' || !t.files || !t.files[0] || !F) return; var f = t.files[0]; t.value = '';
+  function fotoLapis() { /* lembur-aturan-12des: kamera di dalam App, tanpa galeri */
+    if (!F || sibuk) return; var ini = F;
+    if (!window.WHL_LEMBURKAM) { roti('Kamera belum termuat. Tutup App lalu buka lagi.'); return; }
     var ket = document.getElementById('lsdKet'); if (ket) F.ket = ket.value;
-    Promise.all([kecilkan(f, 1024, 0.68), kecilkan(f, 360, 0.6)]).then(function (b) { F.besar = b[0]; F.kecil = b[1]; gambarLapis(); } /* lembur-foto-ajukan-6des */, function (e) { roti((e && e.message) || 'Foto tidak terbaca.'); });
+    window.WHL_LEMBURKAM.ambil({ maks: 1024, mutu: 0.68 }).then(function (b) { if (!b || F !== ini) return; F.besar = b.besar; F.kecil = b.kecil; gambarLapis(); });
   }
   function klikLapis(ev) {
     var t = ev.target.closest('[data-l]'); if (!t || !lapisEl || !lapisEl.contains(t)) return; var a = t.getAttribute('data-l');
     if (a === 'tutup') { tutup(); return; }
+    if (a === 'foto') { fotoLapis(); return; } /* lembur-aturan-12des */
     if (a === 'kirim' && F && !sibuk) {
       sibuk = true; gambarLapis();
-      panggil(F.sus != null ? 'susulan' : 'ajukan', F.sus != null ? { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()), tgl: F.tgl, masuk: F.masuk } : { jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()) }, 90000) /* fix-lembur-bugi-7des #17 */ /* lembur-susulan-6des */.then(function (h) {
+      panggil(F.sus != null ? 'susulan' : 'ajukan', F.sus != null ? { kam: 1, jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()), tgl: F.tgl, masuk: F.masuk } : { kam: 1, jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()) }, 90000) /* fix-lembur-bugi-7des #17 */ /* lembur-susulan-6des */.then(function (h) {
         sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); tutup(); cek(true); return; }
         roti((h && h.pesan) || 'Belum terkirim.'); gambarLapis();
       }, function (e) { sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); gambarLapis(); });
@@ -245,6 +240,6 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - cekTerakhir > 3 * 60000) cek(false); });
       setInterval(function () { if (!document.hidden && Date.now() - cekTerakhir > 10 * 60000) cek(false); }, 60000); }
   }
-  function lupakan() { ST = null; F = null; lepas(); tutup(); if (infoEl) tutupInfo(); if (jadwal) { clearTimeout(jadwal); jadwal = 0; } } /* lembur-foto-ajukan-6des */
+  function lupakan() { ST = null; F = null; if (window.WHL_LEMBURKAM) window.WHL_LEMBURKAM.tutup(); lepas(); tutup(); if (infoEl) tutupInfo(); if (jadwal) { clearTimeout(jadwal); jadwal = 0; } } /* lembur-foto-ajukan-6des */
   window.WHL_LSD = { mulai: mulai, cek: cek, tombol: tombol, buka: buka, lupakan: lupakan, utama: utama /* lembur-foto-ajukan-6des */, _st: function (s) { ST = s; }, _kunci: kunci };
 })();
