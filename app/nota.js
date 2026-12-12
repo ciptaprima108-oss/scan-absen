@@ -20,7 +20,8 @@
   var R = window.WHL_RASA, API = window.WHL_API, Simpan = API.Simpan;
   var CTX = null, OPSI = null, LIST = null, LIST_AKUN = '', lapisEl = null, /* v3.43 (audit 20 Nov #4): LIST milik akun LIST_AKUN saja */ F = null, mengirim = false, tab = 'daftar', mode = 'satu';
   var BENGKEL = 'BENGKEL TETAP', AJU = 'PENGAJUAN > 3 JT', LANGSUNG = 'BAYAR LANGSUNG', MAKS_B64 = 200000, OPSI_T = 0;
-  function adaLangsung() { return !!(OPSI && Array.isArray(OPSI.masukKe) && OPSI.masukKe.indexOf(LANGSUNG) >= 0); }
+  function tanpaAf() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } /* nota-bayung-tanpa-afiliasi-12des */ /* Reza: site Bayung tanpa bengkel terafiliasi */
+  function adaLangsung() { return tanpaAf() || !!(OPSI && Array.isArray(OPSI.masukKe) && OPSI.masukKe.indexOf(LANGSUNG) >= 0); }
   /* v3.22 (Reza 16 Nov 10.20): bengkel & kategori dari daftar server (combobox: pilih atau ketik baru), rekening terstruktur + riwayat per bengkel.
      Bentuk server dibaca longgar: OPSI.bengkel = [teks | {nama, alias[], terafiliasi|af, rekening[]}], OPSI.kategori = [teks] | {JASA:[], KAS:[]},
      OPSI.rekening / OPSI.riwayatRekening = {NAMA:[...]} | [{bengkel, bank, nomor|no, nama|atasNama}]. Belum ada = kosong -> ketik bebas. */
@@ -44,7 +45,7 @@
     else if (R && typeof R === 'object') Object.keys(R).forEach(function (n) { if (kunciNama(n) === k) [].concat(R[n]).forEach(tambah); });
     return out;
   }
-  function bengkelAf(t) { var k = kunciNama(t); if (!k) return false; if (((OPSI && OPSI.bengkelAf) || []).some(function (x) { return kunciNama(x) === k; })) return true; return daftarBengkel().some(function (b) { return b.af && (kunciNama(b.nama) === k || b.alias.some(function (a) { return kunciNama(a) === k; })); }); }
+  function bengkelAf(t) { if (tanpaAf()) return false; var k = kunciNama(t); if (!k) return false; if (((OPSI && OPSI.bengkelAf) || []).some(function (x) { return kunciNama(x) === k; })) return true; return daftarBengkel().some(function (b) { return b.af && (kunciNama(b.nama) === k || b.alias.some(function (a) { return kunciNama(a) === k; })); }); }
   function namaResmi(t) { var k = kunciNama(t), b = daftarBengkel().filter(function (x) { return kunciNama(x.nama) === k || x.alias.some(function (a) { return kunciNama(a) === k; }); })[0]; return b ? b.nama : hurufBesar(t); }
   function rekeningGabung() { var bank = F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank; return rekTeks({ bank: bank || '', nomor: String(F.rekNo || '').replace(/\D/g, ''), nama: hurufBesar(F.rekNama) }) || String(F.rekening || '').trim(); }
   function isiRek(o) { if (!o) return; if (o.bank || o.nomor) { var bk = bankList().indexOf(o.bank) >= 0 ? o.bank : (o.bank ? 'LAINNYA' : ''); F.rekBank = bk; F.rekBankLain = bk === 'LAINNYA' ? o.bank : ''; F.rekNo = o.nomor; F.rekNama = o.nama; F.rekening = ''; } else { F.rekBank = ''; F.rekNo = ''; F.rekNama = ''; F.rekening = o.teks; } }
@@ -61,7 +62,7 @@
   /* v3.23 (Reza 16 Nov 10.40): bengkel = DROPDOWN asli dari daftar server + "➕ Bengkel baru…" (baru muncul kotak ketik); kategori = dropdown SAJA. */
   var BUKAN_BENGKEL = /KWITANSI|\bNOTA\b|PEMBAYARAN|^[^A-Z0-9]*$/; /* entri daftar server yang jelas bukan nama bengkel / toko disembunyikan */
   var KATEGORI0 = { JASA: ['PERBAIKAN', 'STORING', 'BAN', 'KELISTRIKAN', 'SERVIS RUTIN', 'LAS / BODI'], KAS: ['POOL', 'LIGHT VEHICLE', 'ATK', 'KONSUMSI', 'SPAREPART', 'LAIN-LAIN'] };
-  function pilihanBengkel(mode2) { /* mode2: 'langsung' (tanpa af) | 'semua' */ var lihat = {}; return daftarBengkel().filter(function (b) { if (mode2 === 'langsung' && b.af) return false; if (BUKAN_BENGKEL.test(b.nama) || lihat[b.nama]) return false; lihat[b.nama] = 1; return true; }).map(function (b) { return b.nama; }); }
+  function pilihanBengkel(mode2) { /* mode2: 'langsung' (tanpa af) | 'semua' */ var lihat = {}; return daftarBengkel().filter(function (b) { if (mode2 === 'langsung' && b.af && !tanpaAf()) return false; if (BUKAN_BENGKEL.test(b.nama) || lihat[b.nama]) return false; lihat[b.nama] = 1; return true; }).map(function (b) { return b.nama; }); }
   function tokoHtml(judul, mode2, ph) {
     var D = mode2 === 'af' ? afList() : pilihanBengkel(mode2), ada = D.indexOf(hurufBesar(F.toko)) >= 0, baru = mode2 !== 'af' && (!D.length || F.tokoBaru || (F.toko && !ada));
     if (baru) return '<label class="lb" for="ntToko">' + judul + '</label><input class="isian kapital" id="ntToko" data-f="toko" autocomplete="off" placeholder="' + esc(ph) + '" value="' + esc(F.toko) + '">'
@@ -535,6 +536,7 @@
     tab = 'baru'; if (keMode) mode = keMode;
     F = Object.assign({ masukKe: adaLangsung() ? LANGSUNG : BENGKEL, kategori: '', kerja: [], unitR: [unitKosong()], rekBank: '', rekBankLain: '', rekNo: '', rekNama: '', jenisNota: 'JASA', tglNota: hariIni(), lambung: '', unit: '', toko: '', rekening: '', hariBayar: '', uraian: '', total: 0, keperluan: '', foto: [], wa: [], ba: [], video: [], baris: [barisKosong()] }, isi || {});
     if (F.masukKe === LANGSUNG && !adaLangsung()) F.masukKe = BENGKEL;
+    if (F.masukKe === BENGKEL && tanpaAf()) F.masukKe = LANGSUNG; /* nota-bayung-tanpa-afiliasi-12des */
     if (!Array.isArray(F.unitR) || !F.unitR.length) F.unitR = [unitKosong()];
     gambarForm();
   }
@@ -557,7 +559,7 @@
       + '</div>';
   }
   function bersama(b, af) {
-    return '<div class="segmen notaJenis"' + (adaLangsung() ? ' style="grid-template-columns:repeat(3,1fr)"' : '') + '>' + (adaLangsung() ? pilih('masukKe', LANGSUNG, '💸 Langsung') : '') + pilih('masukKe', BENGKEL, IK('monitor') + (adaLangsung() ? 'Terafiliasi' : 'Bengkel terafiliasi')) + pilih('masukKe', AJU, IK('dokumen') + 'Pengajuan &gt; 3 jt') + '</div>'
+    return '<div class="segmen notaJenis"' + (adaLangsung() && !tanpaAf() ? ' style="grid-template-columns:repeat(3,1fr)"' : '') + '>' + (adaLangsung() ? pilih('masukKe', LANGSUNG, '💸 Langsung') : '') + (tanpaAf() ? '' : pilih('masukKe', BENGKEL, IK('monitor') + (adaLangsung() ? 'Terafiliasi' : 'Bengkel terafiliasi'))) + pilih('masukKe', AJU, IK('dokumen') + 'Pengajuan &gt; 3 jt') + '</div>'
       + (F.masukKe === LANGSUNG ? '' : '<div class="kecil" style="margin:-4px 2px 6px">' + (b ? 'Bengkel tetap, dibayar hari Selasa / Jumat.' : 'Nota di atas Rp 3 juta: wajib keperluan, berita acara (BA), dan foto nota.') + '</div>'
       + '<label class="lb">Jenis nota</label><div class="segmen kecilSeg">' + pilih('jenisNota', 'JASA', 'Jasa') + pilih('jenisNota', 'KAS', 'Kas') + '</div>'
       + (b ? tokoHtml('Bengkel <i class="wajib">wajib</i>', 'af', '')

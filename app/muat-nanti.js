@@ -22,7 +22,7 @@
   /* nama global -> berkas (urutan = urutan lama di index.html) + fungsi yang dipanggil kode lain */
   var MODUL = {
     WHL_PK: { berkas: ['poskontrol.js', 'poskontrol-ban.js', 'poskontrol-setara.js'], fn: ['buka', 'urlLama'] },
-    WHL_KARYAWAN: { berkas: ['idcard.js', 'karyawan.js', 'sidik-karyawan.js'], fn: ['buka'] },
+    WHL_KARYAWAN: { berkas: ['idcard.js', 'rekening-driver.js', 'karyawan.js', 'sidik-karyawan.js'], fn: ['buka'] },
     WHL_KATALOG: { berkas: ['katalog.js'], fn: ['buka'] },
     WHL_KU: { berkas: ['kelola-user.js'], fn: ['buka'] },
     WHL_ASISTEN: { berkas: ['laporan-direksi.js', 'asisten.js'], fn: ['buka', 'muat', 'muatAcc', 'milik'], kartu: true },

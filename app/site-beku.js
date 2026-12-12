@@ -19,6 +19,16 @@
     obj[nama] = function () { if (mati(id)) return typeof nilaiMati === 'function' ? nilaiMati.apply(this, arguments) : nilaiMati; return asli.apply(this, arguments); };
   }
   var W = window, salah = false, kosong = '', nol = function () { return []; };
+  /* lembur-muratara-12des (Reza 12 Des: lembur di MURATARA "Disembunyikan"). SAKLAR PER SITE = sites.json site itu, "FITUR": { "LEMBUR": true } = tampil, false = sembunyi.
+     Tidak ditulis: site di LEMBUR_BELUM sembunyi, site lain (SERVO) tampil. Dicek tiap dipanggil. Yang ditutup hanya layar: server dan data lembur tidak berubah. */
+  var LEMBUR_BELUM = ['MTB'];
+  S.lemburMati = function () { try { var s = S.aktif(); if (!s || s.kode === 'SERVO') return false; var f = (s.FITUR || {}).LEMBUR; return f === true ? false : f === false || LEMBUR_BELUM.indexOf(s.kode) >= 0; } catch (e) { return false; } };
+  (function (P) { /* satu pintu: lembur.js, lemburfoto.js, lembursendiri.js, lemburtim.js, izin.js (riwayat) semuanya bertanya ke sini dulu */
+    if (!P || !P.punya || !P.daftar) return; var punya = P.punya, daftar = P.daftar, ini = function (f) { return /^pusatLembur/.test(String(f)); };
+    P.punya = function (f) { return ini(f) && S.lemburMati() ? false : punya.apply(P, arguments); };
+    P.daftar = function () { var d = daftar.apply(P, arguments); return S.lemburMati() ? d.filter(function (f) { return !ini(f); }) : d; };
+  })(window.WHL_API && window.WHL_API.Pusat);
+  (function (X) { if (!X || !X.ringkas) return; var asli = X.ringkas; X.ringkas = function () { return S.lemburMati() ? { aktif: false, status: '', mulai: '', sampai: '', menunggu: 0, bolehAcc: false, label: '', st: '' } : asli.apply(X, arguments); }; })(window.WHL_LEMBUR);
   bungkus(W.WHL_JALAN, 'boleh', 'jalan', salah);
   bungkus(W.WHL_HAZARD, 'boleh', 'hazard', salah);
   bungkus(W.WHL_HAZARD, 'bolehValidasi', 'hazard', salah);

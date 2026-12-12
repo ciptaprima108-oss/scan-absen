@@ -257,7 +257,7 @@
     APPS.push({ n: 'Mode Kios GASPOL', ic: '📟', d: 'pos', k: 'Tablet pos: GASPOL layar penuh, terbuka otomatis', u: SITE.adaKios && SITE.adaKios() ? K.GASPOL : '' }); /* satu-app-whl-12des: pindahan APK WHL Site, alamat kosong = tidak tampil */
     SITE.menu().forEach(function (m) { /* sites.json MENU: { n, k, ikon, d, dasar: INPUTDO|DASH|ABSEN, mode, peran: [...], kunci } */
       if (!m || !m.n) return; var dasar = String(K[m.dasar || 'INPUTDO'] || ''); if (dasar.indexOf('http') !== 0) return;
-      APPS.push({ n: String(m.n), ic: m.ic || '', ik: m.ikon || '', ikn: m.ikon || '', d: m.d || 'do', k: String(m.k || ''), u: m.mode ? dasar + (dasar.indexOf('?') < 0 ? '?' : '&') + 'mode=' + encodeURIComponent(m.mode) : dasar, kunci: m.kunci || '', peran: Array.isArray(m.peran) ? m.peran : null });
+      APPS.push({ n: String(m.n), ic: m.ic || '', ik: m.ikon || '', ikn: m.ikon || '', d: m.d || 'do', k: String(m.k || ''), u: m.mode ? dasar + (dasar.indexOf('?') < 0 ? '?' : '&') + 'mode=' + encodeURIComponent(m.mode) : dasar, kunci: m.mode === 'kasjasa' ? '' : m.kunci || '', izin: m.mode === 'kasjasa' ? 'kasJasa' : '', peran: Array.isArray(m.peran) ? m.peran : null }); /* kasjasa-tanpa-login-12des */
     });
   }
   function bukanMati(x) { if (!SITE || !x) return true; var id = x[1] === 'Nilai saya' ? 'nilai' : (x[4] || x[2]); return !(SITE.mati(id) || (x[4] && SITE.mati(x[4])) || (x[2] === 'ksn' && SITE.mati('kuesioner')) || (x[2] === 'kg:kuis' && SITE.mati('kuis'))); }
@@ -315,6 +315,7 @@
   function appsSaya() { var A = (SESI && SESI.user.apps) || []; return APPS.filter(function (a) {
     if (LAIN && !alamat(a)) return false; /* pilih-site-appwhl-10des: app yang tidak ada di site ini disembunyikan */
     if (SITE && SITE.mati('app:' + a.n)) return false; /* pilih-site-appwhl-10des: sites.json SEMBUNYI/BEKU */
+    if (a.izin && SESI && typeof SESI.user[a.izin] === 'boolean') return SESI.user[a.izin]; /* kasjasa-tanpa-login-12des: izin per orang (Kelola user) */
     if (a.peran) return A.indexOf('*') >= 0 || (!!SESI && a.peran.indexOf(SESI.user.peran) >= 0); /* pilih-site-appwhl-10des: menu khusus site = per peran */
     return A.indexOf('*') >= 0 || A.indexOf(a.d) >= 0 || (a.g && A.indexOf(a.g) >= 0); }); }
   function bolehUnit() { return !!SESI && ((SESI.user.rinci || []).indexOf('unit') >= 0 || SESI.user.admin || T.UNIT_PERAN.indexOf(SESI.user.peran) >= 0); }
@@ -325,6 +326,11 @@
   function bukaWeb(url) {
     if (!url) return; if (LAIN && K.GASPOL && url === K.GASPOL) { SITE.bukaKios(); return; } /* satu-app-whl-12des: GASPOL = mode kios layar penuh */ if (url === K.DASH && !bukaWeb.lengkap && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI)) { window.WHL_DASHAPP.buka(ctxDashApp()); return; } /* dashboard-app-native-11des: Dashboard WHL tampil di dalam app, versi web lewat tombol Buka versi lengkap */
     if (!navigator.onLine) { roti('Tidak ada internet.'); return; }
+    if (LAIN && SESI && K.INPUTDO && url === K.INPUTDO + '?mode=kasjasa') { /* kasjasa-tanpa-login-12des: tiket acak 1x pakai didaftarkan dengan sesi app, halaman dibuka saat itu juga (jendela baru tidak diblokir iPhone) */
+      var acak = new Uint8Array(24); window.crypto.getRandomValues(acak); var tiket = Array.prototype.map.call(acak, function (n) { return ('0' + n.toString(16)).slice(-2); }).join('');
+      API.Pusat.menuTiket(SESI, 'kasjasa', tiket).then(function (h) { if (h && h.login === false) keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); else if (h && !h.ok) roti(h.pesan || 'Kas Jasa belum bisa dibuka.'); }, function () { roti('Sinyal lemah. Buka Kas Jasa sekali lagi.'); });
+      url += '&tiket=' + tiket;
+    }
     try { sessionStorage.setItem('whlV2Tab', tab); } catch (e) { /* */ }
     var AD = window.AndroidDownloader; if (AD && typeof AD.bukaWeb === 'function') { try { AD.bukaWeb(url); return; } catch (e) { /* */ } } /* v3.6 (audit T2): APK -> WebView terpisah tanpa token */
     try { var CI = window.Capacitor; if (CI && CI.getPlatform && CI.getPlatform() === 'ios' && CI.Plugins && CI.Plugins.WhlAsli) { CI.Plugins.WhlAsli.bukaWeb({ url: url }); return; } } catch (e) { /* */ } /* app iPhone: peramban terpisah (SFSafariViewController) */
@@ -502,6 +508,7 @@
     var R = function (s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }, D = ((window.WHL_KONFIG || {}).TANPA_KOTAK_ABSEN || []).map(R);
     return [SESI.idProfil, SESI.idKetik, u.nrp, u.id, u.nik].some(function (x) { return x && D.indexOf(R(x)) >= 0; });
   }
+  function lemburMati() { return !!(SITE && SITE.lemburMati && SITE.lemburMati()); } /* lembur-muratara-12des */
   function kotakAbsen() {
     if (!SESI || SESI.user.peran === 'driver' || !ABSEN || !ABSEN.ok || tanpaKotakAbsen()) return '';
     var h = '';
@@ -512,7 +519,7 @@
       if (LB.status === 'DISETUJUI') sub = 'Lembur s/d ' + jt(LB.sampai) + ' (di-ACC)'; else if (LB.status === 'MENUNGGU') sub = 'Lembur s/d ' + jt(LB.sampai) + ' menunggu ACC'; else if (LB.status === 'DICABUT') sub = 'Lembur dicabut pimpinan'; else if (LB.status === 'DITOLAK') sub = 'Lembur ditolak';
       if (LB.label) sub = esc(LB.label); /* v3.16: badge status kerja dari server (sama dengan Pos Kontrol) */
       var tbAbsen = pl ? '' : '<button type="button" class="mlB" data-aksi="absen">' + (m ? 'Absen pulang' : 'Absen') + '</button>';
-      var tbLembur = LB.status === 'DISETUJUI' ? '<button type="button" class="mlB mlB2 hijau" data-aksi="lembur">Lembur s/d ' + jt(LB.sampai) + '</button>'
+      var tbLembur = lemburMati() ? '' /* lembur-muratara-12des */ : LB.status === 'DISETUJUI' ? '<button type="button" class="mlB mlB2 hijau" data-aksi="lembur">Lembur s/d ' + jt(LB.sampai) + '</button>'
         : '<button type="button" class="mlB mlB2" data-aksi="lembur">' + (m && LB.aktif && LB.status !== 'MENUNGGU' ? 'Ajukan lembur' : LB.status === 'MENUNGGU' ? 'Lembur menunggu' : 'Lembur') + '</button>';
       var tbAcc = LB.bolehAcc && LB.menunggu ? '<button type="button" class="mlAcc" data-aksi="lemburAcc">ACC lembur (' + LB.menunggu + ')</button>' : '';
       h = '<div class="mlBaris"><button type="button" class="mlI" data-ke="tab:absen">' + IK(m ? 'jam' : 'absen') + '</button><button type="button" class="mlT" data-ke="tab:absen"><b>' + (m ? (pl ? 'Sudah pulang ' + jt(pl.jam) : 'Sedang bertugas sejak ' + jt(m.jam)) : 'Belum absen masuk') + '</b><small>' + sub + '</small></button></div>'
@@ -755,6 +762,7 @@
   function ctxAsisten() { var c = ctxNota(); c.bukaNotif = bukaDariNotif; c.sesiHabis = function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }; return c; } /* v3.39 asisten-fanza-19nov: ACC dibuka lewat layar yang sudah ada */
   function ctxLembur() { return { sesi: function () { return SESI; }, roti: roti, perbarui: function () { try { if (SESI && (tab === 'beranda' || tab === 'absen') && !$('layarApp').classList.contains('sembunyi')) gambar(); } catch (e) { /* */ } } }; }
   function bukaLemburNotif() {
+    if (lemburMati()) { roti('Lembur belum dipakai di site ini.'); return; } /* lembur-muratara-12des */
     var L = window.WHL_LEMBUR, buka = function () { if (L.ringkas().bolehAcc) L.bukaAcc(ctxLembur()); else L.bukaAju(ctxLembur()); };
     if (!L.aktif()) { API.Pusat.cekUlang(true).then(function () { L.muat(ctxLembur()).then(buka); }); return; }
     L.muat(ctxLembur()).then(buka, buka);
@@ -1452,7 +1460,7 @@
     gayaHadir();
     var h = segmenAkt();
     if (SESI.user.peran === 'driver') return h + '<div class="kartu absenK"><div class="judulK">Absen saya hari ini</div><div class="status">' + chipAbsen() + '</div></div>';
-    h += '<div class="kecil" style="margin:0 6px 12px;line-height:1.5">Semua urusan kehadiranmu di satu tempat: absen, izin / cuti, dan lembur.</div>';
+    h += '<div class="kecil" style="margin:0 6px 12px;line-height:1.5">Semua urusan kehadiranmu di satu tempat: ' + (lemburMati() ? 'absen dan izin / cuti.' : 'absen, izin / cuti, dan lembur.') + '</div>'; /* lembur-muratara-12des */
     /* 1. Absen masuk / pulang */
     h += kartuHadir('absen', 'Absen masuk / pulang', 'Pindai wajah + GPS di lokasi site.', ['Absen pertama hari ini tercatat <b>Masuk</b>, berikutnya (minimal 2 jam kemudian) <b>Pulang</b>.', 'Jarak maks ' + esc((ABSEN && ABSEN.titik && ABSEN.titik.radius) || 100) + ' m dari titik site.'],
       '<div class="status" style="margin-top:10px">' + chipAbsen() + '</div>' + tombolAbsen());
@@ -1469,7 +1477,8 @@
     }
     /* 3. Lembur */
     var L = window.WHL_LEMBUR ? window.WHL_LEMBUR.ringkas() : { aktif: false };
-    if (L.aktif) {
+    if (lemburMati()) { /* lembur-muratara-12des: tanpa kartu Lembur, juga tanpa "Segera hadir" */ }
+    else if (L.aktif) {
       var st = L.status === 'DISETUJUI' ? '<span class="chip hijau">Lembur s/d ' + esc(String(L.sampai).replace(':', '.')) + '</span>' : L.status === 'MENUNGGU' ? '<span class="chip kuning">Lembur ' + esc(String(L.mulai).replace(':', '.')) + '–' + esc(String(L.sampai).replace(':', '.')) + ' menunggu ACC</span>' : L.status === 'DITOLAK' ? '<span class="chip merah">Lembur hari ini ditolak</span>' : L.status === 'DICABUT' ? '<span class="chip merah">Lembur dicabut</span>' : L.status === 'KEDALUWARSA' ? '<span class="chip">Lembur kedaluwarsa</span>' : '';
       if (L.label) st = '<span class="chip' + (L.st === 'habis' ? ' merah' : L.st === 'lembur' ? ' hijau' : L.st === 'tunggu' ? ' kuning' : '') + '">' + esc(L.label) + '</span>';
       h += kartuHadir('jam', 'Lembur', 'Ajukan jam lembur, pantau ACC pimpinan.', ['Untuk shift yang sedang berjalan; minta berapa jam, pimpinan menentukan jam saat ACC.', 'Status: menunggu ACC, disetujui, ditolak, dicabut, atau kedaluwarsa.'].concat(L.bolehAcc ? ['<b>Pimpinan:</b> setujui / tolak lembur tim.'] : []),
@@ -1701,6 +1710,7 @@
     var a = b.getAttribute('data-aksi');
     if (a === 'absen') { if (!navigator.onLine) { R.bunyi('gagal'); roti('Tidak ada internet. Nyalakan data / WiFi dulu.'); return; } R.getar('sedang'); try { sessionStorage.setItem('whlV2Tab', 'absen'); } catch (e) { /* */ } window.location.href = 'absen.html'; }
     else if (a === 'aktifAbsen') aktifAbsen();
+    else if (/^lembur/.test(a || '') && lemburMati()) roti('Lembur belum dipakai di site ini.'); /* lembur-muratara-12des */
     else if (a === 'lembur') { if (window.WHL_LEMBUR) window.WHL_LEMBUR.bukaAju(ctxNota()); } /* v3.15: tanpa server lembur -> "Fitur lembur segera hadir" */
     else if (a === 'lemburAcc') { if (window.WHL_LEMBUR) window.WHL_LEMBUR.bukaAcc(ctxNota()); }
     else if (a === 'izin') { R.getar(); bukaWeb(K.ABSEN + '?mode=izin'); }
@@ -1766,7 +1776,7 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* */ }
     if (!h) return;
     R.sukses({ judul: (h.tipe || 'Absen') + ' tercatat', sub: (h.nama ? h.nama + ' · ' : '') + 'pukul ' + String(h.jam || '').replace(':', '.') + (h.status && h.status !== 'Tepat' ? ' · ' + h.status : ''),
-      rinci: [['Jarak dari titik site', h.jarak != null ? h.jarak + ' m' : ''], ['Cocok wajah', h.wajah != null ? String(h.wajah) : ''], ['Lembur', h.lembur ? 'menunggu konfirmasi' : '']] }).then(function () { ABSEN = null; gambar(); Simpan.taruh(kunciAbsen(), null).then(muatAbsen, muatAbsen); }); /* percepat-app-16nov A2 */
+      rinci: [['Jarak dari titik site', h.jarak != null ? h.jarak + ' m' : ''], ['Cocok wajah', h.wajah != null ? String(h.wajah) : ''], ['Lembur', h.lembur && !lemburMati() ? 'menunggu konfirmasi' : ''] /* lembur-muratara-12des */] }).then(function () { ABSEN = null; gambar(); Simpan.taruh(kunciAbsen(), null).then(muatAbsen, muatAbsen); }); /* percepat-app-16nov A2 */
   }
 
   /* ---------- mulai ---------- */

@@ -161,6 +161,11 @@
   }
   function opsiDivisi(pilih) { return '<option value=""' + (!pilih ? ' selected' : '') + '>Ikut jabatan</option>' + (D.divisi || []).map(function (d) { return '<option' + (pilih === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join(''); }
   function ketPeran(k) { var p = (D.peran || []).filter(function (x) { return x.k === k; })[0]; return p ? p.ket : ''; }
+  function htmlKas(u, nilai) { /* kasjasa-tanpa-login-12des */
+    if (!u.kasJasa) return '';
+    return '<label class="kuTgl"><input type="checkbox" id="kuKas"' + ((u.kasJasa.tetap || nilai) ? ' checked' : '') + (u.kasJasa.tetap ? ' disabled' : '') + '> Boleh buka Kas Jasa</label>'
+      + '<div class="ket">' + (u.kasJasa.tetap ? 'Selalu boleh (pimpinan).' : 'Tanpa login lagi. Tambah deposit tetap hanya untuk peran admin & pimpinan.') + '</div>';
+  }
   function htmlNota(u, nilai) {
     if (!u.nota) return '';
     var dis = u.nota.viaPeran || u.nota.tetap;
@@ -179,7 +184,7 @@
     if (!kunci) {
       var pr = u.peranDiatur ? u.peran : '', dv = u.divisiDiatur ? u.divisi : '';
       h += '<div class="kuH2">Peran & akses</div><div class="kuKotak kuF"><label for="kuPeran">Peran</label><select class="isian" id="kuPeran">' + opsiPeran(pr, u.peranJabatan) + '</select><div class="ket" id="kuKetPeran">' + esc(ketPeran(pr || u.peranJabatan)) + '</div>'
-        + '<label for="kuDivisi">Divisi</label><select class="isian" id="kuDivisi">' + opsiDivisi(dv) + '</select>' + htmlNota(u, u.nota && u.nota.boleh)
+        + '<label for="kuDivisi">Divisi</label><select class="isian" id="kuDivisi">' + opsiDivisi(dv) + '</select>' + htmlNota(u, u.nota && u.nota.boleh) + htmlKas(u, u.kasJasa && u.kasJasa.boleh)
         + '<button type="button" class="tUtama" style="margin-top:12px" data-l="simpan">Simpan perubahan</button></div>';
     }
     if (!u.saya) {
@@ -213,7 +218,7 @@
     var f = FORM, u = f && f.u; if (!u) return '';
     return '<div class="kuKotak"><div class="kuAtas"><span class="kuAv' + (u.jenis === 'DRIVER' ? ' drv' : '') + '">' + esc(inisial(u.nama)) + '</span><div><h1>' + esc(u.nama) + '</h1><div class="sb">' + esc(u.jabatan || '-') + ' · ' + esc(u.idSamar) + '</div></div></div></div>'
       + '<div class="kuKotak kuF"><label for="kuPeran">Peran</label><select class="isian" id="kuPeran">' + opsiPeran(f.peran, u.peranJabatan) + '</select><div class="ket" id="kuKetPeran">' + esc(ketPeran(f.peran || u.peranJabatan)) + '</div>'
-      + '<label for="kuDivisi">Divisi</label><select class="isian" id="kuDivisi">' + opsiDivisi(f.divisi) + '</select>' + htmlNota(u, f.nota) + '</div>'
+      + '<label for="kuDivisi">Divisi</label><select class="isian" id="kuDivisi">' + opsiDivisi(f.divisi) + '</select>' + htmlNota(u, f.nota) + htmlKas(u, f.kas) + '</div>'
       + '<div class="kuH2">PIN pertama</div>'
       + '<button type="button" class="kuPilih' + (f.cara === 'sistem' ? ' on' : '') + '" data-l="cara:sistem"><b>🔐 PIN dibuat sistem (disarankan)</b><small>4 angka acak tampil sekali di layar ini. Sampaikan langsung ke orangnya, minta dia ganti di Akun &gt; Ganti PIN.</small></button>'
       + '<button type="button" class="kuPilih' + (f.cara === 'sendiri' ? ' on' : '') + '" data-l="cara:sendiri"><b>✍️ Orangnya buat PIN sendiri</b><small>Saat pertama masuk dengan nomor ID card. Siapa pun yang tahu nomornya bisa membuat PIN duluan, jadi minta orangnya segera masuk.</small></button>'
@@ -249,17 +254,18 @@
     }).catch(function (e) { sibukAksi = false; MODAL = null; roti((e && e.message) || 'Sinyal putus. Belum tersimpan, coba lagi.'); if (lapisEl) lapis(); });
   }
   function nilaiForm() {
-    var q = function (id) { return lapisEl && lapisEl.querySelector('#' + id); }, n = q('kuNota');
-    return { peran: q('kuPeran') ? q('kuPeran').value : '', divisi: q('kuDivisi') ? q('kuDivisi').value : '', nota: n && !n.disabled ? !!n.checked : null };
+    var q = function (id) { return lapisEl && lapisEl.querySelector('#' + id); }, n = q('kuNota'), kj = q('kuKas');
+    return { peran: q('kuPeran') ? q('kuPeran').value : '', divisi: q('kuDivisi') ? q('kuDivisi').value : '', nota: n && !n.disabled ? !!n.checked : null, kas: kj && !kj.disabled ? !!kj.checked : null };
   }
   function simpan() {
     var u = U, v = nilaiForm(), beda = [];
     var prLama = u.peranDiatur ? u.peran : '', dvLama = u.divisiDiatur ? u.divisi : '';
     if (v.peran !== prLama) beda.push('Peran: <b>' + esc(namaPeran(prLama || u.peranJabatan)) + '</b> → <b>' + esc(v.peran ? namaPeran(v.peran) : 'ikut jabatan (' + namaPeran(u.peranJabatan) + ')') + '</b>');
     if (v.divisi !== dvLama) beda.push('Divisi: <b>' + esc(u.divisi) + '</b> → <b>' + esc(v.divisi || 'ikut jabatan') + '</b>');
+    if (v.kas !== null && u.kasJasa && v.kas !== u.kasJasa.boleh) beda.push('Kas Jasa: <b>' + (v.kas ? 'diizinkan' : 'dicabut') + '</b>');
     if (v.nota !== null && u.nota && v.nota !== u.nota.boleh) beda.push('Nota bengkel: <b>' + (v.nota ? 'diizinkan' : 'dicabut') + '</b>');
     if (!beda.length) { roti('Tidak ada yang berubah.'); return; }
-    var data = { ref: u.ref }; if (v.peran !== prLama) data.peran = v.peran; if (v.divisi !== dvLama) data.divisi = v.divisi; if (v.nota !== null) data.nota = v.nota;
+    var data = { ref: u.ref }; if (v.peran !== prLama) data.peran = v.peran; if (v.divisi !== dvLama) data.divisi = v.divisi; if (v.nota !== null) data.nota = v.nota; if (v.kas !== null) data.kasJasa = v.kas;
     var kuat = v.peran === 'pimpinan' || v.peran === 'penuh';
     tanya({ judul: 'Simpan perubahan ' + u.nama + '?', isi: beda.join('<br>') + (kuat ? '<br><br>⚠️ Peran ini bisa melihat semua data termasuk angka uang.' : '') + '<br><br>Berlaku saat app orangnya dibuka lagi (≤ 5 menit).', tombol: 'Simpan', bahaya: kuat,
       jalan: function () { kirim('ubah', data, function (h) { roti(h.sama ? 'Tidak ada yang berubah.' : 'Tersimpan.'); }); } });
@@ -280,10 +286,10 @@
     tanya({ judul: 'Aktifkan lagi ' + u.nama + '?', isi: 'Orangnya bisa masuk lagi dengan PIN lamanya (kalau sudah punya). Kalau lupa PIN, pakai Reset PIN.', tombol: 'Aktifkan',
       jalan: function () { kirim('aktifkan', { ref: u.ref }, function () { roti('Akun aktif lagi.'); }); } });
   }
-  function pilihBaru(ref) { var u = cariRef(ref); if (!u) return; FORM = { u: u, peran: '', divisi: '', nota: !!(u.nota && u.nota.boleh), cara: 'sistem' }; layar = 'buat'; lapis(); }
+  function pilihBaru(ref) { var u = cariRef(ref); if (!u) return; FORM = { u: u, peran: '', divisi: '', nota: !!(u.nota && u.nota.boleh), kas: !!(u.kasJasa && u.kasJasa.boleh), cara: 'sistem' }; layar = 'buat'; lapis(); }
   function buatAkun() {
-    var f = FORM, u = f.u, v = nilaiForm(); f.peran = v.peran; f.divisi = v.divisi; if (v.nota !== null) f.nota = v.nota;
-    var data = { ref: u.ref, peran: f.peran, divisi: f.divisi, cara: f.cara }; if (v.nota !== null) data.nota = v.nota;
+    var f = FORM, u = f.u, v = nilaiForm(); f.peran = v.peran; f.divisi = v.divisi; if (v.nota !== null) f.nota = v.nota; if (v.kas !== null) f.kas = v.kas;
+    var data = { ref: u.ref, peran: f.peran, divisi: f.divisi, cara: f.cara }; if (v.nota !== null) data.nota = v.nota; if (v.kas !== null) data.kasJasa = v.kas;
     var kuat = f.peran === 'pimpinan' || f.peran === 'penuh';
     tanya({ judul: 'Buat akun ' + u.nama + '?', isi: 'Peran: <b>' + esc(f.peran ? namaPeran(f.peran) : 'ikut jabatan (' + namaPeran(u.peranJabatan) + ')') + '</b><br>Divisi: <b>' + esc(f.divisi || 'ikut jabatan') + '</b><br>PIN: <b>' + (f.cara === 'sistem' ? 'dibuat sistem, tampil sekali' : 'dibuat orangnya sendiri') + '</b>' + (kuat ? '<br><br>⚠️ Peran ini bisa melihat semua data termasuk angka uang.' : ''), tombol: 'Buat akun', bahaya: kuat,
       jalan: function () { kirim('buatAkun', data, function (h) { var nm = u.nama; FORM = null; U = cariRef(u.ref); layar = U ? 'detail' : 'daftar'; if (h.pin) MODAL = { pin: h.pin, nama: nm }; else roti('Akun dibuat. Minta orangnya masuk & buat PIN.'); }); } });
@@ -301,7 +307,7 @@
     if (n === 'orang') { bukaOrang(v); return; }
     if (n === 'tambah') { TCARI = ''; layar = 'tambah'; lapis(); return; }
     if (n === 'pilihBaru') { pilihBaru(v); return; }
-    if (n === 'cara') { if (FORM) { var nv = nilaiForm(); FORM.peran = nv.peran; FORM.divisi = nv.divisi; if (nv.nota !== null) FORM.nota = nv.nota; FORM.cara = v; } lapis(); return; }
+    if (n === 'cara') { if (FORM) { var nv = nilaiForm(); FORM.peran = nv.peran; FORM.divisi = nv.divisi; if (nv.nota !== null) FORM.nota = nv.nota; if (nv.kas !== null) FORM.kas = nv.kas; FORM.cara = v; } lapis(); return; }
     if (n === 'buatAkun') { buatAkun(); return; }
     if (n === 'simpan') { simpan(); return; }
     if (n === 'resetPin') { resetPin(); return; }

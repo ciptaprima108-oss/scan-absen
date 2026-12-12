@@ -153,7 +153,7 @@
   }
   function tutup() {
     if (!el) return; var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200);
-    berhentiPoll(); urut++;
+    berhentiPoll(); urut++; memuat = false; SUSUL = [];
   }
   function kembali() { if (!el) return false; if (!mundur()) tutup(); return true; }
 
@@ -164,18 +164,50 @@
   function buangCache() { try { localStorage.removeItem(CACHE); } catch (e) { /* */ } }
   function galatJaringan(e) { var t = String((e && e.message) || e || ''); return !t || /load failed|failed to fetch|networkerror|network request failed|network connection was lost|internet connection appears|timed out|lama menjawab|sibuk|HTTP 5\d\d|HTTP 429|abort/i.test(t); }
   function jamHp(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
+  /* dashboard-app-cepat-12des */
+  /* Server cepat: 'ringkas' arg 'cepat' = simpanan server apa adanya + daftar bagian yang lama (basi) / belum ada (belum). Bagian itu diambil
+   * berbarengan lewat 'siap'; tiap jawaban = gabungan terbaru, hitungannya di server. Server lama (tanpa h.cepat) tetap jalan seperti dulu. */
+  var SUSUL = [], SISA = [], NB = { pos: 'Pos Kontrol', gps: 'GPS', sheet: 'catatan ritase', ton: 'timbangan DO' };
+  function belum(b) { return !!(D && D.belum && D.belum.indexOf(b) >= 0); }
+  function terima(h) {
+    SISA = h.belum || [];
+    if (D && D.ok && D.hariTambang === h.hariTambang && (D.site || {}).kode === (h.site || {}).kode) {
+      var n = SISA.length, m = (D.belum || []).length;
+      if (n > m || (n === m && D.cepat && !D.dariHp && n0(D.serverEpoch) > n0(h.serverEpoch))) return; /* jangan mengganti layar lengkap dengan yang belum lengkap / lebih lama */
+    }
+    D = h; if (!SISA.length) simpanCache(h);
+  }
+  function susul(L, paksa, aku, ke) {
+    SUSUL = L.slice(); memuat = true; var putus = 0; if (el && !sedangKetik()) lapis();
+    return Promise.all(L.map(function (b) {
+      var S = sesi(), usai = function () { SUSUL = SUSUL.filter(function (x) { return x !== b; }); if (el && !sedangKetik()) lapis(); };
+      return API.Pusat.panggil('pusatDashApp', [S && S.tokenPusat, 'siap', b + (paksa ? '!' : '')], 60000).then(function (h) {
+        if (aku !== urut) return;
+        if (h && h.login === false) { memuat = false; SUSUL = []; buangCache(); tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return; }
+        if (h && h.ok && h.cepat) terima(h); usai();
+      }, function () { if (aku !== urut) return; putus++; usai(); });
+    })).then(function () {
+      if (aku !== urut) return;
+      if (SISA.length && ke < 8) return new Promise(function (ok) { setTimeout(ok, 4000); }).then(function () { if (aku !== urut || !el) { return; } return susul(SISA.slice(), false, aku, ke + 1); });
+      memuat = false; if (putus === L.length) galat = 'Sinyal / server lambat, data terbaru belum terambil.';
+      if (el && !sedangKetik()) lapis();
+    });
+  }
   function muat(paksa, diam) {
-    var aku = ++urut, maks = diam ? 2 : 3; memuat = true; UL = ''; if (!diam) galat = ''; if (el) lapis();
+    var aku = ++urut, maks = diam ? 2 : 3; memuat = true; UL = ''; SUSUL = []; if (!diam) galat = ''; if (el) lapis();
     if (!D) { var c = ambilCache(); if (c) { D = c; if (el) lapis(); } }
     function ulang(ke) {
       UL = 'Sinyal / server lambat, mencoba lagi… (' + (ke + 1) + '/' + maks + ')'; if (el) lapis();
       return new Promise(function (ok) { setTimeout(ok, JEDA[ke - 1] || 6000); }).then(function () { if (aku !== urut || !el) { memuat = false; return; } return coba(ke + 1); });
     }
+    var cara = 'cepat';
     function coba(ke) {
       var S = sesi();
-      return API.Pusat.panggil('pusatDashApp', [S && S.tokenPusat, 'ringkas', paksa ? 'paksa' : ''], 60000).then(function (h) {
+      return API.Pusat.panggil('pusatDashApp', [S && S.tokenPusat, 'ringkas', cara], 60000).then(function (h) {
         if (aku !== urut) return;
         if (h && h.sibuk && ke < maks) return ulang(ke);
+        if (h && h.ok && h.cepat) { UL = ''; galat = ''; terima(h); var L = paksa ? (h.semua || []) : (h.belum || []).concat(h.basi || []); if (L.length) return susul(L, paksa, aku, 1); memuat = false; if (el) lapis(); return; }
+        if (h && h.ok && paksa && cara === 'cepat') { cara = 'paksa'; return coba(ke); } /* server lama: tombol muat ulang tetap baca ulang */
         memuat = false; UL = '';
         if (!h || !h.ok) {
           galat = (h && h.pesan) || 'Dashboard belum bisa dimuat.';
@@ -238,6 +270,7 @@
 
   /* Kartu utama: SATU angka besar yang selalu berarti. Urutan sumber: catatan admin hari ini -> GPS hari ini -> hari terakhir yang terisi. */
   function utama() {
+    if (belum('sheet') || (belum('gps') && !(n0(((D.produksi || {}).total || {}).ritHari) > 0))) return { v: null, jd: 'Ritase hari ini', nt: 'Sedang mengambil ' + (belum('sheet') ? NB.sheet : 'hitungan GPS') + '…', sb: 0 };
     var P = D.produksi || {}, G = D.gps || {}, hari = n0(P.hari), T = P.total || {}, akhir = terisi();
     if (P.ok && n0(T.ritHari) > 0) return { v: n0(T.ritHari), jd: 'Ritase hari ini', nt: G.ok && n0(G.totalRit) ? 'Dari catatan admin. GPS mencatat ' + ang(G.totalRit, 0) + ' rit.' : 'Dari catatan admin, bisa masih bertambah.', sb: hari - 1 };
     if (G.ok && n0(G.totalRit) > 0) return { v: n0(G.totalRit), jd: 'Ritase hari ini', nt: 'Hitungan GPS. Catatan admin hari ini belum diisi.', sb: hari - 1 };
@@ -250,12 +283,14 @@
       + '<div class="bs"><b>' + (U.v == null ? '–' : ang(U.v, 0)) + '</b><span>rit</span></div><div class="nt">' + esc(U.nt) + '</div>'
       + '<div class="br"><div><span>' + (U.sb > 0 && U.sb !== hari - 1 ? esc(namaTgl(U.sb)) : 'Kemarin') + '</span><b>' + (sb == null ? '–' : blm ? '<i>belum diisi</i>' : ang(sb, 0) + ' <i>rit</i>') + '</b></div>'
       + '<div><span>Bulan ini</span><b>' + (P.ok ? ang((P.total || {}).ritMtd, 0) + ' <i>rit</i>' : '–') + '</b></div></div></div>'
-      + '<p class="dsaJam">' + esc(namaHari()) + ' (06.00–06.00), data jam ' + esc(String(D.jam || '').replace(':', '.')) + '</p>';
+      + '<p class="dsaJam">' + esc(namaHari()) + ' (06.00–06.00)' + (D.jam ? ', data jam ' + esc(String(D.jam).replace(':', '.')) : '') + (SUSUL.length ? '. Sedang mengambil ' + esc(SUSUL.map(function (b) { return NB[b] || b; }).join(', ')) + '…' : '') + '</p>';
   }
   function namaHari() { var x = tglKe(D.hariTambang); return isNaN(x) ? (D.hariLabel || '') : HRP[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + BL[x.getUTCMonth()]; }
   function warnaSite() { var T = window.WHL_SITE_TEMA, W = T && T.warna ? T.warna(siteAktif() || K.SITE || { kode: tronSaja() ? 'MTB' : 'SERVO' }) : { utama: '#1565C0', tua: '#0D3C7A' }; return [['--dA', W.utama], ['--dB', W.tua], ['--dP', W.utama]]; }
 
+  function tungguUnit() { return '<div class="dsaKartu"><div class="dsaKosong"><span class="putar"></span> Mengambil status unit…</div></div>'; }
   function bagianUnit() {
+    if (D.cepat && !D.ringkas) return '<div class="dsaJd">Status unit</div>' + tungguUnit();
     var R = D.ringkas || {}, tot = n0(R.total), PA = R.perArmada || {}, AR = Object.keys(PA).filter(function (a) { return a && a !== 'Lain'; });
     return '<div class="dsaJd">' + tot + ' unit<small>' + (tronSaja() ? 'Tronton' : AR.map(function (a) { return esc(a) + ' ' + PA[a].total; }).join(' · ')) + '</small><button type="button" data-d="arti">Arti status</button></div>'
       + '<div class="dsaKartu"><div class="dsaStack" aria-hidden="true">' + URUTAN.map(function (k) { return R[k] ? '<i style="flex:' + R[k] + ';background:var(' + ST[k].c + ')"></i>' : ''; }).join('') + '</div><div class="dsaKotak">'
@@ -289,7 +324,8 @@
       h += '<div class="dsaBaris"><span>' + esc(labelA(x.a)) + '</span><b>' + ang(x.ritMtd, 0) + ' rit' + (T ? ' · ' + (T.kira ? '± ' : '') + ang(T.v, 0) + ' ton' + (T.ket ? '<small>' + esc(T.ket) + '</small>' : '') : '') + '</b></div>';
       if (x.target && T) { var ps = T.v / x.target * 100; h += '<div class="dsaBar"><i style="width:' + Math.min(100, ps) + '%"></i></div><div class="dsaKecil" style="margin:0 0 6px">' + (T.kira ? '± ' : '') + ang(ps, 1) + '% dari target ' + ang(x.target, 0) + ' ton</div>'; }
     });
-    if (kosong) h += '<div class="dsaKecil">Tonase belum tercatat di sheet ritase, jadi tidak ditampilkan.</div>';
+    if (kosong && belum('ton')) h += '<div class="dsaKecil">Tonase sedang dihitung dari timbangan DO…</div>';
+    else if (kosong) h += '<div class="dsaKecil">Tonase belum tercatat di sheet ritase, jadi tidak ditampilkan.</div>';
     return h + '</div>';
   }
 
@@ -387,6 +423,7 @@
   }
   function htmlDaftar() { var L = saringUnit(); return L.length ? L.map(kartuUnit).join('') : '<div class="dsaKosong">Tidak ada unit yang cocok.</div>'; }
   function halUnit() {
+    if (D.cepat && !D.ringkas) return tungguUnit();
     var R = D.ringkas || {}, AR = Object.keys(R.perArmada || {}).filter(function (a) { return a && a !== 'Lain'; });
     var h = '<div class="dsaSaring">' + [['semua', 'Semua', R.total]].concat(['bd', 'jalan', 'siap', 'standby'].map(function (k) { return [k, ST[k].n, R[k]]; })).map(function (x) { return '<button type="button" data-d="saring:' + x[0] + '" class="' + (SARING === x[0] ? 'on' : '') + '">' + x[1] + ' ' + n0(x[2]) + '</button>'; }).join('') + '</div>';
     if (!tronSaja() && AR.length > 1) h += '<div class="dsaSaring">' + [''].concat(AR).map(function (a) { return '<button type="button" data-d="armada:' + esc(a) + '" class="' + (ARMADA === a ? 'on' : '') + '">' + (a ? esc(a) : 'Semua armada') + '</button>'; }).join('') + '</div>';

@@ -31,7 +31,7 @@
 
   /* ---------- simpan di HP (tampil instan saat app dibuka) ---------- */
   function simpanLokal() { try { localStorage.setItem(KUNCI, JSON.stringify({ t: DATA_T, d: DATA })); } catch (e) { /* penuh / diblokir */ } }
-  function ambilLokal() { try { var o = JSON.parse(localStorage.getItem(KUNCI) || 'null'); if (o && o.d && o.d.ok) { DATA = o.d; DATA_T = o.t || 0; } } catch (e) { /* */ } }
+  function ambilLokal() { try { var o = JSON.parse(localStorage.getItem(KUNCI) || 'null'); if (o && o.d && o.d.ok) { DATA = o.d; DATA_T = o.t || 0; saringHilang(); /* lembur-muratara-12des */ } } catch (e) { /* */ } }
 
   function muat(paksa) {
     if (MUAT) return MUAT;
@@ -61,7 +61,8 @@
     return MUAT_ACC;
   }
   function kunciAcc(a) { return a.jenis + '|' + a.id; }
-  function saringHilang() { if (!DATA || !DATA.acc) return; var k = Date.now(); DATA.acc = DATA.acc.filter(function (a) { var t = HILANG[kunciAcc(a)]; return !(t && k - t < HILANG_MS); }); }
+  function tanpaLembur() { var s = window.WHL_SITE; return !!(s && s.lemburMati && s.lemburMati()); } /* lembur-muratara-12des */
+  function saringHilang() { if (!DATA || !DATA.acc) return; var k = Date.now(); if (tanpaLembur()) { DATA.acc = DATA.acc.filter(function (a) { return a.jenis !== 'lembur'; }); if (DATA.accGagal) delete DATA.accGagal.lembur; } /* lembur-muratara-12des */ DATA.acc = DATA.acc.filter(function (a) { var t = HILANG[kunciAcc(a)]; return !(t && k - t < HILANG_MS); }); }
 
   /* ---------- gaya ---------- */
   function gaya() {
@@ -224,7 +225,7 @@
   }
   function htmlAcc(d) {
     var acc = d.acc || [];
-    if (!acc.length) return '<div class="kartu afKosong">✅<b>Semua ACC beres</b>Tidak ada kasbon, lembur, izin, atau tukar poin yang menunggu Bapak.</div>' + gagalAcc(d);
+    if (!acc.length) return '<div class="kartu afKosong">✅<b>Semua ACC beres</b>Tidak ada kasbon, ' + (tanpaLembur() ? '' : 'lembur, ') + 'izin, atau tukar poin yang menunggu Bapak.</div>' + gagalAcc(d);
     var h = '', grup = {};
     acc.forEach(function (a) { (grup[a.jenis] = grup[a.jenis] || []).push(a); });
     ['kasbon', 'lembur', 'izin', 'tukar'].forEach(function (j) {
@@ -232,7 +233,7 @@
       h += '<div class="afH"><span>' + J[0] + ' ' + J[1] + ' · ' + L.length + '</span><button type="button" class="afTb" data-af="acc:' + j + '">' + J[2] + ' ›</button></div>';
       L.forEach(function (a) { h += htmlKartuAcc(a, J); }); /* asisten-acc-langsung-20nov */
     });
-    return '<div class="afPita">Yang menunggu ACC Bapak, paling lama di atas. Merah = lebih dari 2 jam. Setujui / Tolak langsung di kartu; Detail = halaman lengkap (lampiran, atur jam lembur). Nota pengajuan di-ACC admin Input DO (bukan antrean Bapak).</div>' + h + gagalAcc(d);
+    return '<div class="afPita">Yang menunggu ACC Bapak, paling lama di atas. Merah = lebih dari 2 jam. Setujui / Tolak langsung di kartu; Detail = halaman lengkap (lampiran' + (tanpaLembur() ? '' : ', atur jam lembur') + '). Nota pengajuan di-ACC admin Input DO (bukan antrean Bapak).</div>' + h + gagalAcc(d);
   }
   function gagalAcc(d) { var g = d.accGagal || {}, k = Object.keys(g); return k.length ? '<div class="afPita gagal">Belum terbaca: ' + esc(k.join(', ')) + ' — coba Segarkan.</div>' : ''; }
   function bukaAcc(j, id) {

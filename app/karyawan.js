@@ -142,6 +142,7 @@
   }
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); FORM = null; U = null; EK = null; LIHAT = null; ATUR = null; if (CTX && CTX.perbarui) CTX.perbarui(); }
   function kembali() {
+    if (window.WHL_REKDRV && window.WHL_REKDRV.kembali()) return true; /* rekening-vendor-otomatis-12des */
     if (!lapisEl) return false;
     if (LIHAT) { LIHAT = null; lapis(); return true; }
     if (ATUR) { ATUR = null; lapis(); return true; }
@@ -234,6 +235,7 @@
       + '<div class="kbCari"><input id="kbCari" class="isian" type="search" placeholder="Cari nama, ID, jabatan, lambung…" value="' + esc(F.cari) + '" autocomplete="off"></div>'
       + '<div class="kbSeg">' + [['SEMUA', 'Semua ' + Rg.total], ['STAF', 'Staf ' + Rg.staf], ['DRIVER', 'Driver ' + Rg.driver]].map(function (x) { return '<button type="button" data-l="jenis:' + x[0] + '" class="' + (F.jenis === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' + htmlStatusNon() /* karyawan-nonaktif-30nov */
       + kvdChipPt(Rg) /* kimper-app-cek-3des */
+      + (window.WHL_REKDRV && window.WHL_REKDRV.tombol(CTX) ? '<div class="kbChips">' + window.WHL_REKDRV.tombol(CTX) + '</div>' : '') /* rekening-vendor-otomatis-12des */
       + '<div class="kbChips"><button type="button" class="kbChip mrh' + (F.kurang ? ' on' : '') + '" data-l="kurang">' + (F.kurang ? '✓ ' : '') + 'Belum lengkap · ' + (Rg.total - Rg.lengkap) + '</button>'
       + '<button type="button" class="kbChip' + (!F.divisi ? ' on' : '') + '" data-l="divisi:">Semua divisi</button>'
       + div.map(function (d) { return '<button type="button" class="kbChip' + (F.divisi === d ? ' on' : '') + '" data-l="divisi:' + esc(d) + '">' + esc(d) + ' · ' + Rg.divisi[d] + '</button>'; }).join('') + '</div>'
@@ -295,6 +297,9 @@
     ['ID', 'KTP', 'SIM'].forEach(function (j) { var s = fotoSrc(U.id, j); if (s) FORM.prev[j] = s; });
     layar = 'form'; lapis(); if (!OPSI) muatOpsi().then(function () { if (lapisEl && layar === 'form') lapis(); });
   }
+  function vendorPilih(dari) { return window.WHL_REKDRV ? window.WHL_REKDRV.pilihan(dari, D, FORM.isi.vendor) : ['PT.WHL']; } /* rekening-vendor-otomatis-12des */
+  function driverWhl() { return /^(PT)?(WHL)?$/.test(String(FORM.isi.vendor || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); }
+  function htmlRekBeda() { return FORM.rekBeda ? '<label class="kbCent"><input type="checkbox" id="kbGantiRek"' + (FORM.gantiRek ? ' checked' : '') + '> Ya, pakai rekening ini</label>' : ''; }
   function inp(k, lbl, o) {
     o = o || {}; var v = FORM.isi[k] || '', ai = FORM.ai[k] ? '<span class="ai">AI</span>' : '', w = o.wajib ? ' <span class="wajib">*</span>' : '';
     var atr = ' id="kbF_' + k + '" data-k="' + k + '"' + (o.dis ? ' disabled' : '') + (o.max ? ' maxlength="' + o.max + '"' : '') + (o.list ? ' list="' + o.list + '"' : ''); /* app-tambah-driver-29nov: datalist lambung */
@@ -394,11 +399,11 @@
     h += inp('alamat', 'Alamat (sesuai KTP)', { panjang: true });
     h += '<div class="dua"><div>' + inp('noSim', 'No SIM', { max: 20 }) + '</div><div>' + inp('golSim', 'Gol SIM', { pilih: ['A', 'B1', 'B1 UMUM', 'B2', 'B2 UMUM', 'C'] }) + '</div></div>';
     h += inp('simBerlaku', 'SIM berlaku s/d', { tipe: 'date' });
-    h += '<div class="dua"><div>' + inp('vendor', 'Vendor', { max: 30 }) + '</div><div>' + inp('kop', 'No KOP (kalau ada)', { max: 40 }) + '</div></div>';
+    h += '<div class="dua"><div>' + inp('vendor', 'Vendor / perusahaan', { pilih: vendorPilih(OPSI) }) /* rekening-vendor-otomatis-12des */ + '</div><div>' + inp('kop', 'No KOP (kalau ada)', { max: 40 }) + '</div></div>';
     if (FORM.isi.kop) h += inp('kopBerlaku', 'KOP berlaku s/d', { tipe: 'date' });
     h += '<div class="kbH2">Rekening Bank</div><label>Bank</label><input class="isian" type="text" value="BCA" disabled aria-readonly="true" style="font-weight:800">'
       + inp('noRek', 'No rekening BCA (10 angka)', { wajib: true, tipe: 'text', num: true, max: 10 }) + inp('namaRek', 'Nama pemilik rekening', { max: 60 }); /* kk-rekening-2des: bank selalu BCA */
-    h += inp('catatan', 'Catatan (boleh kosong)', { max: 200 });
+    h += inp('catatan', 'Catatan (boleh kosong)', { max: 200 }) + htmlRekBeda(); /* rekening-vendor-otomatis-12des */
     if (baru && FORM.namaSama) h += '<label class="kbCent"><input type="checkbox" id="kbOrangBeda"' + (FORM.orangBeda ? ' checked' : '') + '> Orang berbeda (nama sama dengan karyawan lain)</label>';
     if (FORM.galat) h += '<div class="kbGalat">' + esc(FORM.galat) + '</div>';
     var sibuk = FORM.kirim || Object.keys(FORM.proses).some(function (k) { return FORM.proses[k]; });
@@ -426,9 +431,10 @@
   function bacaFile(f) { return new Promise(function (ok, gagal) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { gagal(new Error('File tidak bisa dibaca.')); }; r.readAsDataURL(f); }); }
   function ubah(ev) {
     var t = ev.target; if (!t) return;
+    if (t.id === 'kbGantiRek' && FORM) { FORM.gantiRek = t.checked ? FORM.rekBeda : ''; return; } /* rekening-vendor-otomatis-12des */
     if (t.id === 'kbOrangBeda' && FORM) { FORM.orangBeda = !!t.checked; return; }
     if (t.id === 'kbAturPutih' && ATUR) { ATUR.putih = !!t.checked; gambarAtur(); return; }
-    if (t.getAttribute('data-k') && FORM) { FORM.isi[t.getAttribute('data-k')] = t.value; delete FORM.ai[t.getAttribute('data-k')]; if (t.getAttribute('data-k') === 'kop') lapis(); kartuForm(); return; }
+    if (t.getAttribute('data-k') && FORM) { FORM.isi[t.getAttribute('data-k')] = t.value; delete FORM.ai[t.getAttribute('data-k')]; if (/^(kop|vendor)$/.test(t.getAttribute('data-k')) /* rekening-vendor-otomatis-12des */) lapis(); kartuForm(); return; }
     var j = t.getAttribute('data-f'); if (!j || !FORM) return;
     var f = t.files && t.files[0]; t.value = ''; if (!f) return;
     if (!/^image\//.test(f.type || 'image/')) { roti('Pilih file foto.'); return; }
@@ -476,8 +482,9 @@
     if (isi.nikKtp && isi.nikKtp.replace(/\D/g, '').length !== 16) kurang.push('NIK KTP harus 16 angka');
     if (kurang.length) { form.galat = 'Belum lengkap: ' + kurang.join(', ') + '.'; lapis(); return; }
     form.kirim = true; form.galat = ''; lapis();
-    panggil('pusatKbSimpan', [{ mode: form.mode, id: form.id || '', isi: isi, foto: form.foto, mini: form.mini, orangBeda: !!form.orangBeda }], 90000).then(function (h) {
+    panggil('pusatKbSimpan', [{ mode: form.mode, id: form.id || '', isi: isi, foto: form.foto, mini: form.mini, orangBeda: !!form.orangBeda, gantiRek: form.gantiRek || '' /* rekening-vendor-otomatis-12des */ }], 90000).then(function (h) {
       form.kirim = false;
+      form.rekBeda = h && h.rekBeda ? isi.noRek : ''; form.gantiRek = ''; /* rekening-vendor-otomatis-12des */
       if (!h || !h.ok) { form.galat = (h && h.pesan) || 'Gagal simpan.'; if (h && h.namaSama) form.namaSama = true; if (h && h.login === false && CTX && CTX.sesiHabis) CTX.sesiHabis(); if (lapisEl && FORM === form) lapis(); return; }
       if (R.bunyi) R.bunyi('sukses'); roti(h.pesan + (h.kurang && h.kurang.length ? ' Masih kurang: ' + h.kurang.join(', ') + '.' : ''));
       Object.keys(FOTO).forEach(function (k) { if (k.indexOf(h.id + '|') === 0) delete FOTO[k]; });
@@ -531,7 +538,7 @@
   /* ---------- app-tambah-driver-29nov: DRIVER BARU / UBAH DRIVER ----------
    * Satu simpan -> DATA KARYAWAN + REGISTER ID + KARTU DRIVER (GASPOL / Input DO / uang jalan) + DATA KIMPER (antre ±1-15 mnt).
    * Server: KaryawanDriverBaru.gs (pusatKbDriverOpsi / Unggah / Simpan / Sinkron / Info). Gagal sebagian = "BELUM SINKRON" + tombol Coba lagi. */
-  var ISIAN_DRV = ['nama', 'panggilan', 'nikKtp', 'tempatLahir', 'tglLahir', 'jk', 'agama', 'golDarah', 'kawin', 'alamat', 'hp', 'tglMasuk', 'noSim', 'golSim', 'simBerlaku', 'vendor', 'kop', 'kopBerlaku', 'catatan'];
+  var ISIAN_DRV = ['noRek', 'namaRek', /* rekening-vendor-otomatis-12des */ 'nama', 'panggilan', 'nikKtp', 'tempatLahir', 'tglLahir', 'jk', 'agama', 'golDarah', 'kawin', 'alamat', 'hp', 'tglMasuk', 'noSim', 'golSim', 'simBerlaku', 'vendor', 'kop', 'kopBerlaku', 'catatan'];
   function muatDriverOpsi() {
     return panggil('pusatKbDriverOpsi', [], 40000).then(function (h) { if (h && h.ok) { DOPSI = h; if (lapisEl && (layar === 'daftar' || layar === 'form')) lapis(); } return DOPSI; }).catch(function () { return null; });
   }
@@ -582,10 +589,12 @@
     h += inp('simBerlaku', 'SIM berlaku s/d', { wajib: baru, tipe: 'date' });
     h += '<div class="dua"><div>' + inp('lambung', 'Lambung (kalau sudah ada)', { max: 20, list: 'kbdLambung' }) + '</div><div>' + inp('hp', 'No HP', { tipe: 'tel', num: true, max: 16 }) + '</div></div>';
     h += '<datalist id="kbdLambung">' + ((DOPSI && DOPSI.lambung) || []).map(function (l) { return '<option value="' + esc(l) + '">'; }).join('') + '</datalist>';
-    h += '<div class="dua"><div>' + inp('kop', 'No KOP / Kimper (kalau ada)', { max: 40 }) + '</div><div>' + inp('vendor', 'Vendor', { max: 30 }) + '</div></div>';
+    h += '<div class="dua"><div>' + inp('kop', 'No KOP / Kimper (kalau ada)', { max: 40 }) + '</div><div>' + inp('vendor', 'Vendor / perusahaan', { pilih: vendorPilih(DOPSI || OPSI) }) /* rekening-vendor-otomatis-12des */ + '</div></div>';
     if (FORM.isi.kop) h += inp('kopBerlaku', 'KOP berlaku s/d', { tipe: 'date' });
     h += inp('alamat', 'Alamat (sesuai KTP)', { panjang: true });
-    h += inp('catatan', 'Catatan (boleh kosong)', { max: 200 });
+    if (driverWhl()) h += '<div class="kbH2">Rekening gaji (khusus driver PT WHL)</div><label>Bank</label><input class="isian" type="text" value="BCA" disabled aria-readonly="true" style="font-weight:800">'
+      + inp('noRek', 'No rekening BCA (10 angka, boleh menyusul)', { tipe: 'text', num: true, max: 10 }) + inp('namaRek', 'Nama pemilik rekening', { max: 60 }); /* rekening-vendor-otomatis-12des */
+    h += inp('catatan', 'Catatan (boleh kosong)', { max: 200 }) + htmlRekBeda();
     if (FORM.namaSama) h += '<label class="kbCent"><input type="checkbox" id="kbOrangBeda"' + (FORM.orangBeda ? ' checked' : '') + '> Orang berbeda (nama sama / mirip driver lain)</label>';
     if (FORM.galat) h += '<div class="kbGalat">' + esc(FORM.galat) + '</div>';
     var sibuk = FORM.kirim || Object.keys(FORM.proses).some(function (k) { return FORM.proses[k]; });
@@ -596,13 +605,15 @@
     var form = FORM, isi = {}, baru = form.sub === 'baru', kurang = [];
     ISIAN_DRV.forEach(function (k) { var v = String(form.isi[k] == null ? '' : form.isi[k]).trim(); isi[k] = /^(tglLahir|tglMasuk|simBerlaku|kopBerlaku|hp|nikKtp)$/.test(k) ? v : v.toUpperCase(); });
     var lambung = String(form.isi.lambung || '').trim().toUpperCase();
+    if (!driverWhl()) { delete isi.noRek; delete isi.namaRek; } else { isi.noRek = isi.noRek.replace(/\D/g, ''); if (isi.noRek && isi.noRek.length !== 10) kurang.push('No rekening BCA harus 10 angka'); if (!isi.noRek) delete isi.namaRek; else if (!isi.namaRek) isi.namaRek = isi.nama; } /* rekening-vendor-otomatis-12des */
     if (isi.nama.length < 3) kurang.push('Nama lengkap');
     if (baru) { [['nikKtp', 'NIK KTP'], ['tglLahir', 'Tgl lahir'], ['tglMasuk', 'Tgl masuk'], ['noSim', 'No SIM'], ['simBerlaku', 'SIM berlaku']].forEach(function (x) { if (!isi[x[0]]) kurang.push(x[1]); }); if (!form.foto.id) kurang.push('Foto wajah (ID card)'); }
     if (isi.nikKtp && isi.nikKtp.replace(/\D/g, '').length !== 16) kurang.push('NIK KTP harus 16 angka');
     if (kurang.length) { form.galat = 'Belum lengkap: ' + kurang.join(', ') + '.'; lapis(); return; }
     form.kirim = true; form.galat = ''; lapis();
-    panggil('pusatKbDriverSimpan', [{ mode: form.sub, id: form.id || '', isi: isi, lambung: lambung, foto: form.foto, mini: form.mini, orangBeda: !!form.orangBeda }], 90000).then(function (h) {
+    panggil('pusatKbDriverSimpan', [{ mode: form.sub, id: form.id || '', isi: isi, lambung: lambung, foto: form.foto, mini: form.mini, orangBeda: !!form.orangBeda, gantiRek: form.gantiRek || '' /* rekening-vendor-otomatis-12des */ }], 90000).then(function (h) {
       form.kirim = false;
+      form.rekBeda = h && h.rekBeda ? isi.noRek : ''; form.gantiRek = ''; /* rekening-vendor-otomatis-12des */
       if (!h || !h.ok) { form.galat = (h && h.pesan) || 'Gagal simpan.'; if (h && h.namaSama) form.namaSama = true; if (h && h.login === false && CTX && CTX.sesiHabis) CTX.sesiHabis(); if (lapisEl && FORM === form) lapis(); return; }
       if (R.bunyi) R.bunyi(h.perluSinkron ? 'gagal' : 'sukses'); roti(h.pesan);
       Object.keys(FOTO).forEach(function (k) { if (k.indexOf(h.id + '|') === 0) delete FOTO[k]; }); delete DINFO[h.id];
@@ -728,6 +739,7 @@
     if (n === 'lihatKartu') { var kk = U && KARTU[U.id]; if (kk && kk[v]) { if (window.WHL_ZOOM) WHL_ZOOM.lupakan(); LIHAT = { src: kk[v], judul: 'ID card ' + v }; lapis(); } return; }
     if (n === 'simpanKartu') { simpanKartu(v); return; }
     if (n === 'simpan') { simpan(); return; }
+    if (n === 'rekDriver' || n === 'rekVendor') { if (window.WHL_REKDRV) window.WHL_REKDRV[n === 'rekDriver' ? 'buka' : 'bukaVendor'](CTX, function () { if (!lapisEl) return; if (n === 'rekVendor') { OPSI = null; DOPSI = null; muatOpsi(); if (bolehDriver()) muatDriverOpsi(); } else muat(false); }); return; } /* rekening-vendor-otomatis-12des */
     if (n === 'cetakId') { if (window.WHL_IDCETAK) window.WHL_IDCETAK.buka(CTX); return; } /* app-cetak-idcard-27nov */
     if (n === 'ekspor') { bukaEkspor(v); return; }
     if (n === 'jalanEkspor') { jalankanEkspor(); return; }
@@ -735,7 +747,7 @@
     if (n === 'salin') { var t = lapisEl.querySelector('#kbTsv'); if (!t) return; var ok = function () { roti('Disalin. Tempel di sel A baris kosong DATA KIMPER.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, function () { t.select(); document.execCommand('copy'); ok(); }); else { t.select(); document.execCommand('copy'); ok(); } return; }
   }
   /** Keluar / ganti akun: buang semua data pribadi dari memori. */
-  function lupakan() { if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ NON = null; /* karyawan-nonaktif-30nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
+  function lupakan() { if (window.WHL_REKDRV) window.WHL_REKDRV.lupakan(); /* rekening-vendor-otomatis-12des */ if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ NON = null; /* karyawan-nonaktif-30nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
 
   window.WHL_KARYAWAN = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, ekspor: function () { return { L: D ? D.orang.filter(cocok) : [], F: F, S: sesi(), ctx: CTX }; } /* karyawan-ekspor-2des: daftar yang sedang tampil */, _uji: { sayaBoleh: sayaBoleh, cocok: cocok, F: F } };
 })();
