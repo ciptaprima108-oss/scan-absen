@@ -42,7 +42,7 @@
   function bersihModul() {
     HI = null; /* angka Hari ini */
     try { if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); } catch (e) { /* */ }
-    ['WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KATALOG', 'WHL_POIN', 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KARYAWAN', 'WHL_KU', 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_KS' /* kimper-sementara-app-1des */, 'WHL_GA' /* ceklis-ga-hardi-11des */, 'WHL_INV' /* inventaris-ke-app-11des */].forEach(function (n) {
+    ['WHL_SOLAR' /* app-solar-12des */, 'WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KATALOG', 'WHL_POIN', 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KARYAWAN', 'WHL_KU', 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_KS' /* kimper-sementara-app-1des */, 'WHL_GA' /* ceklis-ga-hardi-11des */, 'WHL_INV' /* inventaris-ke-app-11des */].forEach(function (n) {
       try { var m = window[n]; if (m && typeof m.lupakan === 'function') m.lupakan(); } catch (e) { /* satu modul gagal, yang lain tetap dibersihkan */ }
     });
   }
@@ -324,7 +324,7 @@
      peramban dalam-app dengan tombol Selesai/tutup untuk kembali. Browser biasa: tab baru, app tetap terbuka di tab ini. */
   function ctxDashApp() { return { sesi: function () { return SESI; }, roti: roti, sesiHabis: function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }, lengkap: function (u) { bukaWeb.lengkap = true; try { bukaWeb(u || K.DASH); } finally { bukaWeb.lengkap = false; } }, p2h: function () { window.WHL_P2H.buka(ctxDriver()); }, /* dashboard-app-rombak-12des */ pk: function (l) { if (!(window.WHL_PK && window.WHL_PK.boleh(SESI))) return false; window.WHL_PK.buka(ctxDriver(), { lb: l }); return true; } }; } /* dashboard-app-native-11des */
   function bukaWeb(url) {
-    if (!url) return; if (LAIN && K.GASPOL && url === K.GASPOL) { SITE.bukaKios(); return; } /* satu-app-whl-12des: GASPOL = mode kios layar penuh */ if (url === K.DASH && !bukaWeb.lengkap && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI)) { window.WHL_DASHAPP.buka(ctxDashApp()); return; } /* dashboard-app-native-11des: Dashboard WHL tampil di dalam app, versi web lewat tombol Buka versi lengkap */
+    if (!url) return; if (LAIN && K.GASPOL && url === K.GASPOL) { SITE.bukaKios(); return; } /* satu-app-whl-12des: GASPOL = mode kios layar penuh */ if (window.WHL_SOLAR && window.WHL_SOLAR.cocok(url, SESI)) { window.WHL_SOLAR.buka(ctxNota()); return; } /* app-solar-12des */ if (url === K.DASH && !bukaWeb.lengkap && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI)) { window.WHL_DASHAPP.buka(ctxDashApp()); return; } /* dashboard-app-native-11des: Dashboard WHL tampil di dalam app, versi web lewat tombol Buka versi lengkap */
     if (!navigator.onLine) { roti('Tidak ada internet.'); return; }
     if (LAIN && SESI && K.INPUTDO && url === K.INPUTDO + '?mode=kasjasa') { /* kasjasa-tanpa-login-12des: tiket acak 1x pakai didaftarkan dengan sesi app, halaman dibuka saat itu juga (jendela baru tidak diblokir iPhone) */
       var acak = new Uint8Array(24); window.crypto.getRandomValues(acak); var tiket = Array.prototype.map.call(acak, function (n) { return ('0' + n.toString(16)).slice(-2); }).join('');
@@ -352,7 +352,7 @@
       return '<button type="button" class="app" data-ke="posKontrol"' + (a.lb ? ' data-pklb="' + esc(a.lb) + '"' : '') + '><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.nApp || a.n) + '</b><small>' + esc(a.kApp || a.k) + '</small></span><span class="chip">App</span>' + IK('kanan', 'kmP') + '</button>'
         + (u ? '<button type="button" class="tKecil" data-web="' + esc(u) + '" style="display:block;width:100%;margin:2px 0 8px;font-size:12px;opacity:.75">' + esc(a.webTeks || '🌐 Buka versi web') + '</button>' : '');
     }
-    return '<button type="button" class="app' + (u ? '' : ' mati') + '" data-web="' + esc(u) + '"><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.n) + '</b><small>' + esc(a.k) + (a.kunci ? ' · 🔒 ' + esc(a.kunci) : '') + '</small></span>' + (u === K.DASH && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI) ? '<span class="chip">App</span>' : '<span class="chip web">Web</span>') /* dashboard-app-native-11des */ + '' + IK('kanan', 'kmP') + '</button>';
+    return '<button type="button" class="app' + (u ? '' : ' mati') + '" data-web="' + esc(u) + '"><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.n) + '</b><small>' + esc(a.k) + (a.kunci ? ' · 🔒 ' + esc(a.kunci) : '') + '</small></span>' + (u === K.DASH && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI) ? '<span class="chip">App</span>' : window.WHL_SOLAR && window.WHL_SOLAR.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-solar-12des */ : '<span class="chip web">Web</span>') /* dashboard-app-native-11des */ + '' + IK('kanan', 'kmP') + '</button>';
   }
 
   function mulaiApp() {
@@ -916,6 +916,7 @@
     if (window.WHL_NOTA && window.WHL_NOTA.boleh(SESI)) tambah(['notaBengkel', 'Nota bengkel', 'nota', 0, 'nota']); /* v3.10 khusus pengawas / admin / pimpinan */
     if (window.WHL_LABA && window.WHL_LABA.boleh(SESI)) tambah(['laba', 'Laba unit', 'laba', 0, 'laba']); /* laba-pimpinan-15nov: khusus pimpinan / penuh */
     if (window.WHL_GA) { window.WHL_GA.pasang(ctxNota()); if (window.WHL_GA.boleh(SESI)) tambah(['centang', 'Ceklis GA', 'ga', window.WHL_GA.tanda(), 'ga']); } /* ceklis-ga-hardi-11des */
+    if (window.WHL_SOLAR) window.WHL_SOLAR.pasang(ctxNota()); /* app-solar-12des: kiriman solar yang tertunda */
     if (window.WHL_INV) { window.WHL_INV.pasang(ctxNota()); if (window.WHL_INV.boleh(SESI)) tambah(['gudang', 'Ceklis Inventaris', 'inv', 0, 'inv']); } /* inventaris-ke-app-11des */
     if (window.WHL_KATALOG && window.WHL_KATALOG.boleh(SESI) && !(window.WHL_HRD && window.WHL_HRD.mode(SESI))) /* app-hrd-seperti-karyawan-27nov */ tambah(['katalog', 'Katalog unit', 'katalog', 0, 'katalog']); /* katalog-unit-16nov: pimpinan / admin / pengawas */
     if (window.WHL_KARYAWAN && window.WHL_KARYAWAN.boleh(SESI)) tambah(['idcard', 'Data karyawan', 'karyawan', 0, 'karyawan']); /* karyawan-baru-21nov: khusus Fanza/Reza/Rike */
