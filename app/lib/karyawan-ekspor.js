@@ -111,6 +111,7 @@
     { k: 'golSim', j: 'Gol SIM', w: 18, x: 8, r: 'c' }, { k: 'simBerlaku', j: 'SIM berlaku', w: 36, x: 11, r: 'c' }, { k: 'bank', j: 'Bank', w: 18, x: 7, r: 'c' }, { k: 'noRek', j: 'No rekening', w: 36, x: 13 },
     { k: 'kpj', j: 'BPJS TK', w: 38, x: 14 }, { k: 'jkn', j: 'BPJS Kesehatan', w: 46, x: 16 }, { k: 'lengkap', j: 'Kelengkapan', w: 32, x: 12, r: 'c' }, { k: 'kurang', j: 'Data belum ada', w: 0, x: 40 }];
   (function () { var t = 0; KOLOM.forEach(function (c) { t += c.w; }); KOLOM[KOLOM.length - 1].w = 794 - t; })();
+  var KOLOM_X = KOLOM.concat([{ k: 'email', j: 'Email', x: 28 }, { k: 'darNama', j: 'Kontak darurat', x: 24 }, { k: 'darHub', j: 'Hubungan', x: 14 }, { k: 'darHp', j: 'No kontak darurat', x: 17 }]); /* kontak-darurat-13des: Excel saja, PDF sudah penuh */
   var JUDUL = 'Data Karyawan PT. Whale Holder Logistic';
 
   function dmy(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(t || ''); }
@@ -120,7 +121,7 @@
     var baris = (L || []).map(function (p, i) {
       var e = (X || {})[p.id] || {}, dv = p.divisi || (p.jenis === 'DRIVER' ? 'DRIVER' : 'LAINNYA'); per[dv] = (per[dv] || 0) + 1;
       return { no: i + 1, id: p.id || '', nama: bersih(p.nama), jabatan: bersih(p.jabatan), divisi: dv, lambung: p.lambung || '', status: p.nonaktif ? 'NONAKTIF' : 'AKTIF',
-        tglMasuk: dmy(e.tglMasuk), hp: e.hp || '', nik: e.nik || '', noSim: e.noSim || '', golSim: e.golSim || '', simBerlaku: dmy(e.simBerlaku), noKk: e.noKk || '', bank: e.noRek ? (e.bank || 'BCA') : '', noRek: e.noRek || '', kpj: e.kpj || '', jkn: e.jkn || '',
+        tglMasuk: dmy(e.tglMasuk), hp: e.hp || '', nik: e.nik || '', noSim: e.noSim || '', golSim: e.golSim || '', simBerlaku: dmy(e.simBerlaku), noKk: e.noKk || '', bank: e.noRek ? (e.bank || 'BCA') : '', noRek: e.noRek || '', kpj: e.kpj || '', jkn: e.jkn || '', email: e.email || '', darNama: e.darNama || '', darHub: e.darHub || '', darHp: e.darHp || '', /* kontak-darurat-13des */
         lengkap: p.nonaktif ? '-' : p.nKurang ? 'Kurang ' + p.nKurang : 'Lengkap', kurang: p.nonaktif ? '' : (p.kurang || []).join(', ') };
     });
     return { baris: baris, perDivisi: Object.keys(per).sort().map(function (d) { return [d, per[d]]; }), saringan: saringan || 'Semua', tglCetak: tglCetak || '' };
@@ -188,11 +189,11 @@
       + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + X.length + '">' + X.join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   }
   var GY = { biasa: 0, tebal: 1, sel: 2, kepala: 3, tengah: 4, judul: 5, sub: 6, tebalSel: 7, tebalTengah: 8, miring: 9, teks: 10 };
-  var TEKS = { id: 1, hp: 1, nik: 1, noKk: 1, noSim: 1, noRek: 1, kpj: 1, jkn: 1 }; /* angka panjang = teks (0 di depan & 16 digit tidak rusak) */
+  var TEKS = { id: 1, hp: 1, nik: 1, noKk: 1, noSim: 1, noRek: 1, kpj: 1, jkn: 1, darHp: 1, email: 1 }; /* angka panjang = teks (0 di depan & 16 digit tidak rusak) */
   function buatXlsx(S) {
     var rows = [], gab = [];
     function sel(c, r, v, s, f) { (rows[r] = rows[r] || [])[c] = { v: v, s: s, f: f }; }
-    var nK = KOLOM.length;
+    var KOLOM = KOLOM_X, nK = KOLOM.length; /* kontak-darurat-13des */
     sel(0, 0, JUDUL, GY.judul); gab.push('A1:' + kol(nK - 1) + '1');
     sel(0, 1, 'Saringan: ' + S.saringan + '  |  ' + S.baris.length + ' orang  |  dicetak ' + S.tglCetak, GY.sub); gab.push('A2:' + kol(nK - 1) + '2');
     sel(0, 2, 'RAHASIA - berisi data pribadi (NIK, KK, SIM, rekening, BPJS, No HP). Hanya untuk pengelola data karyawan.', GY.miring);
