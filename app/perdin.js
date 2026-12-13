@@ -48,7 +48,7 @@
   /* ---------- gaya (pakai kelas bersama izin: kartu, notaForm, isian, lb, tUtama, tKecil, segmen) ---------- */
   function gaya() {
     if (document.getElementById('pdGaya')) return; var st = document.createElement('style'); st.id = 'pdGaya';
-    st.textContent = '.pdLapis .ksnIsi{padding-bottom:44px}.pdSeg{grid-template-columns:repeat(var(--n,2),1fr);margin:10px 0 12px}.pdSeg button{font-size:13px;padding:0 4px;white-space:normal;line-height:1.15}'
+    st.textContent = '.pdLapis .ksnIsi{padding-bottom:44px}#pdPesan:empty{min-height:0;margin:14px 0 0}.pdSeg{grid-template-columns:repeat(var(--n,2),1fr);margin:10px 0 12px}.pdSeg button{font-size:13px;padding:0 4px;white-space:normal;line-height:1.15}'
       + '.pdDiri{background:var(--panel2);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:6px}.pdDiri b{color:var(--teks)}.pdDiri span{color:var(--redup)}'
       + '.pdDua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.pdDua input{width:100%;min-width:0;box-sizing:border-box}'
       + '.pdPil{background:var(--panel2);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.5}.pdPil>b{font-size:13.5px}.pdPil .pdDua{margin-top:6px}.pdPil .isian{padding-left:8px;padding-right:4px}.pdPil .pdTombol button{background:var(--panel)}.pdPil .pdTombol .utama{background:var(--utama)}'
@@ -113,7 +113,7 @@
     var s = AWAL.saya || {}, n = hariAntara(F.mulai, F.selesai);
     var h = '<div class="kartu notaForm"><div class="pdDiri"><b>' + esc(s.nama || '-') + '</b><br><span>Employee ID</span> ' + esc(s.empId || '-') + ' · <span>Jabatan</span> ' + esc(s.jabatan || '-') + ' · <span>Divisi</span> ' + esc(s.divisi || '-') + '</div>'
       + '<div class="pdKet" style="margin:0 2px 8px">Terisi otomatis dari data karyawan. Salah? Hubungi HRD.</div>';
-    h += '<label class="lb">Tujuan perjalanan dinas <i class="wajib">wajib</i></label><input class="isian" data-f="tujuan" maxlength="150" value="' + esc(F.tujuan) + '" placeholder="mis. Kantor HO Tangerang - rapat bulanan">';
+    h += '<label class="lb">Tujuan perjalanan dinas <i class="wajib">wajib</i></label><input class="isian" data-f="tujuan" maxlength="150" value="' + esc(F.tujuan) + '" placeholder="mis. Rapat di HO Tangerang">';
     h += '<div class="pdDua"><div><label class="lb">Mulai tgl</label><input class="isian" type="date" data-f="mulai" value="' + esc(F.mulai) + '"></div><div><label class="lb">s/d</label><input class="isian" type="date" data-f="selesai" value="' + esc(F.selesai) + '"></div></div>'
       + '<div class="pdKet">' + (n > 0 ? '<b>' + n + ' hari</b>' : 'Tanggal s/d tidak boleh sebelum tanggal mulai.') + '</div>';
     h += '<div class="pdDua"><div><label class="lb">Kota</label><input class="isian" data-f="kota" maxlength="40" value="' + esc(F.kota) + '"></div><div><label class="lb">Tanggal surat</label><input class="isian" type="date" data-f="tglSurat" value="' + esc(F.tglSurat) + '"></div></div>';

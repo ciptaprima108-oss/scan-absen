@@ -399,4 +399,10 @@ html[data-tema="gelap"] .notaKode { background:#123a26; color:#86efac; } html[da
 html.kunci-gulir, html.kunci-gulir body { overflow:hidden; overscroll-behavior:none; }
 html.kunci-gulir body { position:fixed; left:0; right:0; width:100%; }
 .lapis { overscroll-behavior:contain; }
+/* rapi-iphone-13des (Reza: "ini rapihin bro"): di iPhone kolom tanggal bawaan melebar sendiri dan menabrak kolom sebelah; layar lapis berhenti di atas dasar layar (--navGeser dari layar.js). iPhone/iPad saja. */
+@supports (-webkit-touch-callout:none) {
+  input.isian[type="date"], input.isian[type="time"], input.isian[type="month"] { -webkit-appearance:none; appearance:none; min-width:0; max-width:100%; min-height:52px; line-height:1.2; text-align:left; box-sizing:border-box; }
+  input.isian[type="date"]::-webkit-date-and-time-value, input.isian[type="time"]::-webkit-date-and-time-value, input.isian[type="month"]::-webkit-date-and-time-value { text-align:left; margin:0; }
+}
+@media (max-width:767px) { .lapis { bottom:calc(0px - var(--navGeser, 0px)); } }
 html.vv-kb .lapis { top:var(--vvAtas, 0px) !important; bottom:auto !important; height:var(--vvTinggi, 100%) !important; }

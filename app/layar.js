@@ -42,7 +42,7 @@
   var jadwal = 0; function pulihNanti() { clearTimeout(jadwal); jadwal = setTimeout(pulih, 120); }
   function pantau() {
     kunci(adaLapis());
-    try { new MutationObserver(function () { kunci(adaLapis()); }).observe(document.body, { childList: true }); } catch (e) { /* */ }
+    try { new MutationObserver(function () { kunci(adaLapis()); setTimeout(ukur, 60); setTimeout(ukur, 400); /* rapi-iphone-13des */ }).observe(document.body, { childList: true }); } catch (e) { /* */ }
   }
   if (document.body) pantau(); else document.addEventListener('DOMContentLoaded', pantau);
   if (vv) { vv.addEventListener('resize', function () { ukur(); if (!aktifIsian()) pulihNanti(); }); vv.addEventListener('scroll', ukur); }
