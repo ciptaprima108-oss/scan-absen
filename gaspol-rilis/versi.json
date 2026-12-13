@@ -1,14 +1,15 @@
 {
- "versi": "1.2.6",
- "versionCode": 9,
+ "versi": "1.2.7",
+ "versionCode": 10,
  "minVersionCode": 1,
  "wajib": false,
  "catatan": [
-  "Tombol 🗑 Kosongkan data di DO (sebelah foto ulang) kalau salah foto / salah DO",
-  "Daftar 📤 DO sudah terkirim: bisa dilihat & dikosongkan lalu foto ulang di DO yang benar"
+  "Driver tinggal pilih: P2H, perbaikan, tolak, dan catatan pakai tombol pilihan",
+  "Isi data DO: jam tinggal dipilih, berat yang tidak wajar diberi tanda",
+  "Tanpa kartu: ketik 2 huruf nama, lalu ketuk namanya"
  ],
- "apk": "GASPOL-WHL-v1.2.6.apk",
- "ukuran": 19694688,
- "sha256": "9e80a62090b7b35f2d2edc3919d6ee0b4ad4ce078e8846e0bc88b92107d512e0",
- "dibuat": "2026-12-05 09:41"
+ "apk": "GASPOL-WHL-v1.2.7.apk",
+ "ukuran": 19700715,
+ "sha256": "1539e813e5ff8da52fc44968e878c68286a6e3cbb559ebd34ef61479d4594d11",
+ "dibuat": "2026-12-13 03:35"
 }
