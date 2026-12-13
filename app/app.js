@@ -47,7 +47,7 @@
     HI = null; /* angka Hari ini */
     try { if (window.WHL_GENERATOR) window.WHL_GENERATOR.lupakan(); } catch (e) { /* */ } /* app-generator-12des */
     try { if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); } catch (e) { /* */ }
-    ['WHL_SOLAR' /* app-solar-12des */, 'WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_ABSENAPP' /* app-absensi-12des */, 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KOMAPP' /* app-commissioning-12des */, 'WHL_KATALOG', 'WHL_POIN', 'WHL_INSAPP' /* app-insiden-12des */, 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KARYAWAN', 'WHL_KU', 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_GPSAPP' /* app-gps-12des */, 'WHL_KS' /* kimper-sementara-app-1des */, 'WHL_KUOTA' /* app-kuota107-12des */, 'WHL_GA' /* ceklis-ga-hardi-11des */, 'WHL_INV' /* inventaris-ke-app-11des */].forEach(function (n) {
+    ['WHL_SOLAR' /* app-solar-12des */, 'WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_ABSENAPP' /* app-absensi-12des */, 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KOMAPP' /* app-commissioning-12des */, 'WHL_KATALOG', 'WHL_POIN', 'WHL_ADMAPP' /* app-administrasi-12des */, 'WHL_INSAPP' /* app-insiden-12des */, 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KASJASA' /* app-kasjasa-12des */, 'WHL_KARYAWAN', 'WHL_KU', 'WHL_DOSUBCON' /* app-dosubcon-12des */, 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_GPSAPP' /* app-gps-12des */, 'WHL_KS' /* kimper-sementara-app-1des */, 'WHL_KUOTA' /* app-kuota107-12des */, 'WHL_GA' /* ceklis-ga-hardi-11des */, 'WHL_INV' /* inventaris-ke-app-11des */].forEach(function (n) {
       try { var m = window[n]; if (m && typeof m.lupakan === 'function') m.lupakan(); } catch (e) { /* satu modul gagal, yang lain tetap dibersihkan */ }
     });
   }
@@ -262,7 +262,7 @@
     APPS.push({ n: 'Mode Kios GASPOL', ic: '📟', d: 'pos', k: 'Tablet pos: GASPOL layar penuh, terbuka otomatis', u: SITE.adaKios && SITE.adaKios() ? K.GASPOL : '' }); /* satu-app-whl-12des: pindahan APK WHL Site, alamat kosong = tidak tampil */
     SITE.menu().forEach(function (m) { /* sites.json MENU: { n, k, ikon, d, dasar: INPUTDO|DASH|ABSEN, mode, peran: [...], kunci } */
       if (!m || !m.n) return; var dasar = String(K[m.dasar || 'INPUTDO'] || ''); if (dasar.indexOf('http') !== 0) return;
-      APPS.push({ n: String(m.n), ic: m.ic || '', ik: m.ikon || '', ikn: m.ikon || '', d: m.d || 'do', k: String(m.k || ''), u: m.mode ? dasar + (dasar.indexOf('?') < 0 ? '?' : '&') + 'mode=' + encodeURIComponent(m.mode) : dasar, kunci: m.mode === 'kasjasa' ? '' : m.kunci || '', izin: m.mode === 'kasjasa' ? 'kasJasa' : '', peran: Array.isArray(m.peran) ? m.peran : null }); /* kasjasa-tanpa-login-12des */
+      APPS.push({ n: String(m.n), ic: m.ic || '', ik: m.ikon || '', ikn: m.ikon || '', d: m.d || 'do', k: String(m.k || ''), u: m.mode ? dasar + (dasar.indexOf('?') < 0 ? '?' : '&') + 'mode=' + encodeURIComponent(m.mode) : dasar, kunci: m.mode === 'kasjasa' || (m.mode === 'dosubcon' && window.WHL_DOSUBCON) /* app-dosubcon-12des */ ? '' : m.kunci || '', izin: m.mode === 'kasjasa' ? 'kasJasa' : '', peran: Array.isArray(m.peran) ? m.peran : null }); /* kasjasa-tanpa-login-12des */
     });
   }
   function bukanMati(x) { if (!SITE || !x) return true; var id = x[1] === 'Nilai saya' ? 'nilai' : (x[4] || x[2]); return !(SITE.mati(id) || (x[4] && SITE.mati(x[4])) || (x[2] === 'ksn' && SITE.mati('kuesioner')) || (x[2] === 'kg:kuis' && SITE.mati('kuis'))); }
@@ -333,6 +333,8 @@
     if (!bukaWeb.lengkap && window.WHL_GPSAPP && window.WHL_GPSAPP.cocok(url, SESI)) { window.WHL_GPSAPP.buka(ctxDashApp(), url); return; } /* app-gps-12des */
     if (!bukaWeb.lengkap && window.WHL_ABSENAPP && window.WHL_ABSENAPP.punyaUrl(url, SESI)) { window.WHL_ABSENAPP.buka(ctxDashApp()); return; } /* app-absensi-12des */
     if (!navigator.onLine) { roti('Tidak ada internet.'); return; }
+    if (LAIN && SESI && K.INPUTDO && url === K.INPUTDO + '?mode=dosubcon' && !bukaWeb.lengkap && window.WHL_DOSUBCON) { window.WHL_DOSUBCON.buka(ctxDashApp()); return; } /* app-dosubcon-12des */
+    if (LAIN && SESI && K.INPUTDO && url === K.INPUTDO + '?mode=kasjasa' && !bukaWeb.lengkap && window.WHL_KASJASA) { window.WHL_KASJASA.buka(ctxDashApp()); return; } /* app-kasjasa-12des */
     if (LAIN && SESI && K.INPUTDO && url === K.INPUTDO + '?mode=kasjasa') { /* kasjasa-tanpa-login-12des: tiket acak 1x pakai didaftarkan dengan sesi app, halaman dibuka saat itu juga (jendela baru tidak diblokir iPhone) */
       var acak = new Uint8Array(24); window.crypto.getRandomValues(acak); var tiket = Array.prototype.map.call(acak, function (n) { return ('0' + n.toString(16)).slice(-2); }).join('');
       API.Pusat.menuTiket(SESI, 'kasjasa', tiket).then(function (h) { if (h && h.login === false) keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); else if (h && !h.ok) roti(h.pesan || 'Kas Jasa belum bisa dibuka.'); }, function () { roti('Sinyal lemah. Buka Kas Jasa sekali lagi.'); });
@@ -340,6 +342,7 @@
     }
     if (!bukaWeb.lengkap && window.WHL_KUOTA && window.WHL_KUOTA.cocok(url, SESI)) { window.WHL_KUOTA.buka(ctxDashApp(), url); return; } /* app-kuota107-12des: Kuota 107 tampil di dalam app */
     if (url === K.DASH + '?mode=generator' && !bukaWeb.lengkap && window.WHL_GENERATOR && window.WHL_GENERATOR.boleh(SESI)) { var cGn = ctxDriver(); cGn.lengkap = ctxDashApp().lengkap; window.WHL_GENERATOR.buka(cGn); return; } /* app-generator-12des */
+    if (!bukaWeb.lengkap && window.WHL_ADMAPP && window.WHL_ADMAPP.cocok(url, SESI)) { window.WHL_ADMAPP.buka(ctxDashApp()); return; } /* app-administrasi-12des: Administrasi tampil di dalam app */
     try { sessionStorage.setItem('whlV2Tab', tab); } catch (e) { /* */ }
     if (url === K.DASH + '?mode=menu' && !bukaWeb.lengkap && window.WHL_MENUINPUT && window.WHL_MENUINPUT.boleh(SESI)) { var cMi = ctxDriver(); cMi.lengkap = ctxDashApp().lengkap; window.WHL_MENUINPUT.buka(cMi); return; } /* app-menu-input-12des */
     var AD = window.AndroidDownloader; if (AD && typeof AD.bukaWeb === 'function') { try { AD.bukaWeb(url); return; } catch (e) { /* */ } } /* v3.6 (audit T2): APK -> WebView terpisah tanpa token */
@@ -364,7 +367,7 @@
         + (u ? '<button type="button" class="tKecil" data-web="' + esc(u) + '" style="display:block;width:100%;margin:2px 0 8px;font-size:12px;opacity:.75">' + esc(a.webTeks || '🌐 Buka versi web') + '</button>' : '');
     }
     if (u === K.DASH + '?mode=menu' && window.WHL_MENUINPUT && window.WHL_MENUINPUT.boleh(SESI)) return '<button type="button" class="app" data-web="' + esc(u) + '"><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.n) + '</b><small>' + esc(a.k) + '</small></span><span class="chip">App</span>' + IK('kanan', 'kmP') + '</button>'; /* app-menu-input-12des */
-    return '<button type="button" class="app' + (u ? '' : ' mati') + '" data-web="' + esc(u) + '"><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.n) + '</b><small>' + esc(a.k) + (a.kunci ? ' · 🔒 ' + esc(a.kunci) : '') + '</small></span>' + (u === K.DASH && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI) ? '<span class="chip">App</span>' : window.WHL_SOLAR && window.WHL_SOLAR.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-solar-12des */ : window.WHL_INSAPP && window.WHL_INSAPP.punyaUrl(u, SESI) ? '<span class="chip">App</span>' /* app-insiden-12des */ : window.WHL_KOMAPP && window.WHL_KOMAPP.punyaUrl(u, SESI) ? '<span class="chip">App</span>' /* app-commissioning-12des */ : window.WHL_KUOTA && window.WHL_KUOTA.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-kuota107-12des */ : window.WHL_GPSAPP && window.WHL_GPSAPP.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-gps-12des */ : window.WHL_ABSENAPP && window.WHL_ABSENAPP.punyaUrl(u, SESI) ? '<span class="chip">App</span>' /* app-absensi-12des */ : '<span class="chip web">Web</span>') /* dashboard-app-native-11des */ + '' + IK('kanan', 'kmP') + '</button>';
+    return '<button type="button" class="app' + (u ? '' : ' mati') + '" data-web="' + esc(u) + '"><span class="ik">' + window.WHL_ILUS(a.ikn || IKON_DIV[a.d] || 'web') + '</span><span class="tx"><b>' + esc(a.n) + '</b><small>' + esc(a.k) + (a.kunci && !(window.WHL_ADMAPP && window.WHL_ADMAPP.cocok(u, SESI)) /* app-administrasi-12des */ ? ' · 🔒 ' + esc(a.kunci) : '') + '</small></span>' + (u === K.DASH && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI) || (a.izin === 'kasJasa' && window.WHL_KASJASA) /* app-kasjasa-12des */ ? '<span class="chip">App</span>' : window.WHL_ADMAPP && window.WHL_ADMAPP.cocok(u, SESI) /* app-administrasi-12des */ || window.WHL_SOLAR && window.WHL_SOLAR.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-solar-12des */ : window.WHL_INSAPP && window.WHL_INSAPP.punyaUrl(u, SESI) ? '<span class="chip">App</span>' /* app-insiden-12des */ : window.WHL_KOMAPP && window.WHL_KOMAPP.punyaUrl(u, SESI) ? '<span class="chip">App</span>' /* app-commissioning-12des */ : window.WHL_KUOTA && window.WHL_KUOTA.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-kuota107-12des */ : window.WHL_GPSAPP && window.WHL_GPSAPP.cocok(u, SESI) ? '<span class="chip">App</span>' /* app-gps-12des */ : window.WHL_ABSENAPP && window.WHL_ABSENAPP.punyaUrl(u, SESI) ? '<span class="chip">App</span>' /* app-absensi-12des */ : LAIN && window.WHL_DOSUBCON && u === K.INPUTDO + '?mode=dosubcon' ? '<span class="chip">App</span>' /* app-dosubcon-12des */ : '<span class="chip web">Web</span>') /* dashboard-app-native-11des */ + '' + IK('kanan', 'kmP') + '</button>';
   }
 
   function mulaiApp() {
@@ -622,7 +625,7 @@
     else if (d.jenis === 'kasbon_transfer' && window.WHL_DOKKAS && window.WHL_DOKKAS.boleh(SESI)) window.WHL_DOKKAS.buka(ctxNota()); /* v3.18: akun tanpa menu Ajuan kasbon -> Dokumen kasbon */
     else if (d.jenis === 'izin' && d.cuti === 'aju' && window.WHL_IZIN && window.WHL_IZIN.bukaCuti && window.WHL_IZIN.aktif()) window.WHL_IZIN.bukaCuti(ctxIzin()); /* cuti-1tahun-bukti-1des: notif pengingat cuti */
     else if (d.jenis === 'izin' && window.WHL_IZIN) window.WHL_IZIN.bukaNotif(ctxIzin(), String(d.id || '')); /* v3.19: penyetuju -> Persetujuan (kalau id ada di antrean), pengaju -> Riwayat saya; server lama -> web ?mode=izin */
-    else if (d.jenis === 'lembur' && window.WHL_LEMBUR) bukaLemburNotif(); /* v3.16 lembur-acc-15nov: pimpinan -> Persetujuan, staf -> Lembur saya */
+    else if (d.jenis === 'lembur' && window.WHL_LEMBUR) bukaLemburNotif(String(d.id || '')); /* v3.16 lembur-acc-15nov: pimpinan -> Persetujuan, staf -> Lembur saya */
     else if (d.jenis === 'poin' && window.WHL_POIN) window.WHL_POIN.bukaNotif(ctxDriver(), String(d.id || '')); /* app-tahap36 C: tukar poin */
     else if (d.jenis === 'hazard' && window.WHL_HAZARD && window.WHL_HAZARD.boleh(SESI)) window.WHL_HAZARD.bukaNotif(ctxDriver(), String(d.id || '')); /* tahap36-17nov B: validator -> Validasi hazard, pelapor -> Laporan saya */
   }
@@ -773,9 +776,9 @@
   if (window.WHL_MUAT_NANTI) window.WHL_MUAT_NANTI.saatTermuat(function () { try { if (SESI && !$('layarApp').classList.contains('sembunyi') && (tab === 'beranda' || tab === 'apps' || tab === 'akun')) gambar(); } catch (e) { /* */ } }); /* app-lemot-2des */ /* v3.18: bukaWeb untuk tautan bukti transfer / foto driver */
   function ctxAsisten() { var c = ctxNota(); c.bukaNotif = bukaDariNotif; c.sesiHabis = function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }; return c; } /* v3.39 asisten-fanza-19nov: ACC dibuka lewat layar yang sudah ada */
   function ctxLembur() { return { sesi: function () { return SESI; }, roti: roti, perbarui: function () { try { if (SESI && (tab === 'beranda' || tab === 'absen') && !$('layarApp').classList.contains('sembunyi')) gambar(); } catch (e) { /* */ } } }; }
-  function bukaLemburNotif() {
+  function bukaLemburNotif(idL) { /* layar-lembur-diputus-13des: ajuan dari notifikasi; lsd_ = pengingat untuk diri sendiri */
     if (lemburMati()) { roti('Lembur belum dipakai di site ini.'); return; } /* lembur-muratara-12des */
-    var L = window.WHL_LEMBUR, buka = function () { if (L.ringkas().bolehAcc) L.bukaAcc(ctxLembur()); else L.bukaAju(ctxLembur()); };
+    var L = window.WHL_LEMBUR, buka = function () { if (L.ringkas().bolehAcc && !/^lsd_/.test(idL || '')) L.bukaAcc(ctxLembur(), idL); else L.bukaAju(ctxLembur()); };
     if (!L.aktif()) { API.Pusat.cekUlang(true).then(function () { L.muat(ctxLembur()).then(buka); }); return; }
     L.muat(ctxLembur()).then(buka, buka);
   }

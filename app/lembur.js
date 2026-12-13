@@ -79,6 +79,11 @@
   var SUMBER = { otomatis: 'otomatis (lewat jam pulang)', poskontrol: 'dari Pos Kontrol', 'manual-pimpinan': 'dicatat pimpinan', pimpinan: 'dicatat pimpinan', perpanjang: 'perpanjangan', app: '' };
   /* v3.17 [SUSULAN JAM] server kirim minJam/maksJam (1-6): staf minta jam, pimpinan pilih jam saat ACC. Tanpa maksJam = server V498 (1x ACC = jatahJam). */
   function aturan() { var a = (ST && ST.aturan) || {}, mx = Number(a.maksJam) || 0; return { jatah: Number(a.jatahJam) || 2, tol: Number(a.toleransiMnt) || 30, min: Number(a.minJam) || 1, maks: mx, pilihJam: mx > 0 }; }
+  /* layar-lembur-diputus-13des: ajuan sendiri = jam persis yang diajukan (1,5 tidak dibulatkan jadi 2), pilihan lain hanya yang lebih pendek. Jam sama dengan ajuan = tidak dikirim, server memakai jam ajuannya. */
+  function koma(n) { return String(n == null ? '' : n).replace('.', ','); }
+  function jamMinta(a) { return a && a.sumber === 'sendiri' ? Number(String(a.jamMinta || '').replace(',', '.')) || 0 : 0; }
+  function opsiAcc(a) { var A = aturan(), m = jamMinta(a), p = JAMACC[a.id], o = ''; if (!m) return opsiJam(p); for (var j = A.min; j < m && j <= A.maks; j++) o += '<option value="' + j + '"' + (j === p ? ' selected' : '') + '>' + j + ' jam</option>'; return o + '<option value="' + m + '"' + (p === m ? ' selected' : '') + '>' + koma(m) + ' jam</option>'; }
+  function jamKirim(id) { var a = (ANTRE || []).filter(function (x) { return x.id === id; })[0], m = jamMinta(a); return m && JAMACC[id] === m ? 0 : JAMACC[id]; }
   function opsiJam(pilih) { var A = aturan(), o = ''; for (var j = A.min; j <= A.maks; j++) o += '<option value="' + j + '"' + (j === pilih ? ' selected' : '') + '>' + j + ' jam</option>'; return o; }
   function jamAwal(a) { var A = aturan(), j = Math.round(Number(String((a && a.jamMinta) || '').replace(',', '.')) || A.jatah); return Math.max(A.min, Math.min(A.maks || A.jatah, j)); }
   var JAMACC = {};
@@ -113,17 +118,18 @@
     var h = '';
     if (galat && !ANTRE) return '<div class="kartu lbKosong">' + esc(galat) + '<br><button type="button" class="tKecil" data-l="ulang" style="margin-top:10px">Coba lagi</button></div>';
     if (!ANTRE) return '<div class="kartu lbKosong"><span class="putar"></span> Memuat ajuan lembur…</div>';
+    var LP = window.WHL_LBPUTUS; /* layar-lembur-diputus-13des */ if (LP) h += LP.atas(ANTRE);
     h += '<h2 class="bagW">Menunggu ACC <span>' + ANTRE.length + '</span></h2>';
-    if (!ANTRE.length) return h + '<div class="kartu lbKosong">Tidak ada ajuan lembur yang menunggu.</div>';
+    if (!ANTRE.length) return h + '<div class="kartu lbKosong">Tidak ada ajuan lembur yang menunggu.</div>' + (LP ? LP.bawah(ANTRE) : '');
     return h + '<div class="kartu">' + ANTRE.map(function (a) {
       var id = esc(a.id), t = tolakId === a.id, fk = window.WHL_LEMBURFOTO && window.WHL_LEMBURFOTO.accInfo ? window.WHL_LEMBURFOTO.accInfo(a, CTX) : null; /* lembur-foto-wajib-4des */
       var jalan = /^LEMBUR s\/d|^ACC LEMBUR/i.test(String(a.label || '')), pj = aturan().pilihJam;
-      if (pj && !JAMACC[a.id]) JAMACC[a.id] = jamAwal(a);
-      var tSampai = a.sampai, tJam = a.jam; if (pj && menit(a.mulai) != null) { tSampai = jamDari(menit(a.mulai) + JAMACC[a.id] * 60); tJam = JAMACC[a.id]; } /* taksiran ikut jam pilihan */
-      return '<div class="lbKartu"><div class="lbAtas"><b>' + esc(a.namaLengkap || a.nama) + '</b><small class="lbKecil">' + esc(a.jabatan || '') + '</small></div>' + (a.label ? '<div class="lbKecil" style="font-weight:800;color:var(--teks)">' + esc(a.label) + '</div>' : '') + '<div class="lbKecil">' + esc(tglTampil(a.tanggal)) + ' · <b>' + esc(jamTitik(a.mulai)) + '–' + esc(jamTitik(tSampai)) + '</b>' + (tJam ? ' (' + esc(tJam) + ' jam)' : '') + ' <i>kalau di-ACC sekarang</i>' + (a.jamPulang ? '<br>Jam pulang ' + esc(jamTitik(a.jamPulang)) : '') + '<br>' + esc(a.alasan || '') + (a.waktu ? '<br>Diajukan ' + esc(a.waktu) : '') + (SUMBER[a.sumber] ? ' · ' + esc(SUMBER[a.sumber]) : '') + '</div>'
-        + (fk ? fk.html : '') + (pj && !t ? '<div class="lbPilihJam"><span>' + (a.jamMinta ? 'Diminta <b>' + esc(a.jamMinta) + ' jam</b>' : '<b>Ajuan otomatis</b> (tanpa jam diminta)') + '</span><label>ACC <select class="isian" data-jamacc="' + id + '">' + opsiJam(JAMACC[a.id]) + '</select></label></div>' : '')
+      if (pj && !JAMACC[a.id]) JAMACC[a.id] = jamMinta(a) || jamAwal(a);
+      var tSampai = a.sampai, tJam = a.jam; if (pj && menit(a.mulai) != null) { tSampai = jamDari(menit(a.mulai) + JAMACC[a.id] * 60); tJam = JAMACC[a.id]; if (jamMinta(a) === JAMACC[a.id]) tSampai = a.sampai; } /* taksiran ikut jam pilihan */
+      return '<div class="lbKartu"><div class="lbAtas"><b>' + esc(a.namaLengkap || a.nama) + '</b><small class="lbKecil">' + esc(a.jabatan || '') + '</small></div>' + (a.label ? '<div class="lbKecil" style="font-weight:800;color:var(--teks)">' + esc(a.label) + '</div>' : '') + '<div class="lbKecil">' + esc(tglTampil(a.tanggal)) + ' · <b>' + esc(jamTitik(a.mulai)) + '–' + esc(jamTitik(tSampai)) + '</b>' + (tJam ? ' (' + esc(koma(tJam)) + ' jam)' : '') + ' <i>kalau di-ACC' + (jamMinta(a) ? '' : ' sekarang') + '</i>' + (a.jamPulang ? '<br>Jam pulang ' + esc(jamTitik(a.jamPulang)) : '') + '<br>' + esc(a.alasan || '') + (a.waktu ? '<br>Diajukan ' + esc(a.waktu) : '') + (SUMBER[a.sumber] ? ' · ' + esc(SUMBER[a.sumber]) : '') + '</div>'
+        + (fk ? fk.html : '') + (pj && !t ? '<div class="lbPilihJam"><span>' + (a.jamMinta ? 'Diminta <b>' + esc(koma(a.jamMinta)) + ' jam</b>' : '<b>Ajuan otomatis</b> (tanpa jam diminta)') + '</span><label>ACC <select class="isian" data-jamacc="' + id + '">' + opsiAcc(a) + '</select></label></div>' : '')
         + (t ? '<textarea id="lbTolak" class="isian" rows="2" maxlength="200" placeholder="' + (jalan ? 'Alasan tidak diperpanjang (wajib). Lembur yang jalan berhenti di jam ACC-nya.' : 'Alasan ditolak (wajib). Orangnya langsung terkunci.') + '" style="margin-top:8px"></textarea><div class="lbTombol"><button type="button" class="tKecil" data-l="batalTolak">Batal</button><button type="button" class="tolak" data-l="tolakKirim:' + id + '">' + (jalan ? 'Tidak diperpanjang' : 'Kirim penolakan') + '</button></div>'
-          : '<div class="lbTombol"><button type="button" class="tolak" data-l="tolak:' + id + '">' + (jalan ? 'Tolak perpanjangan' : 'Tolak') + '</button>' + (fk && fk.kunci ? '<button type="button" class="tUtama" disabled style="opacity:.55">📷 Foto belum ada</button>' : '<button type="button" class="tUtama' + (yakin === a.id ? ' yakin' : '') + '" data-l="acc:' + id + '"' + (sibuk ? ' disabled' : '') + '>' + (yakin === a.id ? 'Ketuk lagi untuk ACC' : 'ACC' + (pj ? ' ' + JAMACC[a.id] + ' jam' : '')) + '</button>') + '</div>') + '</div>';
+          : '<div class="lbTombol"><button type="button" class="tolak" data-l="tolak:' + id + '">' + (jalan ? 'Tolak perpanjangan' : 'Tolak') + '</button>' + (fk && fk.kunci ? '<button type="button" class="tUtama" disabled style="opacity:.55">📷 Foto belum ada</button>' : '<button type="button" class="tUtama' + (yakin === a.id ? ' yakin' : '') + '" data-l="acc:' + id + '"' + (sibuk ? ' disabled' : '') + '>' + (yakin === a.id ? 'Ketuk lagi untuk ACC' : 'ACC' + (pj ? ' ' + koma(JAMACC[a.id]) + ' jam' : '')) + '</button>') + '</div>') + '</div>';
     }).join('') + '</div>';
   }
   function muatList() {
@@ -132,10 +138,11 @@
   }
   function muatAntre() {
     ANTRE = null; galat = ''; lapis();
-    panggil('antre', [], 30000).then(function (h) { if (h && h.login === false) galat = 'Sesi habis. Keluar lalu masuk lagi.'; else if (h && h.tolak) galat = h.pesan || 'Persetujuan lembur khusus pimpinan.'; else if (!h || !h.ok) galat = (h && h.pesan) || 'Belum bisa dimuat.'; else ANTRE = (h.list || []).filter(function (a) { return !JALAN_P[a.id]; }); /* percepat-app-20nov */ if (lapisEl) lapis(); }, function (e) { galat = e.message; if (lapisEl) lapis(); });
+    panggil('antre', [], 30000).then(function (h) { if (h && h.login === false) galat = 'Sesi habis. Keluar lalu masuk lagi.'; else if (h && h.tolak) galat = h.pesan || 'Persetujuan lembur khusus pimpinan.'; else if (!h || !h.ok) galat = (h && h.pesan) || 'Belum bisa dimuat.'; else ANTRE = (h.list || []).filter(function (a) { return !JALAN_P[a.id]; }); /* percepat-app-20nov */ if (ANTRE && window.WHL_LBPUTUS) ANTRE = window.WHL_LBPUTUS.urut(ANTRE); if (lapisEl) lapis(); cekPutus(); }, function (e) { galat = e.message; if (lapisEl) lapis(); });
   }
   function bukaAju(ctx) { CTX = ctx || CTX; if (window.WHL_LSD && window.WHL_LSD.utama && window.WHL_LSD.utama(CTX)) return; /* lembur-foto-ajukan-6des: foto diambil di form ajukan */ if (!aktif()) { segera(); return; } mode = 'aju'; LIST = null; lapis(); muatList(); muat(); }
-  function bukaAcc(ctx) { CTX = ctx || CTX; if (!aktif() || !punya('antre')) { segera(); return; } mode = 'acc'; yakin = ''; tolakId = ''; lapis(); muatAntre(); }
+  function cekPutus() { var S = sesi(); if (window.WHL_LBPUTUS && lapisEl && mode === 'acc' && ANTRE) window.WHL_LBPUTUS.cek(ANTRE, S && S.tokenPusat, function () { if (lapisEl && mode === 'acc') lapis(); }); } /* layar-lembur-diputus-13des */
+  function bukaAcc(ctx, idNotif) { CTX = ctx || CTX; if (window.WHL_LBPUTUS) window.WHL_LBPUTUS.mulai(idNotif); if (!aktif() || !punya('antre')) { segera(); return; } mode = 'acc'; yakin = ''; tolakId = ''; lapis(); muatAntre(); }
   function cid() { var a = new Uint8Array(8); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 8; i++) a[i] = Math.random() * 256; } return 'LB' + Date.now().toString(36) + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   var CID = '';
   function tglShift() { var h = ST && ST.hariIni; return (h && h.tanggal) || hariIni(); }
@@ -174,7 +181,7 @@
         if (ST && ANTRE) ST.menunggu = ANTRE.length; if (R.bunyi) R.bunyi('gagal'); roti((nm ? nm + ': ' : '') + ((h && h.pesan) || 'Belum bisa disimpan.')); if (lapisEl) lapis(); return;
       }
       if (R.bunyi) R.bunyi('sukses'); roti(h.pesan || (kep === 'ACC' ? 'Lembur di-ACC' + (h.sampai ? ' s/d ' + jamTitik(h.sampai) : '') + '.' : h.status === 'DICABUT' ? 'Lembur dicabut.' : 'Lembur ditolak.'));
-      if (ST && ANTRE) ST.menunggu = ANTRE.length; if (lapisEl) lapis(); muat();
+      if (ST && ANTRE) ST.menunggu = ANTRE.length; if (lapisEl) lapis(); cekPutus(); muat();
     }, function (e) {
       delete JALAN_P[id]; if (R.bunyi) R.bunyi('gagal');
       roti((nm ? nm + ': ' : '') + 'koneksi putus (' + e.message + '). Daftar dimuat ulang, cek apakah sudah tersimpan.');
@@ -186,8 +193,8 @@
     if (n === 'kembali') { if (mode === 'acc' && LIST !== null && lapisEl.getAttribute('data-dari') === 'aju') { mode = 'aju'; lapisEl.removeAttribute('data-dari'); lapis(); return; } tutup(); return; }
     if (n === 'kirim') { if (!sibuk) kirim(); return; }
     if (n === 'ulang') { if (mode === 'acc') muatAntre(); else muatList(); return; }
-    if (n === 'keAcc') { mode = 'acc'; lapisEl.setAttribute('data-dari', 'aju'); yakin = ''; tolakId = ''; muatAntre(); return; }
-    if (n.indexOf('acc:') === 0) { var id = n.slice(4); if (sibuk) return; if (yakin !== id) { yakin = id; tolakId = ''; if (R.getar) R.getar(); lapis(); setTimeout(function () { if (yakin === id) { yakin = ''; if (lapisEl) lapis(); } }, 4000); return; } putus(id, 'ACC', '', JAMACC[id]); return; }
+    if (n === 'keAcc') { if (window.WHL_LBPUTUS) window.WHL_LBPUTUS.mulai(''); mode = 'acc'; lapisEl.setAttribute('data-dari', 'aju'); yakin = ''; tolakId = ''; muatAntre(); return; }
+    if (n.indexOf('acc:') === 0) { var id = n.slice(4); if (sibuk) return; if (yakin !== id) { yakin = id; tolakId = ''; if (R.getar) R.getar(); lapis(); setTimeout(function () { if (yakin === id) { yakin = ''; if (lapisEl) lapis(); } }, 4000); return; } putus(id, 'ACC', '', jamKirim(id)); return; }
     if (n.indexOf('tolak:') === 0) { tolakId = n.slice(6); yakin = ''; lapis(); var e = document.getElementById('lbTolak'); if (e) e.focus(); return; }
     if (n === 'batalTolak') { tolakId = ''; lapis(); return; }
     if (n.indexOf('tolakKirim:') === 0) { var al = (document.getElementById('lbTolak') || {}).value || ''; if (al.trim().length < 3) { roti('Tulis alasan penolakan.'); return; } putus(n.slice(11), 'TOLAK', al.trim()); return; }

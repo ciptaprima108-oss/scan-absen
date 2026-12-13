@@ -120,7 +120,7 @@
     var per = {};
     var baris = (L || []).map(function (p, i) {
       var e = (X || {})[p.id] || {}, dv = p.divisi || (p.jenis === 'DRIVER' ? 'DRIVER' : 'LAINNYA'); per[dv] = (per[dv] || 0) + 1;
-      return { no: i + 1, id: p.id || '', nama: bersih(p.nama), jabatan: bersih(p.jabatan), divisi: dv, lambung: p.lambung || '', status: p.nonaktif ? 'NONAKTIF' : 'AKTIF',
+      return { no: i + 1, id: p.id || '', nama: bersih(p.nama), jabatan: bersih(p.jabatan), divisi: dv, lambung: p.lambung || '', status: (p.nonaktif ? 'NONAKTIF' : 'AKTIF') + (p.magang ? ', MAGANG' : ''), /* status-magang-13des */
         tglMasuk: dmy(e.tglMasuk), hp: e.hp || '', nik: e.nik || '', noSim: e.noSim || '', golSim: e.golSim || '', simBerlaku: dmy(e.simBerlaku), noKk: e.noKk || '', bank: e.noRek ? (e.bank || 'BCA') : '', noRek: e.noRek || '', kpj: e.kpj || '', jkn: e.jkn || '', email: e.email || '', darNama: e.darNama || '', darHub: e.darHub || '', darHp: e.darHp || '', /* kontak-darurat-13des */
         lengkap: p.nonaktif ? '-' : p.nKurang ? 'Kurang ' + p.nKurang : 'Lengkap', kurang: p.nonaktif ? '' : (p.kurang || []).join(', ') };
     });

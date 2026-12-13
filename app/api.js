@@ -173,6 +173,8 @@
     baruDicek: function (ms) { return cekTerakhir > 0 && Date.now() - cekTerakhir < (ms || 60000); }, /* v3.38: daftar fungsi baru saja terbaca dari server (bukan simpanan HP) */
     dikenal: function () { return pusatFn.length > 0; }, /* v3.9.2: false = daftar fungsi server belum pernah terbaca (ping gagal), bukan berarti fitur tidak ada */ /* mis. punya('pusatForumToken') = forum sudah dipasang di server */
     cekKartu: function (id) { return rpc(K.DASH, 'pusat', 'pusatCekKartu', [id]); },
+    kasJasa: function (fn, arg, ms) { return rpc(K.INPUTDO, 'kasjasa', fn, [arg], ms || 45000); }, /* app-kasjasa-12des */
+    doSubcon: function (fn, arg, ms) { return rpc(K.INPUTDO, 'dosubcon', fn, [arg], ms || 45000); }, /* app-dosubcon-12des */
     menuTiket: function (sesi, menu, tiket) { return rpc(K.DASH, 'pusat', 'pusatMenuTiket', [sesi.tokenPusat, menu, tiket], 20000); }, /* kasjasa-tanpa-login-12des */
     aksesSite: function (sesi, aksi, id, akses) { return rpc(K.DASH, 'pusat', 'pusatAksesSite', [sesi.tokenPusat, aksi || 'daftar', id || '', akses || ''], 30000); }, /* akses-site-11des */
     login: function (id, pin) { return rpc(K.DASH, 'pusat', 'pusatLogin', [id, pin]); },

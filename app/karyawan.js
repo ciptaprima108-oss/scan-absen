@@ -70,6 +70,7 @@
       '.kbKartu .jn{position:absolute;left:7px;top:7px;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;background:rgba(21,101,192,.88);color:#fff}.kbKartu .jn.drv{background:rgba(124,58,237,.88)}',
       '.kbKartu .lc{position:absolute;right:7px;top:7px;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;background:#1fae69;color:#fff}.kbKartu .lc.blm{background:#f59e0b;color:#1a1a1a}',
       '.kbKartu .br{position:absolute;left:7px;bottom:7px;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;background:#dc4c4c;color:#fff}',
+      '.kbKartu .mg{position:absolute;right:7px;bottom:7px;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;background:#0f766e;color:#fff}.kbTag.mg{background:#0f766e;color:#fff}', /* status-magang-13des */
       '.kbKartu .bw{padding:9px 10px 10px}.kbKartu .nm{font-size:14.5px;font-weight:900;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
       '.kbKartu .id{font-size:12px;color:var(--redup);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.kbKartu .kr{font-size:11.5px;color:var(--tKuning);font-weight:700;margin-top:4px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}.kbKartu .kr.ok{color:var(--tHijau)}',
@@ -191,13 +192,13 @@
     if (F.kurang && !p.nKurang) return false;
     var q = F.cari.trim().toUpperCase(); if (!q) return true;
     var rapat = function (s) { return String(s || '').toUpperCase().replace(/[\s\-]+/g, ''); }, qr = rapat(q); /* driver-resign-app-4des */
-    return [p.nama, p.id, p.kartu, p.jabatan, p.lambung].join(' ').toUpperCase().indexOf(q) >= 0 || (!!qr && [p.nama, p.id, p.kartu, p.jabatan, p.lambung].some(function (s) { return rapat(s).indexOf(qr) >= 0; }));
+    return [p.nama, p.id, p.kartu, p.jabatan, p.lambung, p.magang ? 'MAGANG' : ''].join(' ').toUpperCase().indexOf(q) >= 0 || (!!qr && [p.nama, p.id, p.kartu, p.jabatan, p.lambung].some(function (s) { return rapat(s).indexOf(qr) >= 0; }));
   }
   function kartu(p) {
     var persen = Math.round(100 * (p.dari - p.nKurang) / (p.dari || 1));
     return '<button type="button" class="kbKartu' + (p.nonaktif ? ' kbNon' : '') + '" data-l="orang:' + esc(p.id) + '"><div class="fo">' + (p.mini ? '<img src="' + esc(p.mini) + '" alt="" loading="lazy">' : '<span class="ini">' + esc(inisial(p.nama)) + '</span>')
       + '<span class="jn' + (p.jenis === 'DRIVER' ? ' drv' : '') + '">' + (p.jenis === 'DRIVER' ? 'DRIVER' : esc(p.divisi || 'STAF')) + '</span>'
-      + (p.nonaktif ? '<span class="lc non">' + (p.resign ? 'RESIGN' : 'NONAKTIF') + '</span>' : '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>') + (p.baru ? '<span class="br">BARU</span>' : '') + '</div>'
+      + (p.nonaktif ? '<span class="lc non">' + (p.resign ? 'RESIGN' : 'NONAKTIF') + '</span>' : '<span class="lc' + (p.nKurang ? ' blm' : '') + '">' + (p.nKurang ? 'Kurang ' + p.nKurang + ' data' : '✓ Lengkap') + '</span>') + (p.baru ? '<span class="br">BARU</span>' : '') + (p.magang ? '<span class="mg">MAGANG</span>' : '') /* status-magang-13des */ + '</div>'
       + '<div class="bw"><div class="nm">' + esc(p.nama) + '</div><div class="id">' + kvdLabelPt(p) + esc(p.id + (p.lambung ? ' · ' + p.lambung : '') + ' · ' + p.jabatan) + (p.tanpaKartu ? ' · ' + (p.perusahaan && p.perusahaan !== 'PT.WHL' ? 'vendor' : 'tanpa kartu GASPOL aktif') : '') + '</div>' /* kimper-app-cek-3des */
       + (p.resign ? '<div class="kr">Resign ' + (p.keluar ? esc(tglID(p.keluar)) : '· tanggal tidak tercatat') + ' · tab RESIGN</div>' : p.nonaktif ? '<div class="kr">Keluar ' + esc(tglID(p.keluar) || '-') + (p.alasanKeluar ? ' · ' + esc(String(p.alasanKeluar).split(' · ')[0]) : '') + '</div>' : '<div class="kr' + (p.nKurang ? '' : ' ok') + '">' + (p.nKurang ? 'Belum ada: ' + esc(p.kurang.join(', ')) : 'Data lengkap') + '</div>')
       + '<div class="bar"><i style="width:' + persen + '%"></i></div></div></button>';
@@ -271,9 +272,9 @@
   function baris(lbl, v) { return '<div class="kbRow"><span>' + esc(lbl) + '</span>' + (v ? '<b>' + esc(v) + '</b>' : '<b class="kos">belum diisi</b>') + '</div>'; }
   function isiDetail() {
     if (!U) return uMuat ? '<div class="kbKosong"><span class="putar"></span> Memuat…</div>' : '<div class="kbKosong">' + esc(uGalat) + '</div>';
-    var o = U.o, pf = fotoSrc(U.id, 'ID');
+    var o = U.o, pf = fotoSrc(U.id, 'ID'), SK = U.statusKerja || {}; /* status-magang-13des */
     var h = '<div class="kbAtas"><div class="pp">' + (pf ? '<img src="' + pf + '" alt="">' : esc(inisial(o.nama || U.namaSistem))) + '</div><div style="min-width:0"><h1>' + esc(o.nama || U.namaSistem) + '</h1><div class="sub">' + esc(U.id + (U.kartu && U.kartu !== U.id ? ' · kartu ' + U.kartu : '')) + '</div>'
-      + '<div class="kbTags"><span class="kbTag">' + esc(U.jenis) + '</span>' + (U.lambung ? '<span class="kbTag">' + esc(U.lambung) + '</span>' : '') + (U.baru ? '<span class="kbTag">Dari app</span>' : '') + '<span class="kbTag ' + (U.kurang.length ? 'blm' : 'ok') + '">' + (U.kurang.length ? 'Kurang ' + U.kurang.length : '✓ Lengkap') + '</span></div></div></div>';
+      + '<div class="kbTags"><span class="kbTag">' + esc(U.jenis) + '</span>' + (SK.magang ? '<span class="kbTag mg">Magang</span>' : '') + (U.lambung ? '<span class="kbTag">' + esc(U.lambung) + '</span>' : '') + (U.baru ? '<span class="kbTag">Dari app</span>' : '') + '<span class="kbTag ' + (U.kurang.length ? 'blm' : 'ok') + '">' + (U.kurang.length ? 'Kurang ' + U.kurang.length : '✓ Lengkap') + '</span></div></div></div>';
     if (U.kurang.length) h += '<div class="kbKurang"><b>Yang masih kurang:</b> ' + esc(U.kurang.join(', ')) + '</div>';
     h += kvdInfoDetail(U); /* kimper-app-cek-3des */
     if (window.WHL_BPJS) h += window.WHL_BPJS.kartu(sesi(), U.id); /* bpjs-karyawan-1des: BPJS orang ini (server: khusus Fanza/Reza/Rike) */
@@ -284,7 +285,7 @@
       var k = { ID: 'id', KTP: 'ktp', SIM: 'sim' }[x[0]], s = fotoSrc(U.id, x[0]);
       return '<button type="button" data-l="' + (s ? 'lihat:' + x[0] : 'lengkapi') + '">' + (s ? '<img src="' + s + '" alt="">' : U.foto[k] === 'KARTU' ? 'Foto kartu GASPOL' : U.foto[k] ? 'Memuat…' : '＋ ' + x[1]) + '<i>' + x[1] + '</i></button>';
     }).join('') + '</div>';
-    h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + (U.jenis !== 'DRIVER' && !o.vendor ? '' : baris('Vendor', o.vendor)) + baris('No KOP', o.kop) + baris('Employee ID', o.hrId) + baris('Nama ibu kandung', o.ibu) + '</div>'; /* master-karyawan-3des */
+    h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + (U.jenis !== 'DRIVER' && !o.vendor ? '' : baris('Vendor', o.vendor)) + baris('No KOP', o.kop) + baris('Employee ID', o.hrId) + (SK.magang ? baris('Status', SK.label) + (SK.beda ? '<div class="kbRow"><span>' + esc(SK.beda + ' Minta HR cek mana yang benar.') + '</span></div>' : '') : '') + /* status-magang-13des */ baris('Nama ibu kandung', o.ibu) + '</div>'; /* master-karyawan-3des */
     h += htmlKontakDetail(o); /* kontak-darurat-13des */
     h += '<div class="kbH2">KTP</div><div class="kartu">' + baris('NIK KTP', o.nikKtp) + baris('Nama di KTP', o.nama) + baris('Tempat, tgl lahir', [o.tempatLahir, tglID(o.tglLahir)].filter(Boolean).join(', ')) + baris('Jenis kelamin', o.jk) + baris('Agama', o.agama) + baris('Alamat', o.alamat) + '</div>';
     h += '<div class="kbH2">SIM</div><div class="kartu">' + baris('No SIM', o.noSim) + baris('Golongan', o.golSim) + baris('Berlaku s/d', tglID(o.simBerlaku)) + '</div>';
