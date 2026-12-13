@@ -10,6 +10,8 @@
  * dashboard-app-rombak-12des (Vanesa 12 Des; Reza: "jelek bangeett yg di app tapilannya"): satu angka ritase besar yang selalu berarti,
  *   status unit berbahasa biasa, ikon 3D, halaman dalam (unit, rute, ban, oli, riwayat rusak, Sub Con, tanggal). Tonase kosong TIDAK ditulis 0.
  *   Ubin bagian baru muncul hanya kalau server mengirim D.fitur; server lama tetap jalan.
+ * app-3d-premium-12des (Vanesa 13 Des; Reza: "Pakai, terapkan"): adegan truk Shacman WHL ikut siang/malam/hujan (suasana.js), bahan bersama gaya-3d.css, papan nomor unit.
+ *   Hanya tampilan: cara mengambil data, urutan, simpanan HP, hak akses, dan rumus angka TIDAK berubah. Tanpa suasana.js / gambar tetap jalan dengan latar polos.
  * Tanpa alert/confirm/prompt. Isian cari tidak mengubah value (huruf besar lewat CSS).
  */
 (function () {
@@ -80,55 +82,17 @@
   }
 
   /* ---------- gaya (ikut variabel tema app) ---------- */
-  function pasangGaya() {
-    if (document.getElementById('dsaGaya')) return;
-    var st = document.createElement('style'); st.id = 'dsaGaya';
-    st.textContent = [
-      '.dsaLapis .ksnKp .sp{flex:1}.dsaLapis .ksnKp .kb.segar.putar{animation:dsaPutar 1s linear infinite}@keyframes dsaPutar{to{transform:rotate(360deg)}}',
-      '.dsaLapis button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;color:inherit}.dsaLapis.dsaLebar .ksnIsi{max-width:1120px}.dsaLapis .ilus{width:100%;height:100%;display:block}',
-      '.dsaLapis{--jl:#15803d;--sp:#1d6fd1;--pk:#64748b;--rs:#d12f2f;--sg:#b45309}html[data-tema="gelap"] .dsaLapis{--jl:#3ecf7a;--sp:#6cb0ff;--pk:#a3b3c9;--rs:#ff7b7b;--sg:#f5b942}',
-      '.dsaPita{font-size:13px;line-height:1.45;border-radius:14px;padding:10px 12px;margin-bottom:10px;background:rgba(245,158,11,.13)}.dsaPita.mrh{background:rgba(220,38,38,.11)}',
-      /* kartu utama */
-      '.dsaHero{position:relative;overflow:hidden;border-radius:24px;padding:16px 16px 14px;color:#fff;background:linear-gradient(140deg,var(--dA) 0%,var(--dB) 100%);box-shadow:0 10px 24px -10px var(--dB),inset 0 1px 0 rgba(255,255,255,.28)}',
-      '.dsaHero .gb{position:absolute;right:8px;top:8px;width:104px;height:104px;pointer-events:none}',
-      '.dsaHero .jd{font-size:15px;font-weight:800;padding-right:108px;line-height:1.3}.dsaHero .bs{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}.dsaHero .bs b{font-size:62px;font-weight:900;line-height:1;letter-spacing:-2px}.dsaHero .bs span{font-size:20px;font-weight:800}',
-      '.dsaHero .nt{font-size:13px;line-height:1.4;font-weight:600;max-width:34em}.dsaHero .br{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}',
-      '.dsaHero .br div{background:rgba(255,255,255,.15);border-radius:14px;padding:8px 11px}.dsaHero .br span{display:block;font-size:12.5px;font-weight:700}.dsaHero .br b{font-size:21px;font-weight:900;line-height:1.2}.dsaHero .br b i{font-style:normal;font-size:13px;font-weight:800}',
-      '.dsaJam{font-size:12.5px;color:var(--redup);text-align:center;margin:8px 0 0;line-height:1.45}',
-      '.dsaJd{font-size:17px;font-weight:900;margin:22px 4px 10px;display:flex;align-items:center;gap:8px}.dsaJd small{font-weight:700;color:var(--redup);font-size:12.5px}.dsaJd button{margin:-8px 0 -8px auto;border:0;background:none;color:var(--aksen);font-size:13.5px;font-weight:800;min-height:44px;padding:0 4px;white-space:nowrap}',
-      '.dsaKartu{background:var(--panel);border:1px solid var(--garis);border-radius:20px;padding:14px;box-shadow:var(--bayang);margin-bottom:10px}',
-      /* status unit */
-      '.dsaStack{display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden;margin-bottom:12px}.dsaStack i{display:block;min-width:4px}',
-      '.dsaKotak{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.dsaKotak button{border:0;background:var(--panel2);border-radius:16px;padding:8px 2px 10px;min-height:112px;display:flex;flex-direction:column;align-items:center;gap:1px}',
-      '.dsaKotak button:active,.dsaUbin button:active{transform:scale(.96)}.dsaKotak .ik{width:42px;height:42px}.dsaKotak b{font-size:28px;font-weight:900;line-height:1.05;color:var(--c)}.dsaKotak em{font-style:normal;font-size:13px;font-weight:800}',
-      /* daftar rusak & unit */
-      '.dsaDaftar{display:grid;grid-template-columns:minmax(0,1fr)}.dsaLebar .dsaDaftar{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));column-gap:18px}',
-      '.dsaU{display:flex;gap:11px;align-items:center;background:none;border:0;border-radius:0;border-bottom:1px solid var(--garis);padding:11px 2px;text-align:left;width:100%;min-height:62px}.dsaDaftar .dsaU:last-child{border-bottom:0}',
-      '.dsaU .tt{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c)}.dsaU .dsaKr{flex:1;min-width:0}.dsaU .dsaLb{display:block;font-size:16px;font-weight:900}.dsaU .dsaLb small{font-size:12.5px;font-weight:800;color:var(--c);margin-left:7px}',
-      '.dsaU .dsaKt{font-size:13px;color:var(--redup);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.dsaU .dsaRt{text-align:right;flex:none;font-size:12.5px;color:var(--redup);line-height:1.25}.dsaU .dsaRt b{display:block;font-size:17px;font-weight:900;color:var(--teks)}',
-      /* grafik */
-      '.dsaSeri{display:flex;align-items:flex-end;gap:4px;height:132px}.dsaSeri button{flex:1;min-width:0;border:0;background:none;padding:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}',
-      '.dsaSeri i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--utama);opacity:.42}.dsaSeri .on i{opacity:1}.dsaSeri .ks i{background:none;border:2px dashed var(--samar);opacity:1;height:22px;box-sizing:border-box}',
-      '.dsaSeri u{text-decoration:none;font-size:13px;font-weight:900}.dsaSeri em{font-style:normal;font-size:12px;color:var(--redup);font-weight:700;padding:2px 4px;border-radius:8px;white-space:nowrap}.dsaSeri .on em{background:var(--panel2);color:var(--teks)}',
-      '.dsaPilih{border-top:1px solid var(--garis);margin-top:10px;padding-top:10px;font-size:14px;line-height:1.5}.dsaPilih b{font-weight:900}',
-      '.dsaBaris{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;padding:7px 0}.dsaBaris span{color:var(--redup)}.dsaBaris b{text-align:right;font-weight:900;font-size:15px}.dsaBaris b small{display:block;font-size:12.5px;font-weight:700;color:var(--redup)}',
-      '.dsaBar{height:10px;border-radius:99px;background:var(--track);overflow:hidden;margin:2px 0 6px}.dsaBar i{display:block;height:100%;background:var(--jl);border-radius:99px}',
-      '.dsaKecil{font-size:13px;color:var(--redup);line-height:1.5;margin:6px 0 0}',
-      /* ubin */
-      '.dsaUbin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px}.dsaUbin button{border:0;background:none;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:92px;font-size:12.5px;font-weight:800;line-height:1.2}.dsaUbin .ik{width:52px;height:52px}.dsaLebar .dsaUbin{grid-template-columns:repeat(8,1fr)}',
-      '.dsaLapis .dsaTaut{display:flex;width:100%;align-items:center;gap:10px;min-height:48px;border:0;background:none;padding:8px 4px;text-align:left;font-size:13px;color:var(--redup);line-height:1.4}.dsaTaut b{margin-left:auto;color:var(--aksen);font-weight:800;white-space:nowrap}',
-      /* halaman dalam */
-      '.dsaSaring{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.dsaSaring::-webkit-scrollbar{display:none}.dsaSaring button{flex:none;border:1px solid var(--garis);background:var(--panel);border-radius:999px;padding:0 14px;min-height:44px;font-size:14px;font-weight:800;white-space:nowrap}.dsaLapis .dsaSaring button.on{background:var(--dP);border-color:var(--dP);color:#fff}',
-      '.dsaCari{width:100%;box-sizing:border-box;font-size:16px;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--garis);background:var(--isian,var(--panel));color:var(--teks);font-family:inherit;margin-bottom:10px}html[data-tema="gelap"] .dsaCari{color-scheme:dark}.dsaCari.hb{text-transform:uppercase}.dsaCari::placeholder{text-transform:none;color:var(--redup)}',
-      '.dsaTiga{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:10px}.dsaTiga div{background:var(--panel);border:1px solid var(--garis);border-radius:18px;padding:12px 6px;text-align:center}.dsaTiga b{display:block;font-size:28px;font-weight:900;line-height:1.1;color:var(--c,var(--teks))}.dsaTiga span{font-size:13px;font-weight:700;color:var(--redup)}',
-      '.dsaKosong{text-align:center;color:var(--redup);padding:24px 12px;font-size:14px;line-height:1.5}.dsaLapis .dsaTbl{display:block;width:100%;min-height:50px;border-radius:14px;border:0;background:var(--dP);color:#fff;font-size:15px;font-weight:900;margin-top:10px}',
-      /* lembar arti status */
-      '.dsaTirai{position:absolute;inset:0;background:rgba(4,12,24,.55);z-index:5;display:flex;align-items:flex-end;justify-content:center}.dsaLembar{background:var(--panel);border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px}.dsaLembar h3{margin:0 0 8px;font-size:18px;font-weight:900}',
-      '.dsaArti{display:flex;gap:12px;align-items:center;padding:9px 0;font-size:14px;line-height:1.45}.dsaArti .ik{flex:none;width:44px;height:44px}.dsaArti b{display:block;color:var(--c);font-size:15px;font-weight:900}',
-      '@media (max-width:350px){.dsaHero .bs b{font-size:50px}.dsaHero .gb{width:80px;height:80px}.dsaHero .jd{padding-right:84px}.dsaKotak b{font-size:23px}.dsaKotak em,.dsaUbin button{font-size:11.5px}}',
-      '@media (prefers-reduced-motion:reduce){.dsaLapis *{animation:none!important;transition:none!important}}'
-    ].join('\n');
-    document.head.appendChild(st);
+  function pasangGaya() { /* gaya layar ini ada di gaya-3d.css (dimuat bersama app, supaya membuka Dashboard tidak mengukur ulang seluruh halaman) */ }
+
+  /* app-3d-premium-12des: ikon foto-3D (img/b-*.webp); gagal dimuat -> ikon gambar vektor yang lama */
+  var PG = null, tLatar = 0, RINCI = '', SY = 0, rAF = 0, GB = { truk: 'unit', peta: 'rute', centang: 'p2h', ban: 'ban', oli: 'oli', kunci: 'bd', trukVendor: 'subcon', jadwal: 'tanggal', jalan: 'jalan', siap: 'siap', parkir: 'parkir' };
+  function gbr(n, st) { var f = st && n === 'kunci' ? 'rusak' : GB[n]; return f ? '<img class="d3Ik" src="img/b-' + f + '.webp" data-ik="' + n + '" alt="" width="96" height="96" decoding="' + (PG ? 'sync' : 'async') + '">' : ikon(n); }
+  function gambarGagal(ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.getAttribute('data-ik') && t.parentNode) t.parentNode.innerHTML = ikon(t.getAttribute('data-ik')); }
+  /* latar adegan: dibuat SEKALI per buka, hidup terus walau isi digambar ulang; berhenti saat digulir lewat atau di halaman dalam */
+  function latar() { var S = window.WHL_SUASANA, w = el && el.querySelector('.d3Gb'); if (PG || !S || !S.panggung || !w) return; try { PG = S.panggung(w, 'dash', { terlihat: function () { return !!el && HAL === 'utama' && SY < 430; } }); } catch (e) { PG = null; } }
+  function gulir(ev) {
+    var t = ev.target; if (!el || !t || !t.classList || !t.classList.contains('ksnIsi')) return; var a = SY < 430; SY = t.scrollTop; el.classList.toggle('pdt', HAL !== 'utama' || SY > 300); if (a !== (SY < 430) && PG) PG.atur();
+    if (!rAF && SY < 560 && !(window.WHL_SUASANA && window.WHL_SUASANA.lemah())) rAF = requestAnimationFrame(function () { rAF = 0; var g = el && el.querySelector('.d3Gb'); if (g) g.style.transform = SY ? 'translate3d(0,' + (SY * .32).toFixed(1) + 'px,0)' : ''; });
   }
 
   /* ---------- lapis ---------- */
@@ -136,23 +100,28 @@
   function namaSite() { var s = siteAktif(); return (D && D.site && D.site.kode !== 'SERVO' ? (s && s.nama) || D.site.nama : (s && s.kode !== 'SERVO' ? s.nama : '')) || ''; }
   function lapis() {
     if (el && !document.body.contains(el)) el = null;
+    var bikin = !el;
     if (!el) {
-      pasangGaya();
+      pasangGaya(); SY = 0; tLatar = 0;
       el = document.createElement('div'); el.className = 'lapis ksnLapis dsaLapis'; document.body.appendChild(el);
       requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
-      el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ganti);
+      el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ganti); el.addEventListener('scroll', gulir, true); el.addEventListener('error', gambarGagal, true);
       warnaSite().forEach(function (w) { el.style.setProperty(w[0], w[1]); });
     }
-    el.classList.toggle('dsaLebar', lebar());
-    var kepala = '<div class="ksnKp"><button type="button" class="kb" data-d="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(HAL === 'utama' ? (namaSite() || 'Ritase dan unit') : 'Dashboard WHL') + '<b>' + (HAL === 'utama' ? 'Dashboard WHL' : esc(JUDUL[HAL])) + '</b></div><span class="sp"></span>'
+    var ut = HAL === 'utama';
+    el.classList.toggle('dsaLebar', lebar()); el.classList.toggle('utm', ut);
+    var kecil = ut ? [namaSite(), D && D.hariTambang ? namaHari() + (D.jam ? ', data jam ' + String(D.jam).replace(':', '.') : '') : ''].filter(Boolean).map(esc).join('<br>') || 'Ritase dan unit' : 'Dashboard WHL';
+    var kepala = '<div class="ksnKp"><button type="button" class="kb" data-d="kembali" aria-label="Kembali">‹</button><div class="nm">' + (ut ? '<b>Dashboard WHL</b>' + kecil : kecil + '<b>' + esc(JUDUL[HAL]) + '</b>') + '</div><span class="sp"></span>'
       + '<button type="button" class="kb segar' + (memuat ? ' putar' : '') + '" data-d="segar" aria-label="Muat ulang">⟳</button></div>';
     var g = el.querySelector('.ksnIsi'), y = g ? g.scrollTop : 0;
-    if (!el.querySelector('.ksnKp')) el.innerHTML = kepala + '<div class="ksnIsi"></div>'; else el.querySelector('.ksnKp').outerHTML = kepala;
-    el.querySelector('.ksnIsi').innerHTML = isi();
-    var g2 = el.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
+    if (!el.querySelector('.ksnKp')) el.innerHTML = kepala + '<div class="ksnIsi"><div class="d3Ln" aria-hidden="true"><div class="d3Gb"></div></div><div class="d3Is"></div></div>'; else el.querySelector('.ksnKp').outerHTML = kepala;
+    (el.querySelector('.d3Is') || el.querySelector('.ksnIsi')).innerHTML = isi();
+    var g2 = el.querySelector('.ksnIsi'); if (g2) { g2.scrollTop = y; SY = g2.scrollTop; }
+    el.classList.toggle('pdt', !ut || SY > 300);
+    if (PG) PG.atur(); else if (D && !tLatar) tLatar = setTimeout(latar, 250); else if (bikin) setTimeout(latar, 1500); /* rangka dan ANGKA dulu, adegan menyusul; data lama datang -> adegan tampil sendiri */
   }
   function tutup() {
-    if (!el) return; var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200);
+    if (!el) return; var d = el; el = null; RINCI = ''; if (PG && PG.buang) setTimeout(PG.buang, 220); PG = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200);
     berhentiPoll(); urut++; memuat = false; SUSUL = [];
   }
   function kembali() { if (!el) return false; if (!mundur()) tutup(); return true; }
@@ -232,7 +201,7 @@
   function buka(ctx) {
     CTX = ctx || CTX;
     if (!boleh()) { lengkap(); return; }
-    SARING = 'semua'; ARMADA = ''; CARI = ''; HAL = 'utama'; HARI = 0; TGL = ''; ARTI = false; B = {};
+    SARING = 'semua'; ARMADA = ''; CARI = ''; HAL = 'utama'; HARI = 0; TGL = ''; ARTI = false; RINCI = ''; B = {};
     lapis(); muat(false); mulaiPoll();
   }
 
@@ -256,16 +225,19 @@
 
   /* ---------- halaman ---------- */
   function isi() {
-    if (!D) return UL ? '<div class="dsaPita">' + esc(UL) + '</div>' + keWeb()
-      : galat ? '<div class="dsaPita mrh">' + esc(galat) + '</div><button type="button" class="dsaTbl" data-d="segar">Coba lagi</button>' + keWeb()
-      : '<div class="dsaKosong"><span class="putar"></span> Memuat Dashboard WHL…</div>';
+    if (!D) {
+      var tg = '<div class="dsaHero polos"><div class="jd">Ritase hari ini</div><div class="bs"><b>–</b><span>rit</span></div></div><div class="d3Bd">', rk = '<div class="d3Rk" style="height:96px"></div><div class="dsaJd">Status unit</div><div class="dsaKotak" aria-hidden="true">' + URUTAN.map(function () { return '<div class="d3Rk" style="height:122px"></div>'; }).join('') + '</div>';
+      return tg + (UL ? '<div class="dsaPita">' + esc(UL) + '</div>' + rk + keWeb()
+        : galat ? '<div class="dsaPita mrh">' + esc(galat) + '</div><button type="button" class="dsaTbl" data-d="segar">Coba lagi</button>' + keWeb()
+        : '<div class="dsaKosong" role="status" style="padding:0 0 14px"><span class="putar"></span> Memuat Dashboard WHL…</div>' + rk) + '</div>';
+    }
     var h = '';
     if (D.dariHp) h += '<div class="dsaPita">Data tersimpan di HP, jam ' + esc(jamHp(D.hpT)) + '. ' + esc(UL || (memuat ? 'Sedang mengambil yang terbaru…' : 'Belum tersambung ke server.')) + '</div>';
     else if (UL) h += '<div class="dsaPita">' + esc(UL) + '</div>';
     if (galat) h += '<div class="dsaPita mrh">' + esc(galat) + ' Yang tampil data terakhir.</div>';
-    if (HAL !== 'utama') return h + (HALAMAN[HAL] ? HALAMAN[HAL]() : '');
+    if (HAL !== 'utama') return '<div class="d3Bd">' + h + (HALAMAN[HAL] ? HALAMAN[HAL]() : '') + '</div>' + (HAL === 'unit' ? lembarRinci() : '');
     if (D.galat && D.galat.length) h += '<div class="dsaPita">Sebagian data belum terbaca: ' + esc(D.galat.join(' · ')) + '</div>';
-    return h + bagianHero() + bagianUnit() + bagianRusak() + bagianSeri() + bagianBulan() + bagianUbin() + lembarArti();
+    return bagianHero() + '<div class="d3Bd">' + h + bagianAngka() + bagianUnit() + bagianRusak() + '<div class="d3Dua"><div>' + bagianSeri() + '</div><div>' + bagianBulan() + '</div></div>' + bagianUbin() + '</div>' + lembarArti();
   }
 
   /* Kartu utama: SATU angka besar yang selalu berarti. Urutan sumber: catatan admin hari ini -> GPS hari ini -> hari terakhir yang terisi. */
@@ -277,42 +249,49 @@
     if (P.ok && akhir) return { v: ritTgl(akhir), jd: akhir === hari - 1 ? 'Ritase kemarin' : 'Ritase ' + namaTgl(akhir), nt: 'Catatan hari ini belum diisi admin.', sb: akhir - 1 };
     return { v: 0, jd: 'Ritase hari ini', nt: P.ok ? 'Bulan ini belum ada ritase yang tercatat.' : (P.pesan || 'Catatan ritase belum bisa dibaca.'), sb: 0 };
   }
+  /* Adegan: satu angka besar + rambu rit per rute dari GPS (nama rute apa adanya dari server; lebih dari dua rute -> rute pertama + jumlah sisanya). */
   function bagianHero() {
+    var U = utama(), G = D.gps || {}, R = (G.ok && G.rute) || [];
+    function rambu(n, v, aria) { return '<button type="button" data-d="hal:rute" aria-label="' + esc(aria) + ', ' + ang(v, 0) + ' rit menurut GPS"><span class="rn">' + n + '</span><span class="ra">' + ang(v, 0) + '<small>rit</small></span></button>'; }
+    function ujung(n) { var p = String(n).split(/\s+-\s+/); return p.length > 1 ? esc(p[0]) + '<i>ke ' + esc(p.slice(1).join(' - ')) + '</i>' : esc(n); }
+    return '<div class="dsaHero' + (R.length ? '' : ' polos') + '"><div class="jd">' + esc(U.jd) + '</div><div class="bs"><b>' + (U.v == null ? '–' : ang(U.v, 0)) + '</b><span>rit</span></div>'
+      + (R.length ? '<div class="d3Rmb' + (R.length === 1 ? ' satu' : '') + '">' + R.slice(0, R.length > 2 ? 1 : 2).map(function (r) { return rambu(ujung(r[0]), r[1], r[0]); }).join('')
+        + (R.length > 2 ? rambu((R.length - 1) + ' rute<i>lainnya</i>', R.slice(1).reduce(function (t, r) { return t + n0(r[1]); }, 0), (R.length - 1) + ' rute lainnya') : '') + '</div>' : '') + '</div>';
+  }
+  function bagianAngka() {
     var P = D.produksi || {}, U = utama(), hari = n0(P.hari), sb = U.sb > 0 ? ritTgl(U.sb) : null, blm = sb === 0 && U.sb > terisi();
-    return '<div class="dsaHero"><span class="gb" aria-hidden="true">' + ikon('truk') + '</span><div class="jd">' + esc(U.jd) + '</div>'
-      + '<div class="bs"><b>' + (U.v == null ? '–' : ang(U.v, 0)) + '</b><span>rit</span></div><div class="nt">' + esc(U.nt) + '</div>'
-      + '<div class="br"><div><span>' + (U.sb > 0 && U.sb !== hari - 1 ? esc(namaTgl(U.sb)) : 'Kemarin') + '</span><b>' + (sb == null ? '–' : blm ? '<i>belum diisi</i>' : ang(sb, 0) + ' <i>rit</i>') + '</b></div>'
-      + '<div><span>Bulan ini</span><b>' + (P.ok ? ang((P.total || {}).ritMtd, 0) + ' <i>rit</i>' : '–') + '</b></div></div></div>'
-      + '<p class="dsaJam">' + esc(namaHari()) + ' (06.00–06.00)' + (D.jam ? ', data jam ' + esc(String(D.jam).replace(':', '.')) : '') + (SUSUL.length ? '. Sedang mengambil ' + esc(SUSUL.map(function (b) { return NB[b] || b; }).join(', ')) + '…' : '') + '</p>';
+    return '<div class="dsaDua g3Pelat"><div><span>' + (U.sb > 0 && U.sb !== hari - 1 ? esc(namaTgl(U.sb)) : 'Kemarin') + '</span><b>' + (sb == null ? '–' : blm ? '<i class="sdr">belum diisi</i>' : ang(sb, 0) + ' <i>rit</i>') + '</b></div>'
+      + '<div><span>Bulan ini</span><b>' + (P.ok ? ang((P.total || {}).ritMtd, 0) + ' <i>rit</i>' : '–') + '</b></div></div>'
+      + '<p class="dsaJam">' + esc(U.nt) + ' Hari tambang 06.00–06.00.' + (SUSUL.length ? ' Sedang mengambil ' + esc(SUSUL.map(function (b) { return NB[b] || b; }).join(', ')) + '…' : '') + '</p>';
   }
   function namaHari() { var x = tglKe(D.hariTambang); return isNaN(x) ? (D.hariLabel || '') : HRP[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + BL[x.getUTCMonth()]; }
-  function warnaSite() { var T = window.WHL_SITE_TEMA, W = T && T.warna ? T.warna(siteAktif() || K.SITE || { kode: tronSaja() ? 'MTB' : 'SERVO' }) : { utama: '#1565C0', tua: '#0D3C7A' }; return [['--dA', W.utama], ['--dB', W.tua], ['--dP', W.utama]]; }
+  function warnaSite() { var T = window.WHL_SITE_TEMA, W = T && T.warna ? T.warna(siteAktif() || K.SITE || { kode: tronSaja() ? 'MTB' : 'SERVO' }) : { utama: '#1565C0', tua: '#0D3C7A' }; return [['--dA', W.utama], ['--dB', W.tua], ['--dP', W.utama], ['--dT', tronSaja() ? '#e2605c' : '#3f86dd']]; }
 
   function tungguUnit() { return '<div class="dsaKartu"><div class="dsaKosong"><span class="putar"></span> Mengambil status unit…</div></div>'; }
   function bagianUnit() {
     if (D.cepat && !D.ringkas) return '<div class="dsaJd">Status unit</div>' + tungguUnit();
     var R = D.ringkas || {}, tot = n0(R.total), PA = R.perArmada || {}, AR = Object.keys(PA).filter(function (a) { return a && a !== 'Lain'; });
-    return '<div class="dsaJd">' + tot + ' unit<small>' + (tronSaja() ? 'Tronton' : AR.map(function (a) { return esc(a) + ' ' + PA[a].total; }).join(' · ')) + '</small><button type="button" data-d="arti">Arti status</button></div>'
-      + '<div class="dsaKartu"><div class="dsaStack" aria-hidden="true">' + URUTAN.map(function (k) { return R[k] ? '<i style="flex:' + R[k] + ';background:var(' + ST[k].c + ')"></i>' : ''; }).join('') + '</div><div class="dsaKotak">'
-      + URUTAN.map(function (k) { return '<button type="button" data-d="unit-st:' + k + '" style="--c:var(' + ST[k].c + ')"><span class="ik">' + ikon(ST[k].ik) + '</span><b>' + n0(R[k]) + '</b><em>' + ST[k].n + '</em></button>'; }).join('') + '</div>' + (!n0(R.jalan) && !(D.gps && D.gps.ok) && terisi() < n0((D.produksi || {}).hari) ? '<div class="dsaKecil">Jalan masih 0 karena catatan ritase hari ini belum diisi.</div>' : '') + '</div>';
+    return '<div class="dsaJd">' + tot + ' unit<small>' + (tronSaja() ? 'Tronton' : AR.map(function (a) { return esc(a) + ' ' + PA[a].total; }).join(', ')) + '</small><button type="button" data-d="arti">Arti status</button></div>'
+      + '<div class="dsaKotak">'
+      + URUTAN.map(function (k) { return '<button type="button" class="g3Tekan" data-d="unit-st:' + k + '" style="--c:var(' + ST[k].c + ')"><span class="ik">' + gbr(ST[k].ik, 1) + '</span><em>' + ST[k].n + '</em><b>' + n0(R[k]) + '</b></button>'; }).join('') + '</div>' + (!n0(R.jalan) && !(D.gps && D.gps.ok) && terisi() < n0((D.produksi || {}).hari) ? '<div class="dsaKecil">Jalan masih 0 karena catatan ritase hari ini belum diisi.</div>' : '');
   }
   function lembarArti() {
     if (!ARTI) return ''; var R = D.ringkas || {}, rinci = [R.nunggu ? R.nunggu + ' menunggu mekanik' : '', R.dikerjakan ? R.dikerjakan + ' sedang diperbaiki' : '', R.pending ? R.pending + ' ditunda' : ''].filter(Boolean).join(', ');
     return '<div class="dsaTirai" data-d="arti-tutup"><div class="dsaLembar" role="dialog" aria-label="Arti status unit" data-d="diam"><h3>Arti status unit</h3>'
-      + URUTAN.map(function (k) { return '<div class="dsaArti" style="--c:var(' + ST[k].c + ')"><span class="ik">' + ikon(ST[k].ik) + '</span><div><b>' + ST[k].n + ' ' + n0(R[k]) + '</b>' + (k === 'jalan' && !(D.gps && D.gps.ok) ? 'Sudah ada rit hari ini.' : ST[k].arti) + (k === 'bd' && rinci ? ' Sekarang ' + rinci + '.' : '') + '</div></div>'; }).join('')
+      + URUTAN.map(function (k) { return '<div class="dsaArti" style="--c:var(' + ST[k].c + ')"><span class="ik">' + gbr(ST[k].ik, 1) + '</span><div><b>' + ST[k].n + ' ' + n0(R[k]) + '</b>' + (k === 'jalan' && !(D.gps && D.gps.ok) ? 'Sudah ada rit hari ini.' : ST[k].arti) + (k === 'bd' && rinci ? ' Sekarang ' + rinci + '.' : '') + '</div></div>'; }).join('')
       + '<button type="button" class="dsaTbl" data-d="arti-tutup">Mengerti</button></div></div>';
   }
   function bagianRusak() {
     var L = (D.units || []).filter(function (u) { return u.st === 'bd'; }); if (!L.length) return '';
     var ur = { nunggu: 0, pending: 1, dikerjakan: 2 }; L = L.slice().sort(function (a, b) { return (ur[a.sub] || 0) - (ur[b.sub] || 0); });
-    return '<div class="dsaJd">Unit rusak sekarang' + (L.length > 3 ? '<button type="button" data-d="unit-st:bd">Lihat ' + L.length + ' unit</button>' : '') + '</div><div class="dsaKartu" style="padding:3px 14px"><div class="dsaDaftar">' + L.slice(0, 3).map(kartuUnit).join('') + '</div></div>';
+    return '<div class="dsaJd">Unit rusak sekarang' + (L.length > 3 ? '<button type="button" data-d="unit-st:bd">Lihat ' + L.length + ' unit</button>' : '') + '</div><div class="dsaKartu" style="padding:2px 14px"><div class="dsaDaftar">' + L.slice(0, 3).map(kartuUnit).join('') + '</div></div>';
   }
 
   function bagianSeri() {
     var P = D.produksi || {}, A = P.armada || []; if (!P.ok || !A.length) return '';
     var akhir = terisi(), T = (A[0].seri || []).map(function (s) { return +s.t; }), mx = Math.max.apply(null, T.map(ritTgl).concat([1])), pl = T.indexOf(HARI) >= 0 ? HARI : (T.indexOf(akhir) >= 0 ? akhir : T[T.length - 1]);
-    var h = '<div class="dsaJd">Ritase ' + T.length + ' hari' + (punya('tanggal') ? '<button type="button" data-d="hal:tanggal">Pilih tanggal</button>' : '') + '</div><div class="dsaKartu"><div class="dsaSeri">'
-      + T.map(function (t) { var v = ritTgl(t), ks = t > akhir, x = tglKe(D.hariTambang, t - n0(P.hari)); return '<button type="button" data-d="hari:' + t + '" class="' + (t === pl ? 'on' : '') + (ks ? ' ks' : '') + '" aria-label="' + esc(namaTgl(t)) + ', ' + (ks ? 'belum diisi' : v + ' rit') + '"><u>' + (ks ? '' : ang(v, 0)) + '</u><i' + (ks ? '' : ' style="height:' + Math.max(3, Math.round(v / mx * 84)) + 'px"') + '></i><em>' + HR[x.getUTCDay()] + ' ' + t + '</em></button>'; }).join('') + '</div>';
+    var h = '<div class="dsaJd">Ritase ' + T.length + ' hari' + (punya('tanggal') ? '<button type="button" data-d="hal:tanggal">Pilih tanggal</button>' : '') + '</div><div class="dsaKartu g3Pelat" style="padding:0"><div class="dsaSeri">'
+      + T.map(function (t) { var v = ritTgl(t), ks = t > akhir, x = tglKe(D.hariTambang, t - n0(P.hari)); return '<button type="button" data-d="hari:' + t + '" class="' + (t === pl ? 'on' : '') + (ks ? ' ks' : '') + '" aria-label="' + esc(namaTgl(t)) + ', ' + (ks ? 'belum diisi' : v + ' rit') + '"><u>' + (ks ? '' : ang(v, 0)) + '</u><i' + (ks ? '' : ' style="height:' + Math.max(3, Math.round(v / mx * 104)) + 'px"') + '></i><em>' + HR[x.getUTCDay()] + ' ' + t + '</em></button>'; }).join('') + '</div>';
     h += '<div class="dsaPilih"><b>' + esc(namaTgl(pl)) + '</b>: ' + (pl > akhir ? 'belum diisi admin.' : A.map(function (x) { var s = (x.seri || []).filter(function (y) { return +y.t === pl; })[0] || {}; return esc(labelA(x.a)) + ' <b>' + ang(s.rit, 0) + ' rit</b>' + (n0(s.ton) ? ' (' + ang(s.ton, 0) + ' ton)' : ''); }).join(', ') + '.') + '</div>';
     return h + '</div>';
   }
@@ -321,8 +300,9 @@
     var h = '<div class="dsaJd">' + esc(P.bulan || 'Bulan ini') + '</div><div class="dsaKartu">', kosong = 0;
     (P.armada || []).forEach(function (x) {
       var T = tonase(x); if (!T) kosong++;
-      h += '<div class="dsaBaris"><span>' + esc(labelA(x.a)) + '</span><b>' + ang(x.ritMtd, 0) + ' rit' + (T ? ' · ' + (T.kira ? '± ' : '') + ang(T.v, 0) + ' ton' + (T.ket ? '<small>' + esc(T.ket) + '</small>' : '') : '') + '</b></div>';
-      if (x.target && T) { var ps = T.v / x.target * 100; h += '<div class="dsaBar"><i style="width:' + Math.min(100, ps) + '%"></i></div><div class="dsaKecil" style="margin:0 0 6px">' + (T.kira ? '± ' : '') + ang(ps, 1) + '% dari target ' + ang(x.target, 0) + ' ton</div>'; }
+      h += '<div class="dsaBln"><div class="dsaBaris"><span>' + esc(labelA(x.a)) + '</span><b>' + ang(x.ritMtd, 0) + ' rit</b></div>' + (T ? '<div class="dsaBaris kc"><span>' + esc(T.ket) + '</span><b>' + (T.kira ? '± ' : '') + ang(T.v, 0) + ' ton</b></div>' : '');
+      if (x.target && T) { var ps = T.v / x.target * 100; h += '<div class="dsaBar g3Ceruk"><i style="width:' + Math.min(100, ps) + '%"></i></div><div class="dsaBaris kc"><span>dari target ' + ang(x.target, 0) + ' ton</span><b>' + (T.kira ? '± ' : '') + ang(ps, 1) + '%</b></div>'; }
+      h += '</div>';
     });
     if (kosong && belum('ton')) h += '<div class="dsaKecil">Tonase sedang dihitung dari timbangan DO…</div>';
     else if (kosong) h += '<div class="dsaKecil">Tonase belum tercatat di sheet ritase, jadi tidak ditampilkan.</div>';
@@ -341,7 +321,7 @@
     return L;
   }
   function bagianUbin() {
-    return '<div class="dsaJd">Lihat lebih rinci</div><div class="dsaKartu"><div class="dsaUbin">' + daftarUbin().map(function (x) { return '<button type="button" data-d="' + x[0] + '"><span class="ik">' + ikon(x[1]) + '</span>' + x[2] + '</button>'; }).join('') + '</div></div>' + keWeb();
+    return '<div class="dsaJd">Lihat lebih rinci</div><div class="dsaUbin">' + daftarUbin().map(function (x) { return '<button type="button" class="g3Tekan" data-d="' + x[0] + '"><span class="ik">' + gbr(x[1]) + '</span>' + x[2] + '</button>'; }).join('') + '</div>' + keWeb();
   }
   function keWeb() {
     var L = D ? [punya('ban') ? '' : 'umur ban', punya('oli') ? '' : 'ganti oli', punya('bd') ? '' : 'riwayat rusak', punya('subcon') || tronSaja() ? '' : 'Sub Con', 'agenda', 'ringkasan tahunan', tronSaja() ? '' : 'peta GPS'].filter(Boolean) : [];
@@ -351,7 +331,7 @@
   /* ---------- halaman dalam ---------- */
   var JUDUL = { unit: 'Daftar unit', rute: 'Rit per rute', ban: 'Umur ban', oli: 'Ganti oli', bd: 'Riwayat rusak', subcon: 'Sub Con', tanggal: 'Pilih tanggal' };
   var HALAMAN = { unit: halUnit, rute: halRute, ban: function () { return dari('ban', halBan); }, oli: function () { return dari('oli', halOli); }, bd: function () { return dari('bd', halBd); }, subcon: function () { return dari('subcon', halSubcon); }, tanggal: halTanggal };
-  function bukaHal(h) { HAL = h; var g = el && el.querySelector('.ksnIsi'); if (g) g.scrollTop = 0; if (['ban', 'oli', 'bd', 'subcon'].indexOf(h) >= 0) ambilBagian(h, ''); lapis(); }
+  function bukaHal(h) { HAL = h; RINCI = ''; var g = el && el.querySelector('.ksnIsi'); if (g) g.scrollTop = 0; if (['ban', 'oli', 'bd', 'subcon'].indexOf(h) >= 0) ambilBagian(h, ''); lapis(); }
   function kunciB(n, arg) { return n + '|' + (arg || ''); }
   function ambilBagian(n, arg, ulang) {
     var k = kunciB(n, arg), o = B[k], aku = B; if (o && (o.memuat || (!ulang && o.d && Date.now() - o.t < 300000))) return;
@@ -370,13 +350,13 @@
     if (o.d) return h + gambar(o.d) + (o.d.jam ? '<p class="dsaJam">Data jam ' + esc(String(o.d.jam).replace(':', '.')) + '</p>' : '');
     return h || '<div class="dsaKosong"><span class="putar"></span> Mengambil data…</div>';
   }
-  function tiga(L) { return '<div class="dsaTiga">' + L.map(function (x) { return '<div' + (x[2] ? ' style="--c:var(' + x[2] + ')"' : '') + '><b>' + ang(x[0], 0) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>'; }
+  function tiga(L) { return '<div class="dsaTiga g3Pelat">' + L.map(function (x) { return '<div' + (x[2] ? ' style="--c:var(' + x[2] + ')"' : '') + '><b>' + ang(x[0], 0) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>'; }
   function baris(c, judul, ket, kiri, kanan, sat) { return '<div class="dsaU" style="--c:var(' + c + ')"><span class="tt"></span><span class="dsaKr"><span class="dsaLb">' + esc(judul) + (ket ? '<small>' + esc(ket) + '</small>' : '') + '</span>' + (kiri ? '<span class="dsaKt">' + esc(kiri) + '</span>' : '') + '</span>' + (kanan != null ? '<span class="dsaRt"><b>' + esc(kanan) + '</b>' + esc(sat || '') + '</span>' : '') + '</div>'; }
   function daftarKartu(H, kosong) { return '<div class="dsaKartu" style="padding:3px 14px">' + (H.length ? '<div class="dsaDaftar">' + H.join('') + '</div>' : '<div class="dsaKosong">' + esc(kosong) + '</div>') + '</div>'; }
 
   function halRute() {
     var G = D.gps || {}, R = G.rute || [], mx = Math.max.apply(null, R.map(function (r) { return n0(r[1]); }).concat([1]));
-    return tiga([[G.totalRit, 'rit hari ini'], [G.sudahMuat, 'unit sudah muat'], [G.jalanMuat, 'bermuatan']]) + '<div class="dsaKartu">' + R.map(function (r) { return '<div class="dsaBaris"><span style="color:var(--teks);font-weight:800">' + esc(r[0]) + '</span><b>' + ang(r[1], 0) + ' rit</b></div><div class="dsaBar"><i style="background:var(--utama);width:' + n0(r[1]) / mx * 100 + '%"></i></div>'; }).join('') + '</div><p class="dsaJam">Dihitung otomatis dari GPS. Terakhir diperbarui ' + esc(G.updated || G.jam || '') + '.</p>';
+    return tiga([[G.totalRit, 'rit hari ini'], [G.sudahMuat, 'unit sudah muat'], [G.jalanMuat, 'bermuatan']]) + '<div class="dsaKartu">' + R.map(function (r) { return '<div class="dsaBaris"><span>' + esc(r[0]) + '</span><b>' + ang(r[1], 0) + ' rit</b></div><div class="dsaBar g3Ceruk"><i style="width:' + n0(r[1]) / mx * 100 + '%"></i></div>'; }).join('') + '</div><p class="dsaJam">Dihitung otomatis dari GPS. Terakhir diperbarui ' + esc(G.updated || G.jam || '') + '.</p>';
   }
   function halGanti(d, kosong, ket, catatan) {
     var H = d.hit || {}; return tiga([[H.wajib, 'Wajib ganti', '--rs'], [H.segera, 'Segera ganti', '--sg'], [H.aman, 'Aman', '--jl']])
@@ -413,26 +393,47 @@
       return true;
     });
   }
-  function kartuUnit(u) {
-    var S = ST[u.st] || ST.siap, ket = '', sub = u.st === 'bd' ? (SUB[u.sub] || S.n) : S.n;
-    if (u.st === 'bd') ket = (u.sub === 'pending' && u.pd && u.pd.alasan ? u.pd.alasan + '. ' : '') + (u.k || '') + (u.u ? (u.k ? ', ' : '') + 'sudah ' + u.u : '') + (u.storing ? ' (storing)' : '');
-    else if (u.st === 'standby') ket = u.k || 'Diparkir, tidak dijalankan';
-    else ket = (u.pos ? u.pos + (u.sejak ? ' sejak ' + u.sejak : '') : '') || (u.st === 'jalan' ? 'Sudah ada rit hari ini' : 'Belum ada rit hari ini');
-    var r = n0(u.rit) || n0(u.ritGps), kanan = r ? '<span class="dsaRt"><b>' + ang(r, 0) + '</b>rit</span>' : '';
-    return '<button type="button" class="dsaU" data-d="unit:' + esc(u.l) + '" style="--c:var(' + S.c + ')"><span class="tt"></span><span class="dsaKr"><span class="dsaLb">' + esc(u.l) + '<small>' + esc(sub) + '</small></span>' + (ket ? '<span class="dsaKt">' + esc(ket) + '</span>' : '') + '</span>' + kanan + '</button>';
+  function ketUnit(u) {
+    if (u.st === 'bd') return (u.sub === 'pending' && u.pd && u.pd.alasan ? u.pd.alasan + '. ' : '') + (u.k || '') + (u.u ? (u.k ? ', ' : '') + 'sudah ' + u.u : '') + (u.storing ? ' (storing)' : '');
+    if (u.st === 'standby') return u.k || 'Diparkir, tidak dijalankan';
+    return (u.pos ? u.pos + (u.sejak ? ' sejak ' + u.sejak : '') : '') || (u.st === 'jalan' ? 'Sudah ada rit hari ini' : 'Belum ada rit hari ini');
   }
-  function htmlDaftar() { var L = saringUnit(); return L.length ? L.map(kartuUnit).join('') : '<div class="dsaKosong">Tidak ada unit yang cocok.</div>'; }
+  function subUnit(u) { var S = ST[u.st] || ST.siap; return u.st === 'bd' ? (SUB[u.sub] || S.n) : S.n; }
+  function kelasUnit(u) { return 's-' + (ST[u.st] ? u.st : 'siap'); }
+  function nomor(u) { return String(u.l || '').replace(/^WHL\s*/i, '') || String(u.l || ''); }
+  function kartuUnit(u) {
+    var S = ST[u.st] || ST.siap, ket = ketUnit(u), sub = subUnit(u), r = n0(u.rit) || n0(u.ritGps), kanan = r ? '<span class="dsaRt"><b>' + ang(r, 0) + '</b>rit</span>' : '';
+    return '<button type="button" class="dsaU ' + kelasUnit(u) + '" data-d="unit:' + esc(u.l) + '" style="--c:var(' + S.c + ')"><span class="nl">' + esc(nomor(u)) + '</span><span class="dsaKr"><span class="dsaLb st">' + esc(sub) + '</span>' + (ket ? '<span class="dsaKt">' + esc(ket) + '</span>' : '') + '</span>' + kanan + '</button>';
+  }
+  /* papan nomor: rusak = baris lengkap; status lain = ubin nomor, ketuk untuk rincian. Saat mencari semua jadi baris. */
+  function ubinUnit(u) { var r = n0(u.rit) || n0(u.ritGps); return '<button type="button" class="' + kelasUnit(u) + '" data-d="unit:' + esc(u.l) + '" aria-label="' + esc(u.l + ', ' + subUnit(u)) + (r ? ', ' + ang(r, 0) + ' rit' : '') + '">' + esc(nomor(u)) + (r ? '<small>' + ang(r, 0) + ' rit</small>' : '') + '</button>'; }
+  function htmlDaftar() {
+    var L = saringUnit(); if (!L.length) return '<div class="dsaKosong">Tidak ada unit yang cocok.</div>';
+    if (CARI) return '<div class="dsaKartu" style="padding:2px 14px"><div class="dsaDaftar">' + L.map(kartuUnit).join('') + '</div></div>';
+    return ['bd', 'jalan', 'siap', 'standby'].map(function (k) {
+      var X = L.filter(function (u) { return (ST[u.st] ? u.st : 'siap') === k; }); if (!X.length) return '';
+      return '<div class="dsaJd">' + ST[k].n + '<small>' + X.length + ' unit</small></div>' + (k === 'bd' ? '<div class="dsaKartu" style="padding:2px 14px"><div class="dsaDaftar">' + X.map(kartuUnit).join('') + '</div></div>' : '<div class="d3Papan">' + X.map(ubinUnit).join('') + '</div>');
+    }).join('');
+  }
+  function lembarRinci() {
+    var u = RINCI && (D.units || []).filter(function (x) { return x.l === RINCI; })[0]; if (!u) return '';
+    var S = ST[u.st] || ST.siap, r = n0(u.rit) || n0(u.ritGps);
+    return '<div class="dsaTirai" data-d="rinci-tutup"><div class="dsaLembar" role="dialog" aria-label="Rincian ' + esc(u.l) + '" data-d="diam"><h3>' + esc(u.l) + '<small>' + esc(labelA(u.a)) + '</small></h3>'
+      + '<div class="dsaArti" style="--c:var(' + S.c + ')"><span class="ik">' + gbr(S.ik, 1) + '</span><div><b>' + esc(subUnit(u)) + '</b>' + esc(ketUnit(u)) + '</div></div>'
+      + '<div class="dsaBaris"><span>Hari ini</span><b>' + (r ? ang(r, 0) + ' rit' : '–') + '</b></div>' + (u.ritMtd != null ? '<div class="dsaBaris"><span>Bulan ini</span><b>' + ang(u.ritMtd, 0) + ' rit' + (n0(u.tonMtd) ? ', ' + ang(u.tonMtd, 0) + ' ton' : '') + '</b></div>' : '')
+      + '<button type="button" class="dsaTbl" data-d="rinci-tutup">Tutup</button></div></div>';
+  }
   function halUnit() {
     if (D.cepat && !D.ringkas) return tungguUnit();
     var R = D.ringkas || {}, AR = Object.keys(R.perArmada || {}).filter(function (a) { return a && a !== 'Lain'; });
     var h = '<div class="dsaSaring">' + [['semua', 'Semua', R.total]].concat(['bd', 'jalan', 'siap', 'standby'].map(function (k) { return [k, ST[k].n, R[k]]; })).map(function (x) { return '<button type="button" data-d="saring:' + x[0] + '" class="' + (SARING === x[0] ? 'on' : '') + '">' + x[1] + ' ' + n0(x[2]) + '</button>'; }).join('') + '</div>';
     if (!tronSaja() && AR.length > 1) h += '<div class="dsaSaring">' + [''].concat(AR).map(function (a) { return '<button type="button" data-d="armada:' + esc(a) + '" class="' + (ARMADA === a ? 'on' : '') + '">' + (a ? esc(a) : 'Semua armada') + '</button>'; }).join('') + '</div>';
     h += '<input type="search" class="dsaCari hb" data-d="cari" placeholder="Cari nomor lambung, mis. 1019" value="' + esc(CARI) + '" autocomplete="off" inputmode="search">';
-    return h + '<div class="dsaKartu" style="padding:3px 14px"><div class="dsaDaftar dsaSemua">' + htmlDaftar() + '</div></div>';
+    return h + '<div class="dsaSemua">' + htmlDaftar() + '</div>';
   }
 
   /* ---------- aksi ---------- */
-  function mundur() { if (ARTI) { ARTI = false; lapis(); return true; } if (HAL !== 'utama') { bukaHal('utama'); return true; } return false; }
+  function mundur() { if (RINCI) { RINCI = ''; lapis(); return true; } if (ARTI) { ARTI = false; lapis(); return true; } if (HAL !== 'utama') { bukaHal('utama'); return true; } return false; }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b || b.tagName === 'INPUT') return;
     var d = b.getAttribute('data-d'); if (d === 'diam') return; getar();
@@ -441,6 +442,7 @@
     if (d === 'lengkap') { lengkap(); return; }
     if (d === 'arti') { ARTI = true; lapis(); return; }
     if (d === 'arti-tutup') { ARTI = false; lapis(); return; }
+    if (d === 'rinci-tutup') { RINCI = ''; lapis(); return; }
     if (d === 'p2h') { CTX.p2h(); return; }
     if (d.indexOf('hal:') === 0) { if (d === 'hal:unit') { SARING = 'semua'; ARMADA = ''; CARI = ''; } bukaHal(d.slice(4)); return; }
     if (d.indexOf('ulang:') === 0) { ambilBagian(d.slice(6), d === 'ulang:tanggal' ? TGL : '', true); return; }
@@ -451,7 +453,7 @@
     if (d.indexOf('unit:') === 0) {
       var l = d.slice(5), u = (D && D.units || []).filter(function (x) { return x.l === l; })[0];
       if (u && u.st === 'bd' && CTX && CTX.pk && CTX.pk(l)) return;
-      if (u) roti(l + ', ' + (u.st === 'bd' ? (SUB[u.sub] || 'Rusak') : ST[u.st].n).toLowerCase() + (u.ritMtd != null ? '. Bulan ini ' + ang(u.ritMtd, 0) + ' rit' + (n0(u.tonMtd) ? ', ' + ang(u.tonMtd, 0) + ' ton' : '') : '') + '.');
+      if (u) { if (HAL !== 'unit') { SARING = u.st; ARMADA = ''; CARI = ''; bukaHal('unit'); } RINCI = l; lapis(); }
     }
   }
   function ketik(ev) {
@@ -462,5 +464,5 @@
   function ganti(ev) { var t = ev.target; if (!t || t.getAttribute('data-d') !== 'tgl' || !/^\d{4}-\d{2}-\d{2}$/.test(t.value) || t.value > D.hariTambang) return; TGL = t.value; ambilBagian('tanggal', TGL); lapis(); }
 
   window.WHL_DASHAPP = { boleh: boleh, buka: buka, kembali: kembali, hanyaTronton: hanyaTronton, rapikanSite: rapikanSite,
-    _uji: { isi: function (d) { D = d; galat = ''; UL = ''; HAL = 'utama'; HARI = 0; }, html: function () { return D ? isi() : ''; }, utama: function () { return utama(); }, saring: function (s, a, q) { SARING = s || 'semua'; ARMADA = a || ''; CARI = q || ''; }, unit: function () { return saringUnit(); } } };
+    _uji: { isi: function (d) { D = d; galat = ''; UL = ''; HAL = 'utama'; HARI = 0; RINCI = ''; }, panggung: function () { return PG; }, html: function () { return D ? isi() : ''; }, utama: function () { return utama(); }, saring: function (s, a, q) { SARING = s || 'semua'; ARMADA = a || ''; CARI = q || ''; }, unit: function () { return saringUnit(); } } };
 })();
