@@ -124,7 +124,7 @@
   function atas() {
     gaya();
     var s = S(), d = D(), h = '';
-    if (s.proses && !(d.gb && d.gb.mati)) h += '<button type="button" class="gbBaru" data-p="gbBaru"><span class="ik">🛞</span><span>＋ Tiket Ganti Ban<small>unit → posisi ban → lokasi → tunjuk tyreman</small></span></button>';
+    if (s.proses && !(d.gb && d.gb.mati) && !(d.setara && d.setara.banTutup) /* poskontrol-sos-pengawas-12des */) h += '<button type="button" class="gbBaru" data-p="gbBaru"><span class="ik">🛞</span><span>＋ Tiket Ganti Ban<small>unit → posisi ban → lokasi → tunjuk tyreman</small></span></button>';
     if (s.g === 'tyreman') h += '<div class="pkaPita br">🛞 Tiket ganti ban yang ditunjuk ke kamu. Waktu dihitung sejak ditunjuk. Ketuk <b>✅ Selesaikan ganti ban</b> waktu ban terpasang, <b>⏸ Tunggu ban</b> kalau menunggu ban / alat.</div>';
     if (s.proses && d.gb && (d.gb.cek || d.gb.belum)) h += '<button type="button" class="pkaPita" style="display:block;width:100%;text-align:left;font-weight:800" data-p="gbTindak">⚠️ Ganti ban perlu tindak lanjut: ' + (d.gb.cek ? d.gb.cek + ' seri ban PERLU CEK' : '') + (d.gb.cek && d.gb.belum ? ' · ' : '') + (d.gb.belum ? d.gb.belum + ' belum tersambung ke Data Ban' : '') + ' ›</button>';
     if (window.WHL_PK_BANREV && window.WHL_PK_BANREV.boleh(s) && !(d.gb && d.gb.mati)) h += window.WHL_PK_BANREV.tombolAtas(); /* revisi-ban-tiket-5des */

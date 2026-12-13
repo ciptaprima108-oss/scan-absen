@@ -22,6 +22,7 @@
   function M() { return A.modal(); }
   function S() { return A.saya() || {}; }
   function E() { return A.el(); }
+  function jenisBoleh(j, m) { var s = St(); return !(s && s.sosTutup) || !!(m && m.selip) || (j === 'STORING' && !!(m && m.sto)) || j === 'STANDBY' || j === 'READY'; } /* poskontrol-sos-pengawas-12des */
   function St() { var s = A && D().setara; return s && !s.mati && !s.galat ? s : null; }
   function nyala() { return !!St(); }
   function tahapB() { var s = St(); return !!s && s.tahap === 'AB'; }
@@ -42,6 +43,7 @@
     st.textContent = [
       '.stBaru{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--utama);color:#fff;font-size:15.5px;font-weight:900;box-shadow:var(--bayang);min-height:58px}',
       '.stBaru .ik{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}.stBaru small{display:block;font-size:11.5px;font-weight:700;opacity:.9;margin-top:2px}',
+      '.stBaru2{background:var(--panel);color:var(--teks);border:1px solid var(--garis);box-shadow:none}.stBaru2 .ik{background:rgba(21,101,192,.14);color:var(--utama)}.stKmL{max-height:158px;overflow-y:auto;margin-top:6px;-webkit-overflow-scrolling:touch}.stKmOk{display:flex;align-items:center;gap:10px;font-weight:900;margin-top:6px}', /* poskontrol-sos-pengawas-12des */
       '.stAlat{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px}.pkaLebar .stAlat{grid-template-columns:minmax(0,1fr) auto}',
       '.stArm{display:flex;gap:6px}.stArm button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--garis);background:var(--panel);color:var(--teks);font-size:13px;font-weight:800;padding:0 12px;white-space:nowrap}.stArm button.on{background:rgba(21,101,192,.14);border-color:var(--utama);color:var(--utama)}',
       '.stPer{border:1px solid rgba(220,38,38,.35);background:rgba(220,38,38,.07);border-radius:14px;margin-bottom:10px;overflow:hidden}.stPer>button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--teks);font-weight:900;font-size:13.5px;padding:10px 12px;min-height:44px}',
@@ -90,7 +92,9 @@
     gaya();
     var s = St(), me = S(), h = '', an = antre();
     if (an && an.data) h += '<div class="pkaPita mrh">📡 <b>1 isian belum terkirim</b> (' + e(an.data.lambung) + ' · ' + e(an.data.jenis) + ', ' + e(an.jam || '') + ') — tersimpan di HP ini, dikirim otomatis saat sinyal kembali.<br><button type="button" class="stKecil" data-p="stAntreKirim">📡 Kirim sekarang</button><button type="button" class="stKecil" data-p="stAntreBuang">Buang</button></div>';
-    if (s.buat) h += '<button type="button" class="stBaru" data-p="stBuat"><span class="ik">＋</span><span>Buat tiket / catat unit<small>Perbaikan · Service · Greasing · Storing · Standby / Tahan · Ready</small></span></button>';
+    if (s.buat && s.sosTutup) h += (s.sto ? '<button type="button" class="stBaru" data-p="stSto"><span class="ik">🚛</span><span>Storing / mogok di jalan<small>Unit berhenti di jalan: lokasi, KM, kosongan / muatan</small></span></button>' : '')
+      + '<button type="button" class="stBaru stBaru2" data-p="stBuat"><span class="ik">＋</span><span>Catat Standby / Tahan / Ready<small>Perbaikan di pos diisi driver lewat tablet GASPOL</small></span></button>'; /* poskontrol-sos-pengawas-12des */
+    else if (s.buat) h += '<button type="button" class="stBaru" data-p="stBuat"><span class="ik">＋</span><span>Buat tiket / catat unit<small>Perbaikan · Service · Greasing · Storing · Standby / Tahan · Ready</small></span></button>';
     if (tahapB() && me.semua) {
       h += '<div class="stAlat"><input class="pkaIn" id="stCari" placeholder="🔍 cari unit / driver / mekanik (mis. 040)" value="' + e(CARI) + '" autocomplete="off">'
         + '<div class="stArm">' + [['', 'Semua'], ['TRINTIN', 'Trintin'], ['TRONTON', 'Tronton']].map(function (a) { return '<button type="button" data-p="stArmF:' + a[0] + '" class="' + (ARMF === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
@@ -293,7 +297,7 @@
   /* ---------- modal: buat tiket ---------- */
   function bukaBuat(awal) {
     var d = bacaLokal(KD), m = { ar: 'TRINTIN', lb: '', jn: '', drv: '', ket: '', lok: '', al: '', foto: '', pilih: [], bk: '', bkTulis: '', stPek: [], stZona: '', cid: cid(), setuju: false, perlu: null, selip: null, dariDraf: false };
-    if (!awal && d && d.lb) { ['ar', 'lb', 'jn', 'drv', 'ket', 'lok', 'al', 'stPek', 'stZona'].forEach(function (k) { if (d[k] != null) m[k] = d[k]; }); m.dariDraf = true; }
+    if (!awal && d && d.lb) { ['ar', 'lb', 'jn', 'drv', 'ket', 'lok', 'al', 'stPek', 'stZona', 'sLok', 'sKm', 'sKon', 'sKel'].forEach(function (k) { if (d[k] != null) m[k] = d[k]; }); m.dariDraf = true; }
     if (awal) Object.keys(awal).forEach(function (k) { m[k] = awal[k]; });
     A.bukaModal('stBuat', null, m);
     muatPilihan(function () { if (M() && M().jenis === 'stBuat') segar(); });
@@ -311,15 +315,37 @@
     return '<div class="pkaPita mrh">⚠️ Unit ini punya <b>' + m.perlu.length + ' tiket terbuka</b>. READY akan menutup semuanya:<br>' + m.perlu.map(function (x) { return '• ' + e(x.teks); }).join('<br>')
       + '</div><div class="pkaChips"><button type="button" data-p="stSetuju" class="' + (m.setuju ? 'on' : '') + '">' + (m.setuju ? '☑' : '☐') + ' Ya, tutup semua tiket itu</button></div>';
   }
+  /* ---------- storing / mogok di jalan: semua pilihan dari server (setara.sto) ---------- */
+  function stoP() { var s = St(); return (s && s.sto) || null; } /* poskontrol-sos-pengawas-12des */
+  function tiga(n) { return ('00' + n).slice(-3); }
+  function kmSah(v) { var P = stoP(), t = String(v || '').replace(/\D/g, ''); return P && t.length === 3 && +t >= 1 && +t <= P.km ? t : ''; }
+  function stoPilih(id, lbl, L, v) { return '<div class="pkaLbl">' + lbl + ' <span class="w">wajib</span></div><select class="pkaIn" id="' + id + '"><option value="">— pilih —</option>' + L.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + e(x) + '</option>'; }).join('') + '</select>'; }
+  function stoKmIsi(m) {
+    if (kmSah(m.sKm)) return '<div class="stKmOk">✅ KM ' + kmSah(m.sKm) + '<button type="button" class="stKecil" data-p="stSKmUlang">Ganti</button></div>';
+    var P = stoP(), t = String(m.sKm || '').replace(/\D/g, ''), L = [], i;
+    for (i = 1; i <= P.km; i++) if (!t || tiga(i).indexOf(t) >= 0) L.push(tiga(i));
+    var pas = t && t.length < 3 ? tiga(t) : ''; L.sort(function (a, b) { return (b === pas) - (a === pas) || (a < b ? -1 : 1); });
+    return L.length ? '<div class="stUnit stKmL">' + L.map(function (x) { return '<button type="button" data-p="stSKm:' + x + '">' + x + '</button>'; }).join('') + '</div>' : '<div class="pkaFotoSt err">KM hanya 001 sampai ' + P.km + '.</div>';
+  }
+  function htmlSto(m) {
+    var P = stoP();
+    return stoPilih('stSLok', 'Lokasi', P.lok, m.sLok) + '<div class="pkaLbl">KM <span class="w">wajib</span> <small>ketuk angkanya, atau ketik untuk mencari</small></div><input class="pkaIn" id="stSKm" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="001 - ' + P.km + '" value="' + e(m.sKm || '') + '"><div id="stSKmW">' + stoKmIsi(m) + '</div>'
+      + stoPilih('stSKon', 'Kondisi', P.kondisi, m.sKon) + stoPilih('stSKel', 'Keluhan', P.keluhan, m.sKel)
+      + '<div class="pkaLbl">Keterangan tambahan <small>boleh kosong</small></div><textarea class="pkaIn" id="stKet">' + e(m.ket) + '</textarea>';
+  }
+  function stoCek(m) { return !m.sLok ? 'Pilih lokasinya.' : !kmSah(m.sKm) ? 'Pilih KM-nya.' : !m.sKon ? 'Pilih Kosongan atau Muatan.' : !m.sKel ? 'Pilih keluhannya.' : ''; }
+  /* pesan "Pilih ..." hilang begitu isian yang dimaksud terisi */
+  function stoBersih(m) { setTimeout(function () { var w = q('.pkaModal .pkaMsg'), t = w ? w.textContent : ''; if (M() === m && /^(Pilih (no lambung|nama driver|lokasinya|KM-nya|Kosongan|keluhannya)|Isi nama bengkel)/.test(t) && susunBuat(m) !== t) A.msg(''); }, 0); }
   function htmlBuat() {
-    var m = M(), h = '<h3>＋ Buat tiket / catat unit<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
+    var m = M(), tutupP = !jenisBoleh('PERBAIKAN', M()); if (m.jn && !jenisBoleh(m.jn, m)) { m.jn = ''; m.pilih = []; } /* poskontrol-sos-pengawas-12des */
+    var h = '<h3>' + (m.sto ? '🚛 Storing / mogok di jalan' : tutupP ? '＋ Catat Standby / Tahan / Ready' : '＋ Buat tiket / catat unit') + '<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
     if (!PIL) return h + '<div class="pkaKosong"><span class="putar"></span> Memuat daftar unit & driver…</div><div class="pkaMsg"></div>';
-    h += '<div class="sb">Dilaporkan oleh <b>' + e(S().nama || '') + '</b> (dari login). Tiket dari driver tetap masuk sendiri lewat GASPOL — form ini untuk kasus mendesak.' + (m.dariDraf ? '<br>📝 Isian terakhir yang belum terkirim dipulihkan.' : '') + '</div>';
+    h += '<div class="sb">Dilaporkan oleh <b>' + e(S().nama || '') + '</b> (dari login). ' + (m.sto ? 'Khusus unit yang berhenti di jalan. Perbaikan di pos diisi driver lewat tablet GASPOL.' : tutupP ? 'Perbaikan di pos diisi <b>driver lewat tablet GASPOL</b>; unit mogok di jalan pakai tombol <b>Storing / mogok di jalan</b>.' : 'Tiket dari driver tetap masuk sendiri lewat GASPOL — form ini untuk kasus mendesak.') + (m.dariDraf ? '<br>📝 Isian terakhir yang belum terkirim dipulihkan.' : '') + '</div>';
     if (m.selip) h += '<div class="pkaPita br">📦 Dari Cek selip' + (m.selip.mode === 'sudah' ? ': sesudah Simpan, tiket langsung ditunjuk & form <b>Selesaikan</b> terbuka (jam ' + e(String(m.selip.jam || '').replace('T', ' ')) + ').' : ': sesudah Simpan, tiket muncul di tab Menunggu.') + '</div>';
     h += '<div class="pkaLbl">Unit <span class="w">wajib</span></div><div class="stArm" style="margin-bottom:6px">' + [['TRINTIN', 'Trintin'], ['TRONTON', 'Tronton']].map(function (a) { return '<button type="button" data-p="stArm:' + a[0] + '" class="' + (m.ar === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div>';
     var U = ((PIL.unit || {})[m.ar] || []).concat(['Dan Lain-lain']);
     h += '<select class="pkaIn" id="stLb"><option value="">— pilih no lambung —</option>' + (m.lb && U.indexOf(m.lb) < 0 ? '<option selected>' + e(m.lb) + '</option>' : '') + U.map(function (u) { return '<option' + (m.lb === u ? ' selected' : '') + '>' + e(u) + '</option>'; }).join('') + '</select>';
-    h += '<div class="pkaLbl">Jenis <span class="w">wajib</span></div><div class="pkaChips">' + JN.map(function (j) { return '<button type="button" data-p="stJenis:' + j[0] + '" class="' + (m.jn === j[0] ? 'on' : '') + '">' + j[1] + '</button>'; }).join('') + '<button type="button" data-p="gbBaru" class="kerja">🛞 Ban → Tiket Ganti Ban</button></div>';
+    if (!m.sto) h += '<div class="pkaLbl">Jenis <span class="w">wajib</span></div><div class="pkaChips">' + JN.filter(function (j) { return jenisBoleh(j[0], m); }).map(function (j) { return '<button type="button" data-p="stJenis:' + j[0] + '" class="' + (m.jn === j[0] ? 'on' : '') + '">' + (j[0] === 'STORING' && stoP() ? '🚛 Storing / mogok di jalan' : j[1]) + '</button>'; }).join('') + (tutupP ? '' : '<button type="button" data-p="gbBaru" class="kerja">🛞 Ban → Tiket Ganti Ban</button>') + '</div>'; /* poskontrol-sos-pengawas-12des */
     h += '<div class="pkaLbl">Nama driver <span class="w">wajib</span></div><select class="pkaIn" id="stDrv">' + opsiDriver(m) + '</select>';
     if (m.jn === 'STANDBY') {
       h += '<div class="pkaLbl">Alasan standby <span class="w">wajib</span></div><div class="pkaChips">' + (PIL.standby || []).map(function (a) { return '<button type="button" data-p="stAl:' + e(a) + '" class="' + (m.al === a ? 'on' : '') + '">' + e(a) + '</button>'; }).join('') + '</div>'
@@ -328,6 +354,7 @@
     } else if (m.jn === 'READY') {
       h += '<div class="pkaPita br">✅ READY di Pos Kontrol khusus unit habis perbaikan / greasing / ganti oli / standby (unit jalan biasa sudah READY lewat P2H driver di GASPOL). Tiket terbuka unit ini ikut ditutup.</div>'
         + '<div class="pkaLbl">Keterangan <small>opsional</small></div><textarea class="pkaIn" id="stKet" placeholder="mis. selesai ganti kampas, unit jalan lagi">' + e(m.ket) + '</textarea>';
+    } else if (m.jn === 'STORING' && stoP()) { h += htmlSto(m); /* poskontrol-sos-pengawas-12des */
     } else {
       h += '<div class="pkaLbl">Keterangan / keluhan <span class="w">wajib</span></div><textarea class="pkaIn" id="stKet" placeholder="' + (m.jn === 'STORING' ? 'mis. per patah, unit berhenti di Servo KM 64' : 'mis. rem blong, lampu mati') + '">' + e(m.ket) + '</textarea>';
       if (m.jn === 'STORING') h += '<div class="pkaLbl">Lokasi <small>untuk zona & target waktu · contoh "Servo KM 64", "ALR KM 9", "BSR"</small></div><input class="pkaIn" id="stLok" value="' + e(m.lok) + '" placeholder="Servo KM …">' + (tahapB() ? kotakStoring(null) : '');
@@ -341,11 +368,11 @@
   }
   function baca() {
     var m = M(); if (!m || !/^st/.test(m.jenis || '')) return;
-    [['#stLb', 'lb'], ['#stDrv', 'drv'], ['#stKet', 'ket'], ['#stLok', 'lok'], ['#stRvMek', 'mek'], ['#stRvOleh', 'oleh'], ['#stRvJam', 'jam'], ['#stRvKet', 'ket'], ['#stRvKm', 'km'], ['#stSelipJam', 'jam'], ['#stSelipAl', 'alasan'], ['#stKwAl', 'alasan'], ['#stKwBtl', 'batalAl'], ['#stPtJam', 'ptJam']].forEach(function (p) { var x = q(p[0]); if (x) m[p[1]] = String(x.value || ''); });
-    if (m.jenis === 'stBuat' && !m.selip) simpanLokal(KD, { ar: m.ar, lb: m.lb, jn: m.jn, drv: m.drv, ket: m.ket, lok: m.lok, al: m.al, stPek: m.stPek, stZona: m.stZona });
+    [['#stLb', 'lb'], ['#stDrv', 'drv'], ['#stKet', 'ket'], ['#stLok', 'lok'], ['#stSLok', 'sLok'], ['#stSKm', 'sKm'], ['#stSKon', 'sKon'], ['#stSKel', 'sKel'], /* poskontrol-sos-pengawas-12des */ ['#stRvMek', 'mek'], ['#stRvOleh', 'oleh'], ['#stRvJam', 'jam'], ['#stRvKet', 'ket'], ['#stRvKm', 'km'], ['#stSelipJam', 'jam'], ['#stSelipAl', 'alasan'], ['#stKwAl', 'alasan'], ['#stKwBtl', 'batalAl'], ['#stPtJam', 'ptJam']].forEach(function (p) { var x = q(p[0]); if (x) m[p[1]] = String(x.value || ''); });
+    if (m.jenis === 'stBuat' && !m.selip) simpanLokal(KD, { ar: m.ar, lb: m.lb, jn: m.jn, drv: m.drv, ket: m.ket, lok: m.lok, al: m.al, stPek: m.stPek, stZona: m.stZona, sto: m.sto, sLok: m.sLok, sKm: m.sKm, sKon: m.sKon, sKel: m.sKel }); /* poskontrol-sos-pengawas-12des */
   }
   function susunBuat(m) {
-    var ket = String(m.ket || '').replace(/\s+/g, ' ').trim();
+    var ket = String(m.ket || '').replace(/\s+/g, ' ').trim(), stoD = null; /* poskontrol-sos-pengawas-12des */
     if (!m.lb) return 'Pilih no lambung.';
     if (!m.jn) return 'Pilih jenisnya.';
     if (!m.drv) return 'Pilih nama driver.';
@@ -355,13 +382,15 @@
       else if (m.al === 'Lainnya') { if (ket.length < 3) return 'Tulis alasannya di Detail.'; }
       else ket = m.al + (ket ? ' · ' + ket : '');
     } else if (m.jn === 'READY') ket = ket || 'Unit ready — selesai dikerjakan';
+    else if (m.jn === 'STORING' && stoP()) { var kurang = stoCek(m); if (kurang) return kurang; stoD = { lok: m.sLok, km: kmSah(m.sKm), kondisi: m.sKon, keluhan: m.sKel, tambahan: ket }; ket = m.sLok + ' KM ' + stoD.km + ', ' + m.sKon + ' · ' + m.sKel + (ket ? ' · ' + ket : ''); } /* poskontrol-sos-pengawas-12des */
     else if (ket.length < 3) return 'Tulis keterangan / keluhannya.';
     var mk = '';
     if (m.pilih && m.pilih.length && m.jn !== 'STANDBY' && m.jn !== 'READY') { mk = A.namaTerpilih(); if (!mk) return 'Isi nama bengkel luarnya.'; }
     if (m.selip && m.selip.mode === 'sudah' && !mk) return 'Ketuk mekanik yang mengerjakan (dari Cek selip).';
     if (m.perlu && !m.setuju) return 'Centang dulu "Ya, tutup semua tiket itu".';
     return { jenis: m.jn, lambung: m.lb, armada: m.ar, driver: m.drv, keterangan: ket, lokasi: m.jn === 'STORING' ? String(m.lok || '').trim() : '', foto: m.foto || '', cid: m.cid, setujuTutup: !!m.setuju, mekanik: mk,
-      storing: m.jn === 'STORING' && m.stPek && m.stPek.length ? { pekerjaan: m.stPek, zona: m.stZona || '' } : null };
+      sto: stoD || undefined, /* poskontrol-sos-pengawas-12des */
+      storing: m.jn === 'STORING' && !stoD && m.stPek && m.stPek.length ? { pekerjaan: m.stPek, zona: m.stZona || '' } : null };
   }
   function kirimBuat() {
     baca(); var m = M(), data = susunBuat(m);
@@ -662,15 +691,19 @@
     if (x.getAttribute && x.getAttribute('data-kz') && ev.type === 'change') { var k1 = x.getAttribute('data-kz'); (m.kor[k1] = m.kor[k1] || {}).zona = x.value; baca(); segar(); return true; }
     if (x.getAttribute && x.getAttribute('data-kk') && ev.type === 'change') { var k2 = x.getAttribute('data-kk'); (m.kor[k2] = m.kor[k2] || {}).kategori = x.value; baca(); segar(); return true; }
     if (x.id === 'stLb' && ev.type === 'change') { baca(); var ar = armadaLb(m.lb); if (ar && ar !== m.ar) m.ar = ar; m.drv = ''; segar(); return true; }
+    if (m.jenis === 'stBuat' && m.jn === 'STORING' && stoP()) stoBersih(m);
+    if (x.id === 'stSKm' && ev.type === 'input') { var ak = x.value.replace(/\D/g, '').slice(0, 3); if (ak !== x.value) x.value = ak; baca(); var wk = q('#stSKmW'); if (wk) wk.innerHTML = stoKmIsi(m); return false; } /* poskontrol-sos-pengawas-12des */
     if (/^st/.test(x.id || '')) { if (ev.type === 'change' || x.tagName === 'TEXTAREA' || x.tagName === 'INPUT') baca(); return false; }
     return false;
   }
   function klik(n, v, b) {
     var m = M(), t, me = S();
     if (!A || !nyala()) return false;
+    if (m && m.jenis === 'stBuat' && m.jn === 'STORING' && stoP()) stoBersih(m); /* poskontrol-sos-pengawas-12des */
     if (gsKlik(n, v, b)) return true; /* pk-ganti-shift-pending-27nov */
     /* --- papan --- */
     if (n === 'stBuat') { bukaBuat(null); return true; }
+    if (n === 'stSto') { var ds = bacaLokal(KD), as = { sto: 1, jn: 'STORING' }; if (ds && ds.sto && ds.lb) { ['ar', 'lb', 'drv', 'ket', 'sLok', 'sKm', 'sKon', 'sKel'].forEach(function (k) { if (ds[k] != null) as[k] = ds[k]; }); as.dariDraf = true; } bukaBuat(as); return true; } /* poskontrol-sos-pengawas-12des */
     if (n === 'stAntreKirim') { kirimAntre(false); return true; }
     if (n === 'stAntreBuang') { A.duaKali(b, function () { simpanLokal(KA, null); A.gambarPapan(); }); return true; }
     if (n === 'stArmF') { ARMF = v; A.gambarPapan(); return true; }
@@ -701,6 +734,7 @@
     /* --- form buat --- */
     if (n === 'stArm') { baca(); m.ar = v; m.lb = ''; m.drv = ''; segar(); return true; }
     if (n === 'stJenis') { baca(); m.jn = v; m.perlu = null; m.setuju = false; if (v !== 'STANDBY') m.al = ''; segar(); return true; }
+    if (n === 'stSKm' || n === 'stSKmUlang') { baca(); m.sKm = n === 'stSKm' ? v : ''; var ik = q('#stSKm'), wk = q('#stSKmW'); if (ik) ik.value = m.sKm; if (wk) wk.innerHTML = stoKmIsi(m); baca(); A.lepasSiap(); return true; } /* poskontrol-sos-pengawas-12des */
     if (n === 'stAl') { baca(); m.al = m.al === v ? '' : v; if (m.al === 'Tidak ada driver' && !m.drv && PIL) m.drv = PIL.tanpa; segar(); return true; }
     if (n === 'stSetuju') { baca(); m.setuju = !m.setuju; segar(); return true; }
     if (n === 'stFoto') { var fi = q('#stFile' + v); if (fi) fi.click(); return true; }

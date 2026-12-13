@@ -1,7 +1,8 @@
 /* WHL — PDF "FORMULIR PERJALANAN DINAS" (perjalanan-dinas-9des, Hesti 9 Des 2026). Pustaka LOKAL, tanpa CDN / layanan luar.
  * Tata letak = FORM_PERDIN_SITE.xlsx sheet "FORM PERDIN PJO" (posisi kolom/baris diukur dari Excel, satuan pt, A4 tegak, margin kiri 0,6", atas 0,75").
  * Polos hitam-putih (teks merah "KEKURANGAN" di xlsx dibuat hitam). Kolom TTD dibiarkan KOSONG (TTD basah Adel HRD + Pak Steven).
- *   WHL_PDN_PDF.pdf(D) -> Uint8Array ;  WHL_PDN_PDF.hitung(D) -> {tr, ak, us, ln, total, advance, selisih}
+ * perdin-sambung-absen-13des: bagian biaya, total, dan cara pembayaran dibuang; kolom TTD naik, bingkai diperpendek.
+ *   WHL_PDN_PDF.pdf(D) -> Uint8Array
  */
 (function (G) {
   'use strict';
@@ -14,19 +15,11 @@
   function gabung(p) { var n = 0, i; for (i = 0; i < p.length; i++) n += p[i].length; var o = new Uint8Array(n), q = 0; for (i = 0; i < p.length; i++) { o.set(p[i], q); q += p[i].length; } return o; }
   function bersih(s) { return String(s == null ? '' : s).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim(); }
   function lebar(s, tebal, sz) { var L = tebal ? LT : LB, w = 0; s = String(s); for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); w += c >= 32 && c < 127 ? L[c - 32] : 556; } return w * sz / 1000; }
-  function angka(n) { n = Math.round(Number(n) || 0); var neg = n < 0, s = String(Math.abs(n)), o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return (neg ? '-' : '') + s + o; }
   function tglPanjang(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] + ' ' + m[1] : ''; }
   function jpeg(u) { var i = 2; while (i < u.length) { if (u[i] !== 0xFF) { i++; continue; } var t = u[i + 1], L = (u[i + 2] << 8) | u[i + 3]; if (t >= 0xC0 && t <= 0xCF && t !== 0xC4 && t !== 0xC8 && t !== 0xCC) return { h: (u[i + 5] << 8) | u[i + 6], w: (u[i + 7] << 8) | u[i + 8], k: u[i + 9] }; i += 2 + L; } return null; }
 
-  function hitung(D) {
-    var R = D.rinci || {}, b = function (k) { var r = R[k] || {}; return Math.round((Number(r.n) || 0) * (Number(r.h) || 0)); };
-    var o = { tr: b('tr'), ak: b('ak'), us: b('us'), ln: b('ln') };
-    o.total = o.tr + o.ak + o.us + o.ln; o.advance = Math.round(Number(D.advance) || 0); o.selisih = o.advance - o.total;
-    return o;
-  }
-
   function pdf(D) {
-    D = D || {}; var W = 595.28, H = 841.89, OX = 43.2, OY = 54, isi = [], H0 = hitung(D);
+    D = D || {}; var W = 595.28, H = 841.89, OX = 43.2, OY = 54, isi = [];
     function f(n) { return (Math.round(n * 100) / 100).toString(); }
     function esc(s) { var u = latin(s), o = ''; for (var i = 0; i < u.length; i++) { var c = u[i]; o += c === 40 || c === 41 || c === 92 ? '\\' + String.fromCharCode(c) : c < 32 || c > 126 ? '\\' + ('00' + c.toString(8)).slice(-3) : String.fromCharCode(c); } return o; }
     function X(x) { return OX + x; } function Y(y) { return H - (OY + y); }
@@ -35,12 +28,9 @@
     function tx(x, y, s, o) { o = o || {}; s = bersih(s); if (!s) return; var sz = o.sz || SZ, tb = !!o.b, w = lebar(s, tb, sz); if (o.fit) { while (sz > 5.5 && w > o.fit) { sz -= 0.2; w = lebar(s, tb, sz); } } var xx = o.c != null ? (x + o.c) / 2 - w / 2 : o.r ? x - w : x + 2;
       if (o.maks && w > o.maks) { while (s.length > 1 && lebar(s + '...', tb, sz) > o.maks) s = s.slice(0, -1); s += '...'; }
       isi.push('BT /' + (tb ? 'F2' : 'F1') + ' ' + f(sz) + ' Tf ' + f(X(xx)) + ' ' + f(Y(y)) + ' Td (' + esc(s) + ') Tj ET'); }
-    function bul(x, y, w, h, penuh) { var cx = X(x + w / 2), cy = Y(y + h / 2), rx = w / 2, ry = h / 2, k = 0.5523;
-      isi.push('0.6 w ' + f(cx + rx) + ' ' + f(cy) + ' m ' + f(cx + rx) + ' ' + f(cy + ry * k) + ' ' + f(cx + rx * k) + ' ' + f(cy + ry) + ' ' + f(cx) + ' ' + f(cy + ry) + ' c ' + f(cx - rx * k) + ' ' + f(cy + ry) + ' ' + f(cx - rx) + ' ' + f(cy + ry * k) + ' ' + f(cx - rx) + ' ' + f(cy) + ' c ' + f(cx - rx) + ' ' + f(cy - ry * k) + ' ' + f(cx - rx * k) + ' ' + f(cy - ry) + ' ' + f(cx) + ' ' + f(cy - ry) + ' c ' + f(cx + rx * k) + ' ' + f(cy - ry) + ' ' + f(cx + rx) + ' ' + f(cy - ry * k) + ' ' + f(cx + rx) + ' ' + f(cy) + ' c S');
-      if (penuh) { var r2 = 0.55; isi.push(f(cx + rx * r2) + ' ' + f(cy) + ' m ' + f(cx + rx * r2) + ' ' + f(cy + ry * r2 * k) + ' ' + f(cx + rx * r2 * k) + ' ' + f(cy + ry * r2) + ' ' + f(cx) + ' ' + f(cy + ry * r2) + ' c ' + f(cx - rx * r2 * k) + ' ' + f(cy + ry * r2) + ' ' + f(cx - rx * r2) + ' ' + f(cy + ry * r2 * k) + ' ' + f(cx - rx * r2) + ' ' + f(cy) + ' c ' + f(cx - rx * r2) + ' ' + f(cy - ry * r2 * k) + ' ' + f(cx - rx * r2 * k) + ' ' + f(cy - ry * r2) + ' ' + f(cx) + ' ' + f(cy - ry * r2) + ' c ' + f(cx + rx * r2 * k) + ' ' + f(cy - ry * r2) + ' ' + f(cx + rx * r2) + ' ' + f(cy - ry * r2 * k) + ' ' + f(cx + rx * r2) + ' ' + f(cy) + ' c f'); } }
     /* kolom (kiri, pt) & baris (atas, pt) dari Excel */
     var C = { A: 0, B: 21.75, D: 55.5, E: 71.25, F: 87, G: 102.75, H: 111.75, I: 127.5, J: 143.25, K: 159, L: 174.75, N: 206.25, O: 222, P: 237.75, Q: 258.75, R: 279.75, S: 300.75, T: 321.75, U: 342.75, V: 363.75, W: 384.75, X: 405.75, Z: 444 };
-    var RT = { 6: 75, 7: 90.75, 8: 120.75, 10: 150.75, 11: 165.75, 12: 180.75, 13: 195.75, 15: 225.75, 17: 256.5, 18: 272.25, 19: 287.25, 20: 302.25, 21: 317.25, 22: 333, 23: 348.75, 24: 364.5, 25: 380.25, 26: 395.25, 27: 410.25, 30: 455.25, 31: 470.25, 36: 545.25, 37: 560.25, 38: 573.75, 39: 589.5 };
+    var RT = { 6: 75, 7: 90.75, 8: 120.75, 10: 150.75, 11: 165.75, 12: 180.75, 13: 195.75, 30: 240.75, 31: 255.75, 36: 330.75, 37: 345.75, 38: 359.25, 39: 375 }; /* baris 15-27 (biaya) dibuang, TTD naik 214,5 pt */
     function bs(r) { return RT[r] + ((RT[r + 1] || RT[r] + 15) - RT[r]) - 3.6; } /* garis dasar teks di baris r */
     /* kop (gambar asli di xlsx) */
     var kopU = b64ke(KOP), kz = jpeg(kopU);
@@ -49,7 +39,7 @@
     /* bingkai luar + judul */
     gr(C.A, RT[7], C.Z, RT[7], 1.5); gr(C.A, RT[8], C.Z, RT[8], 1.5); gr(C.A, RT[7], C.A, RT[39], 1.5); gr(C.Z, RT[7], C.Z, RT[39], 1.5); gr(C.A, RT[39], C.Z, RT[39], 1.5);
     tx(C.B, RT[7] + 21, 'FORMULIR PERJALANAN DINAS', { c: C.X, b: true, sz: 15.5 });
-    tx(C.A, bs(8), 'Berikut ini adalah rincian pertanggungjawaban biaya perjalanan dinas');
+    tx(C.A, bs(8), 'Berikut ini adalah data perjalanan dinas');
     /* identitas */
     var mk = C.Q - C.I - 6, tglP = function (t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
     tx(C.A, bs(10), 'Nama'); tx(C.H, bs(10), ':'); tx(C.I, bs(10), D.nama, { maks: mk });
@@ -58,27 +48,6 @@
     tx(C.Q, bs(11), 'Divisi'); tx(C.S + 14, bs(11), ':'); tx(C.S + 20, bs(11), D.divisi, { maks: C.Z - C.S - 24 });
     tx(C.A, bs(12), 'Tujuan Perjalanan Dinas'); tx(C.H, bs(12), ':'); tx(C.I, bs(12), D.tujuan, { maks: C.Z - C.I - 8 });
     tx(C.A, bs(13), 'Mulai Tgl'); tx(C.H, bs(13), ':'); tx(C.I, bs(13), tglP(D.mulai)); tx(C.N, bs(13), 's/d'); tx(C.O, bs(13), tglP(D.selesai)); if (D.mulai && D.selesai) tx(C.R + 4, bs(13), '(' + (Math.round((Date.parse(D.selesai) - Date.parse(D.mulai)) / 864e5) + 1) + ' hari)');
-    tx(C.A, bs(15), 'JUMLAH UANG'); tx(C.H, bs(15), ': Rp.'); tx(C.J, bs(15), angka(H0.selisih), { c: C.N });
-    if (H0.selisih) tx(C.N, bs(15), H0.selisih < 0 ? '(kekurangan dana perdin)' : '(kelebihan dana perdin)', { sz: 8 });
-    /* tabel rincian */
-    [17, 18, 19, 20, 21, 22, 23, 24, 25].forEach(function (r) { gr(C.A, RT[r], C.S, RT[r], r === 17 || r === 25 ? 1.2 : 0.75); gr(C.S, RT[r], C.X, RT[r], r === 17 || r === 25 ? 1.2 : 0.75); });
-    gr(C.S, RT[17], C.S, RT[25], 1.2); gr(C.X, RT[17], C.X, RT[25], 1.2);
-    tx(C.A, bs(17), 'KETERANGAN', { c: C.S, b: true }); tx(C.S, bs(17), 'JUMLAH', { c: C.X, b: true });
-    var R = D.rinci || {};
-    [[18, 'Biaya Transportasi', 'tr'], [19, 'Biaya Akomodasi', 'ak'], [20, 'Uang Saku', 'us'], [21, 'Biaya Lain-lain', 'ln']].forEach(function (b) {
-      var r = b[0], x = R[b[2]] || {}, ada = Number(x.n) || Number(x.h);
-      tx(C.A, bs(r), b[1] + (b[2] === 'ln' && x.ket ? ' (' + bersih(x.ket) + ')' : ''), { maks: C.H - 4 });
-      tx(C.H, bs(r), ': Rp.'); if (ada) tx(C.J, bs(r), angka(x.n), { c: C.N }); tx(C.N, bs(r), 'x'); if (ada) tx(C.O, bs(r), String(Number(x.h) || 0), { c: C.Q }); tx(C.Q, bs(r), '  /Hari');
-      tx(C.S, bs(r), 'Rp.'); tx(C.T, bs(r), angka(H0[b[2]]), { c: C.X });
-    });
-    tx(C.A, bs(22), 'TOTAL CLOSING', { c: C.S, b: true }); tx(C.S, bs(22), 'Rp.'); tx(C.T, bs(22), angka(H0.total), { c: C.X });
-    tx(C.A, bs(23), 'DANA ADVANCE DITERIMA', { c: C.S, b: true }); tx(C.S, bs(23), 'Rp.'); tx(C.T, bs(23), angka(H0.advance), { c: C.X });
-    tx(C.A, bs(24), 'KELEBIHAN/KEKURANGAN DANA PERDIN', { c: C.S, b: true }); tx(C.S, bs(24), 'Rp.'); tx(C.T, bs(24), angka(H0.selisih), { c: C.X });
-    /* cara pembayaran */
-    var tf = String(D.bayar || '').toUpperCase() === 'TRANSFER', tn = String(D.bayar || '').toUpperCase() === 'TUNAI';
-    tx(C.A, bs(26), 'Cara Pembayaran :'); bul(87.35, 396.18 - 0.0, 13.5, 12.75, tn); tx(C.G, bs(26), 'Tunai'); bul(159.71, 396.18, 13.5, 12.75, tf); tx(C.L, bs(26), 'Transfer');
-    tx(C.O, bs(26), '- Nama Rekening'); tx(C.S, bs(26), ': ' + (tf ? bersih(D.namaRek) : ''), { maks: C.Z - C.S - 6 });
-    tx(C.O, bs(27), '- No Rekening'); tx(C.S, bs(27), ': ' + (tf ? bersih(D.noRek) : ''), { maks: C.Z - C.S - 6 });
     /* tanda tangan (KOSONG, diisi basah) */
     tx(C.A, bs(30), (bersih(D.kota) || 'Tangerang') + ', ' + tglPanjang(D.tglSurat));
     tx(C.A, bs(31), 'Diajukan oleh,', { b: true }); tx(C.J, bs(31), 'Diperiksa oleh,', { c: C.P, b: true }); tx(C.R, bs(31), 'Disetujui Oleh,', { c: C.V, b: true });
@@ -101,5 +70,5 @@
     return gabung(parts);
   }
   function keB64(u) { var s = '', i; for (i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u).toString('base64'); }
-  G.WHL_PDN_PDF = { pdf: pdf, hitung: hitung, keB64: keB64, angka: angka, tglPanjang: tglPanjang };
+  G.WHL_PDN_PDF = { pdf: pdf, keB64: keB64, tglPanjang: tglPanjang };
 })(typeof window !== 'undefined' ? window : globalThis);

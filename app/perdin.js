@@ -1,22 +1,21 @@
 /* WHL App — PERJALANAN DINAS di Kehadiran (perjalanan-dinas-9des, Hesti 9 Des 2026; Reza: "Tambahkan Perjalanan dinas ... langsung jadi pdf mentahnya ..
  * trus nanti bisa upload lagi lampiran yang sudah ada ttd nya (mintakan ttd ke adel dan bos steven manual)").
- * Server: DASHBOARD PerjalananDinas.gs  pusatPerdin(token, aksi, data)  aksi awal|simpan|lampiran|lihat|batal|hrd.
+ * perdin-sambung-absen-13des (Reza 13 Des): bagian pengeluaran dibuang; HRD Terima / Tolak di "Daftar HRD"; diterima = tanggalnya otomatis tercatat di absensi.
+ * Server: DASHBOARD PerjalananDinas.gs  pusatPerdin(token, aksi, data)  aksi awal|simpan|lampiran|lihat|batal|hrd|putus|ubahtgl|cabut|ulang.
  * Alur: isi form -> Buat PDF (dibuat di HP lewat lib/perdin-pdf.js, TTD kosong) -> TTD basah Adel + Pak Steven -> Unggah lampiran TTD.
- * Status: DRAF -> MENUNGGU TTD -> TTD DIUNGGAH. Tanpa ACC digital. HRD: tab "Daftar HRD" (lihat saja).
+ * Status: DRAF -> MENUNGGU TTD -> TTD DIUNGGAH -> DITERIMA / DITOLAK. Tombol keputusan hanya untuk peran hrd (server yang memeriksa), lainnya lihat saja.
  * Kartu tampil hanya kalau pusatPing memuat pusatPerdin (server sudah dipasang) dan bukan driver.
  */
 (function () {
   'use strict';
   var API = window.WHL_API, R = window.WHL_RASA || {}, FN = 'pusatPerdin';
-  var CTX = null, lapisEl = null, lihatEl = null, TAB = 'form', AWAL = null, HRD = null, F = null, CID = '', sibuk = false, PESAN = '', galat = '', batalYakin = '', SIAPA = '', UNGGAH_ID = '';
+  var CTX = null, lapisEl = null, lihatEl = null, TAB = 'form', AWAL = null, HRD = null, F = null, CID = '', sibuk = false, PESAN = '', galat = '', batalYakin = '', SIAPA = '', UNGGAH_ID = '', PIL = null, KERJA_ID = '';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sesi() { return CTX && CTX.sesi ? CTX.sesi() : null; }
   function roti(t) { if (CTX && CTX.roti) CTX.roti(t); }
   function punya() { return !!(API && API.Pusat && API.Pusat.asli && API.Pusat.asli() && API.Pusat.punya(FN)); }
   function boleh(S) { S = S || sesi(); return !!(S && S.user && S.user.peran !== 'driver') && punya(); }
   function panggil(aksi, data, ms) { var S = sesi(); return API.Pusat.panggil(FN, [S && S.tokenPusat, aksi, data || null], ms || 45000); }
-  function rp(n) { return (window.WHL_PDN_PDF ? window.WHL_PDN_PDF.angka(n) : String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')); }
-  function angka(v) { return Math.max(0, Math.round(Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0)); }
   function hariAntara(a, b) { var x = Date.parse(a + 'T00:00:00Z'), y = Date.parse((b || a) + 'T00:00:00Z'); return isFinite(x) && isFinite(y) ? Math.round((y - x) / 864e5) + 1 : 0; }
   function tgl(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '-'; }
   function cidBaru() { return 'PD' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -52,25 +51,22 @@
     st.textContent = '.pdLapis .ksnIsi{padding-bottom:44px}.pdSeg{grid-template-columns:repeat(var(--n,2),1fr);margin:10px 0 12px}.pdSeg button{font-size:13px;padding:0 4px;white-space:normal;line-height:1.15}'
       + '.pdDiri{background:var(--panel2);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:6px}.pdDiri b{color:var(--teks)}.pdDiri span{color:var(--redup)}'
       + '.pdDua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.pdDua input{width:100%;min-width:0;box-sizing:border-box}'
-      + '.pdRin{border:1px solid var(--garis);border-radius:14px;padding:8px 10px;margin-top:8px}.pdRin .jd{display:flex;justify-content:space-between;font-weight:800;font-size:13.5px}.pdRin .jd i{font-style:normal;color:var(--utama)}'
-      + '.pdRin .br{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr);gap:8px;margin-top:6px}.pdRin input{width:100%;box-sizing:border-box;min-width:0}.pdRin small{font-size:11px;color:var(--redup);font-weight:700}'
-      + '.pdTot{background:var(--panel2);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px}.pdTot .br{display:flex;justify-content:space-between;padding:2px 0}.pdTot b{font-variant-numeric:tabular-nums}'
-      + '.pdPil{display:flex;gap:8px;margin:4px 0}.pdPil button{flex:1;min-height:44px;border-radius:12px;background:var(--panel2);border:1px solid var(--garis);font-weight:800;color:var(--redup)}.pdPil button.on{background:var(--tint);color:var(--utama);border-color:var(--utama)}'
+      + '.pdPil{background:var(--panel2);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.5}.pdPil>b{font-size:13.5px}.pdPil .pdDua{margin-top:6px}.pdPil .isian{padding-left:8px;padding-right:4px}.pdPil .pdTombol button{background:var(--panel)}.pdPil .pdTombol .utama{background:var(--utama)}'
       + '.pdKet{font-size:12.5px;color:var(--redup);line-height:1.5;margin:6px 2px 0}.pdItem{padding:12px 2px}.pdItem+.pdItem{border-top:1px solid var(--garis)}.pdItem b{font-size:14.5px}'
       + '.pdTombol{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pdTombol button,.pdTombol label{flex:1 1 30%;margin:0;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:12.5px;font-weight:800;background:var(--panel2);color:var(--teks);cursor:pointer;text-align:center;padding:0 6px}'
       + '.pdTombol .utama{background:var(--utama);color:#fff}.pdTombol .merah{color:var(--tMerah,#c62828)}.pdKosong{text-align:center;padding:22px 12px;color:var(--redup);font-size:13.5px}'
       + '.pdLihat{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column}.pdLihat .bar{display:flex;justify-content:flex-end;padding:calc(10px + env(safe-area-inset-top)) 12px 8px}.pdLihat .bar button{min-height:44px;min-width:88px;border-radius:12px;background:#fff;color:#0b1a3a;font-weight:800;border:0}.pdLihat .gb{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:8px}.pdLihat img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}';
     document.head.appendChild(st);
   }
-  function chip(s) { return s === 'TTD DIUNGGAH' ? '<span class="chip hijau">TTD diunggah</span>' : s === 'MENUNGGU TTD' ? '<span class="chip kuning">Menunggu TTD</span>' : s === 'DRAF' ? '<span class="chip">Draf</span>' : '<span class="chip merah">' + esc(s || '-') + '</span>'; }
+  function chip(s) { return s === 'DITERIMA' ? '<span class="chip hijau">Diterima</span>' : s === 'DITOLAK' ? '<span class="chip merah">Ditolak</span>' : s === 'DIBATALKAN' ? '<span class="chip merah">Dibatalkan</span>' : s === 'TTD DIUNGGAH' ? '<span class="chip kuning">Menunggu HRD</span>' : s === 'MENUNGGU TTD' ? '<span class="chip kuning">Menunggu TTD</span>' : s === 'DRAF' ? '<span class="chip">Draf</span>' : '<span class="chip merah">' + esc(s || '-') + '</span>'; }
 
   /* ---------- kartu di Kehadiran (dipanggil app.js gambarAbsen; kartuHadir = fungsi kartu yang sama dengan Izin/Lembur) ---------- */
   function kartuHtml(kartuHadir) {
     cekSiapa(); if (!AWAL && !MUAT_AWAL) muatAwal(false);
-    var L = (AWAL && AWAL.list) || [], tunggu = L.filter(function (x) { return x.status === 'MENUNGGU TTD'; }).length;
+    var L = (AWAL && AWAL.list) || [], tunggu = L.filter(function (x) { return x.status === 'MENUNGGU TTD' || x.status === 'DITOLAK'; }).length, putus = (AWAL && AWAL.perluPutus) || 0;
     var tombol = '<div class="hdTombol"><button type="button" class="tUtama" data-pd-buka="form">Buat formulir</button><button type="button" class="tKecil" data-pd-buka="saya">Riwayat saya' + (tunggu ? ' (' + tunggu + ')' : '') + '</button></div>'
-      + (AWAL && AWAL.bolehHrd ? '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-pd-buka="hrd">Daftar perjalanan dinas (HRD)</button></div>' : '');
-    var fitur = ['Isi formulir, tekan <b>Buat PDF</b>: PDF siap cetak dengan kolom TTD kosong.', 'Minta TTD <b>Adel (HRD)</b> dan <b>Pak Steven</b>, lalu unggah foto / PDF yang sudah ber-TTD.'];
+      + (AWAL && AWAL.bolehHrd ? '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-pd-buka="hrd">Daftar perjalanan dinas (HRD)' + (putus ? ' · ' + putus + ' menunggu' : '') + '</button></div>' : '');
+    var fitur = ['Isi formulir, tekan <b>Buat PDF</b>: PDF siap cetak dengan kolom TTD kosong.', 'Minta TTD <b>Adel (HRD)</b> dan <b>Pak Steven</b>, lalu unggah foto / PDF yang sudah ber-TTD.', 'Sesudah diterima HRD, tanggalnya otomatis tercatat di absensi: <b>tidak perlu absen</b>.'];
     if (typeof kartuHadir === 'function') return kartuHadir('peta', 'Perjalanan Dinas', 'Formulir perjalanan dinas jadi PDF, TTD manual.', fitur, tombol);
     return '<div class="kartu"><b>Perjalanan Dinas</b>' + tombol + '</div>';
   }
@@ -108,72 +104,51 @@
 
   /* ---------- FORM ---------- */
   function formKosong() {
-    var hi = (AWAL && AWAL.hariIni) || new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), s = (AWAL && AWAL.saya) || {};
-    return { id: '', tujuan: '', mulai: hi, selesai: hi, rinci: { tr: { n: '', h: 1 }, ak: { n: '', h: 1 }, us: { n: '', h: 1 }, ln: { n: '', h: 1, ket: '' } }, advance: '', bayar: '', namaRek: s.namaRek || '', noRek: s.noRek || '', kota: (AWAL && AWAL.kota) || 'Tangerang', tglSurat: hi, hariAuto: true };
+    var hi = (AWAL && AWAL.hariIni) || new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+    return { id: '', tujuan: '', mulai: hi, selesai: hi, kota: (AWAL && AWAL.kota) || 'Tangerang', tglSurat: hi };
   }
-  function dariData(d) { return { id: d.id, tujuan: d.tujuan, mulai: d.mulai, selesai: d.selesai, rinci: JSON.parse(JSON.stringify(d.rinci || {})), advance: d.advance || '', bayar: d.bayar || '', namaRek: d.namaRek || '', noRek: d.noRek || '', kota: d.kota || 'Tangerang', tglSurat: d.tglSurat || '', hariAuto: false }; }
-  function totalF() { var r = F.rinci, t = 0; ['tr', 'ak', 'us', 'ln'].forEach(function (k) { t += angka(r[k].n) * (Number(r[k].h) || 0); }); return t; }
-  function inRp(id, nilai, ph) { return '<input class="isian" inputmode="numeric" data-rp="' + id + '" value="' + esc(nilai === '' || nilai == null ? '' : rp(angka(nilai))) + '" placeholder="' + esc(ph || '0') + '">'; }
+  function dariData(d) { return { id: d.id, tujuan: d.tujuan, mulai: d.mulai, selesai: d.selesai, kota: d.kota || 'Tangerang', tglSurat: d.tglSurat || '' }; }
   function isiForm() {
     if (!F) F = formKosong();
-    var s = AWAL.saya || {}, n = hariAntara(F.mulai, F.selesai), tot = totalF(), adv = angka(F.advance), sel = adv - tot;
+    var s = AWAL.saya || {}, n = hariAntara(F.mulai, F.selesai);
     var h = '<div class="kartu notaForm"><div class="pdDiri"><b>' + esc(s.nama || '-') + '</b><br><span>Employee ID</span> ' + esc(s.empId || '-') + ' · <span>Jabatan</span> ' + esc(s.jabatan || '-') + ' · <span>Divisi</span> ' + esc(s.divisi || '-') + '</div>'
       + '<div class="pdKet" style="margin:0 2px 8px">Terisi otomatis dari data karyawan. Salah? Hubungi HRD.</div>';
     h += '<label class="lb">Tujuan perjalanan dinas <i class="wajib">wajib</i></label><input class="isian" data-f="tujuan" maxlength="150" value="' + esc(F.tujuan) + '" placeholder="mis. Kantor HO Tangerang - rapat bulanan">';
     h += '<div class="pdDua"><div><label class="lb">Mulai tgl</label><input class="isian" type="date" data-f="mulai" value="' + esc(F.mulai) + '"></div><div><label class="lb">s/d</label><input class="isian" type="date" data-f="selesai" value="' + esc(F.selesai) + '"></div></div>'
       + '<div class="pdKet">' + (n > 0 ? '<b>' + n + ' hari</b>' : 'Tanggal s/d tidak boleh sebelum tanggal mulai.') + '</div>';
-    h += '<label class="lb" style="margin-top:12px">Rincian biaya</label>';
-    [['tr', 'Biaya Transportasi'], ['ak', 'Biaya Akomodasi'], ['us', 'Uang Saku'], ['ln', 'Biaya Lain-lain']].forEach(function (b) {
-      var r = F.rinci[b[0]];
-      h += '<div class="pdRin"><div class="jd">' + b[1] + '<i>Rp ' + rp(angka(r.n) * (Number(r.h) || 0)) + '</i></div><div class="br"><div><small>Rp per hari</small>' + inRp(b[0] + '.n', r.n) + '</div><div><small>Hari</small><input class="isian" type="number" min="0" max="60" inputmode="numeric" data-h="' + b[0] + '" value="' + esc(r.h) + '"></div></div>'
-        + (b[0] === 'ln' ? '<input class="isian" data-k="ln" maxlength="60" style="margin-top:6px" value="' + esc(r.ket || '') + '" placeholder="Keterangan biaya lain (opsional)">' : '') + '</div>';
-    });
-    h += '<label class="lb" style="margin-top:12px">Dana advance diterima</label>' + inRp('advance', F.advance, '0 kalau tidak ada');
-    h += '<div class="pdTot"><div class="br"><span>Total closing</span><b>Rp ' + rp(tot) + '</b></div><div class="br"><span>Dana advance</span><b>Rp ' + rp(adv) + '</b></div><div class="br"><span>' + (sel < 0 ? 'Kekurangan dana perdin' : 'Kelebihan dana perdin') + '</span><b>Rp ' + rp(sel) + '</b></div></div>';
-    h += '<label class="lb" style="margin-top:12px">Cara pembayaran <i class="wajib">wajib</i></label><div class="pdPil"><button type="button" data-p="bayar:TUNAI" class="' + (F.bayar === 'TUNAI' ? 'on' : '') + '">Tunai</button><button type="button" data-p="bayar:TRANSFER" class="' + (F.bayar === 'TRANSFER' ? 'on' : '') + '">Transfer</button></div>';
-    if (F.bayar === 'TRANSFER') h += '<label class="lb">Nama rekening</label><input class="isian" data-f="namaRek" maxlength="80" value="' + esc(F.namaRek) + '"><label class="lb">No rekening (bank + nomor)</label><input class="isian" data-f="noRek" maxlength="60" value="' + esc(F.noRek) + '">';
     h += '<div class="pdDua"><div><label class="lb">Kota</label><input class="isian" data-f="kota" maxlength="40" value="' + esc(F.kota) + '"></div><div><label class="lb">Tanggal surat</label><input class="isian" type="date" data-f="tglSurat" value="' + esc(F.tglSurat) + '"></div></div>';
     h += '<div class="pesan" id="pdPesan">' + esc(PESAN) + '</div>'
       + '<button type="button" class="tUtama" data-p="pdf"' + (sibuk ? ' disabled' : '') + '>' + (sibuk ? '<span class="putar"></span> Menyimpan…' : 'Buat PDF') + '</button>'
       + '<button type="button" class="tKecil" data-p="draf" style="width:100%;margin-top:8px"' + (sibuk ? ' disabled' : '') + '>Simpan draf dulu</button>'
-      + '<div class="pdKet" style="text-align:center;margin-top:8px">PDF dicetak, lalu minta TTD <b>' + esc((AWAL.pemeriksa || {}).nama || 'Adella RP') + '</b> (diperiksa) dan <b>' + esc((AWAL.penyetuju || {}).nama || 'Steven Salim') + '</b> (disetujui). Sesudah itu unggah hasil TTD di Riwayat saya.</div></div>';
+      + '<div class="pdKet" style="text-align:center;margin-top:8px">PDF dicetak, lalu minta TTD <b>' + esc((AWAL.pemeriksa || {}).nama || 'Adella RP') + '</b> (diperiksa) dan <b>' + esc((AWAL.penyetuju || {}).nama || 'Steven Salim') + '</b> (disetujui). Sesudah itu unggah hasil TTD di Riwayat saya dan tunggu diterima HRD.</div></div>';
     return h;
   }
   function pesan(t) { PESAN = t || ''; var p = document.getElementById('pdPesan'); if (p) p.textContent = PESAN; }
   function ketik(ev) {
     var e = ev.target; if (!F || !e.getAttribute) return;
-    var f = e.getAttribute('data-f'), r = e.getAttribute('data-rp'), hk = e.getAttribute('data-h'), k = e.getAttribute('data-k');
-    if (f && f !== 'mulai' && f !== 'selesai' && f !== 'tglSurat') F[f] = e.value;
-    if (k) F.rinci[k].ket = e.value;
-    if (r) { var v = angka(e.value); if (r === 'advance') F.advance = v; else F.rinci[r.split('.')[0]].n = v; }
-    if (hk) { F.rinci[hk].h = Math.min(60, Math.max(0, Math.round(Number(e.value) || 0))); F.hariAuto = false; }
+    var f = e.getAttribute('data-f'); if (f && f !== 'mulai' && f !== 'selesai' && f !== 'tglSurat') F[f] = e.value;
   }
   function ubah(ev) {
     var e = ev.target; if (!e.getAttribute) return;
     var u = e.getAttribute('data-unggah'); if (u) { unggah(u, e); return; }
+    var pt = e.getAttribute('data-t'); if (pt && PIL) { PIL[pt] = e.value; if (pt === 'mulai' && PIL.selesai < PIL.mulai) { PIL.selesai = PIL.mulai; lapis(); } return; }
     if (!F) return;
     var f = e.getAttribute('data-f');
     if (f === 'mulai' || f === 'selesai' || f === 'tglSurat') {
       F[f] = e.value; if (f === 'mulai' && F.selesai < F.mulai) F.selesai = F.mulai;
-      if (F.hariAuto && f !== 'tglSurat') { var n = hariAntara(F.mulai, F.selesai); if (n > 0) { F.rinci.ak.h = Math.max(0, n - 1); F.rinci.us.h = n; } } /* akomodasi = malam (hari-1), uang saku = hari; bisa diubah */
       lapis(); return;
     }
-    if (e.getAttribute('data-rp') || e.getAttribute('data-h')) lapis(); /* angka diformat + total dihitung ulang saat pindah kolom */
   }
-  function periksa(final) {
+  function periksa() {
     if (String(F.tujuan || '').trim().length < 3) return 'Isi tujuan perjalanan dinas.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(F.mulai)) return 'Isi tanggal mulai.';
     if (hariAntara(F.mulai, F.selesai) < 1) return 'Tanggal s/d tidak boleh sebelum tanggal mulai.';
-    if (!final) return '';
-    if (totalF() <= 0) return 'Isi minimal satu rincian biaya.';
-    if (!F.bayar) return 'Pilih cara pembayaran (Tunai / Transfer).';
-    if (F.bayar === 'TRANSFER' && (!String(F.namaRek || '').trim() || !String(F.noRek || '').trim())) return 'Isi nama & nomor rekening.';
     return '';
   }
   function simpan(final) {
-    var s = periksa(final); if (s) { pesan(s); if (R.bunyi) R.bunyi('gagal'); return; }
+    var s = periksa(); if (s) { pesan(s); if (R.bunyi) R.bunyi('gagal'); return; }
     if (!CID) CID = cidBaru();
-    var d = { cid: CID, id: F.id || '', final: !!final, tujuan: F.tujuan, mulai: F.mulai, selesai: F.selesai, rinci: F.rinci, advance: angka(F.advance), bayar: F.bayar, namaRek: F.namaRek, noRek: F.noRek, kota: F.kota, tglSurat: F.tglSurat };
+    var d = { cid: CID, id: F.id || '', final: !!final, tujuan: F.tujuan, mulai: F.mulai, selesai: F.selesai, kota: F.kota, tglSurat: F.tglSurat };
     sibuk = true; lapis();
     panggil('simpan', d, 60000).then(function (h) {
       sibuk = false;
@@ -186,21 +161,62 @@
   }
 
   /* ---------- RIWAYAT SAYA ---------- */
+  /* perdin-sambung-absen-13des */
+  /** Keterangan keputusan HRD + keadaan absensi di bawah tiap pengajuan. */
+  function ketPutus(x, hrd) {
+    var a = x.absen, k = '', w = esc(x.oleh) + ' ' + tgl(x.waktuPutus) + ' ' + esc(String(x.waktuPutus || '').slice(11, 16));
+    if (x.status === 'DITERIMA') k = 'Diterima ' + w + '.' + (hrd ? '' : ' Tanggal ini tercatat perjalanan dinas di absensi, tidak perlu absen.');
+    else if (x.status === 'DITOLAK') k = 'Ditolak ' + w + ': <b>' + esc(x.alasan) + '</b>.' + (hrd ? '' : ' Perbaiki, lalu unggah lagi.');
+    else if (x.status === 'DIBATALKAN') k = 'Dibatalkan ' + w + ': <b>' + esc(x.alasan) + '</b>.';
+    else if (x.status === 'TTD DIUNGGAH' && !hrd) k = 'Menunggu diterima ' + (x.pemutus === 'FANZA' ? 'Fanza' : 'HRD') + '.';
+    if (k && a && (a.status !== 'BERES' || a.catatan)) k += '<br>' + (a.status === 'BERES' ? 'Catatan absensi: ' : 'Absensi belum lengkap: ') + esc(a.catatan || 'belum tercatat') + '.';
+    return k ? '<div class="pdKet" style="margin:4px 0 0">' + k + '</div>' : '';
+  }
+  function tb(p, teks, kls) { return '<button type="button" data-p="' + esc(p) + '"' + (kls ? ' class="' + kls + '"' : '') + '>' + teks + '</button>'; }
+  /** Tombol keputusan (hak per pengajuan dari server: HRD, atau Fanza untuk perdin milik HRD). */
+  function putusHtml(x) {
+    if (!HRD) return '';
+    var belum = !!x.absen && x.absen.status !== 'BERES', perlu = x.status === 'TTD DIUNGGAH' || x.status === 'DITERIMA' || belum; if (!perlu) return '';
+    if (!x.bisaPutus) return x.sendiri || x.pemutus === 'FANZA' ? '<div class="pdKet" style="margin:6px 0 0">' + (x.sendiri ? 'Ini perjalanan dinasmu sendiri, ' : 'Perjalanan dinas HRD, ') + (x.pemutus === 'FANZA' ? 'diputuskan Fanza.' : 'diputuskan HRD.') + '</div>' : '';
+    if (KERJA_ID === x.id) return '<div class="pdTombol"><button type="button" disabled><span class="putar"></span> Menyimpan…</button></div>';
+    var P = PIL && PIL.id === x.id ? PIL : null, tutupP = tb('tutupPil', 'Tutup');
+    if (P && P.aksi === 'bentrok') return '<div class="pdPil"><b>' + esc(P.pesan) + '</b><div class="pdTombol">' + tutupP + tb('lanjut:' + x.id, 'Tetap terima', 'utama') + '</div></div>';
+    if (P && P.aksi === 'tgl') return '<div class="pdPil"><b>Tanggal yang benar</b><div class="pdDua"><input class="isian" type="date" data-t="mulai" aria-label="Mulai" value="' + esc(P.mulai) + '"><input class="isian" type="date" data-t="selesai" aria-label="Sampai" value="' + esc(P.selesai) + '"></div><div class="pdKet">Absensi tanggal lama dikembalikan, tanggal baru dicatat.</div><div class="pdTombol">' + tutupP + tb('simpanTgl:' + x.id, 'Simpan tanggal', 'utama') + '</div></div>';
+    if (P) return '<div class="pdPil"><b>' + (P.aksi === 'tolak' ? 'Kenapa ditolak?' : 'Kenapa dibatalkan?') + '</b><div class="pdTombol">' + ((P.aksi === 'tolak' ? HRD.alasanTolak : HRD.alasanBatal) || []).map(function (a, i) { return tb('alasan:' + i, esc(a), 'merah'); }).join('') + tutupP + '</div></div>';
+    var h = '';
+    if (x.status === 'TTD DIUNGGAH') h = tb('terima:' + x.id, batalYakin === 'T' + x.id ? 'Ketuk lagi untuk terima' : 'Terima', 'utama') + tb('pil:tolak:' + x.id, 'Tolak', 'merah');
+    if (belum || (x.absen && /tutup buku/.test(x.absen.catatan))) h += tb('ulangAbsen:' + x.id, 'Ulangi catat absensi', 'utama');
+    if (x.status === 'DITERIMA') h += tb('pil:tgl:' + x.id, 'Ubah tanggal') + tb('pil:cabut:' + x.id, 'Batalkan', 'merah');
+    return '<div class="pdTombol">' + h + '</div>';
+  }
+  function putus(aksi, data) {
+    if (KERJA_ID) return; KERJA_ID = data.id; var P0 = PIL; PIL = null; lapis();
+    panggil(aksi, data, 90000).then(function (h) {
+      KERJA_ID = '';
+      if (h && h.bentrok) { PIL = { id: data.id, aksi: 'bentrok', pesan: h.pesan, fn: aksi, data: data }; lapis(); return; }
+      if (!h || !h.ok) { PIL = P0; roti((h && h.pesan) || 'Belum tersimpan.'); lapis(); return; }
+      if (R.bunyi) R.bunyi('sukses'); roti(h.pesan || 'Tersimpan.');
+      if (h.data && HRD && HRD.list) HRD.list = HRD.list.map(function (y) { return y.id === h.id ? h.data : y; });
+      if (AWAL && aksi === 'putus' && !h.dobel && AWAL.perluPutus) AWAL.perluPutus--;
+      lapis();
+    }, function (e) { KERJA_ID = ''; PIL = P0; roti('Belum pasti tersimpan: ' + ((e && e.message) || 'cek sinyal') + '. Ketuk lagi, tidak akan dobel.'); lapis(); });
+  }
   function itemHtml(x, hrd) {
     var h = '<div class="pdItem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>' + esc(hrd ? x.nama : x.tujuan) + '</b>' + chip(x.status) + '</div>'
-      + '<div class="pdKet" style="margin:2px 0 0">' + (hrd ? esc(x.jabatan) + ' · ' + esc(x.tujuan) + '<br>' : '') + tgl(x.mulai) + ' s/d ' + tgl(x.selesai) + ' · Total Rp ' + rp(x.total) + ' · ' + (x.selisih < 0 ? 'kurang' : 'lebih') + ' Rp ' + rp(Math.abs(x.selisih)) + '<br><span style="font-size:11.5px">' + esc(x.id) + (x.lampiranDiunggah ? ' · TTD diunggah ' + esc(x.lampiranDiunggah.slice(0, 16)) : '') + '</span></div><div class="pdTombol">';
+      + '<div class="pdKet" style="margin:2px 0 0">' + (hrd ? esc(x.jabatan) + ' · ' + esc(x.tujuan) + '<br>' : '') + tgl(x.mulai) + ' s/d ' + tgl(x.selesai) + ' · ' + hariAntara(x.mulai, x.selesai) + ' hari<br><span style="font-size:11.5px">' + esc(x.id) + (x.lampiranDiunggah ? ' · TTD diunggah ' + esc(x.lampiranDiunggah.slice(0, 16)) : '') + '</span></div>' + ketPutus(x, hrd) + '<div class="pdTombol">';
     if (x.status !== 'DRAF') h += '<button type="button" data-p="pdf1:' + esc(x.id) + '">PDF mentah</button>';
     if (x.adaLampiran) h += '<button type="button" data-p="lihat:' + esc(x.id) + '">Lihat TTD</button>';
     if (!hrd) {
-      if (x.status === 'DRAF' || x.status === 'MENUNGGU TTD') h += '<button type="button" data-p="ubah:' + esc(x.id) + '">' + (x.status === 'DRAF' ? 'Lanjut isi' : 'Ubah') + '</button>';
-      if (x.status !== 'DRAF') h += UNGGAH_ID === x.id ? '<button type="button" disabled><span class="putar"></span> Mengunggah…</button>' : '<label class="utama">' + (x.adaLampiran ? 'Ganti foto TTD' : 'Unggah foto TTD') + '<input type="file" accept="image/*" data-unggah="' + esc(x.id) + '" hidden></label><label class="utama">PDF ber-TTD<input type="file" accept="application/pdf" data-unggah="' + esc(x.id) + '" hidden></label>';
-      if (x.status !== 'TTD DIUNGGAH') h += '<button type="button" class="merah" data-p="batal:' + esc(x.id) + '">' + (batalYakin === x.id ? 'Ketuk lagi untuk batal' : 'Batalkan') + '</button>';
+      var buka = x.status === 'DRAF' || x.status === 'MENUNGGU TTD' || x.status === 'DITOLAK';
+      if (buka) h += '<button type="button" data-p="ubah:' + esc(x.id) + '">' + (x.status === 'DRAF' ? 'Lanjut isi' : 'Ubah') + '</button>';
+      if (x.status === 'MENUNGGU TTD' || x.status === 'TTD DIUNGGAH' || x.status === 'DITOLAK') h += UNGGAH_ID === x.id ? '<button type="button" disabled><span class="putar"></span> Mengunggah…</button>' : '<label class="utama">' + (x.adaLampiran ? 'Ganti foto TTD' : 'Unggah foto TTD') + '<input type="file" accept="image/*" data-unggah="' + esc(x.id) + '" hidden></label><label class="utama">PDF ber-TTD<input type="file" accept="application/pdf" data-unggah="' + esc(x.id) + '" hidden></label>';
+      if (buka) h += '<button type="button" class="merah" data-p="batal:' + esc(x.id) + '">' + (batalYakin === x.id ? 'Ketuk lagi untuk batal' : 'Batalkan') + '</button>';
     }
-    return h + '</div></div>';
+    return h + '</div>' + (hrd ? putusHtml(x) : '') + '</div>';
   }
   function isiSaya() {
     var L = AWAL.list || [];
-    return L.length ? '<div class="kartu">' + L.map(function (x) { return itemHtml(x, false); }).join('') + '</div><div class="pdKet" style="margin:8px 4px">Ubah sesudah PDF dibuat = cetak PDF baru lagi. Sesudah TTD diunggah, data terkunci.</div>'
+    return L.length ? '<div class="kartu">' + L.map(function (x) { return itemHtml(x, false); }).join('') + '</div><div class="pdKet" style="margin:8px 4px">Ubah sesudah PDF dibuat = cetak PDF baru lagi. Sesudah TTD diunggah, data terkunci. Tanggal berubah sesudah diterima? Hubungi HRD.</div>'
       : '<div class="kartu pdKosong">Belum ada formulir perjalanan dinas.<br><button type="button" class="tKecil" data-p="tab:form" style="margin-top:10px">Isi formulir</button></div>';
   }
   /* ---------- DAFTAR HRD ---------- */
@@ -208,7 +224,8 @@
     if (!HRD) { panggil('hrd', null, 45000).then(function (h) { HRD = h && h.ok ? h : { ok: false, list: [], pesan: (h && h.pesan) || 'Gagal memuat.' }; if (lapisEl && TAB === 'hrd') lapis(); }, function (e) { HRD = { ok: false, list: [], pesan: (e && e.message) || 'Gagal memuat.' }; if (lapisEl) lapis(); }); HRD = { muat: true, list: [] }; }
     if (HRD.muat) return '<div class="kartu pdKosong"><span class="putar"></span> Memuat daftar…</div>';
     if (HRD.ok === false) return '<div class="kartu pdKosong">' + esc(HRD.pesan) + '<br><button type="button" class="tKecil" data-p="ulangHrd" style="margin-top:10px">Coba lagi</button></div>';
-    var k = HRD.ringkas || {}, h = '<div class="izRingkas" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center"><div class="kartu" style="margin:0;padding:8px"><small>Draf</small><br><b>' + (k.draf || 0) + '</b></div><div class="kartu" style="margin:0;padding:8px"><small>Menunggu TTD</small><br><b>' + (k.tunggu || 0) + '</b></div><div class="kartu" style="margin:0;padding:8px"><small>TTD diunggah</small><br><b>' + (k.ttd || 0) + '</b></div></div>';
+    var k = {}; HRD.list.forEach(function (x) { var g = x.status === 'MENUNGGU TTD' ? 'tunggu' : x.status === 'TTD DIUNGGAH' ? 'ttd' : x.status === 'DITERIMA' ? 'terima' : 'lain'; k[g] = (k[g] || 0) + 1; }); /* dihitung dari daftar: ikut berubah sesudah Terima / Tolak */
+    var h = '<div class="izRingkas" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center"><div class="kartu" style="margin:0;padding:8px"><small>Menunggu TTD</small><br><b>' + (k.tunggu || 0) + '</b></div><div class="kartu" style="margin:0;padding:8px"><small>Menunggu HRD</small><br><b>' + (k.ttd || 0) + '</b></div><div class="kartu" style="margin:0;padding:8px"><small>Diterima</small><br><b>' + (k.terima || 0) + '</b></div></div>';
     return h + (HRD.list.length ? '<div class="kartu">' + HRD.list.map(function (x) { return itemHtml(x, true); }).join('') + '</div>' : '<div class="kartu pdKosong">Belum ada pengajuan.</div>') + '<div style="text-align:center"><button type="button" class="tKecil" data-p="ulangHrd" style="margin-top:8px">Muat ulang</button></div>';
   }
   function cari(id) { return ((AWAL && AWAL.list) || []).concat((HRD && HRD.list) || []).filter(function (x) { return x.id === id; })[0]; }
@@ -245,19 +262,27 @@
     }, function (e) { roti((e && e.message) || 'Lampiran gagal dibuka.'); });
   }
 
+  function yakin(k) { batalYakin = k; lapis(); setTimeout(function () { if (batalYakin === k) { batalYakin = ''; if (lapisEl) lapis(); } }, 4000); }
+  function cariHrd(id) { return ((HRD && HRD.list) || []).filter(function (x) { return x.id === id; })[0]; }
   function klik(ev) {
     var b = ev.target.closest && ev.target.closest('[data-p]'); if (!b) return; var n = b.getAttribute('data-p'); if (R.getar) R.getar();
     if (n === 'tutup') { tutup(); return; }
     if (n === 'ulang') { galat = ''; AWAL = null; lapis(); muatAwal(); return; }
-    if (n === 'ulangHrd') { HRD = null; lapis(); return; }
+    if (n === 'ulangHrd') { HRD = null; PIL = null; lapis(); return; }
     if (n.indexOf('tab:') === 0) { TAB = n.slice(4); if (TAB === 'hrd') HRD = null; lapis(); return; }
-    if (n.indexOf('bayar:') === 0) { F.bayar = n.slice(6); lapis(); return; }
+    if (n === 'tutupPil') { PIL = null; lapis(); return; }
+    if (n.indexOf('pil:') === 0) { var pp = n.split(':'), pz = cariHrd(pp[2]); if (pz) { PIL = { aksi: pp[1], id: pz.id, mulai: pz.mulai, selesai: pz.selesai }; lapis(); } return; }
+    if (n.indexOf('terima:') === 0) { var ti = n.slice(7); if (batalYakin !== 'T' + ti) { yakin('T' + ti); return; } batalYakin = ''; putus('putus', { id: ti, keputusan: 'TERIMA' }); return; }
+    if (n.indexOf('alasan:') === 0) { if (!PIL) return; var tl = PIL.aksi === 'tolak', al = ((tl ? HRD.alasanTolak : HRD.alasanBatal) || [])[+n.slice(7)]; putus(tl ? 'putus' : 'cabut', tl ? { id: PIL.id, keputusan: 'TOLAK', alasan: al } : { id: PIL.id, alasan: al }); return; }
+    if (n.indexOf('simpanTgl:') === 0) { if (!PIL) return; if (hariAntara(PIL.mulai, PIL.selesai) < 1) { roti('Tanggal s/d tidak boleh sebelum tanggal mulai.'); return; } putus('ubahtgl', { id: PIL.id, mulai: PIL.mulai, selesai: PIL.selesai }); return; }
+    if (n.indexOf('lanjut:') === 0) { if (!PIL || !PIL.data) return; var dl = {}; Object.keys(PIL.data).forEach(function (k) { dl[k] = PIL.data[k]; }); dl.lewati = true; putus(PIL.fn, dl); return; }
+    if (n.indexOf('ulangAbsen:') === 0) { putus('ulang', { id: n.slice(11) }); return; }
     if (n === 'pdf' || n === 'draf') { if (!sibuk) simpan(n === 'pdf'); return; }
     if (n.indexOf('pdf1:') === 0) { var x = cari(n.slice(5)); if (x) bukaPdf(x); return; }
     if (n.indexOf('lihat:') === 0) { lihat(n.slice(6)); return; }
     if (n.indexOf('ubah:') === 0) { var y = cari(n.slice(5)); if (y) { F = dariData(y); CID = ''; PESAN = ''; TAB = 'form'; lapis(); } return; }
     if (n.indexOf('batal:') === 0) {
-      var id = n.slice(6); if (batalYakin !== id) { batalYakin = id; lapis(); setTimeout(function () { if (batalYakin === id) { batalYakin = ''; if (lapisEl) lapis(); } }, 4000); return; }
+      var id = n.slice(6); if (batalYakin !== id) { yakin(id); return; }
       batalYakin = ''; panggil('batal', { id: id }, 30000).then(function (h) { roti((h && h.pesan) || 'Selesai.'); if (F && F.id === id) F = null; muatAwal(); }, function (e) { roti((e && e.message) || 'Gagal.'); });
     }
   }

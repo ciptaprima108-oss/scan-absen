@@ -25,8 +25,8 @@
       + '.rsKal .c{min-height:54px;border-radius:10px;background:var(--panel);padding:4px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 0 0 1px var(--garis) inset}'
       + '.rsKal .c b{font-size:12px}.rsKal .c i{font-style:normal;font-size:10.5px;font-weight:900;padding:1px 5px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rsKal .c small{font-size:9.5px;color:var(--redup);line-height:1.1}'
       + '.rsKal .c.ini{box-shadow:0 0 0 2px var(--utama) inset}.rsKal .c.kosongH{background:none;box-shadow:none}'
-      + '.rsS-kerja{background:rgba(30,136,229,.15);color:#1565c0}.rsS-libur{background:var(--panel2);color:var(--redup)}.rsS-cuti{background:rgba(255,197,48,.25);color:var(--tKuning)}.rsS-full{background:rgba(22,163,74,.15);color:#15803d}.rsS-kosong{background:none;color:var(--samar,var(--redup))}'
-      + 'html[data-tema="gelap"] .rsS-kerja{color:#9cc6fa}html[data-tema="gelap"] .rsS-full{color:#5fe39a}'
+      + '.rsS-kerja{background:rgba(30,136,229,.15);color:#1565c0}.rsS-libur{background:var(--panel2);color:var(--redup)}.rsS-cuti{background:rgba(255,197,48,.25);color:var(--tKuning)}.rsS-dinas{background:rgba(13,148,136,.16);color:#0f766e}.rsS-full{background:rgba(22,163,74,.15);color:#15803d}.rsS-kosong{background:none;color:var(--samar,var(--redup))}'
+      + 'html[data-tema="gelap"] .rsS-kerja{color:#9cc6fa}html[data-tema="gelap"] .rsS-full{color:#5fe39a}html[data-tema="gelap"] .rsS-dinas{color:#5eead4}'
       + '.rsSaring{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.rsSaring select,.rsSaring input{flex:1 1 140px;min-height:40px;border-radius:12px;border:1px solid var(--garis);background:var(--panel);color:var(--teks);padding:6px 10px;font:inherit;font-size:13.5px}'
       + '.rsTblW{overflow:auto;-webkit-overflow-scrolling:touch;border-radius:14px;background:var(--panel);box-shadow:0 0 0 1px var(--garis) inset;max-height:62vh}'
       + '.rsTbl{border-collapse:separate;border-spacing:0;font-size:12px}.rsTbl th,.rsTbl td{padding:5px 6px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--garis)}'
@@ -50,7 +50,7 @@
   function tunggu() { return R.kerangka ? R.kerangka('daftar') : '<div class="kartu"><span class="putar"></span> Memuat roster…</div>'; }
   function gagalHtml(p) { return '<div class="kartu kosongKm"><b>Roster belum bisa dimuat</b><small>' + esc(p || '') + '</small><button type="button" class="tKecil" data-rs="ulang" style="margin-top:10px">Coba lagi</button></div>'; }
   function sel(o) { var t = o.status === 'kosong' ? '–' : o.status === 'full' ? 'FULL' : (o.kode || o.shift || ''); return '<i class="rsS-' + esc(o.status || 'kosong') + '">' + esc(t) + '</i>'; }
-  var LEG = '<div class="rsLeg"><i class="rsS-kerja">kerja</i><i class="rsS-libur">OFF / libur</i><i class="rsS-cuti">cuti / izin / sakit</i><i class="rsS-full">full time</i></div>';
+  var LEG = '<div class="rsLeg"><i class="rsS-kerja">kerja</i><i class="rsS-libur">OFF / libur</i><i class="rsS-cuti">cuti / izin / sakit</i><i class="rsS-dinas">perjalanan dinas</i><i class="rsS-full">full time</i></div>';
 
   /* ---------- Roster saya ---------- */
   function muatSaya() {
@@ -65,7 +65,7 @@
     var h = '<div class="kecil" style="margin:0 4px 10px">' + esc(SAYA.nama || '') + (SAYA.jabatan ? ' · ' + esc(SAYA.jabatan) : '') + '</div>' + LEG;
     (SAYA.bulan || []).forEach(function (b) {
       var Hr = b.hari || [], awal = Hr.length ? new Date(Hr[0].tgl + 'T00:00:00Z').getUTCDay() : 1, kos = (awal + 6) % 7, Rg = b.ringkas || {};
-      h += '<div class="rsBln"><h3>' + esc(b.label || b.bulan) + '<small>' + (Rg.kerja || 0) + ' kerja · ' + (Rg.libur || 0) + ' libur' + (Rg.cuti ? ' · ' + Rg.cuti + ' cuti' : '') + '</small></h3>'
+      h += '<div class="rsBln"><h3>' + esc(b.label || b.bulan) + '<small>' + (Rg.kerja || 0) + ' kerja · ' + (Rg.libur || 0) + ' libur' + (Rg.cuti ? ' · ' + Rg.cuti + ' cuti' : '') + (Rg.dinas ? ' · ' + Rg.dinas + ' dinas' : '') + '</small></h3>'
         + (b.ada === false && b.pesan ? '<div class="kecil" style="margin:0 4px 8px">' + esc(b.pesan) + '</div>' : '')
         + '<div class="rsKal">' + ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(function (x) { return '<span class="hd">' + x + '</span>'; }).join('')
         + new Array(kos + 1).join('<span class="c kosongH"></span>')

@@ -220,14 +220,71 @@
       + (S.baris.length ? '<autoFilter ref="A' + (rh + 1) + ':' + kol(nK - 1) + (akhir + 1) + '"/>' : '')
       + '<mergeCells count="' + gab.length + '">' + gab.map(function (g) { return '<mergeCell ref="' + g + '"/>'; }).join('') + '</mergeCells>'
       + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    return berkasXlsx(lembar, gaya(), 'Data Karyawan', S.baris.length ? '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'Data Karyawan\'!$A$' + (rh + 1) + ':$' + kol(nK - 1) + '$' + (akhir + 1) + '</definedName></definedNames>' : '');
+  }
+  /** Bungkus 1 lembar jadi .xlsx (dipakai Export Excel & format formulir). tambah = [{nama, isi}], jenis = Override tambahan. ekspor-formulir-13des */
+  function berkasXlsx(lembar, gy, namaSheet, dn, tambah, jenis) {
     var F = [];
-    F.push({ nama: '[Content_Types].xml', isi: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') });
+    F.push({ nama: '[Content_Types].xml', isi: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' + (jenis || '') + '</Types>') });
     F.push({ nama: '_rels/.rels', isi: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
-    F.push({ nama: 'xl/workbook.xml', isi: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data Karyawan" sheetId="1" r:id="rId1"/></sheets>' + (S.baris.length ? '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'Data Karyawan\'!$A$' + (rh + 1) + ':$' + kol(nK - 1) + '$' + (akhir + 1) + '</definedName></definedNames>' : '') + '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>') });
+    F.push({ nama: 'xl/workbook.xml', isi: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + namaSheet + '" sheetId="1" r:id="rId1"/></sheets>' + dn + '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>') });
     F.push({ nama: 'xl/_rels/workbook.xml.rels', isi: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') });
-    F.push({ nama: 'xl/styles.xml', isi: utf8(gaya()) });
+    F.push({ nama: 'xl/styles.xml', isi: utf8(gy) });
     F.push({ nama: 'xl/worksheets/sheet1.xml', isi: utf8(lembar) });
+    (tambah || []).forEach(function (t) { F.push({ nama: t.nama, isi: utf8(t.isi) }); });
     return zip(F);
+  }
+  /* ======================= FORMAT FORMULIR DATA DIRI (ekspor-formulir-13des, Hesti 13 Des 2026) =======================
+   * Judul = salinan persis hasil Google Form (ejaan & spasinya dibiarkan). Urutan = KFM_ISI di server KaryawanFormulir.gs. [judul, lebar, jenis]
+   * jenis: w = waktu, d = tanggal, t = teks (angka panjang & nol depan utuh), u = tautan berkas. */
+  var KFM_KOLOM = [['Timestamp', 18.88, 'w'], ['Nama sesuai KTP', 25.13, 't'], ['No KTP', 18.88, 't'], ['No Simper  (wajib diisi driver)', 26.5, 't'], ['Alamat sesuai KTP ', 89.75, 't'],
+    ['Alamat Domisi (Kost/Kontrak) Copy Paste Alamat KTP jika sama', 37.63, 't'], ['Agama', 18.88, 't'], ['No SIM (wajib diisi driver)', 23.88, 't'], ['Email Pribadi', 18.88, 't'], ['Tanggal Lahir', 18.88, 'd'],
+    ['Jabatan di Perusahaan', 22, 't'], ['Tempat Lahir', 18.88, 't'], ['Tanggal Join', 18.88, 'd'], ['Penempatan', 18.88, 't'], ['Nama Emergency Contact', 24.25, 't'], ['Nomor HP Emergency Contact', 27.5, 't'],
+    ['No Handphone', 18.88, 't'], ['Hubungan dengen Emergency Contact', 33.13, 't'], ['Status Pernikahan', 18.88, 't'], ['Nama Suami/Istri (Jika sudah menikah)', 34.13, 't'], ['No Kartu Keluarga', 22, 't'],
+    ['No NPWP (Jika ada)', 20.13, 't'], ['Status PTKP', 18.88, 't'], ['No BPJS Kesehatan', 19.75, 't'], ['No BPJS Ketenagakerjaan', 24.13, 't'], ['Nama Rekening Bank untuk Gajian ', 37.63, 't'],
+    ['Foto Formal Tampak Depan', 25.38, 'u'], ['Scan KTP ', 18.88, 'u'], ['Scan Kartu Keluarga', 20.13, 'u'], ['Scan NPWP', 18.88, 'u'], ['Scan Ijazah Terakhir dan Transkrip Nilai', 33.75, 'u'],
+    ['Scan SIM (Wajib diisi driver)', 25.63, 'u'], ['Scan Simper (Wajib diisi driver)', 27.88, 'u'], ['Nomor Rekening', 18.88, 't'], ['Atas Nama', 18.88, 't'], ['Nama Ibu Kandung', 18.88, 't'], ['No Kartu Keluarga 2', 19, 't']];
+  /** 'yyyy-MM-dd' / 'dd/MM/yyyy[ HH:mm[:ss]]' -> nomor tanggal Excel; bentuk lain -> null (ditulis apa adanya sebagai teks). */
+  function nomorTgl(v) {
+    var s = String(v || ''), m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/), k = !m && s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:[ ,]+(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (k) m = [0, k[3], k[2], k[1], k[4], k[5], k[6]]; if (!m) return null;
+    return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) / 86400000 + 25569;
+  }
+  function gayaFormulir() {
+    var xf = function (f, isi, nf, h) { return '<xf numFmtId="' + nf + '" fontId="' + f + '" fillId="' + isi + '" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment' + (h ? ' horizontal="left"' : '') + ' vertical="center"/></xf>'; };
+    var isi = function (c) { return '<fill><patternFill patternType="solid"><fgColor rgb="' + c + '"/><bgColor rgb="' + c + '"/></patternFill></fill>'; }, hrf = function (x) { return '<font>' + x + '<name val="Arial"/></font>'; };
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy h:mm:ss"/></numFmts>'
+      + '<fonts count="3">' + hrf('<sz val="10"/><color rgb="FF000000"/>') + hrf('<sz val="10"/><color rgb="FFFFFFFF"/>') + hrf('<u/><sz val="10"/><color rgb="FF0000FF"/>') + '</fonts>'
+      + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + isi('FF5B3F86') + '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">' + xf(0, 0, 0) + xf(1, 2, 0, 1) + xf(0, 0, 49) + xf(0, 0, 164) + xf(0, 0, 14) + xf(2, 0, 49) + '</cellXfs>'
+      + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="3"><dxf>' + isi('FF5B3F86') + '</dxf><dxf>' + isi('FFFFFFFF') + '</dxf><dxf>' + isi('FFF8F9FA') + '</dxf></dxfs>'
+      + '<tableStyles count="1"><tableStyle count="3" pivot="0" name="Form Responses 1-style"><tableStyleElement dxfId="0" type="headerRow"/><tableStyleElement dxfId="1" type="firstRowStripe"/><tableStyleElement dxfId="2" type="secondRowStripe"/></tableStyle></tableStyles></styleSheet>';
+  }
+  /** B = [[37 isian teks dari server]] -> byte .xlsx */
+  function buatFormulir(B) {
+    var GF = { t: 2, w: 3, d: 4, u: 5 }, taut = [], aR = kol(KFM_KOLOM.length - 1) + (B.length + 1), XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/';
+    var teks = function (ref, s, v) { return '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + x(v) + '</t></is></c>'; };
+    var baris = function (r, isi) { return '<row r="' + r + '" ht="22.5" customHeight="1">' + isi.join('') + '</row>'; };
+    var sd = baris(1, KFM_KOLOM.map(function (c, j) { return teks(kol(j) + '1', 1, c[0]); })) + B.map(function (b, i) {
+      return baris(i + 2, KFM_KOLOM.map(function (c, j) {
+        var ref = kol(j) + (i + 2), v = b[j] == null ? '' : String(b[j]), n = c[2] === 'w' || c[2] === 'd' ? nomorTgl(v) : null;
+        if (!v) return '<c r="' + ref + '" s="' + GF[c[2]] + '"/>';
+        if (n !== null) return '<c r="' + ref + '" s="' + GF[c[2]] + '"><v>' + n + '</v></c>';
+        if (c[2] === 'u' && /^https:\/\//.test(v)) taut.push([ref, v]);
+        return teks(ref, c[2] === 'u' ? GF.u : GF.t, v);
+      }));
+    }).join('');
+    var idT = 'rId' + (taut.length + 1);
+    var lembar = XML + '<worksheet xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+      + '<sheetFormatPr customHeight="1" defaultColWidth="12.63" defaultRowHeight="15.75"/><cols>' + KFM_KOLOM.map(function (c, j) { return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + c[1] + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' + sd + '</sheetData>'
+      + (taut.length ? '<hyperlinks>' + taut.map(function (t, i) { return '<hyperlink ref="' + t[0] + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</hyperlinks>' : '')
+      + '<ignoredErrors><ignoredError sqref="A1:' + aR + '" numberStoredAsText="1"/></ignoredErrors><tableParts count="1"><tablePart r:id="' + idT + '"/></tableParts></worksheet>';
+    return berkasXlsx(lembar, gayaFormulir(), 'Form Responses 1', '', [
+      { nama: 'xl/worksheets/_rels/sheet1.xml.rels', isi: XML + '<Relationships xmlns="' + NS + 'package/2006/relationships">' + taut.map(function (t, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS + 'officeDocument/2006/relationships/hyperlink" Target="' + x(t[1]) + '" TargetMode="External"/>'; }).join('')
+        + '<Relationship Id="' + idT + '" Type="' + NS + 'officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>' },
+      { nama: 'xl/tables/table1.xml', isi: XML + '<table xmlns="' + NS + 'spreadsheetml/2006/main" id="1" name="Form_Responses" displayName="Form_Responses" ref="A1:' + aR + '"><tableColumns count="' + KFM_KOLOM.length + '">' + KFM_KOLOM.map(function (c, j) { return '<tableColumn id="' + (j + 1) + '" name="' + x(c[0]) + '"/>'; }).join('')
+        + '</tableColumns><tableStyleInfo name="Form Responses 1-style" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>' }
+    ], '<Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>');
   }
   function keB64(u) {
     if (typeof btoa === 'function') { var s = '', i, k = 0x8000; for (i = 0; i < u.length; i += k) s += String.fromCharCode.apply(null, u.subarray(i, i + k)); return btoa(s); }
@@ -270,5 +327,5 @@
     }, function (e) { sibuk = ''; segarTombol(); roti((e && e.message) || 'Gagal. Cek internet lalu coba lagi.', ctx); });
   }
   if (typeof document !== 'undefined') document.addEventListener('click', function (ev) { var b = ev.target && ev.target.closest ? ev.target.closest('[data-kbeks]') : null; if (!b || b.disabled) return; ev.preventDefault(); jalan(b.getAttribute('data-kbeks')); });
-  G.WHL_KBEKS = { tombol: tombol, pdf: buatPdf, xlsx: buatXlsx, susun: susun, keB64: keB64, saringan: teksSaringan, lupakan: function () { X = null; Xwaktu = 0; } };
+  G.WHL_KBEKS = { formulir: buatFormulir, kolomFormulir: KFM_KOLOM, /* ekspor-formulir-13des */ tombol: tombol, pdf: buatPdf, xlsx: buatXlsx, susun: susun, keB64: keB64, saringan: teksSaringan, lupakan: function () { X = null; Xwaktu = 0; } };
 })(typeof window !== 'undefined' ? window : globalThis);

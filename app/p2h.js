@@ -407,7 +407,7 @@
     I.forEach(function (it, i) {
       if (kurang >= 0) return; var j = F.jawab[it.n];
       if (j !== 'BAIK' && j !== 'TIDAK BAIK') { kurang = i; pesan = 'Item "' + it.n + '" belum diperiksa.'; }
-      else if (j === 'TIDAK BAIK' && !String(F.ket[it.n] || '').trim()) { kurang = i; pesan = 'Tulis apa yang tidak baik pada "' + it.n + '".'; }
+      else if (j === 'TIDAK BAIK' && !String(F.ket[it.n] || '').trim()) { kurang = i; pesan = 'Pilih apa yang tidak baik pada "' + it.n + '".'; }
       else if (j === 'TIDAK BAIK' && F.tingkat[it.n] !== 'RINGAN' && F.tingkat[it.n] !== 'BERAT') { kurang = i; pesan = 'Pilih kerusakan ringan atau berat untuk "' + it.n + '".'; }
     });
     if (kurang >= 0) return [pesan, '.p2aIt[data-i="' + kurang + '"]', true];

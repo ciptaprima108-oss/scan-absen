@@ -239,6 +239,7 @@
       + '<div class="kbChips"><button type="button" class="kbChip mrh' + (F.kurang ? ' on' : '') + '" data-l="kurang">' + (F.kurang ? '✓ ' : '') + 'Belum lengkap · ' + (Rg.total - Rg.lengkap) + '</button>'
       + '<button type="button" class="kbChip' + (!F.divisi ? ' on' : '') + '" data-l="divisi:">Semua divisi</button>'
       + div.map(function (d) { return '<button type="button" class="kbChip' + (F.divisi === d ? ' on' : '') + '" data-l="divisi:' + esc(d) + '">' + esc(d) + ' · ' + Rg.divisi[d] + '</button>'; }).join('') + '</div>'
+      + (window.WHL_KBMASTER && window.WHL_KBMASTER.tombolFormulir ? window.WHL_KBMASTER.tombolFormulir() : '') /* ekspor-formulir-13des */
       + '<div class="kbChips">' + (window.WHL_IDCETAK && window.WHL_IDCETAK.boleh() ? '<button type="button" class="kbChip on" data-l="cetakId">🖨️ Cetak ID card</button>' : '') /* app-cetak-idcard-27nov */ + '<button type="button" class="kbChip" data-l="ekspor:idcard">🪪 Paket ID card</button><button type="button" class="kbChip" data-l="ekspor:kimper">📋 Baris DATA KIMPER</button>' + (window.WHL_KBEKS ? window.WHL_KBEKS.tombol() : '') + (window.WHL_KBMASTER ? window.WHL_KBMASTER.tombol() : '') /* master-karyawan-3des */ /* karyawan-ekspor-2des */ + '</div>';
     return h + '<div id="kbGrid">' + htmlGrid() + '</div>';
   }
@@ -749,5 +750,5 @@
   /** Keluar / ganti akun: buang semua data pribadi dari memori. */
   function lupakan() { if (window.WHL_REKDRV) window.WHL_REKDRV.lupakan(); /* rekening-vendor-otomatis-12des */ if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ NON = null; /* karyawan-nonaktif-30nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
 
-  window.WHL_KARYAWAN = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, ekspor: function () { return { L: D ? D.orang.filter(cocok) : [], F: F, S: sesi(), ctx: CTX }; } /* karyawan-ekspor-2des: daftar yang sedang tampil */, _uji: { sayaBoleh: sayaBoleh, cocok: cocok, F: F } };
+  window.WHL_KARYAWAN = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, ekspor: function () { return { semua: D ? D.orang : [], /* ekspor-formulir-13des */ L: D ? D.orang.filter(cocok) : [], F: F, S: sesi(), ctx: CTX }; } /* karyawan-ekspor-2des: daftar yang sedang tampil */, _uji: { sayaBoleh: sayaBoleh, cocok: cocok, F: F } };
 })();

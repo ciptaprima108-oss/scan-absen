@@ -103,9 +103,40 @@
       return langkah();
     }).catch(function (e) { kerja = false; prog('Gagal: ' + ((e && e.message) || e)); });
   }
+  /* ---- ekspor-formulir-13des: export data driver & karyawan format formulir data diri (Excel dirakit WHL_KBEKS.formulir) ---- */
+  var FM = null;
+  function tombolFormulir() { return boleh() && G.WHL_KBEKS && G.WHL_KBEKS.formulir ? '<button type="button" class="kbBtn2" data-kbm="fmbuka" style="width:100%;margin:0 0 10px">📥 Export data driver & karyawan (Excel)</button>' : ''; }
+  function situs() { var s = G.WHL_SITE && G.WHL_SITE.aktif ? G.WHL_SITE.aktif() : null; return { kode: String((s && s.kode) || 'SERVO'), label: String((s && (s.label || s.nama)) || 'SERVO') }; }
+  function fmOrang(jenis, non) { var c = ctx(); return ((c && c.semua) || []).filter(function (p) { return (jenis === 'SEMUA' || p.jenis === jenis) && (non || !p.nonaktif) && (!FM.pt || (p.perusahaan || 'PT.WHL') === FM.pt); }).length; }
+  function gambarFm() {
+    if (!el || !FM) return; var n = fmOrang(FM.jenis, FM.non), pil = function (id, nyala, nama, jml) { return '<button type="button" data-kbm="' + id + '" aria-pressed="' + nyala + '" class="' + (nyala ? 'on' : '') + '"' + (kerja ? ' disabled' : '') + '>' + nama + ' ' + jml + '</button>'; };
+    el.innerHTML = '<div class="kbmKotak" role="dialog" aria-modal="true"><h3>Export data driver & karyawan</h3><div class="kbmKet">Excel dengan kolom yang sama seperti formulir data diri. Site ' + esc(situs().label) + '.' + (FM.pt ? ' Hanya ' + esc(FM.pt) + ', ikut saringan daftar.' : '') + '</div>'
+      + '<div class="kbSeg">' + pil('fmSEMUA', FM.jenis === 'SEMUA', 'Semua', fmOrang('SEMUA', FM.non)) + pil('fmDRIVER', FM.jenis === 'DRIVER', 'Driver', fmOrang('DRIVER', FM.non)) + pil('fmSTAF', FM.jenis === 'STAF', 'Karyawan', fmOrang('STAF', FM.non)) + '</div>'
+      + '<label class="kbmCek"><input type="checkbox" data-kbm="fmnon"' + (FM.non ? ' checked' : '') + (kerja ? ' disabled' : '') + '> <span>Termasuk yang nonaktif / resign</span></label>'
+      + '<div class="kbmKet">Berisi KTP, KK, dan data pribadi lain. Simpan baik-baik, jangan disebar. Export ini dicatat atas nama Anda.</div>'
+      + '<button type="button" class="kbmBtn" data-kbm="fmjalan"' + (kerja || !n ? ' disabled style="opacity:.6"' : '') + '>' + (kerja ? 'Menyiapkan…' : 'Export ' + n + ' orang') + '</button><button type="button" class="kbmBtn dua" data-kbm="tutup"' + (kerja ? ' disabled' : '') + '>Tutup</button><div class="kbmProg" id="kbmProg" role="status" style="white-space:pre-line">' + esc(FM.pesan || '') + '</div></div>';
+  }
+  function klikFm(n) {
+    if (kerja) return;
+    if (n === 'fmbuka') { var c = ctx(); if (!c || !(c.semua || []).length) { roti('Data karyawan belum termuat.'); return; } gaya(); tutup(); FM = { jenis: 'SEMUA', non: false, pt: (c.F && c.F.pt) || '', pesan: '' }; el = document.createElement('div'); el.className = 'kbmLapis'; document.body.appendChild(el); gambarFm(); return; }
+    if (!FM) return;
+    if (n === 'fmjalan') { jalanFm(); return; }
+    FM.pesan = ''; if (n === 'fmnon') FM.non = !FM.non; else FM.jenis = n.slice(2); gambarFm();
+  }
+  function jalanFm() {
+    var P = FM, st = situs(), selesai = function (t) { kerja = false; P.pesan = t; if (FM === P) gambarFm(); };
+    kerja = true; P.pesan = 'Mengambil data dari server…'; gambarFm();
+    panggil('formulir', P.jenis + '|' + (P.non ? 'SEMUA' : 'AKTIF') + '|' + P.pt, 120000).then(function (h) {
+      if (!h || !h.ok) throw new Error(h && /Aksi tidak dikenal/.test(h.pesan) ? 'Server site ini belum punya export format formulir.' : (h && h.pesan) || 'Server menolak.');
+      if (!h.baris || !h.baris.length) throw new Error('Tidak ada orang di pilihan ini.');
+      var nama = 'Data-' + (P.jenis === 'DRIVER' ? 'Driver' : P.jenis === 'STAF' ? 'Karyawan' : 'Driver-dan-Karyawan') + '-WHL-' + st.kode.replace(/[^A-Za-z0-9]+/g, '-') + (P.pt ? '-' + P.pt.replace(/[^A-Za-z0-9]+/g, '-') : '') + (P.non ? '-termasuk-nonaktif' : '') + '-' + hariIni() + '.xlsx';
+      var b64 = G.WHL_KBEKS.keB64(G.WHL_KBEKS.formulir(h.baris)), n = h.baris.length, ingat = (h.ingat || []).join('\n');
+      return Promise.resolve(G.WHL_BERKAS.buka(nama, b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).then(function () { selesai(n + ' orang diekspor.' + (ingat ? '\n' + ingat : '')); });
+    }).catch(function (e) { selesai('Gagal: ' + ((e && e.message) || e)); });
+  }
   if (typeof document !== 'undefined') document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-kbm]') : null; if (!b) return; var n = b.getAttribute('data-kbm');
-    if (n === 'buka') buka(); else if (n === 'tutup') { if (!kerja) tutup(); } else if (n === 'jalan') jalan();
+    if (/^fm/.test(n)) klikFm(n); /* ekspor-formulir-13des */ else if (n === 'buka') buka(); else if (n === 'tutup') { if (!kerja) tutup(); } else if (n === 'jalan') jalan();
   });
-  G.WHL_KBMASTER = { tombol: tombol, buka: buka, _uji: { lembar: lembar, zip: zip, J1: J1, J2: J2 } };
+  G.WHL_KBMASTER = { tombolFormulir: tombolFormulir, /* ekspor-formulir-13des */ tombol: tombol, buka: buka, _uji: { lembar: lembar, zip: zip, J1: J1, J2: J2 } };
 })(typeof window !== 'undefined' ? window : this);
