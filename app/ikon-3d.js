@@ -8,7 +8,7 @@
   var AKA = { notif: 'lonceng', unit: 'truk', skema: 'peta', storing: 'truk', pos: 'monitor', banner: 'pengumuman', kalender: 'jadwal', semua: 'lainnya', kpi: 'profil', ritase: 'grafik', inventaris: 'centang', absensi: 'kartuId', monitorPos: 'monitor' }; /* = daftar di ilus3d.js */
   function site() { try { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(), k = (s && s.kode) || 'SERVO'; return k === 'SERVO' ? 'i3' : (k === 'MTB' && !(s.tema && s.tema.utama) ? 'i3m' : ''); } catch (e) { return 'i3'; } }
   var ST = site();
-  function alamat(f) { return V[f] ? 'img/' + f + '.webp?v=' + V[f] : ''; }
+  function alamat(f) { return V[f] ? (f.indexOf('i3m/') === 0 && (window.WHL_KONFIG || {}).ASET_JAUH || '') + 'img/' + f + '.webp?v=' + V[f] : ''; }
   window.WHL_ILUS = function (nama) {
     var k = DAFTAR.indexOf(nama) >= 0 || V['i3/' + nama] ? nama : (AKA[nama] || 'lainnya'), a = ST && alamat(ST + '/' + k);
     return a ? '<svg class="ilus ilus3d i3G" viewBox="0 0 64 64" aria-hidden="true" data-i3="' + k + '"><image href="' + a + '" x="0" y="0" width="64" height="64"/></svg>' : lama(nama);

@@ -385,7 +385,9 @@
       return String(v);
     }
     function rkbTglCetak() { var d = new Date(); return d.getDate() + " " + BLN[d.getMonth()] + " " + d.getFullYear() + " " + ("0" + d.getHours()).slice(-2) + "." + ("0" + d.getMinutes()).slice(-2); }
-    function rkbPeriode(sc) { return namaBulan(sc.bulan) + (sc.sampai ? " (data s/d tanggal " + sc.sampai + ")" : ""); }
+    function rkbTgl(t, p) { return (+t.slice(8)) + " " + (p ? BLN[+t.slice(5, 7) - 1].slice(0, 3) : BLN[+t.slice(5, 7) - 1]) + " " + t.slice(0, 4); } /* hrd-export-rentang-14des */
+    function rkbJudul(sc) { return sc.dari ? "REKAP ABSENSI" : "REKAP ABSENSI BULANAN"; }
+    function rkbPeriode(sc) { if (sc.dari) return rkbTgl(sc.dari) + (sc.dari === sc.sampaiTgl ? "" : " s/d " + rkbTgl(sc.sampaiTgl)); return namaBulan(sc.bulan) + (sc.sampai ? " (data s/d tanggal " + sc.sampai + ")" : ""); }
     /* daftar bagian sesuai pilihan divisi: [[judulDivisi, baris]] */
     function rkbBagian(sc, dv) {
       var L = rkbOrang(sc);
@@ -409,7 +411,7 @@
       var k = siapkanKanvas(RKB_W, RKB_H), c = k.c, W = RKB_W, P = RKB_P;
       c.fillStyle = "#000000"; c.textAlign = "left";
       var x = P; /* polos: tanpa logo (logo dasbor putih, tidak terbaca di kertas putih) */
-      fnt(c, "800", 34); c.fillText("REKAP ABSENSI BULANAN", x, 64);
+      fnt(c, "800", 34); c.fillText(rkbJudul(sc), x, 64);
       fnt(c, "700", 22); c.fillText("PT. Whale Holder Logistic", x, 102);
       fnt(c, "500", 17); c.fillText(divisi ? "Divisi: " + divisi : "Semua divisi", x, 134);
       c.textAlign = "right"; fnt(c, "700", 19); c.fillText("Periode: " + rkbPeriode(sc), W - P, 64);
@@ -481,7 +483,7 @@
       var baris = [], r = 0, NK = RKB_KOLOM.length;
       var sel = function (ci, v, st, angka) { var ref = rkbKol(ci) + r; if (v === null || v === undefined || v === "") return '<c r="' + ref + '" s="' + st + '"/>'; return angka ? '<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t xml:space="preserve">' + rkbXml(v) + '</t></is></c>'; };
       var tambah = function (isi, tinggi) { r++; baris.push('<row r="' + r + '"' + (tinggi ? ' ht="' + tinggi + '" customHeight="1"' : "") + '>' + isi(r) + '</row>'); };
-      tambah(function () { return sel(0, "REKAP ABSENSI BULANAN", 4); }, 24);
+      tambah(function () { return sel(0, rkbJudul(sc), 4); }, 24);
       tambah(function () { return sel(0, "PT. Whale Holder Logistic", 5); });
       tambah(function () { return sel(0, "Periode: " + rkbPeriode(sc) + (divisi ? "   ·   Divisi: " + divisi : "   ·   Semua divisi"), 0); });
       tambah(function () { return sel(0, "Tanggal cetak: " + cetak, 0); });
@@ -591,7 +593,7 @@
       };
     }
     function rkbLepas() { RKB.hasil.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); RKB.hasil = []; }
-    function rkbNamaFile(sc, dv, ext) { return "Rekap-Absensi-WHL-" + namaBulan(sc.bulan).replace(" ", "-") + (dv === "*PISAH" ? "-per-divisi" : dv ? "-" + dv.replace(/\s+/g, "-") : "") + "." + ext; }
+    function rkbNamaFile(sc, dv, ext) { return "Rekap-Absensi-WHL-" + (sc.dari ? rkbTgl(sc.dari, 1) + (sc.dari === sc.sampaiTgl ? "" : " sd " + rkbTgl(sc.sampaiTgl, 1)) : namaBulan(sc.bulan)).replace(/ /g, "-") + (dv === "*PISAH" ? "-per-divisi" : dv ? "-" + dv.replace(/\s+/g, "-") : "") + "." + ext; }
     function rkbTautan(blob, nama, label) {
       var u = URL.createObjectURL(blob); RKB.hasil.push(u);
       return '<a class="btn utama" href="' + u + '" download="' + esc(nama) + '" style="text-decoration:none;display:inline-block;margin:4px 0">&#11015; ' + esc(label) + '</a>';
@@ -1388,7 +1390,7 @@
     $('subJudul').textContent = 'Ruang HRD'; akar.querySelector('.ksnKp b').textContent = 'Export rekap absensi';
     akar.querySelector('[data-ab="segar"]').remove(); akar.querySelector('.abKaki').remove(); rkbBuka(REKAP);
     var jpg = akar.querySelector('input[name="rkbFmt"][value="jpg"]'); if (jpg) jpg.parentNode.remove();
-    if ($('modal').classList.contains('buka')) tutupModal = function () { tutup(); }; else $('content').innerHTML = '<div class="kartu abKosong"><b>Belum ada data bulan ini.</b></div>';
+    if ($('modal').classList.contains('buka')) tutupModal = function () { tutup(); }; else $('content').innerHTML = '<div class="kartu abKosong"><b>Belum ada data di tanggal itu.</b></div>';
   }
 
   /* ---------- gaya: variabel tema App ---------- */

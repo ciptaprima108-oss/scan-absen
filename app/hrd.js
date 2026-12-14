@@ -73,6 +73,7 @@
       '.hrdCari input{width:100%;box-sizing:border-box;font-size:16px;min-height:46px;padding:11px 14px;border-radius:14px;margin-bottom:8px}',
       '.hrdSeg{display:flex;gap:4px;background:var(--panel2);border-radius:999px;padding:3px;margin-bottom:8px}.hrdSeg button{flex:1;font-size:12.5px;font-weight:800;padding:8px 4px;border-radius:999px;color:var(--redup);min-height:36px}',
       '.hrdSeg button.on{background:var(--panel);color:var(--teks);box-shadow:var(--bayang)}',
+      '.hrdRt{background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:12px 14px;margin:0 0 10px;box-shadow:var(--bayang)}.hrdRt>b{font-size:15px;font-weight:900}.hrdRt .p{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hrdRt .p button{flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:12px;background:var(--panel2);border:1px solid transparent;color:var(--teks);font-size:13px;font-weight:800;white-space:nowrap}.hrdRt .p button.on{border-color:var(--biru);color:var(--tBiru)}.hrdRt .t{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px}.hrdRt label{font-size:12.5px;font-weight:800;color:var(--redup);min-width:0}.hrdRt input{display:block;width:100%;min-width:0;box-sizing:border-box;min-height:46px;margin-top:4px;padding:0 10px;border-radius:12px;border:1px solid var(--garis);background:var(--panel2);color:var(--teks);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}.hrdRt .g{margin:8px 0 0;font-size:13.5px;font-weight:700;color:var(--tMerah)}.hrdRt .g:empty{display:none}.hrdRt .tUtama{width:100%;min-height:48px;margin:10px 0 0}.hrdRt small{display:block;margin-top:8px;font-size:12.5px;line-height:1.4;color:var(--redup)}', /* hrd-export-rentang-14des */
       '.hrdBln{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.hrdBln b{font-size:15px;font-weight:800}.hrdBln button{min-width:44px;min-height:40px;border-radius:12px;background:var(--panel);border:1px solid var(--garis);font-size:18px;font-weight:900;color:var(--teks)}.hrdBln button:disabled{opacity:.35}',
       '.hrdJml{font-size:12px;color:var(--redup);margin:0 2px 8px}',
       '.hrdBr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--garis);border-radius:14px;padding:10px 12px;margin-bottom:7px;color:var(--teks);min-width:0}',
@@ -260,12 +261,30 @@
     return '<div class="hrdBln"><button type="button" data-h="' + aksi + ':-1" aria-label="Bulan sebelumnya">‹</button><b>' + esc(bulanLabel(ym)) + '</b><button type="button" data-h="' + aksi + ':1" aria-label="Bulan berikutnya"' + (maks && ym >= maks ? ' disabled' : '') + '>›</button></div>';
   }
   var eksMuat = false; /* hrd-export-absen-14des */
+  /* hrd-export-rentang-14des: Dari - Sampai. Bawaannya bulan yang sedang dibuka. Hitungan & pemeriksaan akhir tetap di server. */
+  var RT = null, RT_MAKS = 62;
+  function rtTgl(n) { var t = new Date(Date.now() + 7 * 36e5 + (n || 0) * 864e5); return t.toISOString().slice(0, 10); } /* WIB */
+  function rtAkhir(ym) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10); }
+  function rtBulan(ym) { var a = rtAkhir(ym), k = rtTgl(); return { bulan: F.bulan, dari: ym + '-01', sampai: a > k ? k : a, galat: '' }; }
+  function rtIsi() { if (!RT || RT.bulan !== F.bulan) RT = rtBulan(F.bulan); return RT; }
+  function rtSalah() {
+    var r = rtIsi(), h = (Date.parse(r.sampai) - Date.parse(r.dari)) / 864e5 + 1;
+    return !r.dari || !r.sampai ? 'Isi tanggal Dari dan Sampai.' : h < 1 ? 'Tanggal Dari lebih besar dari Sampai.' : r.sampai > rtTgl() ? 'Tanggal Sampai belum lewat. Paling jauh hari ini.' : h > RT_MAKS ? 'Paling panjang ' + RT_MAKS + ' hari. Yang dipilih ' + h + ' hari.' : '';
+  }
+  function rtKotak() {
+    var r = rtIsi(), kini = rtTgl(), bl = kini.slice(0, 7), P = { ini: rtBulan(bl), lalu: rtBulan(geserBulan(bl, -1)), tujuh: { dari: rtTgl(-6), sampai: kini } };
+    var tgl = function (k, l) { return '<label>' + l + '<input type="date" data-rt="' + k + '" value="' + esc(r[k]) + '" max="' + kini + '"' + (eksMuat ? ' disabled' : '') + '></label>'; };
+    return '<div class="hrdRt"><b>Export rekap</b><div class="p">' + [['ini', 'Bulan ini'], ['lalu', 'Bulan lalu'], ['tujuh', '7 hari terakhir']].map(function (x) { var q = P[x[0]]; return '<button type="button" data-h="rt:' + x[0] + '" class="' + (q.dari === r.dari && q.sampai === r.sampai ? 'on' : '') + '"' + (eksMuat ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><div class="t">' + tgl('dari', 'Dari') + tgl('sampai', 'Sampai') + '</div>'
+      + '<p class="g" role="alert">' + esc(r.galat) + '</p><button type="button" class="tUtama" data-h="eksporAbsen"' + (eksMuat ? ' disabled' : '') + '>' + (eksMuat ? 'Menyiapkan…' : 'Export Excel / PDF') + '</button><small>Tanggal ini hanya untuk file export. Daftar di bawah tetap sebulan.</small></div>';
+  }
+  document.addEventListener('change', function (e) { var k = lapisEl && e.target && e.target.getAttribute && e.target.getAttribute('data-rt'); if (!k || !lapisEl.contains(e.target)) return; var r = rtIsi(); r[k] = e.target.value; r.galat = r.dari && r.sampai ? rtSalah() : ''; lapis(); });
   function eksporAbsen() {
-    if (eksMuat) return; var D = data(), bl = D && D.bulan; if (!bl) return; eksMuat = true; lapis();
-    panggil('absenEkspor', { bulan: bl }, 90000).then(function (h) {
-      eksMuat = false; if (!lapisEl || !mode()) return; lapis();
+    if (eksMuat) return; var D = data(), bl = D && D.bulan, rt = MENU && MENU.eksporRentang ? rtIsi() : null; if (!bl) return; if (rt && (rt.galat = rtSalah())) { lapis(); return; } eksMuat = true; lapis();
+    panggil('absenEkspor', rt ? { dari: rt.dari, sampai: rt.sampai } : { bulan: bl }, 90000).then(function (h) {
+      eksMuat = false; if (rt && !(h && h.ok)) rt.galat = (h && h.pesan) || 'Rekap belum bisa diambil.'; if (!lapisEl || !mode()) return; lapis(); if (rt && rt.galat) return;
       if (!h || !h.ok) { roti((h && h.pesan) || 'Rekap belum bisa diambil.'); return; }
       if (layar !== 'absen' || F.absen !== 'rekap' || !data() || data().bulan !== bl) return; /* sudah pindah bulan / layar */
+      if (rt && h.rosterError) roti('Hari kerja, cuti, izin, sakit, dan alpa belum lengkap: ' + h.rosterError + '.'); /* hrd-export-rentang-14des */
       window.WHL_ABSENAPP.eksporRekap(CTX, h);
     });
   }
@@ -283,7 +302,7 @@
     }
     var R = D.ringkas || {};
     h += '<div class="hrdRk"><div><b>' + angka(R.orang) + '</b><span>orang</span></div><div class="h"><b>' + angka(R.hadir) + '</b><span>hari hadir</span></div><div class="k"><b>' + angka(R.telat) + '</b><span>telat</span></div><div class="m"><b>' + (D.rosterAda ? angka(R.tanpaScan) : '–') + '</b><span>tanpa scan</span></div><div><b>' + angka(R.lemburJam) + '</b><span>jam lembur</span></div></div>';
-    if (MENU && MENU.eksporAbsen && window.WHL_ABSENAPP && window.WHL_ABSENAPP.eksporRekap) h += '<button type="button" class="tKecil" data-h="eksporAbsen" style="margin:0 0 8px"' + (eksMuat ? ' disabled' : '') + '>' + (eksMuat ? 'Menyiapkan…' : 'Export rekap (Excel / PDF)') + '</button>'; /* hrd-export-absen-14des */
+    if (MENU && MENU.eksporAbsen && window.WHL_ABSENAPP && window.WHL_ABSENAPP.eksporRekap) h += MENU.eksporRentang ? rtKotak() : '<button type="button" class="tKecil" data-h="eksporAbsen" style="margin:0 0 8px"' + (eksMuat ? ' disabled' : '') + '>' + (eksMuat ? 'Menyiapkan…' : 'Export rekap (Excel / PDF)') + '</button>'; /* hrd-export-absen-14des */
     h += kotakCari('Cari nama / jabatan…');
     var L = (D.orang || []).filter(function (o) { return cocok(o.nama + ' ' + o.jabatan); });
     h += L.length ? L.map(function (o) {
@@ -466,6 +485,7 @@
     var a = b.getAttribute('data-h'), p = a.split(':');
     if (a === 'kembali') { kembali(); return; }
     if (a === 'cetakId') { if (window.WHL_IDCETAK) window.WHL_IDCETAK.buka(CTX, { hrd: true }); return; } /* app-cetak-idcard-27nov (peran HRD) */
+    if (p[0] === 'rt') { var bR = rtTgl().slice(0, 7), qR = p[1] === 'tujuh' ? { bulan: F.bulan, dari: rtTgl(-6), sampai: rtTgl(), galat: '' } : rtBulan(p[1] === 'lalu' ? geserBulan(bR, -1) : bR); RT = qR; lapis(); return; } /* hrd-export-rentang-14des */
     if (a === 'eksporAbsen') { eksporAbsen(); return; } /* hrd-export-absen-14des */
     if (a === 'segar') { if (layar === 'orang') { if (ORANG) bukaOrang(ORANG.id, true); } else muat(true); return; }
     if (p[0] === 'seg') { F[p[1]] = p.slice(2).join(':'); lapis(); muat(false); return; }

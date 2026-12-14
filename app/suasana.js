@@ -74,14 +74,14 @@
     function cuacaLapis(k, dasar) {
       var s = kini_, b = k.querySelector('.snBs'), h = k.querySelector('.snHj');
       if (s.hujan && !b) { b = new Image(); b.className = 'snBs'; b.alt = ''; h = document.createElement('div'); h.className = 'snHj'; h.innerHTML = '<i></i><i></i>'; k.appendChild(b); k.appendChild(h);
-        var t = tetes(); Array.prototype.forEach.call(h.children, function (x) { x.style.backgroundImage = t; }); b.onload = function () { k.classList.add('hujan'); }; b.onerror = function () { b.remove(); h.remove(); }; b.src = dasar + '-basah.webp'; }
+        var t = tetes(); Array.prototype.forEach.call(h.children, function (x) { x.style.backgroundImage = t; }); b.onload = function () { k.classList.add('hujan'); }; b.onerror = function () { b.remove(); h.remove(); }; b.src = ((window.WHL_KONFIG || {}).ASET_JAUH || '') + dasar + '-basah.webp'; /* fix-apk-macet-14des */ }
       else k.classList.toggle('hujan', !!s.hujan);
       if (h) h.style.setProperty('--dr', (.5 + s.deras * .5).toFixed(2)); k.classList.toggle('mendung', s.mendung); k.classList.toggle('senja', s.senja && !s.hujan && !s.mendung && mode() === 'otomatis'); atur();
     }
     function putar(k, dasar) {
       if (gagalV || pelan() || tanpaGerak() || lemah()) return; var v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.disableRemotePlayback = true; v.tabIndex = -1;
       ['muted', 'playsinline', 'webkit-playsinline', 'loop'].forEach(function (a) { v.setAttribute(a, ''); }); v.addEventListener('playing', function () { v.classList.add('snMain'); }); function batal() { if (hancur || !k.contains(v) && v.src) return; if (kulit === k) gagalV = true; if (/^blob:/.test(v.src)) URL.revokeObjectURL(v.src); v.remove(); } v.addEventListener('error', batal);
-      ambil(dasar + '.mp4').then(function (u) { if (kulit !== k || hancur) { if (/^blob:/.test(u)) URL.revokeObjectURL(u); return; } v.src = u; k.insertBefore(v, k.children[1] || null); atur(); }, batal);
+      ambil(((window.WHL_KONFIG || {}).ASET_JAUH || '') + dasar + '.mp4').then(function (u) { if (kulit !== k || hancur) { if (/^blob:/.test(u)) URL.revokeObjectURL(u); return; } v.src = u; k.insertBefore(v, k.children[1] || null); atur(); }, batal);
     }
     function atur() { if (!kulit || hancur) return; var b = boleh(), v = kulit.querySelector('video'); w.classList.toggle('jeda', !b && !(gagalV && !document.hidden && !hemat && !tanpaGerak()) || pelan() || !!lemah()); if (v && v.src) { if (b) { var p = v.play(); if (p && p.catch) p.catch(function () { /* mode daya rendah iPhone */ }); } else v.pause(); } }
     function ganti(s) { if (hancur) return; if (!document.contains(w)) { buang(); return; } pasang(s); }
