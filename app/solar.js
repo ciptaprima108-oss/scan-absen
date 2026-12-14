@@ -9,7 +9,7 @@
   'use strict';
   var K = window.WHL_KONFIG || {}, URL_SERVO = 'https://script.google.com/macros/s/AKfycbwtQwcT7H-sRDTULlgzHWZpXg6g1CMzY5LrLG1hvCRVKOsoCvN4PxejxN8XTDD1VGSW/exec';
   var TABS = [['keluar', 'Keluar'], ['masuk', 'Masuk'], ['stok', 'Stok'], ['voucher', 'Voucher'], ['laporan', 'Laporan']];
-  var MODE = [['VS', 'Voucher VS', 'dari Input DO'], ['MN', 'Manual', 'kertas tanpa nomor'], ['SC', 'Unit vendor', 'DZM / TTA / SUN'], ['CPS', 'CPS lama', 'ketik nomor']];
+  var MODE = [['VS', 'Voucher VS', 'dari Input DO'], /* solar-tanpa-manual-14des: pilihan MN disembunyikan (Reza 14 Des); catatan MN- lama dan kiriman MN yang masih antre tetap jalan */ ['SC', 'Unit vendor', 'DZM / TTA / SUN'], ['CPS', 'CPS lama', 'ketik nomor']];
   var JENIS = [['MASUK', 'Masuk', 'solar datang'], ['OPNAME', 'Opname', 'hasil ukur tangki'], ['SUSUT PENGISIAN', 'Susut isi', 'saat bongkar'], ['SUSUT PEMAKAIAN', 'Susut pakai', 'bukan lewat voucher']];
   var AWAL_DATA = '2026-07-31'; /* sama dengan tombol "Semua" di halaman web */
   var CTX = null, lapisEl = null, SIAPA = '', TAB = 'keluar', SUB = '', YAKIN = '', yakinT = null, SIBUK = '', URUT = 0;
@@ -239,7 +239,7 @@
       + '.slrGr{display:block;width:100%;height:170px}.slrGr .a{fill:var(--utama)}.slrGr .b{fill:var(--utama2,var(--aksen))}.slrGr .g{stroke:var(--hijau);stroke-width:2.5;fill:none;vector-effect:non-scaling-stroke}.slrGr rect.k{fill:transparent;cursor:pointer}.slrKet{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--redup);margin-top:6px}.slrKet i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--utama)}.slrKet i.b{background:var(--utama2,var(--aksen))}.slrKet i.g{background:var(--hijau)}'
       + '.slrBtg{height:7px;border-radius:9px;background:var(--panel2);overflow:hidden;margin-top:5px}.slrBtg i{display:block;height:100%;background:var(--utama)}'
       + '.slrKos{text-align:center;color:var(--redup);padding:22px 10px;font-size:14px;line-height:1.5}.slrLapis .tKecil.bhy{color:var(--tMerah)}.slrBar{display:flex;gap:8px;flex-wrap:wrap}.slrBar>*{flex:1 1 130px}.slrBar .tKecil{margin:0}'
-      + '@media(min-width:900px){.slrKol{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}.slrPil.em{grid-template-columns:repeat(4,1fr)}}';
+      + '@media(min-width:900px){.slrKol{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}.slrPil.em{grid-template-columns:repeat(3,1fr)}}@media(max-width:899px){.slrPil.em button:last-child{grid-column:1/-1}}';
     document.head.appendChild(s);
   }
 

@@ -259,6 +259,16 @@
   function navBulan(ym, maks, aksi) {
     return '<div class="hrdBln"><button type="button" data-h="' + aksi + ':-1" aria-label="Bulan sebelumnya">‹</button><b>' + esc(bulanLabel(ym)) + '</b><button type="button" data-h="' + aksi + ':1" aria-label="Bulan berikutnya"' + (maks && ym >= maks ? ' disabled' : '') + '>›</button></div>';
   }
+  var eksMuat = false; /* hrd-export-absen-14des */
+  function eksporAbsen() {
+    if (eksMuat) return; var D = data(), bl = D && D.bulan; if (!bl) return; eksMuat = true; lapis();
+    panggil('absenEkspor', { bulan: bl }, 90000).then(function (h) {
+      eksMuat = false; if (!lapisEl || !mode()) return; lapis();
+      if (!h || !h.ok) { roti((h && h.pesan) || 'Rekap belum bisa diambil.'); return; }
+      if (layar !== 'absen' || F.absen !== 'rekap' || !data() || data().bulan !== bl) return; /* sudah pindah bulan / layar */
+      window.WHL_ABSENAPP.eksporRekap(CTX, h);
+    });
+  }
   function isiAbsen() {
     var bl = (MENU && MENU.bulan) || F.bulan, h = seg('absen', [['rekap', 'Rekap bulan'], ['roster', 'Roster']]) + navBulan(F.bulan, F.absen === 'roster' ? geserBulan(bl, 1) : bl, 'bulan');
     var s = keadaan(); if (s) return h + s;
@@ -273,6 +283,7 @@
     }
     var R = D.ringkas || {};
     h += '<div class="hrdRk"><div><b>' + angka(R.orang) + '</b><span>orang</span></div><div class="h"><b>' + angka(R.hadir) + '</b><span>hari hadir</span></div><div class="k"><b>' + angka(R.telat) + '</b><span>telat</span></div><div class="m"><b>' + (D.rosterAda ? angka(R.tanpaScan) : '–') + '</b><span>tanpa scan</span></div><div><b>' + angka(R.lemburJam) + '</b><span>jam lembur</span></div></div>';
+    if (MENU && MENU.eksporAbsen && window.WHL_ABSENAPP && window.WHL_ABSENAPP.eksporRekap) h += '<button type="button" class="tKecil" data-h="eksporAbsen" style="margin:0 0 8px"' + (eksMuat ? ' disabled' : '') + '>' + (eksMuat ? 'Menyiapkan…' : 'Export rekap (Excel / PDF)') + '</button>'; /* hrd-export-absen-14des */
     h += kotakCari('Cari nama / jabatan…');
     var L = (D.orang || []).filter(function (o) { return cocok(o.nama + ' ' + o.jabatan); });
     h += L.length ? L.map(function (o) {
@@ -455,6 +466,7 @@
     var a = b.getAttribute('data-h'), p = a.split(':');
     if (a === 'kembali') { kembali(); return; }
     if (a === 'cetakId') { if (window.WHL_IDCETAK) window.WHL_IDCETAK.buka(CTX, { hrd: true }); return; } /* app-cetak-idcard-27nov (peran HRD) */
+    if (a === 'eksporAbsen') { eksporAbsen(); return; } /* hrd-export-absen-14des */
     if (a === 'segar') { if (layar === 'orang') { if (ORANG) bukaOrang(ORANG.id, true); } else muat(true); return; }
     if (p[0] === 'seg') { F[p[1]] = p.slice(2).join(':'); lapis(); muat(false); return; }
     if (p[0] === 'bulan') { F.bulan = geserBulan(F.bulan || (MENU && MENU.bulan) || new Date().toISOString().slice(0, 7), +p[1]); lapis(); muat(false); return; }

@@ -16,7 +16,7 @@
   function punyaUrl(url, S) { return !!url && url === K.ABSEN && boleh(S); }
   function lupakan() { if (TUTUP) TUTUP(true); }
 
-  function buka(CTX) {
+  function buka(CTX, REKAP) { /* REKAP (hrd-export-absen-14des) = cuma jendela Export rekap, datanya sudah diambil lewat Ruang HRD */
     if (el) return;
     pasangGaya();
     el = document.createElement('div'); el.className = 'lapis ksnLapis abLapis'; document.body.appendChild(el);
@@ -1383,7 +1383,12 @@
 
     if (!LBR) RKB_KOLOM = RKB_KOLOM.filter(function (k) { return k[0] !== 'lemburJam'; });
     (function () { var d = new Date(Date.now() + 7 * 36e5).toISOString(); $('inpTgl').value = d.slice(0, 10); $('inpTgl').max = d.slice(0, 10); $('inpBulan').value = d.slice(0, 7); $('inpBulan').max = d.slice(0, 7); })();
-    masuk();
+    if (!REKAP) { masuk(); return; }
+    /* hrd-export-absen-14des: tanpa masuk operator, tanpa tab, tanpa tautan web */
+    $('subJudul').textContent = 'Ruang HRD'; akar.querySelector('.ksnKp b').textContent = 'Export rekap absensi';
+    akar.querySelector('[data-ab="segar"]').remove(); akar.querySelector('.abKaki').remove(); rkbBuka(REKAP);
+    var jpg = akar.querySelector('input[name="rkbFmt"][value="jpg"]'); if (jpg) jpg.parentNode.remove();
+    if ($('modal').classList.contains('buka')) tutupModal = function () { tutup(); }; else $('content').innerHTML = '<div class="kartu abKosong"><b>Belum ada data bulan ini.</b></div>';
   }
 
   /* ---------- gaya: variabel tema App ---------- */
@@ -1496,5 +1501,5 @@
     ].join('\n');
     document.head.appendChild(st);
   }
-  window.WHL_ABSENAPP = { boleh: boleh, punyaUrl: punyaUrl, buka: buka, lupakan: lupakan, kembali: function () { if (!el) return false; el.querySelector('[data-ab="kembali"]').click(); return true; } };
+  window.WHL_ABSENAPP = { eksporRekap: function (CTX, sc) { buka(CTX, sc); }, /* hrd-export-absen-14des */ boleh: boleh, punyaUrl: punyaUrl, buka: buka, lupakan: lupakan, kembali: function () { if (!el) return false; el.querySelector('[data-ab="kembali"]').click(); return true; } };
 })();
