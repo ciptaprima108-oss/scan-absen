@@ -92,8 +92,10 @@
     gaya();
     var s = St(), me = S(), h = '', an = antre();
     if (an && an.data) h += '<div class="pkaPita mrh">📡 <b>1 isian belum terkirim</b> (' + e(an.data.lambung) + ' · ' + e(an.data.jenis) + ', ' + e(an.jam || '') + ') — tersimpan di HP ini, dikirim otomatis saat sinyal kembali.<br><button type="button" class="stKecil" data-p="stAntreKirim">📡 Kirim sekarang</button><button type="button" class="stKecil" data-p="stAntreBuang">Buang</button></div>';
-    if (s.buat && s.sosTutup) h += (s.sto ? '<button type="button" class="stBaru" data-p="stSto"><span class="ik">🚛</span><span>Storing / mogok di jalan<small>Unit berhenti di jalan: lokasi, KM, kosongan / muatan</small></span></button>' : '')
-      + '<button type="button" class="stBaru stBaru2" data-p="stBuat"><span class="ik">＋</span><span>Catat Standby / Tahan / Ready<small>Perbaikan di pos diisi driver lewat tablet GASPOL</small></span></button>'; /* poskontrol-sos-pengawas-12des */
+    /* storing-tombol-depan-14des: tombol Storing tampil langsung untuk pimpinan & pengawas; pengawas yang belum bertugas diberi tahu sebabnya (dulu tombolnya hilang tanpa keterangan) */
+    if (s.sto && s.buat) h += '<button type="button" class="stBaru" data-p="stSto"><span class="ik">🚛</span><span>Storing / mogok di jalan<small>Unit berhenti di jalan: lokasi, KM, kosongan / muatan</small></span></button>';
+    else if (s.sto && me.g === 'pengawas') h += '<div class="pkaPita br" id="stStoInfo">🚛 <b>Storing / mogok di jalan</b> belum bisa dibuat dari akun ini: ' + e(me.aktif ? 'baru ditandai bertugas manual, absen masuk sendiri belum terbaca' : me.ket || 'belum absen masuk') + '.<br>Absen masuk dulu di menu <b>Kehadiran</b>, lalu tekan muat ulang. Kalau mendesak, minta pimpinan membuatkan tiketnya.</div>';
+    if (s.buat && s.sosTutup) h += '<button type="button" class="stBaru stBaru2" data-p="stBuat"><span class="ik">＋</span><span>Catat Standby / Tahan / Ready<small>Perbaikan di pos diisi driver lewat tablet GASPOL</small></span></button>'; /* poskontrol-sos-pengawas-12des */
     else if (s.buat) h += '<button type="button" class="stBaru" data-p="stBuat"><span class="ik">＋</span><span>Buat tiket / catat unit<small>Perbaikan · Service · Greasing · Storing · Standby / Tahan · Ready</small></span></button>';
     if (tahapB() && me.semua) {
       h += '<div class="stAlat"><input class="pkaIn" id="stCari" placeholder="🔍 cari unit / driver / mekanik (mis. 040)" value="' + e(CARI) + '" autocomplete="off">'
