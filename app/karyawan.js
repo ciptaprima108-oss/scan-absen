@@ -84,6 +84,10 @@
       '.kbRow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--garis);font-size:14px}.kbRow:first-child{border-top:0}.kbRow span{color:var(--redup)}.kbRow b{text-align:right;word-break:break-word}.kbRow b.kos{color:var(--samar);font-weight:600}',
       '.kryLapis .kartu{padding:4px 16px;display:block}',
       '.kbDok{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kbDok button{border-radius:14px;overflow:hidden;background:var(--panel2);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--redup);border:1px dashed var(--garis);padding:0;position:relative}',
+      '.kbDok button:disabled{opacity:1}.kfSek .kfL>.kbUp{margin-top:10px}.kbFs{display:flex;align-items:center;gap:12px;margin-top:10px}.kbFs>div{min-width:0;font-size:14px;line-height:1.35}.kbFs small{display:block;font-size:12.5px;color:var(--redup);margin-top:2px}.kbFs b.ok{color:var(--tHijau)}.kbFs b.mrh{color:var(--tMerah)}',
+      '.kbKl{padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#0b1220;color:#fff;font-size:15px;line-height:1.4}.kbKl .br{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}.kbKl button,.kbKl label{display:flex;align-items:center;justify-content:center;min-height:48px;padding:4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:14px;font-weight:800;text-align:center;box-sizing:border-box}.kbKl .hps{background:#b91c1c;border-color:#b91c1c}.kbKl .ya{background:#1d5fc4;border-color:#1d5fc4}.kbKl button:disabled{opacity:.5}.kbKl p{margin:0 0 10px}.kbKl .glt{color:#fecaca;font-weight:700}.kbKl .br+.br{margin-top:8px}@media(max-width:359px){.kbKl .br{grid-template-columns:1fr 1fr}}',
+      '.kbFk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.kbFk button{min-height:46px;margin:0}.kbFk .hps,.kbSmp .hps{color:var(--tMerah)}.kbFs .kbBtn2{margin-top:8px;min-height:44px}.kbSmp{margin-top:10px}.kbSmp .it{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--garis)}.kbSmp .it:first-child{border-top:0}.kbSmp .it>span{flex:1;min-width:0;font-weight:800}.kbSmp small{display:block;font-weight:500;color:var(--redup)}.kbSmp .kbBtn2{flex:none;width:auto;min-height:44px;margin:0;padding:0 14px}',
+      '.kbTh{flex:none;width:96px;height:72px;margin:0;padding:0;border-radius:12px;overflow:hidden;background:var(--panel);border:1px solid var(--garis);color:var(--redup);font-size:12px;font-weight:800}.kbTh:disabled{opacity:1}.kbTh img{display:block;width:100%;height:100%;object-fit:cover}.kbGanti{margin-top:10px}.kbGanti summary{display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer}.kbGanti summary::-webkit-details-marker{display:none}.kbUp .kbTh+.st,.kbUp .kbGanti+.kbTh{margin-top:10px}', /* fix-foto-kk-14des */
       '.kbDok button img{width:100%;height:100%;object-fit:cover}.kbDok button i{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff}',
       '.kbAksi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.kbAksi button{min-height:50px;margin:0;font-size:15px;border-radius:14px}',
       '.kbBtn2{border-radius:14px;font-weight:800;font-size:14px;background:var(--panel2);color:var(--teks);border:1px solid var(--garis);min-height:46px;padding:0 12px}',
@@ -141,7 +145,7 @@
     lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(J[0]) + '<b>' + esc(J[1]) + '</b></div><span class="sp"></span>'
       + (layar === 'daftar' ? '<button type="button" class="kb segar' + (memuat ? ' putar' : '') + '" data-l="segar" aria-label="Muat ulang">⟳</button>' : '') + '</div>'
       + '<div class="ksnIsi">' + (layar === 'daftar' ? isiDaftar() : layar === 'detail' ? isiDetail() : layar === 'form' ? isiForm() : layar === 'kartu' ? isiKartu() : layar === 'nonaktif' ? isiNonaktif() : isiEkspor()) + '</div>'
-      + (LIHAT ? '<div class="kbLihat" data-l="tutupLihat"><div class="ats"><b>' + esc(LIHAT.judul) + '</b><button type="button" data-l="tutupLihat" aria-label="Tutup">✕</button></div><div class="tg"><img src="' + LIHAT.src + '" alt=""></div></div>' : '') + htmlAtur();
+      + (LIHAT ? '<div class="kbLihat" data-l="tutupLihat"><div class="ats"><b>' + esc(LIHAT.judul) + '</b><button type="button" data-l="tutupLihat" aria-label="Tutup">✕</button></div><div class="tg"><img src="' + LIHAT.src + '" alt=""></div>' + htmlKelola() + '</div>' : '') + htmlAtur();
     var g2 = lapisEl.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
     if (LIHAT && window.WHL_ZOOM) WHL_ZOOM.pasang(lapisEl.querySelector('.kbLihat .tg'), LIHAT.src); /* v3.47 foto bisa di-zoom */
     if (layar === 'form' && FORM && window.WHL_KFORM) window.WHL_KFORM.susun(lapisEl, FORM, KF); /* form-karyawan-lengkap-13des */
@@ -151,7 +155,7 @@
   function kembali() {
     if (window.WHL_REKDRV && window.WHL_REKDRV.kembali()) return true; /* rekening-vendor-otomatis-12des */
     if (!lapisEl) return false;
-    if (LIHAT) { LIHAT = null; lapis(); return true; }
+    if (LIHAT) { if (LIHAT.sibuk) return true; if (LIHAT.tanya) { LIHAT.tanya = ''; lapis(); return true; } LIHAT = null; lapis(); return true; } /* fix-foto-kk-14des */
     if (ATUR) { ATUR = null; lapis(); return true; }
     if (layar === 'form' && window.WHL_KFORM) window.WHL_KFORM.keluar(FORM); /* form-karyawan-lengkap-13des */
     if (layar === 'form') { layar = FORM && (FORM.mode === 'lengkapi' || FORM.sub === 'ubah') && U ? 'detail' : 'daftar'; FORM = null; lapis(); return true; }
@@ -260,15 +264,130 @@
       if (lapisEl && layar === 'detail') lapis();
     }).catch(function (e) { uMuat = false; uGalat = (e && e.message) || 'Sinyal putus.'; if (lapisEl) lapis(); });
   }
-  function muatFoto() {
-    if (!U) return; var id = U.id;
-    ['ID', 'KTP', 'SIM'].forEach(function (j) {
-      var k = { ID: 'id', KTP: 'ktp', SIM: 'sim' }[j], kk = id + '|' + j;
-      if (U.foto[k] !== 'ada' || FOTO[kk]) return; FOTO[kk] = 'memuat';
-      panggil('pusatKbFoto', [id, j], 45000).then(function (h) { if (h && h.ok) { FOTO[kk] = 'data:' + h.mime + ';base64,' + h.b64; if (lapisEl && U && U.id === id && (layar === 'detail' || layar === 'kartu')) lapis(); } else delete FOTO[kk]; }).catch(function () { delete FOTO[kk]; });
-    });
+  /* fix-foto-kk-14des: SEMUA foto dokumen diperlakukan sama. Yang tersimpan tampil di lihat data & form (jalur privat pusatKbFoto, cuma di memori halaman).
+     FOTO[id|jenis] = gambar (teks data:) / objek penanda (sedang dimuat) / 'gagal'. */
+  var EKOR = {}, SAMPAH = null; /* ekor ID foto yang sedang dilihat; foto di arsip orang yang sedang dibuka */
+  var DOKF = { ID: ['id', 'Foto ID card'], KTP: ['ktp', 'KTP'], SIM: ['sim', 'SIM'], KK: ['kk', 'KK'], NPWP: ['npwp', 'NPWP'], IJAZAH: ['ijazah', 'Ijazah'], TRANSKRIP: ['transkrip', 'Transkrip'], SIMPER: ['simper', 'Simper'] };
+  function adaFoto(j) { return !!(U && U.foto && U.foto[DOKF[j][0]] === 'ada'); }
+  function muatFoto(ulang) {
+    if (!U) return; var id = U.id, kartu = U.kartu, antre = [];
+    Object.keys(DOKF).forEach(function (j) { var kk = id + '|' + j; if (!adaFoto(j) || (FOTO[kk] && !(ulang === j && FOTO[kk] === 'gagal'))) return; antre.push([j, kk, FOTO[kk] = {}]); });
+    function ambil(no, j) { return panggil('pusatKbFoto', [no, j], 45000).then(function (h) { if (h && h.ok) { EKOR[id + '|' + j] = [h.ekor || '', no]; return 'data:' + h.mime + ';base64,' + h.b64; } if (no === id && kartu && kartu !== id) return ambil(kartu, j); /* baris lama tercatat di nomor kartu */ return 'gagal'; }); }
+    function maju() {
+      var q = antre.shift(); if (!q) return;
+      if (!U || U.id !== id) { antre.concat([q]).forEach(function (x) { if (FOTO[x[1]] === x[2]) delete FOTO[x[1]]; }); antre = []; return; } /* pindah orang: sisanya tidak diambil */
+      var selesai = function (v) { if (FOTO[q[1]] === q[2]) { FOTO[q[1]] = v; tampilFoto(id, q[0]); } maju(); }; /* sudah keluar akun / sudah diganti: dibuang */
+      ambil(id, q[0]).then(selesai, function () { selesai('gagal'); });
+    }
+    maju(); maju(); maju();
   }
-  function fotoSrc(id, j) { var v = FOTO[id + '|' + j]; return v && v !== 'memuat' ? v : ''; }
+  function tampilFoto(id, j) {
+    if (!lapisEl || !U || U.id !== id) return; var s = fotoSrc(id, j);
+    if (j === 'ID' && s && (layar === 'detail' || layar === 'kartu')) { lapis(); return; }
+    var wajah = j === 'ID' && s && layar === 'form' && FORM && FORM.id === id && !FORM.prev.ID; if (wajah) FORM.prev.ID = s;
+    Array.prototype.forEach.call(lapisEl.querySelectorAll('[data-fs="' + j + '"]'), function (e) { e.outerHTML = !e.classList.contains('kbTh') ? ubinFoto(j) : wajah && window.WHL_IDCARD ? kartuMini(s) : kecilFoto(j); }); /* isian yang sedang diketik tidak terganggu */
+    if (wajah) kartuForm();
+  }
+  function fotoSrc(id, j) { var v = FOTO[id + '|' + j]; return typeof v === 'string' && v !== 'gagal' ? v : ''; }
+  /* kotak di lihat data */
+  function ubinFoto(j) {
+    var s = fotoSrc(U.id, j), v = U.foto[DOKF[j][0]], g = FOTO[U.id + '|' + j] === 'gagal';
+    return '<button type="button" data-fs="' + j + '"' + (s ? ' data-l="lihat:' + j + '"' : v === 'ada' ? (g ? ' data-l="ulangFoto:' + j + '"' : ' disabled') : ' data-l="lengkapi"') + '>' + (s ? '<img src="' + s + '" alt="Foto ' + DOKF[j][1] + '">' : v === 'KARTU' ? 'Foto kartu GASPOL' : v === 'ada' ? (g ? 'Gagal dimuat.<br>Ketuk lagi' : 'Memuat…') : 'Belum ada foto') + '<i>' + DOKF[j][1] + '</i></button>';
+  }
+  /* gambar kecil di form: foto baru, atau yang sudah tersimpan */
+  function fotoBaru(j) { var p = FORM.prev[j]; return p && !(U && U.id === FORM.id && p === fotoSrc(U.id, j)) ? p : ''; }
+  function simpananFoto(j) { return !!(FORM.id && U && U.id === FORM.id && adaFoto(j)); }
+  function kecilFoto(j) {
+    var p = fotoBaru(j), ada = simpananFoto(j), s = p || (ada && !FORM.foto[DOKF[j][0]] ? fotoSrc(U.id, j) : ''), g = ada && FOTO[U.id + '|' + j] === 'gagal';
+    return '<button type="button" class="kbTh" data-fs="' + j + '"' + (s ? ' data-l="' + (p ? 'lihatBaru:' : 'lihat:') + j + '" aria-label="Perbesar foto ' + DOKF[j][1] + '"' : g ? ' data-l="ulangFoto:' + j + '"' : ' disabled') + '>' + (s ? '<img src="' + s + '" alt="Foto ' + DOKF[j][1] + '">' : FORM.foto[DOKF[j][0]] ? '✓' : g ? 'Muat lagi' : ada ? 'Memuat…' : '–') + '</button>';
+  }
+  function tombolFoto(j, ada) {
+    var t = '<div class="tb"><label class="kbBtn2">📷 Kamera<input type="file" accept="image/*" capture="environment" data-f="' + j + '" hidden></label><label class="kbBtn2">🖼️ Galeri<input type="file" accept="image/*" data-f="' + j + '" hidden></label></div>', st = FORM.st[j === 'WAJAH' ? 'ID' : j];
+    return ada ? '<details class="kbGanti"' + (st && st[0] === 'mrh' ? ' open' : '') + '><summary class="kbBtn2">Ganti foto</summary>' + t + '</details>' : t;
+  }
+  function isiFoto(j) {
+    var p = fotoBaru(j), b = FORM.foto[DOKF[j][0]], ada = simpananFoto(j), pr = FORM.proses[j];
+    return '<div class="kbFs">' + kecilFoto(j) + '<div>' + (pr ? '<b>Foto baru</b>' : b ? '<b class="ok">Foto baru, belum disimpan</b><small>Tekan Simpan di bawah supaya tersimpan.</small>' : p ? '<b class="mrh">Foto baru belum terunggah</b>' : ada ? '<b class="ok">Sudah tersimpan</b><small>Ketuk gambar untuk memperbesar.</small>' : '<b>Belum ada foto</b>' + tombolUrung(j)) + '</div></div>' + tombolFoto(j, p || b || ada) + tombolKelola(j, p || b, ada);
+  }
+  /* ---- fix-foto-kk-14des: kelola foto (layar foto + tombol di form). Hapus & ganti tidak pernah permanen: server memindahkan foto ke arsip. ---- */
+  function namaFoto() { return (layar === 'form' && FORM && FORM.isi.nama) || (U && ((U.o && U.o.nama) || U.namaSistem)) || 'karyawan baru'; }
+  function bisaKelola() { return !!(U && U.arsipFoto && !U.nonaktif); }
+  function tombolKelola(j, baru, ada) {
+    if (FORM.proses[j] || !(baru || (ada && bisaKelola()))) return '';
+    return '<div class="kbFk"><button type="button" class="kbBtn2" data-l="' + (baru ? 'lihatBaru:' : 'kfBuka:') + j + '">Lihat / putar</button><button type="button" class="kbBtn2 hps" data-l="' + (baru ? 'kfBuang:' : 'kfTanya:') + j + '">' + (baru ? 'Batalkan foto baru' : 'Hapus') + '</button></div>';
+  }
+  function arsipTerakhir(j) { var k = DOKF[j][0]; return bisaKelola() && SAMPAH && SAMPAH.id === U.id ? SAMPAH.L.filter(function (x) { return x.j === k; })[0] : null; }
+  function tombolUrung(j) { if (simpananFoto(j) || FORM.foto[DOKF[j][0]] || FORM.id !== (U && U.id)) return ''; var x = arsipTerakhir(j); return x ? '<button type="button" class="kbBtn2" data-l="kfUrung:' + x.kode + '">↩ Urungkan hapus</button>' : ''; }
+  function jenisDari(k) { return Object.keys(DOKF).filter(function (j) { return DOKF[j][0] === k; })[0]; }
+  function htmlSampah() {
+    if (!bisaKelola()) return ''; var S = SAMPAH && SAMPAH.id === U.id ? SAMPAH : null;
+    if (!S || S.muat) return '<button type="button" class="kbBtn2" data-l="kfArsip" style="width:100%;margin-top:10px"' + (S ? ' disabled' : '') + '>' + (S ? 'Memuat…' : 'Foto yang dihapus / diganti') + '</button>';
+    return '<div class="kartu kbSmp">' + (S.L.length ? S.L.map(function (x) { var j = jenisDari(x.j); return '<div class="it"><span>' + esc(j ? DOKF[j][1] : x.j) + '<small>' + (x.sebab === 'DIGANTI' ? 'Diganti ' : 'Dihapus ') + esc(x.oleh) + ', ' + esc(x.waktu) + '</small></span><button type="button" class="kbBtn2" data-l="kfUrung:' + esc(x.kode) + '"' + (S.sibuk ? ' disabled' : '') + '>' + (x.sebab === 'DIGANTI' ? 'Pakai lagi' : '↩ Urungkan') + '</button></div>'; }).join('') : '<div class="it"><span>Tidak ada foto yang dihapus atau diganti.</span></div>') + '</div>';
+  }
+  function tujuanPindah(j) { return Object.keys(DOKF).filter(function (k) { return k !== j && k !== 'ID' && (U && U.jenis === 'DRIVER' || (FORM && layar === 'form' && FORM.jenis === 'DRIVER') ? !/^(KK|NPWP|IJAZAH|TRANSKRIP)$/.test(k) : k !== 'SIMPER'); }); }
+  function htmlKelola() {
+    var L = LIHAT; if (!L || !L.j || !(L.baru ? FORM : bisaKelola())) return '';
+    var t = DOKF[L.j][1], g = L.galat ? '<p class="glt">' + esc(L.galat) + '</p>' : '', m = L.sibuk ? ' disabled' : '', h = '<div class="kbKl"><p><b>' + esc(t) + '</b> milik <b>' + esc(namaFoto()) + '</b>' + (L.baru ? ', belum disimpan' : '') + '</p>' + g;
+    if (L.sibuk) return h + '<p><span class="putar"></span> ' + esc(L.sibuk) + '</p></div>';
+    if (L.tanya === 'hapus') return h + '<p>Hapus foto ini? Foto masuk arsip dan bisa dikembalikan lewat Urungkan.</p><div class="br"><button type="button" data-l="kfBatal">Batal</button><button type="button" class="hps" data-l="kfHapus">Ya, hapus ' + esc(t) + '</button></div></div>';
+    if (L.tanya === 'pindah') return h + '<p>Sebenarnya ini foto apa?</p><div class="br">' + tujuanPindah(L.j).map(function (k) { var isi = L.baru ? FORM.foto[DOKF[k][0]] : adaFoto(k); return '<button type="button" data-l="kfKe:' + k + '">' + esc(DOKF[k][1]) + (isi ? ' (ganti)' : '') + '</button>'; }).join('') + '</div><div class="br"><button type="button" data-l="kfBatal">Batal</button></div></div>';
+    if (L.putar || L.ganti) return h + '<p>' + (L.ganti ? 'Cek fotonya: jenis dan orangnya sudah benar, tulisannya terbaca?' : 'Sudah tegak?') + '</p><div class="br"><button type="button" data-l="kfPutar">⟳ Putar</button><button type="button" data-l="kfBatal">Batal</button><button type="button" class="ya" data-l="kfPakai">Simpan foto ini</button></div></div>';
+    return h + '<div class="br">' + (L.baru ? '' : L.j === 'ID' ? (layar === 'form' ? '' : '<button type="button" data-l="kfForm">Ganti</button>') : '<label>Ganti<input type="file" accept="image/*" data-fg="1" hidden></label>') + '<button type="button" data-l="kfPutar"' + m + '>⟳ Putar</button>' + (L.baru && L.j === 'ID' ? '' : '<button type="button" data-l="kfJenis"' + m + '>Salah jenis</button>') + '<button type="button" class="hps" data-l="' + (L.baru ? 'kfBuang:' + L.j : 'kfTanya:' + L.j) + '">' + (L.baru ? 'Batalkan' : 'Hapus') + '</button></div></div>';
+  }
+  function putar90(src) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = im.naturalHeight; c.height = im.naturalWidth; var x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(im, 0, 0); ok(c.toDataURL('image/jpeg', 0.9)); } catch (e) { no(e); } }; im.onerror = function () { no(new Error('Foto tidak bisa dibaca.')); }; im.src = src; });
+  }
+  function ekorFoto(j) { return EKOR[U.id + '|' + j] || null; }
+  /* kirim satu aksi. Ekor ID = foto yang benar-benar sedang dilihat; server menolak kalau sudah diganti orang lain. Aman diulang. */
+  function aksiFoto(kfl, d, sibuk, beres) {
+    var orang = U, id = U.id, L = LIHAT; d.kfl = kfl; d.id = d.id || id; if (L) { L.sibuk = sibuk; L.galat = ''; lapis(); }
+    return panggil(U.jenis === 'DRIVER' && bolehDriver() ? 'pusatKbDriverSimpan' : 'pusatKbSimpan', [d], 60000).then(function (h) {
+      if (U !== orang || !lapisEl) return; if (L) L.sibuk = ''; if (SAMPAH) SAMPAH.sibuk = false;
+      if (h && h.tanda) { Object.keys(DOKF).forEach(function (j) { var k = DOKF[j][0], t = h.tanda[k], e = EKOR[id + '|' + j]; if (!(k in U.foto) && !t) return; U.foto[k] = t === 'KARTU' ? 'KARTU' : t ? 'ada' : ''; if (!t || (e && e[0] !== t)) { delete FOTO[id + '|' + j]; delete EKOR[id + '|' + j]; } }); SAMPAH = { id: id, L: h.arsip || [] }; if (h.kurang) U.kurang = h.kurang; delete KARTU[id];
+        if (FORM && FORM.id === id) { if (window.WHL_KFORM && window.WHL_KFORM.fotoUbah) window.WHL_KFORM.fotoUbah(FORM, h.tanda); if (FORM.prev.ID && !FORM.foto.id) { delete FORM.prev.ID; FORM.kartuSrc = ''; FORM.kartuKey = ''; } } }
+      if (h && h.ok) { if (beres) beres(h); if (LIHAT === L) LIHAT = null; if (R.getar) R.getar('sukses'); roti(h.pesan); if (layar !== 'form') muat(false); }
+      else { var p = (h && h.pesan) || 'Belum berubah.'; if (/Aksi tidak dikenal/.test(p)) p = 'Server belum diperbarui untuk fitur ini.'; if (L && LIHAT === L && !(h && h.beda)) L.galat = p; else { if (LIHAT === L) LIHAT = null; roti(p); } }
+      lapis(); muatFoto();
+    }).catch(function (e) { if (U !== orang || !lapisEl) return; var p = 'Sinyal putus. Tekan lagi, aman diulang. ' + ((e && e.message) || ''); if (L) { L.sibuk = ''; L.galat = p; } else { if (SAMPAH) SAMPAH.sibuk = false; roti(p); } lapis(); });
+  }
+  function buangBaru(j) {
+    var k = DOKF[j][0], A = (FORM.bacaan || {})[j]; delete FORM.foto[k]; if (A) { Object.keys(A.baca).forEach(function (x) { if (x in FORM.isi && FORM.isi[x] === A.baca[x] && A.dulu[x] !== A.baca[x]) { FORM.isi[x] = A.dulu[x] || ''; delete FORM.ai[x]; } }); delete FORM.bacaan[j]; } /* isian yang tadi diisi AI dari foto ini kembali seperti semula */
+    delete FORM.prev[j]; delete FORM.st[j]; if (j === 'ID') { FORM.mini = ''; FORM.kartuSrc = ''; FORM.kartuKey = ''; if (simpananFoto('ID') && fotoSrc(U.id, 'ID')) FORM.prev.ID = fotoSrc(U.id, 'ID'); }
+  }
+  function gantiLangsung(f) {
+    var L = LIHAT; if (!L || L.baru || L.sibuk) return; if (!/^image\//.test(f.type || 'image/')) { L.galat = 'Ini bukan foto. Pilih JPG atau PNG, bukan PDF.'; lapis(); return; }
+    bacaFile(f).then(function (a) { return kecilkan(a, 1600, 0.85); }).then(function (s) { if (LIHAT !== L) return; if (window.WHL_ZOOM) WHL_ZOOM.lupakan(); L.asal = L.asal || L.src; L.src = s; L.ganti = true; L.galat = ''; lapis(); }).catch(function (e) { if (LIHAT === L) { L.galat = (e && e.message) || 'Foto tidak bisa dibaca.'; lapis(); } });
+  }
+  function klikKelola(n, v) {
+    var L = LIHAT; if (L && L.sibuk) return;
+    if (n === 'kfArsip') { if (!U) return; var o = U; SAMPAH = { id: U.id, L: [], muat: true }; lapis(); panggil(U.jenis === 'DRIVER' && bolehDriver() ? 'pusatKbDriverSimpan' : 'pusatKbSimpan', [{ kfl: 'fotoArsip', id: U.id }], 45000).then(function (h) { if (U !== o) return; SAMPAH = h && h.ok ? { id: o.id, L: h.arsip } : null; if (!SAMPAH) roti((h && h.pesan) || 'Belum bisa dimuat.'); if (lapisEl) lapis(); }, function () { if (U !== o) return; SAMPAH = null; roti('Sinyal putus, coba lagi.'); if (lapisEl) lapis(); }); return; }
+    if (n === 'kfUrung') { if (!bisaKelola() || !SAMPAH || SAMPAH.sibuk) return; SAMPAH.sibuk = true; lapis(); aksiFoto('fotoUrung', { kode: v }, ''); return; }
+    if (n === 'kfBuka' || n === 'kfTanya') { var s = fotoSrc(U && U.id, v); if (!s) { roti(FOTO[U.id + '|' + v] === 'gagal' ? 'Fotonya gagal dimuat. Ketuk gambarnya untuk memuat lagi.' : 'Fotonya masih dimuat, tunggu sebentar.'); return; } if (window.WHL_ZOOM && !L) WHL_ZOOM.lupakan(); LIHAT = { src: s, judul: DOKF[v][1], j: v, tanya: n === 'kfTanya' ? 'hapus' : '' }; lapis(); return; }
+    if (n === 'kfBuang') { if (!FORM) return; buangBaru(v); LIHAT = null; lapis(); roti('Foto baru dibatalkan.' + (simpananFoto(v) ? ' Foto yang tersimpan tetap dipakai.' : '')); return; }
+    if (!L || !L.j) return; var k = DOKF[L.j][0];
+    if (n === 'kfForm') { LIHAT = null; if (U.jenis === 'DRIVER' && bolehDriver()) bukaDriver('ubah'); else bukaLengkapi(); return; }
+    if (n === 'kfBatal') { if (L.asal) { L.src = L.asal; L.asal = ''; } L.tanya = ''; L.putar = L.ganti = false; L.galat = ''; lapis(); return; }
+    if (n === 'kfJenis') { L.tanya = 'pindah'; L.galat = ''; lapis(); return; }
+    if (n === 'kfPutar') { putar90(L.src).then(function (s) { if (LIHAT !== L) return; if (window.WHL_ZOOM) WHL_ZOOM.lupakan(); L.asal = L.asal || L.src; L.src = s; L.putar = true; L.galat = ''; lapis(); }).catch(function (e) { roti(e.message); }); return; }
+    if (n === 'kfPakai' && L.baru) { var form = FORM, j = L.j, src = L.src; LIHAT = null; delete form.foto[k]; kirimFoto(form, j, j === 'ID' ? kecilkan(src, 120, 0.6, true).then(function (m) { return [src, m]; }) : Promise.resolve([src, ''])); return; }
+    if (n === 'kfKe' && L.baru) { var ke = DOKF[v][0]; FORM.foto[ke] = FORM.foto[k]; FORM.prev[v] = FORM.prev[L.j]; FORM.st[v] = ['ok', '✓ Dipindah dari ' + DOKF[L.j][1] + '.']; if (!FORM.foto[ke]) { roti('Foto ini belum selesai diunggah.'); delete FORM.foto[ke]; delete FORM.prev[v]; delete FORM.st[v]; return; } buangBaru(L.j); LIHAT = null; lapis(); roti('Dipindah ke ' + DOKF[v][1] + '. Tekan Simpan supaya tersimpan.'); return; }
+    var e = ekorFoto(L.j); if (!e || !e[0]) { L.galat = 'Foto belum dikenali server. Tutup lalu buka lagi data orang ini.'; lapis(); return; }
+    if (n === 'kfHapus') { aksiFoto('fotoHapus', { id: e[1], j: k, ekor: e[0] }, 'Menghapus…'); return; }
+    if (n === 'kfKe') { var t = ekorFoto(v), d = { id: e[1], j: k, ke: DOKF[v][0], ekor: e[0] }; if (!adaFoto(v)) d.ekorKe = ''; else if (t && t[0]) d.ekorKe = t[0]; aksiFoto('fotoPindah', d, 'Memindahkan ke ' + DOKF[v][1] + '…'); return; }
+    if (n === 'kfPakai') {
+      var orang = U, nj = L.j; L.sibuk = 'Menyimpan foto…'; L.galat = ''; lapis();
+      (L.fileId && L.fileSrc === L.src ? Promise.resolve({ ok: true, fileId: L.fileId }) : panggil(U.jenis === 'DRIVER' && bolehDriver() ? 'pusatKbDriverUnggah' : 'pusatKbUnggah', [{ jenis: nj, mime: 'image/jpeg', b64: L.src.split(',')[1], baca: false }], 120000)).then(function (h) {
+        if (U !== orang || LIHAT !== L) return; if (!h || !h.ok) { L.sibuk = ''; L.galat = (h && h.pesan) || 'Gagal mengunggah.'; lapis(); return; } L.fileId = h.fileId; L.fileSrc = L.src;
+        return (nj === 'ID' ? kecilkan(L.src, 120, 0.6, true) : Promise.resolve('')).then(function (m) { return aksiFoto('fotoPasang', { id: e[1], j: k, ekor: e[0], fileId: h.fileId, mini: m }, 'Menyimpan foto…'); });
+      }).catch(function () { if (U !== orang || LIHAT !== L) return; L.sibuk = ''; L.galat = 'Sinyal putus. Tekan Simpan foto ini lagi, aman diulang.'; lapis(); });
+    }
+  }
+  /* KTP / SIM yang baru diunggah ternyata atas nama orang lain? (nama dari AI lawan nama di form) */
+  function orangLain(form, b) {
+    var kata = function (t) { return String(t || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(function (x) { return x.length > 2; }); }, A = kata(b && b.nama), B = kata(form.ai.nama ? '' : form.isi.nama);
+    return A.length && B.length && !A.some(function (x) { return B.indexOf(x) >= 0; }) ? 'Nama di foto: ' + A.join(' ') + '. Data ini milik ' + B.join(' ') + '. Kalau salah orang, tekan Batalkan foto baru: isian dari foto ini ikut dikembalikan.' : '';
+  }
+  function kartuMini(p) { return '<div class="kbKartuMini"><img id="kbKartuForm" src="' + (FORM.kartuSrc || p) + '" alt="Kartu ID card"></div>'; }
   function baris(lbl, v) { return '<div class="kbRow"><span>' + esc(lbl) + '</span>' + (v ? '<b>' + esc(v) + '</b>' : '<b class="kos">belum diisi</b>') + '</div>'; }
   function isiDetail() {
     if (!U) return uMuat ? '<div class="kbKosong"><span class="putar"></span> Memuat…</div>' : '<div class="kbKosong">' + esc(uGalat) + '</div>';
@@ -277,20 +396,18 @@
       + '<div class="kbTags"><span class="kbTag">' + esc(U.jenis) + '</span>' + (SK.magang ? '<span class="kbTag mg">Magang</span>' : '') + (U.lambung ? '<span class="kbTag">' + esc(U.lambung) + '</span>' : '') + (U.baru ? '<span class="kbTag">Dari app</span>' : '') + '<span class="kbTag ' + (U.kurang.length ? 'blm' : 'ok') + '">' + (U.kurang.length ? 'Kurang ' + U.kurang.length : '✓ Lengkap') + '</span></div></div></div>';
     if (U.kurang.length) h += '<div class="kbKurang"><b>Yang masih kurang:</b> ' + esc(U.kurang.join(', ')) + '</div>';
     h += kvdInfoDetail(U); /* kimper-app-cek-3des */
-    if (window.WHL_BPJS) h += window.WHL_BPJS.kartu(sesi(), U.id); /* bpjs-karyawan-1des: BPJS orang ini (server: khusus Fanza/Reza/Rike) */
+    if (window.WHL_BPJS && U.jenis !== 'DRIVER') h += window.WHL_BPJS.kartu(sesi(), U.id); /* bpjs-karyawan-1des: BPJS orang ini (server: khusus Fanza/Reza/Rike) */
     h += htmlDriverInfo(); /* app-tambah-driver-29nov */
     h += htmlNonaktifInfo(); /* karyawan-nonaktif-30nov */
     if (!U.nonaktif) h += '<div class="kbAksi" style="margin-top:0"><button type="button" class="tUtama" data-l="lengkapi">📷 Lengkapi</button><button type="button" class="kbBtn2" data-l="kartu">🪪 ID card jadi</button></div>';
-    h += '<div class="kbH2">Dokumen</div><div class="kbDok">' + [['ID', 'Foto ID card'], ['KTP', 'KTP'], ['SIM', 'SIM']].map(function (x) {
-      var k = { ID: 'id', KTP: 'ktp', SIM: 'sim' }[x[0]], s = fotoSrc(U.id, x[0]);
-      return '<button type="button" data-l="' + (s ? 'lihat:' + x[0] : 'lengkapi') + '">' + (s ? '<img src="' + s + '" alt="">' : U.foto[k] === 'KARTU' ? 'Foto kartu GASPOL' : U.foto[k] ? 'Memuat…' : '＋ ' + x[1]) + '<i>' + x[1] + '</i></button>';
-    }).join('') + '</div>';
-    h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + (U.jenis !== 'DRIVER' && !o.vendor ? '' : baris('Vendor', o.vendor)) + baris('No KOP', o.kop) + baris('Employee ID', o.hrId) + (SK.magang ? baris('Status', SK.label) + (SK.beda ? '<div class="kbRow"><span>' + esc(SK.beda + ' Minta HR cek mana yang benar.') + '</span></div>' : '') : '') + /* status-magang-13des */ baris('Nama ibu kandung', o.ibu) + '</div>'; /* master-karyawan-3des */
+    h += '<div class="kbH2">Dokumen</div><div class="kbDok">' + Object.keys(DOKF).filter(function (j) { var v = U.foto[DOKF[j][0]]; return v !== undefined && (j !== 'SIMPER' || v || U.jenis === 'DRIVER') && (v || U.jenis !== 'DRIVER' || !/^(KK|NPWP|IJAZAH|TRANSKRIP)$/.test(j)); }).map(ubinFoto).join('') + '</div>' + htmlSampah(); /* fix-foto-kk-14des */
+    h += '<div class="kbH2">Identitas</div><div class="kartu">' + baris('Jabatan', o.jabatan) + baris('Divisi', o.divisi) + baris('Tgl masuk', tglID(o.tglMasuk)) + baris('No HP', o.hp) + (U.jenis !== 'DRIVER' && !o.vendor ? '' : baris('Vendor', o.vendor)) + baris('No KOP', o.kop) + baris('Employee ID', o.hrId) + (SK.magang ? baris('Status', SK.label) + (SK.beda ? '<div class="kbRow"><span>' + esc(SK.beda + ' Minta HR cek mana yang benar.') + '</span></div>' : '') : '') + /* status-magang-13des */ (U.jenis === 'DRIVER' ? '' : baris('Nama ibu kandung', o.ibu)) + '</div>'; /* master-karyawan-3des */
     h += htmlKontakDetail(o); /* kontak-darurat-13des */
     h += '<div class="kbH2">KTP</div><div class="kartu">' + baris('NIK KTP', o.nikKtp) + baris('Nama di KTP', o.nama) + baris('Tempat, tgl lahir', [o.tempatLahir, tglID(o.tglLahir)].filter(Boolean).join(', ')) + baris('Jenis kelamin', o.jk) + baris('Agama', o.agama) + baris('Alamat', o.alamat) + '</div>';
     h += '<div class="kbH2">SIM</div><div class="kartu">' + baris('No SIM', o.noSim) + baris('Golongan', o.golSim) + baris('Berlaku s/d', tglID(o.simBerlaku)) + '</div>';
     var dp = !String(o.vendor || '').trim() && D && D.orang ? D.orang.filter(function (q) { return q.id === U.id; })[0] : null, rekT = !!o.noRek || ptWhl(o.vendor || (dp && dp.perusahaan)); /* vendor-tanpa-rekening-14des */
-    h += !rekT ? '<div class="kbH2">KK</div><div class="kartu">' + baris('No KK', o.noKk) + '</div>' : '<div class="kbH2">KK & Rekening</div><div class="kartu">' + baris('No KK', o.noKk) + baris('Bank', 'BCA') + baris('No rekening', o.noRek) + baris('Nama rekening', o.namaRek) + '</div>'; /* kk-rekening-2des */
+    var kkT = U.jenis !== 'DRIVER'; /* driver tidak diminta KK */
+    h += !rekT ? (kkT ? '<div class="kbH2">KK</div><div class="kartu">' + baris('No KK', o.noKk) + '</div>' : '') : '<div class="kbH2">' + (kkT ? 'KK & Rekening' : 'Rekening') + '</div><div class="kartu">' + (kkT ? baris('No KK', o.noKk) : '') + baris('Bank', 'BCA') + baris('No rekening', o.noRek) + baris('Nama rekening', o.namaRek) + '</div>'; /* kk-rekening-2des */
     if (window.WHL_KFORM) h += window.WHL_KFORM.detail(U, baris); /* form-karyawan-lengkap-13des */
     h += htmlTombolNon(); /* karyawan-nonaktif-30nov */
     if (o.diubah) h += '<div class="kbJml" style="margin-top:10px">Terakhir diubah ' + esc(o.diubah + (o.diubahOleh ? ' oleh ' + o.diubahOleh : '')) + (o.cetak ? ' · ID card diekspor ' + esc(o.cetak) : '') + '</div>';
@@ -336,7 +453,7 @@
   function bukaLengkapi() {
     if (!U) return; var isi = {}; ISIAN.forEach(function (k) { isi[k] = U.o[k] || ''; }); if (!isi.nama) isi.nama = U.namaSistem; if (!isi.namaRek) isi.namaRek = isi.nama; /* kk-rekening-2des */
     FORM = { mode: 'lengkapi', id: U.id, jenis: U.jenis, bolehIdentitas: U.bolehIdentitas, isi: isi, ai: {}, foto: {}, prev: {}, proses: {}, st: {}, mini: '', kirim: false, galat: '' };
-    ['ID', 'KTP', 'SIM'].forEach(function (j) { var s = fotoSrc(U.id, j); if (s) FORM.prev[j] = s; });
+    if (fotoSrc(U.id, 'ID')) FORM.prev.ID = fotoSrc(U.id, 'ID'); /* fix-foto-kk-14des */
     layar = 'form'; lapis(); if (!OPSI) muatOpsi().then(function () { if (lapisEl && layar === 'form') lapis(); });
   }
   function vendorPilih(dari) { return window.WHL_REKDRV ? window.WHL_REKDRV.pilihan(dari, D, FORM.isi.vendor) : ['PT.WHL']; } /* rekening-vendor-otomatis-12des */
@@ -351,10 +468,8 @@
     return '<label for="kbF_' + k + '">' + esc(lbl) + w + ai + '</label><input class="isian' + (o.tipe ? '' : ' kapital') + '" type="' + (o.tipe || 'text') + '"' + (o.num ? ' inputmode="numeric"' : '') + atr + ' value="' + esc(v) + '" autocomplete="off" autocapitalize="characters">';
   }
   function kotakUnggah(j, judul, ket) {
-    var p = FORM.prev[j], pr = FORM.proses[j], st = FORM.st[j];
-    return '<div class="kbUp"><h3>' + judul + '</h3><div class="kc">' + ket + '</div>'
-      + '<div class="tb"><label class="kbBtn2">📷 Kamera<input type="file" accept="image/*" capture="environment" data-f="' + j + '" hidden></label><label class="kbBtn2">🖼️ Galeri<input type="file" accept="image/*" data-f="' + j + '" hidden></label></div>'
-      + (p ? '<div class="prev"><img src="' + p + '" alt="Foto ' + j + '"></div>' : '')
+    var pr = FORM.proses[j], st = FORM.st[j];
+    return '<div class="kbUp"><h3>' + judul + '</h3><div class="kc">' + ket + '</div>' + isiFoto(j) /* fix-foto-kk-14des */
       + (pr ? '<div class="st blm"><span class="putar"></span> ' + (j === 'ID' ? 'Mengunggah…' : 'Mengunggah & AI membaca… (±10–30 dtk)') + '</div>' : st ? '<div class="st ' + st[0] + '">' + esc(st[1]) + '</div>' : '') + '</div>';
   }
   /* ---------- v3.47: FOTO WAJAH -> ID card otomatis ---------- */
@@ -363,8 +478,7 @@
     var p = FORM.prev.ID, ada = !!window.WHL_IDCARD;
     if (!ada) return kotakUnggah('ID', '3. Foto ID card', 'Format ID card: <b>latar putih, seragam hitam</b>, badan tegak, wajah jelas.');
     return '<div class="kbUp"><h3>3. Foto wajah → ID card jadi otomatis</h3><div class="kc">Cukup foto wajah / setengah badan, <b>latar apa saja</b>. App memotong foto & memutihkan latarnya (wajah & baju tidak diubah), lalu kartu ID card resmi (nama, jabatan, ID, QR) dibuat otomatis.</div>'
-      + '<div class="tb"><label class="kbBtn2">📷 Kamera<input type="file" accept="image/*" capture="environment" data-f="WAJAH" hidden></label><label class="kbBtn2">🖼️ Galeri<input type="file" accept="image/*" data-f="WAJAH" hidden></label></div>'
-      + (p ? '<div class="kbKartuMini"><img id="kbKartuForm" src="' + (FORM.kartuSrc || p) + '" alt="Kartu ID card"></div>' : '') + statusFoto('ID')
+      + tombolFoto('WAJAH', p || simpananFoto('ID')) + (p ? kartuMini(p) : simpananFoto('ID') ? kecilFoto('ID') : '') + tombolUrung('ID') + tombolKelola('ID', fotoBaru('ID') || FORM.foto.id, simpananFoto('ID')) + statusFoto('ID') /* fix-foto-kk-14des */
       + '<label class="kbIdJadi">Sudah punya foto ID card jadi (latar putih)? <u>Unggah langsung</u><input type="file" accept="image/*" data-f="ID" hidden></label></div>';
   }
   function kartuForm() {
@@ -428,14 +542,14 @@
     h += kotakUnggah('KTP', '1. Foto KTP', 'Foto KTP lurus, terang, tidak silau. AI ' + (OPSI && OPSI.ai ? '(' + esc(OPSI.ai) + ') ' : '') + 'mengisi NIK, nama, lahir, alamat. Cek lagi sebelum simpan.');
     h += kotakUnggah('SIM', '2. Foto SIM' + (FORM.jenis === 'DRIVER' ? ' <span class="wajib">*</span>' : ' (kalau ada)'), 'No SIM, golongan, dan masa berlaku terisi otomatis.');
     h += kotakWajah();
-    h += kotakUnggah('KK', '4. Foto KK', 'Foto Kartu Keluarga lurus & terang. AI ' + (OPSI && OPSI.ai ? '(' + esc(OPSI.ai) + ') ' : '') + 'mengisi No KK. Cek lagi sebelum simpan.'); /* kk-rekening-2des */
+    if (FORM.jenis !== 'DRIVER') h += kotakUnggah('KK', '4. Foto KK', 'Foto Kartu Keluarga lurus & terang. AI ' + (OPSI && OPSI.ai ? '(' + esc(OPSI.ai) + ') ' : '') + 'mengisi No KK. Cek lagi sebelum simpan.'); /* kk-rekening-2des */
     h += '<div class="kbH2">Isian (bisa dikoreksi)</div>';
     h += inp('nama', 'Nama lengkap (sesuai KTP)', { wajib: baru, dis: !idn && false, max: 60 });
     if (idn) h += inp('jabatan', 'Jabatan / divisi', { wajib: true, pilih: J });
     h += inp('panggilan', 'Nama panggilan', { max: 30 });
     h += '<div class="dua"><div>' + inp('hp', 'No HP (manual)', { wajib: baru, tipe: 'tel', num: true, max: 16 }) + '</div><div>' + inp('tglMasuk', 'Tgl masuk kerja (manual)', { wajib: baru, tipe: 'date' }) + '</div></div>';
     h += inp('nikKtp', 'NIK KTP (16 angka)', { tipe: 'text', num: true, max: 16 });
-    h += inp('noKk', 'No KK (16 angka)', { tipe: 'text', num: true, max: 16 }); /* kk-rekening-2des */
+    if (FORM.jenis !== 'DRIVER') h += inp('noKk', 'No KK (16 angka)', { tipe: 'text', num: true, max: 16 }); /* kk-rekening-2des */
     h += '<div class="dua"><div>' + inp('ibu', 'Nama ibu kandung', { max: 60 }) + '</div><div>' + inp('hrId', FORM.mode === 'baru' ? 'Employee ID HR (kosongkan = otomatis' + (OPSI && OPSI.empBerikut ? ' ' + OPSI.empBerikut : '') + ')' : 'Employee ID HR (contoh 2026-040, magang 2026-011-M)', { max: 12 }) + '</div></div>'; /* master-karyawan-3des */
     h += '<div class="dua"><div>' + inp('tempatLahir', 'Tempat lahir', { max: 40 }) + '</div><div>' + inp('tglLahir', 'Tgl lahir', { tipe: 'date' }) + '</div></div>';
     h += '<div class="dua"><div>' + inp('jk', 'Jenis kelamin', { pilih: ['LAKI-LAKI', 'PEREMPUAN'] }) + '</div><div>' + inp('agama', 'Agama', { pilih: ['ISLAM', 'KRISTEN', 'KATOLIK', 'HINDU', 'BUDDHA', 'KONGHUCU'] }) + '</div></div>';
@@ -454,7 +568,7 @@
     h += '<div class="kbSimpan"><button type="button" class="tUtama" data-l="simpan"' + (sibuk ? ' disabled' : '') + ' style="width:100%;min-height:52px;margin:0">' + (FORM.kirim ? 'Menyimpan…' : baru ? 'Simpan & buat ID' : 'Simpan') + '</button></div></div>';
     return h;
   }
-  var KF = { form: function () { return lapisEl && layar === 'form' ? FORM : null; }, opsi: function () { return OPSI; }, orang: function () { return U; }, daftar: function () { return D; }, inp: inp, lapis: lapis, roti: roti, panggil: panggil, lihat: function (j, src) { LIHAT = { judul: j, src: src }; lapis(); } }; /* form-karyawan-lengkap-13des */
+  var KF = { form: function () { return lapisEl && layar === 'form' ? FORM : null; }, opsi: function () { return OPSI; }, orang: function () { return U; }, daftar: function () { return D; }, inp: inp, lapis: lapis, roti: roti, panggil: panggil, foto: function (j) { return DOKF[j] ? isiFoto(j) + statusFoto(j) : ''; } /* fix-foto-kk-14des */ }; /* form-karyawan-lengkap-13des */
   /* kompres: tunggu gambar selesai dimuat (pelajaran foto nota putih 16 Nov) */
   function kecilkan(src, maks, q, persegi) {
     return new Promise(function (ok, gagal) {
@@ -480,6 +594,7 @@
     if (t.id === 'kbOrangBeda' && FORM) { FORM.orangBeda = !!t.checked; return; }
     if (t.id === 'kbAturPutih' && ATUR) { ATUR.putih = !!t.checked; gambarAtur(); return; }
     if (t.getAttribute('data-k') && FORM) { FORM.isi[t.getAttribute('data-k')] = t.value; delete FORM.ai[t.getAttribute('data-k')]; if (/^(kop|vendor)$/.test(t.getAttribute('data-k')) /* rekening-vendor-otomatis-12des */) { if (t.getAttribute('data-k') === 'vendor') FORM.galat = ''; lapis(); } kartuForm(); return; } /* vendor-tanpa-rekening-14des */
+    if (t.hasAttribute('data-fg')) { var fg = t.files && t.files[0]; t.value = ''; if (fg) gantiLangsung(fg); return; } /* fix-foto-kk-14des */
     var j = t.getAttribute('data-f'); if (!j || !FORM) return;
     var f = t.files && t.files[0]; t.value = ''; if (!f) return;
     if (!/^image\//.test(f.type || 'image/')) { roti('Pilih file foto.'); return; }
@@ -498,10 +613,11 @@
       form.proses[j] = false;
       if (!h || !h.ok) { form.st[j] = ['mrh', (h && h.pesan) || 'Gagal mengunggah.']; }
       else {
-        form.foto[j.toLowerCase()] = h.fileId;
+        form.foto[j.toLowerCase()] = h.fileId; var beda = orangLain(form, h.baca); if (h.baca) { form.bacaan = form.bacaan || {}; form.bacaan[j] = { baca: h.baca, dulu: Object.assign({}, form.isi) }; } /* fix-foto-kk-14des */
         var n = 0;
         if (h.baca) Object.keys(h.baca).forEach(function (k) { if (k.charAt(0) === '_' || !h.baca[k] || ISIAN.indexOf(k) < 0) return; if (k === 'nama' && form.mode === 'lengkapi' && !form.bolehIdentitas && form.isi.nama && j === 'SIM') return; if (!form.isi[k] || form.ai[k] || k === 'nikKtp' || k === 'noSim') { if (form.isi[k] !== h.baca[k]) n++; form.isi[k] = h.baca[k]; form.ai[k] = 1; } });
         form.st[j] = [h.baca ? 'ok' : j === 'ID' ? 'ok' : 'blm', j === 'ID' ? '✓ Foto tersimpan.' : h.baca ? '✓ ' + (h.pesanAi || 'Terbaca.') + ' ' + n + ' isian diisi AI.' + (h.baca._cek ? ' ' + h.baca._cek : '') + (h.baca._catatan ? ' (' + h.baca._catatan + ')' : '') : '✓ Foto tersimpan. ' + (h.pesanAi || 'Isi manual.')];
+        if (beda) form.st[j] = ['mrh', beda]; /* fix-foto-kk-14des */
         if (R.getar) R.getar('sukses');
       }
       if (lapisEl && FORM === form) lapis();
@@ -614,7 +730,7 @@
     var isi = { tglMasuk: (DOPSI && DOPSI.hariIni) || (OPSI && OPSI.hariIni) || '', vendor: 'PT.WHL' }, I = U ? DINFO[U.id] : null;
     if (sub === 'ubah' && U) { ISIAN_DRV.forEach(function (k) { isi[k] = U.o[k] || ''; }); if (!isi.nama) isi.nama = U.namaSistem; isi.lambung = (I && I.lambung) || U.lambung || ''; if (I && I.panggilan && !isi.panggilan) isi.panggilan = I.panggilan; }
     FORM = { mode: 'driver', sub: sub, id: sub === 'ubah' && U ? U.id : '', jenis: 'DRIVER', isi: isi, ai: {}, foto: {}, prev: {}, proses: {}, st: {}, mini: '', orangBeda: false, kirim: false, galat: '' };
-    if (sub === 'ubah' && U) ['ID', 'KTP', 'SIM'].forEach(function (j) { var s = fotoSrc(U.id, j); if (s) FORM.prev[j] = s; });
+    if (sub === 'ubah' && U && fotoSrc(U.id, 'ID')) FORM.prev.ID = fotoSrc(U.id, 'ID'); /* fix-foto-kk-14des */
     layar = 'form'; lapis(); if (!DOPSI) muatDriverOpsi();
   }
   function isiFormDriver() {
@@ -759,7 +875,7 @@
     if (b.hasAttribute('data-e')) { if (EK) EK[b.getAttribute('data-e')] = !!b.checked; return; }
     var a = b.getAttribute('data-l'), i = a.indexOf(':'), n = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
     if (n === 'kembali') { kembali(); return; }
-    if (n === 'tutupLihat') { if (ev.target === b || b.tagName === 'BUTTON') { LIHAT = null; lapis(); } return; }
+    if (n === 'tutupLihat') { if (LIHAT && LIHAT.sibuk) return; if (ev.target === b || b.tagName === 'BUTTON') { LIHAT = null; lapis(); } return; }
     if (n === 'segar') { muat(true); return; }
     if (n === 'jenis') { F.jenis = v; lapis(); return; }
     if (n === 'status') { F.status = v; lapis(); return; } /* karyawan-nonaktif-30nov */
@@ -782,7 +898,10 @@
     if (n === 'sinkronDriver') { sinkronLagi(v); return; }
     if (n === 'lengkapi') { if (U && U.jenis === 'DRIVER' && bolehDriver()) bukaDriver('ubah'); else bukaLengkapi(); return; }
     if (n === 'kartu') { layar = 'kartu'; lapis(); return; }
-    if (n === 'lihat') { var s = fotoSrc(U && U.id, v); if (s) { if (window.WHL_ZOOM) WHL_ZOOM.lupakan(); LIHAT = { src: s, judul: v === 'ID' ? 'Foto ID card' : v }; lapis(); } return; }
+    if (n === 'lihat') { var s = fotoSrc(U && U.id, v); if (s) { if (window.WHL_ZOOM) WHL_ZOOM.lupakan(); LIHAT = { src: s, judul: DOKF[v][1], j: v }; lapis(); } return; }
+    if (n === 'lihatBaru') { if (FORM && FORM.prev[v]) { if (window.WHL_ZOOM) WHL_ZOOM.lupakan(); LIHAT = { src: FORM.prev[v], judul: DOKF[v][1] + ' (foto baru)', j: v, baru: true }; lapis(); } return; } /* fix-foto-kk-14des */
+    if (/^kf[A-Z]/.test(n)) { klikKelola(n, v); return; }
+    if (n === 'ulangFoto') { muatFoto(v); tampilFoto(U && U.id, v); return; }
     if (n === 'tutupAtur') { ATUR = null; lapis(); return; }
     if (n === 'aturZoom') { if (!ATUR) return; if (v === '0') ATUR.at = WHL_IDCARD.aturAwal(ATUR.info); else WHL_IDCARD.zoom({ at: ATUR.at, sumber: sumberAtur() }, v === '+' ? 1.25 : 0.8); gambarAtur(); return; }
     if (n === 'pakaiAtur') { pakaiAtur(); return; }
@@ -797,7 +916,7 @@
     if (n === 'salin') { var t = lapisEl.querySelector('#kbTsv'); if (!t) return; var ok = function () { roti('Disalin. Tempel di sel A baris kosong DATA KIMPER.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, function () { t.select(); document.execCommand('copy'); ok(); }); else { t.select(); document.execCommand('copy'); ok(); } return; }
   }
   /** Keluar / ganti akun: buang semua data pribadi dari memori. */
-  function lupakan() { if (window.WHL_KFORM) window.WHL_KFORM.lupakan(); /* form-karyawan-lengkap-13des */ if (window.WHL_REKDRV) window.WHL_REKDRV.lupakan(); /* rekening-vendor-otomatis-12des */ if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ NON = null; /* karyawan-nonaktif-30nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
+  function lupakan() { if (window.WHL_KFORM) window.WHL_KFORM.lupakan(); /* form-karyawan-lengkap-13des */ if (window.WHL_REKDRV) window.WHL_REKDRV.lupakan(); /* rekening-vendor-otomatis-12des */ if (window.WHL_IDCETAK) window.WHL_IDCETAK.lupakan(); /* app-cetak-idcard-27nov */ if (window.WHL_SIDIK) window.WHL_SIDIK.lupakan(); EKOR = {}; SAMPAH = null; D = null; OPSI = null; DOPSI = null; DINFO = {}; /* app-tambah-driver-29nov */ NON = null; /* karyawan-nonaktif-30nov */ U = null; FORM = null; EK = null; FOTO = {}; LIHAT = null; ATUR = null; KARTU = {}; if (lapisEl) { try { lapisEl.remove(); } catch (e) { /* */ } lapisEl = null; } }
 
   window.WHL_KARYAWAN = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, ekspor: function () { return { semua: D ? D.orang : [], /* ekspor-formulir-13des */ L: D ? D.orang.filter(cocok) : [], F: F, S: sesi(), ctx: CTX }; } /* karyawan-ekspor-2des: daftar yang sedang tampil */, _uji: { sayaBoleh: sayaBoleh, cocok: cocok, F: F } };
 })();
