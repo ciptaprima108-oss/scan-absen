@@ -142,6 +142,7 @@
         : '<div class="lsdKecil">Lembur susulan ' + esc(s.tglTeks) + ': ' + esc(s.alasan) + '</div>';
     });
     (ST.riwayat || []).slice(0, 5).forEach(function (r) { h += '<div class="lsdKecil">' + esc(tglPendek(r.tgl)) + ' · ' + esc(jamT(r.mulai)) + '–' + esc(jamT(r.sampai)) + ' · pulang ' + esc(jamT(r.pulang)) + ' · ' + (r.status === 'DISETUJUI' ? '<b>dibayar ' + String(r.jamBayar).replace('.', ',') + ' jam</b>' : esc(r.status)) + '</div>'; });
+    if (ST.lupa && window.WHL_LUPA) h += window.WHL_LUPA.tombolSaya(ST.lupa); /* putus-lupa-absen-13des */
     return h + '</div>';
   }
   function lengkap() { return !!F && String(F.ket || '').trim().length >= ((ST && ST.ketMin) || 10) && Number(F.jam) > 0 && !!F.besar; }

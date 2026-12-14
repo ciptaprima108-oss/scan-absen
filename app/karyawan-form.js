@@ -34,8 +34,10 @@
   function ptDaftar(f) { var D = X && X.c.daftar && X.c.daftar(), p = D && D.orang && f.id ? D.orang.filter(function (q) { return q.id === f.id; })[0] : null, v = p && !teks(f.isi.vendor) ? teks(p.perusahaan) : ''; return /^(PT)?(WHL)?$/.test(v.toUpperCase().replace(/[^A-Z0-9]/g, '')) ? '' : v; }
   function drv(f) { return driver(f) || f.jenis === 'DRIVER'; }
   /* Jawabannya sudah pasti, jadi tidak ditanyakan. Datanya tidak diubah. Bank selalu BCA; staf selalu karyawan WHL. */
-  function sembunyi(f, k) { return k === '_bank' || (k === 'vendor' && !drv(f)); }
+  function sembunyi(f, k) { return k === '_bank' || (k === 'vendor' && !drv(f)) || (REK.test(k) && !whl(f)); } /* vendor-tanpa-rekening-14des */
   function whl(f) { return !ptDaftar(f) && /^(PT)?(WHL)?$/.test(String(f.isi.vendor || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); }
+  var REK = /^(noRek|namaRek)$/; /* vendor-tanpa-rekening-14des: perusahaan bukan PT WHL = tanpa rekening; yang tersimpan tidak disentuh */
+  function judul(S, f) { return S[0] === 'kerja' && !whl(f) ? 'Penempatan' : S[1]; }
   function orang(f) { return f.id || (driver(f) ? 'BARU-DRIVER' : 'BARU'); }
   function cari(L, v) { var k = teks(v).toUpperCase(); return (L.filter(function (x) { return x[0].toUpperCase() === k || (k === 'MENIKAH' && x[0] === 'KAWIN') || (k === 'SINGLE' && x[0] === 'BELUM KAWIN') || (/^CERAI|^DUDA|^JANDA/.test(k) && x[0] === 'DUDA / JANDA'); })[0] || [])[0]; }
 
@@ -60,6 +62,7 @@
   /* ---------- isian yang dihitung "kosong" ---------- */
   function perlu(f, k) {
     if (/^(panggilan|golDarah|npwp|kop|kopBerlaku|hrId|lambung|catatan|vendor|namaRek|#NPWP|#TRANSKRIP|_ingat|_bank)$/.test(k)) return false;
+    if (REK.test(k) && !whl(f)) return false; /* vendor-tanpa-rekening-14des */
     var d = driver(f) || f.jenis === 'DRIVER', v = driver(f) && !whl(f);
     if (k === 'pasangan') return cari(KAWIN, f.isi.kawin) === 'KAWIN';
     if (/^(#SIM|noSim|golSim|simBerlaku)$/.test(k)) return d || !!teks(f.isi.noSim);
@@ -146,7 +149,7 @@
     if (f._kf.draf) { var q = document.createElement('div'), dr = f._kf.draf, jd = jumlahDraf(dr); q.className = 'kfDraf'; q.innerHTML = '<b>Ada isian yang belum disimpan' + (!f.id && dr.isi.nama ? ': ' + esc(dr.isi.nama) : '') + '</b><br>Terakhir diketik ' + esc(dr.waktu) + ', ' + jd + ' isian.' + (dr.lewat.length ? '<p><b>Tidak dipakai, karena datanya sudah diubah' + (dr.oleh ? ' ' + esc(dr.oleh) : ' orang lain') + ' sesudah itu:</b> ' + esc(dr.lewat.join(', ')) + '</p>' : '') + (dr.wajah ? '<p>Foto wajah perlu diambil ulang.</p>' : '') + '<div><button type="button" class="tUtama" data-kf="pakaiDraf" style="margin:0;min-height:46px">Lanjutkan</button><button type="button" class="kbBtn2" data-kf="buangDraf">Buang</button></div>'; akar.appendChild(q); }
     SEKSI.forEach(function (S, i) {
       var s = document.createElement('div'), isi; s.className = 'kfSek' + (f._kf.buka === S[0] ? ' buka' : ''); s.setAttribute('data-kfs', S[0]);
-      s.innerHTML = '<button type="button" class="kfKp" data-kf="sek:' + S[0] + '" aria-expanded="' + (f._kf.buka === S[0]) + '"><span>' + esc(S[1]) + '</span><em></em><i></i></button><div class="kfIsi"></div>'; isi = s.lastChild;
+      s.innerHTML = '<button type="button" class="kfKp" data-kf="sek:' + S[0] + '" aria-expanded="' + (f._kf.buka === S[0]) + '"><span>' + esc(judul(S, f)) + '</span><em></em><i></i></button><div class="kfIsi"></div>'; isi = s.lastChild;
       S[2].forEach(function (k) {
         sudah[k] = 1; var j = k.slice(1); if (sembunyi(f, k)) return;
         if (k === 'vendor' && P.U.vendor) pilihVendor(P.U.vendor[1], f);
@@ -156,7 +159,7 @@
         if (k === 'alamatDom') { var b = document.createElement('button'); b.type = 'button'; b.className = 'kfT kfSama'; b.setAttribute('data-kf', 'sama'); b.textContent = 'Samakan dengan alamat KTP'; isi.appendChild(b); }
       });
       if (S[0] === 'kerja') Object.keys(P.U).forEach(function (k) { if (!sudah[k] && !SEKSI.some(function (z) { return z[2].indexOf(k) >= 0; })) isi.appendChild(bungkus(k, P.U[k], f)); }); /* isian dari paket lain tidak hilang */
-      if (SEKSI[i + 1]) { var lj = document.createElement('button'); lj.type = 'button'; lj.className = 'kbBtn2 kfLjt'; lj.setAttribute('data-kf', 'sek:' + SEKSI[i + 1][0]); lj.textContent = 'Lanjut: ' + SEKSI[i + 1][1]; isi.appendChild(lj); }
+      if (SEKSI[i + 1]) { var lj = document.createElement('button'); lj.type = 'button'; lj.className = 'kbBtn2 kfLjt'; lj.setAttribute('data-kf', 'sek:' + SEKSI[i + 1][0]); lj.textContent = 'Lanjut: ' + judul(SEKSI[i + 1], f); isi.appendChild(lj); }
       akar.appendChild(s);
     });
     var st = document.createElement('div'); st.className = 'kfSt'; st.id = 'kfSt'; st.textContent = f._kf.ket || ''; akar.appendChild(st);
@@ -178,6 +181,7 @@
 
   function janji(f) {
     if (driver(f)) return f.id ? 'Boleh disimpan walau belum lengkap.' : 'Wajib: nama, NIK KTP, tanggal lahir, tanggal masuk, No SIM, SIM berlaku, dan foto wajah. Sisanya boleh menyusul.';
+    if (!whl(f)) return f.id ? 'Boleh disimpan walau belum lengkap.' : 'Wajib: nama, jabatan, No HP, dan tanggal masuk. Sisanya boleh menyusul.'; /* vendor-tanpa-rekening-14des */
     return f.id ? 'Yang wajib hanya No rekening BCA, sisanya boleh menyusul.' : 'Wajib: nama, jabatan, No HP, tanggal masuk, dan No rekening BCA. Sisanya boleh menyusul.';
   }
   function kotakBentrok(f) {
@@ -221,7 +225,7 @@
   }
   function label(k) { var l = X && X.el.querySelector('label[for="kbF_' + k + '"]'); return LBL[k] || (l && l.firstChild ? teks(l.firstChild.nodeValue) : '') || k; }
   function jumlahDraf(d) { return Object.keys(d.isi || {}).length + Object.keys(d.foto || {}).length; }
-  function beda(f) { var o = {}; Object.keys(f.isi).forEach(function (k) { if (BPJS.indexOf(k) >= 0 && !f._kf.siap) return; if (!sama(f.isi[k], f._kf.asal[k])) o[k] = f.isi[k]; }); return o; }
+  function beda(f) { var o = {}; Object.keys(f.isi).forEach(function (k) { if (BPJS.indexOf(k) >= 0 && !f._kf.siap) return; if (REK.test(k) && !whl(f)) return; /* vendor-tanpa-rekening-14des */ if (!sama(f.isi[k], f._kf.asal[k])) o[k] = f.isi[k]; }); return o; }
   function ambil(S, L) { var o = {}; Object.keys(L).forEach(function (k) { o[k] = (S || {})[k] || ''; }); return o; }
   function tunda(ms) { clearTimeout(jam); jam = setTimeout(simpanDraf, ms || 5000); }
   function simpanDraf() {
@@ -256,7 +260,7 @@
   function rapi(f, isi) {
     var K = f._kf, salah = []; if (!K) return salah; clearTimeout(jam);
     var catat = function (k, t) { salah.push(t); if (salah.length === 1) SEKSI.forEach(function (S) { if (S[2].indexOf(k) >= 0) K.buka = S[0]; }); };
-    if (!driver(f) && !isi.noRek) K.buka = 'kerja'; /* satu-satunya isian staf yang selalu wajib */
+    if (!driver(f) && !isi.noRek && whl(f)) K.buka = 'kerja'; /* satu-satunya isian staf yang selalu wajib */
     if (f.id && teks(f.isi.vendor) === (K.asal.vendor || '')) delete isi.vendor; /* tidak disentuh = tidak dikirim */
     TAMBAH.concat(driver(f) ? DRV : [], K.siap ? BPJS : []).forEach(function (k) {
       var v = teks(f.isi[k]); delete isi[k]; if (v === (K.asal[k] || '')) return;

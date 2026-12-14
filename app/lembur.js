@@ -68,7 +68,7 @@
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
     if (!lapisEl) { gaya(); lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lbLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); }); lapisEl.addEventListener('click', klik); lapisEl.addEventListener('change', function (ev) { var x = ev.target.closest && ev.target.closest('[data-jamacc]'); if (x) { JAMACC[x.getAttribute('data-jamacc')] = +x.value || 0; yakin = ''; lapis(); } }); }
     var g = lapisEl.querySelector('.ksnIsi'), y = g ? g.scrollTop : 0, simpan = isianLama();
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="kembali" aria-label="Kembali">‹</button><div class="nm">Kehadiran<b>' + (mode === 'acc' ? 'Persetujuan lembur' : 'Ajukan lembur') + '</b></div></div><div class="ksnIsi">' + (mode === 'acc' ? isiAcc() : isiAju()) + '</div>';
+    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-l="kembali" aria-label="Kembali">‹</button><div class="nm">Kehadiran<b>' + (mode === 'acc' ? 'Persetujuan lembur' : 'Ajukan lembur') + '</b></div></div><div class="ksnIsi">' + (mode === 'acc' ? (window.WHL_LUPA && window.WHL_LUPA.diAtas() ? window.WHL_LUPA.html() + isiAcc() : isiAcc() + (window.WHL_LUPA ? window.WHL_LUPA.html() : '')) : isiAju()) + '</div>'; /* putus-lupa-absen-13des */
     kembalikanIsian(simpan);
     var g2 = lapisEl.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
   }
@@ -137,12 +137,12 @@
     panggil('saya', [], 30000).then(function (h) { if (h && h.login === false) { galat = 'Sesi habis. Keluar lalu masuk lagi.'; } else if (!h || !h.ok) galat = (h && h.pesan) || 'Belum bisa dimuat.'; else LIST = h.list || []; if (lapisEl) lapis(); }, function (e) { galat = e.message; if (lapisEl) lapis(); });
   }
   function muatAntre() {
-    ANTRE = null; galat = ''; lapis();
+    ANTRE = null; galat = ''; lapis(); if (window.WHL_LUPA) window.WHL_LUPA.muat(CTX); /* putus-lupa-absen-13des */
     panggil('antre', [], 30000).then(function (h) { if (h && h.login === false) galat = 'Sesi habis. Keluar lalu masuk lagi.'; else if (h && h.tolak) galat = h.pesan || 'Persetujuan lembur khusus pimpinan.'; else if (!h || !h.ok) galat = (h && h.pesan) || 'Belum bisa dimuat.'; else ANTRE = (h.list || []).filter(function (a) { return !JALAN_P[a.id]; }); /* percepat-app-20nov */ if (ANTRE && window.WHL_LBPUTUS) ANTRE = window.WHL_LBPUTUS.urut(ANTRE); if (lapisEl) lapis(); cekPutus(); }, function (e) { galat = e.message; if (lapisEl) lapis(); });
   }
   function bukaAju(ctx) { CTX = ctx || CTX; if (window.WHL_LSD && window.WHL_LSD.utama && window.WHL_LSD.utama(CTX)) return; /* lembur-foto-ajukan-6des: foto diambil di form ajukan */ if (!aktif()) { segera(); return; } mode = 'aju'; LIST = null; lapis(); muatList(); muat(); }
   function cekPutus() { var S = sesi(); if (window.WHL_LBPUTUS && lapisEl && mode === 'acc' && ANTRE) window.WHL_LBPUTUS.cek(ANTRE, S && S.tokenPusat, function () { if (lapisEl && mode === 'acc') lapis(); }); } /* layar-lembur-diputus-13des */
-  function bukaAcc(ctx, idNotif) { CTX = ctx || CTX; if (window.WHL_LBPUTUS) window.WHL_LBPUTUS.mulai(idNotif); if (!aktif() || !punya('antre')) { segera(); return; } mode = 'acc'; yakin = ''; tolakId = ''; lapis(); muatAntre(); }
+  function bukaAcc(ctx, idNotif) { CTX = ctx || CTX; if (window.WHL_LUPA) { window.WHL_LUPA.mulai(idNotif); if (window.WHL_LUPA.khusus(idNotif)) idNotif = ''; } /* putus-lupa-absen-13des */ if (window.WHL_LBPUTUS) window.WHL_LBPUTUS.mulai(idNotif); if (!aktif() || !punya('antre')) { segera(); return; } mode = 'acc'; yakin = ''; tolakId = ''; lapis(); muatAntre(); }
   function cid() { var a = new Uint8Array(8); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 8; i++) a[i] = Math.random() * 256; } return 'LB' + Date.now().toString(36) + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   var CID = '';
   function tglShift() { var h = ST && ST.hariIni; return (h && h.tanggal) || hariIni(); }
@@ -193,7 +193,7 @@
     if (n === 'kembali') { if (mode === 'acc' && LIST !== null && lapisEl.getAttribute('data-dari') === 'aju') { mode = 'aju'; lapisEl.removeAttribute('data-dari'); lapis(); return; } tutup(); return; }
     if (n === 'kirim') { if (!sibuk) kirim(); return; }
     if (n === 'ulang') { if (mode === 'acc') muatAntre(); else muatList(); return; }
-    if (n === 'keAcc') { if (window.WHL_LBPUTUS) window.WHL_LBPUTUS.mulai(''); mode = 'acc'; lapisEl.setAttribute('data-dari', 'aju'); yakin = ''; tolakId = ''; muatAntre(); return; }
+    if (n === 'keAcc') { if (window.WHL_LUPA) window.WHL_LUPA.mulai(''); /* putus-lupa-absen-13des */ if (window.WHL_LBPUTUS) window.WHL_LBPUTUS.mulai(''); mode = 'acc'; lapisEl.setAttribute('data-dari', 'aju'); yakin = ''; tolakId = ''; muatAntre(); return; }
     if (n.indexOf('acc:') === 0) { var id = n.slice(4); if (sibuk) return; if (yakin !== id) { yakin = id; tolakId = ''; if (R.getar) R.getar(); lapis(); setTimeout(function () { if (yakin === id) { yakin = ''; if (lapisEl) lapis(); } }, 4000); return; } putus(id, 'ACC', '', jamKirim(id)); return; }
     if (n.indexOf('tolak:') === 0) { tolakId = n.slice(6); yakin = ''; lapis(); var e = document.getElementById('lbTolak'); if (e) e.focus(); return; }
     if (n === 'batalTolak') { tolakId = ''; lapis(); return; }
@@ -201,5 +201,5 @@
   }
   function kembali() { if (!lapisEl) return false; var k = lapisEl.querySelector('[data-l="kembali"]'); if (k) k.click(); return true; }
   function lupakan() { ST = null; LIST = null; ANTRE = null; CID = ''; urutan++; if (lapisEl) tutup(); }
-  window.WHL_LEMBUR = { NAMA: NAMA, aktif: aktif, muat: muat, ringkas: ringkas, segera: segera, bukaAju: bukaAju, bukaAcc: bukaAcc, kembali: kembali, lupakan: lupakan };
+  window.WHL_LEMBUR = { NAMA: NAMA, aktif: aktif, muat: muat, ringkas: ringkas, segera: segera, bukaAju: bukaAju, bukaAcc: bukaAcc, gaya: gaya, kembali: kembali, lupakan: lupakan };
 })();

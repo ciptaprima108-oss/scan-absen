@@ -778,7 +778,7 @@
   function ctxLembur() { return { sesi: function () { return SESI; }, roti: roti, perbarui: function () { try { if (SESI && (tab === 'beranda' || tab === 'absen') && !$('layarApp').classList.contains('sembunyi')) gambar(); } catch (e) { /* */ } } }; }
   function bukaLemburNotif(idL) { /* layar-lembur-diputus-13des: ajuan dari notifikasi; lsd_ = pengingat untuk diri sendiri */
     if (lemburMati()) { roti('Lembur belum dipakai di site ini.'); return; } /* lembur-muratara-12des */
-    var L = window.WHL_LEMBUR, buka = function () { if (L.ringkas().bolehAcc && !/^lsd_/.test(idL || '')) L.bukaAcc(ctxLembur(), idL); else L.bukaAju(ctxLembur()); };
+    var L = window.WHL_LEMBUR, buka = function () { if (L.ringkas().bolehAcc && !/^lsd_/.test(idL || '')) L.bukaAcc(ctxLembur(), idL); else if (window.WHL_LUPA && window.WHL_LUPA.khusus(idL) && window.WHL_LUPA.saya(ctxLembur())) return; else L.bukaAju(ctxLembur()); }; /* putus-lupa-absen-13des */
     if (!L.aktif()) { API.Pusat.cekUlang(true).then(function () { L.muat(ctxLembur()).then(buka); }); return; }
     L.muat(ctxLembur()).then(buka, buka);
   }
