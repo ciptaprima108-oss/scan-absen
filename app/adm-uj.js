@@ -165,6 +165,13 @@
   }
   function bagGalat() { return '<div class="kartu" role="alert"><b>Belum bisa dimuat</b><p style="margin:6px 0 12px;line-height:1.5">' + esc(galat) + '</p><div class="admDua">' + tb('ujUlang', 'Coba lagi') + tb('web', 'Buka versi web') + '</div></div>'; }
   function bagMuat(t) { return '<div class="kartu" aria-live="polite"><div class="kosong"><span class="putar"></span> ' + (t || 'Memuat data…') + '<br><small>Bisa 5 sampai 15 detik kalau datanya baru berubah.</small></div></div>'; }
+  /* gaya-a-depan-17des: tab Uang jalan di daftar depan Administrasi gaya A. Data, tombol, dan urutan sama dengan halTab. */
+  function kartuTripA(r) { var W = window.WHL_3D; return W.kartu({ attr: 'data-g="ujTrip:' + esc(r.id) + '"', nama: r.lambung + ' · ' + r.driver, fotoNama: r.driver, ket: (r.ruteLabel || r.rute) + ' · ' + r.id + ' · ' + String(tgl(r.tglAmbil)).replace(/<[^>]+>/g, '') + (r.shiftAmbil ? ' · ' + r.shiftAmbil : ''), lencana: J.lencSt ? J.lencSt(r) : null, isiHtml: '<span class="admMA">UJ Rp ' + rp(r.uangJalan) + ' (' + esc(r.kwitansi || 'tanpa kwitansi') + ')<br>Solar ' + liter(r.solar) + ' (' + esc(r.voucher || 'tanpa voucher') + ')</span>' }); }
+  function halTabA() {
+    var W = window.WHL_3D; gaya(); if (!B || B.periode !== J.periode()) { if (galat) return W.gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-g="ujUlang"' } }); return '<p class="w3-ket">Memuat uang jalan… Bisa 5 sampai 15 detik kalau datanya baru berubah.</p>' + W.memuat(3); } var isi = B.saya && B.saya.isi;
+    return (galat ? W.pesan('salah', 'Belum bisa dimuat', esc(galat)) : '') + (isi ? '<button type="button" class="w3-utama admBesarA" data-g="ujBaru">' + W.ikon('tambah') + ' Uang jalan baru</button><div class="admDuaA"><button type="button" class="w3-kedua" data-g="ujVsBaru">Voucher solar saja</button><button type="button" class="w3-kedua" data-g="ujAntre">Antrean GASPOL</button></div>' : '')
+      + '<h3 class="w3-label admJdA">Terakhir diinput</h3><p class="w3-ket">Ketuk untuk cetak, ubah, atau batalkan.</p>' + (B.terakhir.length ? B.terakhir.map(kartuTripA).join('') : W.kosong({ gambar: 'jalan', judul: 'Belum ada uang jalan bulan ini', ket: 'Uang jalan baru muncul di sini sesudah disimpan.' }));
+  }
   function halTab() {
     gaya(); if (!B || B.periode !== J.periode()) { if (galat) return bagGalat(); return bagMuat('Memuat uang jalan…'); } var isi = B.saya && B.saya.isi;
     return (galat ? bagGalat() : '') + (isi ? tb('ujBaru', 'Uang jalan baru', 'tUtama ujBesar') + '<div class="ujAksi">' + tb('ujVsBaru', 'Voucher solar saja') + tb('ujAntre', 'Antrean GASPOL') + '</div>' : '')
@@ -411,7 +418,7 @@
   }
   function lupakan() { DIAM = null; B = S = X = HS = AK = LB = GB = PL = null; L = galat = muat = pesan = ''; sibuk = false; urut++; }
   function masukTab(segar) { if (segar || !B || B.periode !== J.periode()) { B = null; muatBahan(segar); } }
-  var api = { pasang: pasang, halTab: halTab, hal: hal, w3: w3, arah: arah, kunci: function () { return 'uj-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masukTab: masukTab, basi: function () { B = DIAM = null; }, aktif: function () { return !!L; },
+  var api = { pasang: pasang, halTab: halTab, halTabA: halTabA, jumlahTab: function () { return B && B.periode === J.periode() ? B.terakhir.length : null; }, hal: hal, w3: w3, arah: arah, kunci: function () { return 'uj-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masukTab: masukTab, basi: function () { B = DIAM = null; }, aktif: function () { return !!L; },
     _m: { baru: baru, bukaTrip: bukaTrip, ubah: ubah, setRit: setRit, vcrTambah: vcrTambah, vcrHapus: vcrHapus, vcrUbah: vcrUbah, tarikUj: tarikUj, kiriman: kiriman, isi: function () { return S; } } };
   window.WHL_ADMUJ = api;
 })();

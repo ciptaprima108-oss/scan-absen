@@ -18,7 +18,7 @@
   /* ---------- tahap 2: jembatan ke adm-uj.js (app-administrasi2-13des) ---------- */
   var UJM = null, UK = null, ADMIN = false;
   function UJ() {
-    if (!UJM && window.WHL_ADMUJ) UJM = window.WHL_ADMUJ.pasang({ esc: esc, rp: rp, liter: liter, des: des, tglPendek: tglPendek, shiftKerja: shiftKerja, ejaanShift: ejaanShift, cidBaru: cidBaru, sesi: sesi, roti: roti, panggil: panggil, habisSesi: habisSesi, gambar: gambar, chipSt: chipSt, ringkasTrip: ringkasTrip, isiBoleh: isiBoleh,
+    if (!UJM && window.WHL_ADMUJ) UJM = window.WHL_ADMUJ.pasang({ esc: esc, rp: rp, liter: liter, des: des, tglPendek: tglPendek, shiftKerja: shiftKerja, ejaanShift: ejaanShift, cidBaru: cidBaru, sesi: sesi, roti: roti, panggil: panggil, habisSesi: habisSesi, gambar: gambar, chipSt: chipSt, lencSt: lencSt, ringkasTrip: ringkasTrip, isiBoleh: isiBoleh,
       ctx: function () { return CTX; }, periode: function () { return PERIODE; }, hidup: function () { return !!el; }, tanya: function (t) { TANYA = t; gambar(); }, masuk: function () { SUB = 'uj'; },
       terimaKepala: function (h) { UK = h; PERIODE = h.periode || PERIODE; },
       berubah: function (h) { D = RW = null; if (LH) LH.d = null; if (RC) RC = (h.trip || []).filter(function (x) { return x.id === RC.id; })[0] || null; },
@@ -340,7 +340,9 @@
     if (keAtas) { var rt = document.getElementById('roti'); if (rt && /sekali lagi untuk membuang/.test(rt.textContent)) rt.classList.remove('tampil'); } /* app-administrasi4-kasbon-14des */
     if (!el) { gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis admLapis'; document.body.appendChild(el); var e = el; requestAnimationFrame(function () { e.classList.add('tampil'); }); el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ketik); el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'admBar') { ev.preventDefault(); pakaiBar(); } }); }
     var g = el.querySelector('.ksnIsi'), y = g && !keAtas ? g.scrollTop : 0, fok = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id || document.activeElement.getAttribute('data-s') : '';
-    if (window.WHL_ADM3D && window.WHL_ADM3D.coba(el, SUB === 'kb' ? KB() : SUB === 'uj' ? UJ() : null, keAtas, TANYA ? tanyaHtml() : '')) return; /* gaya A, app-administrasi24-gabungan-14des */
+    var modA = SUB === 'kb' ? KB() : SUB === 'uj' ? UJ() : SUB === 'isi' ? null : W3() ? DEPAN : null; /* gaya-a-depan-17des */
+    if (!modA && W3() && el.classList.contains('w3-layar') && keAtas && el.classList.contains('tampil')) W3().ganti(el, function () { el.classList.remove('w3-layar'); }, { arah: 'maju' }); /* masuk Isi DO (layar lama) = gerak maju */
+    if (window.WHL_ADM3D && window.WHL_ADM3D.coba(el, modA, keAtas, TANYA ? tanyaHtml() : '')) return; /* gaya A, app-administrasi24-gabungan-14des */
     var isi = SUB === 'kb' ? KB().hal() : SUB === 'uj' ? UJ().hal() : SUB === 'isi' ? halIsi() : SUB === 'rinci' ? halRinci() : SUB === 'hasil' ? halHasil() : SUB === 'lihat' ? atas() + halLihat() : seg() + (TAB === 'lain' ? halLain() : TAB === 'uj' ? atas() + UJ().halTab() : atas() + (TAB === 'riwayat' ? halRiwayat() : halAntre()));
     var site = window.WHL_SITE && K.SITE && K.SITE.nama ? K.SITE.nama : 'Input DO & Uang Jalan';
     el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-g="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(site) + '<b>' + esc(judul()) + '</b></div></div><div class="ksnIsi">' + isi + '</div>' + (TANYA ? tanyaHtml() : '');
@@ -348,6 +350,79 @@
     var bw = el.querySelector('.ksnIsi .admBawah'); if (bw) el.appendChild(bw);
     var g2 = el.querySelector('.ksnIsi'); g2.scrollTop = y; if (TANYA) { var t = el.querySelector('.admTanya [data-g="ya"]'); if (t) t.focus(); } else if (fok) { var f2 = document.getElementById(fok) || el.querySelector('[data-s="' + fok + '"]'); if (f2 && f2.tagName === 'INPUT') try { f2.focus(); if (f2.type === 'search' || f2.type === 'text') f2.setSelectionRange(f2.value.length, f2.value.length); } catch (e2) { /* */ } }
   }
+
+  /* ---------- gaya-a-depan-17des: daftar depan Administrasi gaya A (Isi DO, Uang jalan, Riwayat, Lainnya) + Lihat, Rincian trip, Hasil.
+     Data, saringan, tombol, dan panggilan server sama dengan layar lama. Isi DO (formulir) tetap layar lama. */
+  function W3() { return window.WHL_3D && window.WHL_3D.kepala ? window.WHL_3D : null; }
+  function lencSt(r) { return r.st === 'retur' ? ['Retur', 'merah'] : r.st === 'kejadian' ? ['Kejadian ' + String(r.kej || '').toLowerCase(), ''] : r.st === 'tunggu' ? ['Belum lapor', ''] : ['Selesai', 'hijau']; }
+  function gayaA() {
+    if (document.getElementById('admDepanGaya')) return; var s = document.createElement('style'); s.id = 'admDepanGaya';
+    s.textContent = '.admMA{display:block;font-size:12.5px;line-height:1.5;opacity:.85;margin-top:6px;text-align:left;font-weight:500;overflow-wrap:anywhere}.admMA strong{font-weight:800}.w3-layar .w3-kartu .admTanda{display:block;text-align:left}'
+      + '.admBesarA{width:100%;min-height:58px;font-size:17px;margin:4px 0 10px}.admDuaA{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.admDuaA button{min-width:0;min-height:48px}.admJdA{margin:16px 2px 6px}'
+      + '.admPerA{display:flex;gap:8px;margin:2px 0 4px}.admPerA select{flex:1;min-width:0;min-height:48px;font-size:16px}.admPintuA{padding:4px 12px;margin-bottom:10px}.admCariA{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;margin:4px 0 12px}'
+      + '.w3-layar .admSaringA{min-height:44px;margin:0 0 12px}@media(max-width:360px){.admDuaA{grid-template-columns:1fr}}';
+    document.head.appendChild(s);
+  }
+  function tabsA() { K_(); var uj = ADMIN && UJ(); return [['antre', 'Isi DO']].concat(uj ? [['uj', 'Uang jalan']] : [], [['riwayat', 'Riwayat'], ['lain', 'Lainnya']]); }
+  function atasA() {
+    var k = K_(), P = k.periodes || (PERIODE ? [PERIODE] : []);
+    return '<div class="admPerA"><select class="w3-isian" id="admPerA" data-s="periode" aria-label="Bulan">' + (P.length ? P.map(function (p) { return '<option value="' + esc(p) + '"' + (p === PERIODE ? ' selected' : '') + '>' + namaBulan(p) + '</option>'; }).join('') : '<option>Memuat…</option>') + '</select></div>'
+      + (k.saya ? '<p class="w3-ket">' + (k.saya.isi ? 'Masuk sebagai admin <b>' + esc(k.saya.nama) + '</b>.' : 'Akun kamu <b>hanya bisa melihat</b>.') + (k.tutup ? ' Bulan ini <b>sudah tutup buku</b>.' : '') + '</p>' : '');
+  }
+  function galatA() { return W3().gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-g="ulang"' } }) + '<button type="button" class="w3-kedua admBesarA" data-g="web">Buka versi web</button>'; }
+  function muatA() { return '<p class="w3-ket">Memuat data DO… Bisa 5 sampai 15 detik kalau datanya baru berubah.</p>' + W3().memuat(3); }
+  function kosongA(t, s) { return W3().kosong({ gambar: 'dokumen', judul: t, ket: s || '' }); }
+  function kartuAntreA(r) {
+    return W3().kartu({ attr: 'data-g="isi:' + esc(r.id) + '"', nama: r.lambung + ' · ' + r.driver, fotoNama: r.driver, ket: r.ruteLabel + (r.opsi && r.jalur ? ' · ' + r.jalur : '') + ' · ambil UJ ' + tglPendek(r.tglAmbil) + (r.shiftAmbil ? ' · ' + r.shiftAmbil : ''),
+      lencana: r.pending ? ['Kejadian pending', 'merah'] : [r.umur > 0 ? r.umur + ' hari' : 'Hari ini', r.umur >= 3 ? '' : 'abu'],
+      isiHtml: '<span class="admMA">' + esc(r.id) + (r.plat ? ' · ' + esc(r.plat) : '') + (r.periode !== PERIODE ? ' · periode ' + namaBulan(r.periode) : '') + '<br>UJ Rp ' + rp(r.uangJalan) + ' (kwt ' + esc(r.kwitansi || '-') + ') · solar ' + liter(r.solar) + ' (vcr ' + esc(r.voucher || '-') + (r.vcr ? ', rit ' + r.vcr.ke + '/' + r.vcr.n + ' voucher sama' : '') + ')</span>'
+        + (r.foto ? '<span class="admTanda ' + (/^Data driver lengkap/.test(r.infoFoto) ? 'h' : 'k') + '">Foto DO ada. ' + esc(r.infoFoto) + '</span>' : '')
+        + (r.lewat ? '<span class="admTanda m">' + r.lewat.n + ' trip lebih baru driver ini sudah lapor DO' + (r.lewat.sama ? ' (' + r.lewat.sama + ' rute sama)' : ' (rute lain)') + '. DO trip ini tertinggal, cek kertasnya.</span>' : '')
+        + (r.pending ? '<span class="admTanda k">' + (r.sjb ? 'DO sudah masuk, tinggal selesaikan kejadian di halaman web.' : 'Menunggu DO sampai pool.') + '</span>' : '') });
+  }
+  function daftarAntreA() { var L = saringAntre(); return L.length ? L.map(kartuAntreA).join('') : kosongA(D.antre.length ? 'Tidak ada yang cocok' : 'Semua trip sudah lapor DO', D.antre.length ? 'Tidak ada yang cocok dengan pencarian / saringan.' : ''); }
+  function kartuRiwayatA(r) {
+    return W3().kartu({ attr: 'data-g="rinci:' + esc(r.id) + '"', nama: r.lambung + ' · ' + (r.kej === 'KANTOR' ? 'KANTOR (' + r.driver + ')' : r.driver), fotoNama: r.driver, ket: r.rute + ' · ' + r.id + ' · UJ ' + tglPendek(r.tglAmbil) + (r.tglBongkar ? ' · bongkar ' + tglPendek(r.tglBongkar) : ''), lencana: lencSt(r),
+      isiHtml: '<span class="admMA">SJB ' + esc(r.sjb || '-') + ' · muat ' + ton(r.tonMuat) + ' · bongkar ' + ton(r.tonBongkar) + '<br>Est. gaji <strong>' + estTeks(r) + '</strong>' + (r.bayar ? ' · sudah dibayar' : r.adaDo ? ' · belum dibayar' : '') + '</span>' });
+  }
+  function pintuA(g, b, s) { var W = W3(); return W.baris({ attr: 'data-g="' + esc(g) + '"', nama: b, ket: s, tanpaFoto: true, kananHtml: (g === 'web' ? '<span class="w3-lenc abu">Web</span>' : '') + W.ikon('kanan') }); }
+  function halRiwayatA() {
+    var P = (RW && RW.pilihan) || { rute: [], lambung: [], shift: [] }, n = ['status', 'dari', 'sampai', 'shift', 'rute', 'lambung'].filter(function (k) { return SR[k]; }).length;
+    return '<input class="w3-isian admCariA" id="admRcariA" type="search" data-s="rcari" placeholder="Cari trip, lambung, driver, SJB, kwitansi, voucher" aria-label="Cari riwayat" value="' + esc(SR.cari) + '"><button type="button" class="w3-kedua admSaringA" data-g="saringBuka" aria-expanded="' + srBuka + '">' + (srBuka ? 'Tutup saringan' : 'Saringan' + (n ? ' (' + n + ' aktif)' : '')) + '</button>'
+      + (srBuka ? '<div class="kartu"><div class="admGrid admSaring"><div><label>Status</label>' + pilihan('status', [['tunggu', 'Belum lapor DO'], ['beres', 'Selesai'], ['retur', 'Retur'], ['kejadian', 'Kejadian'], ['belumbayar', 'Belum dibayar'], ['sudahbayar', 'Sudah dibayar']], 'Semua status') + '</div><div><label>Shift input</label>' + pilihan('shift', P.shift, 'Semua shift') + '</div><div><label>Tanggal input dari</label><input class="isian" type="date" data-s="dari" value="' + esc(SR.dari) + '"></div><div><label>Sampai</label><input class="isian" type="date" data-s="sampai" value="' + esc(SR.sampai) + '"></div><div><label>Rute</label>' + pilihan('rute', P.rute, 'Semua rute') + '</div><div><label>Lambung</label>' + pilihan('lambung', P.lambung, 'Semua lambung') + '</div></div><p class="admUji" style="margin:10px 0 0">Tanggal input = tanggal ambil UJ atau tanggal lapor DO.</p><div class="admDua" style="margin-top:12px"><button type="button" class="tKecil" data-g="saringHapus">Kosongkan</button><button type="button" class="tUtama" style="min-height:50px;font-size:16px" data-g="saringPakai">Terapkan</button></div></div>' : '')
+      + (galat ? galatA() : !RW ? muatA() : '<p class="w3-ket" aria-live="polite">' + (memuat && RW ? 'Memuat… ' : '') + RW.jumlah + ' trip ' + namaBulan(RW.periode) + (n || SR.cari ? ' (tersaring)' : '') + '</p><div>' + (RW.trip.length ? RW.trip.map(kartuRiwayatA).join('') : kosongA('Tidak ada trip yang cocok.')) + '</div>' + (RW.adaLagi ? '<button type="button" class="w3-kedua admBesarA" data-g="lagi"' + (memuat ? ' disabled' : '') + '>Tampilkan lagi (' + (RW.jumlah - RW.trip.length) + ' trip)</button>' : ''));
+  }  function halLainA() {
+    var kb = ADMIN && KB();
+    return (kb ? '<h3 class="w3-label admJdA">Kerjakan di app</h3><div class="w3-kotak admPintuA">' + pintuA('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h3 class="w3-label admJdA">Lihat di app</h3><div class="w3-kotak admPintuA">' + LIHAT.map(function (x) { return pintuA('lihat:' + x[0], x[1], x[2]); }).join('') + '</div><h3 class="w3-label admJdA">Masih di halaman web</h3><div class="w3-kotak admPintuA">'
+      + (ADMIN && UJ() ? [] : [['Uang jalan & voucher', 'Input uang jalan, cetak kwitansi & voucher, edit / batal trip']]).concat([['Retur & kejadian', 'Catat retur, kejadian, dan biaya tambahan'], ['HP jadi scanner', 'Scan kamera & foto sudah ada di Isi DO'], ['Kasbon & cicilan HP', 'Input admin. Ajuan & persetujuan sudah ada di menu Kasbon app']].filter(function (x) { return !(kb && /^Kasbon/.test(x[0])); }).concat([['Gaji, tutup buku & buku besar', 'Hitung gaji, slip, status bayar, bonus BSR-107'], ['Nota kas & jasa', 'Bayar, revisi, laporan. Ajuan sudah ada di menu Nota app'], ['Export & laporan shift', 'Excel dan PDF']])).map(function (x) { return pintuA('web', x[0], x[1]); }).join('') + '</div><p class="w3-ket">Halaman web membuka login admin seperti biasa.</p>';
+  }  function halAntreA() {
+    if (!D) return galat ? galatA() : muatA(); var h = D.hitung;
+    return (galat ? galatA() : '') + W3().chip([['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return { t: x[2], n: x[1], attr: 'data-g="saring:' + x[0] + '"', on: SARING === x[0] }; }))
+      + '<input class="w3-isian admCariA" id="admCariA" type="search" data-s="cari" placeholder="Cari lambung, driver, trip, kwitansi, voucher" aria-label="Cari trip" value="' + esc(CARI) + '"><div id="admAntre">' + daftarAntreA() + '</div>';
+  }
+  var DEPAN = {
+    judul: function () { return judul(); },
+    kunci: function () { return 'depan-' + (SUB || TAB); },
+    arah: function () {
+      if (SUB === 'hasil') return 'maju'; if (!el || !el.classList.contains('w3-layar')) return 'mundur';
+      var k0 = el._w3k || ''; if (k0.indexOf('depan-') !== 0) return 'mundur';
+      var a0 = k0.slice(6), b0 = SUB || TAB, dalam = function (x) { return ['lihat', 'rinci', 'hasil'].indexOf(x) > -1; };
+      if (a0 === b0) return 'diam'; if (dalam(b0) && !dalam(a0)) return 'maju'; if (dalam(a0) && !dalam(b0)) return 'mundur'; if (dalam(a0) && dalam(b0)) return 'diam';
+      var T = tabsA().map(function (x) { return x[0]; }); return T.indexOf(b0) > T.indexOf(a0) ? 'tab+' : 'tab-';
+    },
+    w3: function () {
+      var W = W3(); gayaA(); var segar = '<button type="button" class="w3-pilK" data-g="segar" aria-label="Muat ulang"' + (memuat ? ' disabled' : '') + '>' + W.ikon('segar') + '</button>';
+      if (SUB === 'lihat') return { isi: atasA() + halLihat(), kepala: { gambar: 'dokumen', ikon: 'dokumen', kananHtml: segar } };
+      if (SUB === 'rinci') return { isi: halRinci(), naik: true, kepala: { gambar: 'truk', ikon: 'truk', label: 'Est. gaji trip ini', angkaHtml: '<b>' + esc(estTeks(RC)) + '</b>', ketHtml: esc(RC.lambung + ' · ' + RC.driver) } };
+      if (SUB === 'hasil') return { isi: halHasil(), kepala: { gambar: 'centang', ikon: 'centang' } };
+      var T = tabsA(), ai = Math.max(0, T.map(function (x) { return x[0]; }).indexOf(TAB)), kp = { kananHtml: segar }, isi;
+      if (TAB === 'uj') { var U = UJ(), nU = U.jumlahTab ? U.jumlahTab() : null; isi = U.halTabA ? U.halTabA() : U.halTab(); kp.gambar = 'jalan'; kp.ikon = 'truk'; if (nU != null) { kp.label = 'Uang jalan terakhir diinput · ' + namaBulan(PERIODE); kp.angkaHtml = '<b>' + nU + '</b>'; kp.ketHtml = 'trip'; } }
+      else if (TAB === 'riwayat') { isi = halRiwayatA(); kp.gambar = 'dokumen'; kp.ikon = 'dokumen'; if (RW) { kp.label = 'Trip ' + namaBulan(RW.periode); kp.angkaHtml = '<b>' + RW.jumlah + '</b>'; kp.ketHtml = esc(['status', 'dari', 'sampai', 'shift', 'rute', 'lambung'].some(function (k) { return SR[k]; }) || SR.cari ? 'tersaring' : 'semua trip'); } }
+      else if (TAB === 'lain') { isi = halLainA(); kp.gambar = 'menuInput'; kp.ikon = 'dokumen'; }
+      else { isi = halAntreA(); kp.gambar = 'input'; kp.ikon = 'dokumen'; if (D) { kp.label = 'Menunggu DO · ' + namaBulan(D.periode || PERIODE); kp.angkaHtml = '<b>' + D.hitung.tunggu + '</b>'; kp.ketHtml = esc(D.hitung.lama + ' trip 3 hari atau lebih · ' + D.hitung.pending + ' kejadian pending'); } }
+      return { isi: atasA() + W.tab(T.map(function (t) { return { t: t[1], attr: 'data-g="tab:' + t[0] + '"' }; }), ai) + '<div class="w3-kubus"><div>' + isi + '</div></div>', kepala: kp, naik: !!kp.angkaHtml };
+    }
+  };
 
   /* ---------- isi DO ---------- */
   var KOLOM = ['tglLapor', 'shiftLapor', 'tglMuat', 'jamMuat', 'tglBongkar', 'jamBongkar', 'sjb', 'tonMuat', 'tonBongkar', 'noDoManual', 'room', 'jalur', 'sjbMuat', 'sjbKm45', 'tonKm45'], DESIMAL = { tonMuat: 1, tonBongkar: 1, tonKm45: 1 };
@@ -477,7 +552,7 @@
     if (f && F) { F.v[f] = e.value; e.classList.remove('admOto'); /* asal nilai diurus ketikan() */ if (F.salah === f) { F.salah = ''; e.classList.remove('admSalah'); } if (f !== '_bar') { ketikan(f); if (f === 'sjb') cekSjb(900); } var j = document.getElementById('admJalur'); if (j && f === 'jalur') j.textContent = infoJalur(); return; }
     if (!s) return;
     if (s === 'periode') { if (ev.type !== 'change' || e.value === PERIODE) return; PERIODE = e.value; D = RW = null; if (LH) LH.d = null; SR.dari = SR.sampai = ''; muatUlang(); return; }
-    if (s === 'cari') { if (ev.type !== 'input') return; CARI = e.value; var a = document.getElementById('admAntre'); if (a && D) a.innerHTML = daftarAntre(); return; }
+    if (s === 'cari') { if (ev.type !== 'input') return; CARI = e.value; var a = document.getElementById('admAntre'); if (a && D) a.innerHTML = el.classList.contains('w3-layar') && W3() ? daftarAntreA() : daftarAntre(); return; }
     if (s === 'rcari') { if (ev.type !== 'input') return; SR.cari = e.value; clearTimeout(cariT); cariT = setTimeout(function () { if (el && TAB === 'riwayat' && !SUB) muatRiwayat(0); }, 700); return; }
     SR[s] = e.value;
   }

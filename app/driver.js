@@ -108,6 +108,18 @@
   }
 
   /* ---------- lapis ---------- */
+  /* gaya-a-driver-17des: layar dalam driver (Profil, Dokumen, DO saya, P2H saya, Gaji saya, Setara ritase) memakai gaya A kalau pustaka WHL_3D ada.
+     Isi, angka, tombol, dan panggilan server sama; tanpa pustaka = layar lama persis. */
+  function W3() { return window.WHL_3D && window.WHL_3D.kepala ? window.WHL_3D : null; }
+  function kepalaDrv() {
+    var b = GS && GS.d && GS.d.ok && GS.d.aktif && GS.d.berjalan, K;
+    if (jenisL === 'gaji') return b && !b.kosong ? { gambar: 'gaji', ikon: 'dokumen', label: (sisaG(b) < 0 ? 'Sisa gaji · ' : 'Perkiraan diterima · ') + blnG(b.periode), angkaHtml: '<b>' + esc(sisaG(b) < 0 ? window.WHL_SISA.rp(sisaG(b)) : rpG(b.bersih)) + '</b>', ketHtml: esc(b.rit + ' rit · ' + (b.sementara ? 'PERKIRAAN' : 'FINAL')) } : { gambar: 'gaji', ikon: 'dokumen' };
+    if (jenisL === 'do') { K = DOS && DOS.ringkas; return K ? { gambar: 'truk', ikon: 'truk', label: 'Trip ' + nHari + ' hari terakhir', angkaHtml: '<b>' + ang(K.trip, 0) + '</b>', ketHtml: esc(K.belumLapor ? ang(K.belumLapor, 0) + ' belum lapor' : 'Semua sudah lapor') } : { gambar: 'truk', ikon: 'truk' }; }
+    if (jenisL === 'p2h') { K = P2HS && P2HS.ringkas; return K ? { gambar: 'dokumen', ikon: 'dokumen', label: 'P2H ' + nP2h + ' hari terakhir', angkaHtml: '<b>' + ang(K.totalP2h, 0) + '</b>', ketHtml: esc(ang(K.hariP2h, 0) + ' hari P2H') } : { gambar: 'dokumen', ikon: 'dokumen' }; }
+    return { gambar: 'dokumen', ikon: 'dokumen', pendek: true };
+  }
+  function gayaDrvA() { if (document.getElementById('drvGayaA')) return; var st = document.createElement('style'); st.id = 'drvGayaA'; st.textContent = '.drvLapis.w3-layar .w3-total b{white-space:nowrap;font-size:clamp(30px,10.5vw,46px)}.drvLapis.w3-layar .w3-total small{max-width:62%}'; document.head.appendChild(st); }
+  function bingkaiA(judul, sub, isi, kp) { var W = W3(); gayaDrvA(); return '<div class="ksnKp" style="display:none"><button type="button" class="kb" data-d="tutup" tabindex="-1" aria-hidden="true"></button></div><div class="w3-gulir">' + W.kepala(Object.assign({ judul: judul, kecil: sub, kembali: 'data-d="tutup"' }, kp || {})) + '<main class="w3-isi' + (kp && kp.angkaHtml ? ' w3-naik' : '') + '">' + isi + '</main></div>'; }
   function lapis(judul, sub, isi) {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
     if (!lapisEl) {
@@ -115,6 +127,7 @@
       requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klik);
     }
+    if (W3()) { lapisEl.classList.add('w3-layar'); lapisEl.innerHTML = bingkaiA(judul, sub, isi, kepalaDrv()); return; } lapisEl.classList.remove('w3-layar');
     lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-d="tutup" aria-label="Kembali">‹</button><div class="nm">' + esc(sub) + '<b>' + esc(judul) + '</b></div></div><div class="ksnIsi">' + isi + '</div>';
   }
   function tutup() { if (!lapisEl) return false; var d = lapisEl; lapisEl = null; jenisL = ''; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
@@ -302,6 +315,7 @@
       requestAnimationFrame(function () { if (setaraEl) setaraEl.classList.add('tampil'); });
       setaraEl.addEventListener('click', function (ev) { if (ev.target.closest('[data-d="tutup"]')) { R.bunyi('tutup'); setaraTutup(); } });
     }
+    if (W3()) { setaraEl.classList.add('w3-layar'); setaraEl.innerHTML = bingkaiA('Setara ritase per rute', 'Target KM dari DO', h, { gambar: 'jalan', ikon: 'truk', pendek: true }); return; } setaraEl.classList.remove('w3-layar');
     setaraEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-d="tutup" aria-label="Kembali">‹</button><div class="nm">Target KM dari DO<b>Setara ritase per rute</b></div></div><div class="ksnIsi">' + h + '</div>';
   }
   function setaraTutup() { if (!setaraEl) return false; var d = setaraEl; setaraEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }

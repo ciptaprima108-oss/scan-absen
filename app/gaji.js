@@ -13,6 +13,7 @@
   var PERAN = ['admin', 'pimpinan', 'penuh', 'pengawas'];
   var NB = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var CTX = null, lapisEl = null, H = null, galat = '', memuat = false, urutan = 0, tab = 'driver', cari = '', periode = '', terbuka = {};
+  var tumpukG = []; /* gaya-a-gaji-17des: layar dalam (rincian driver / unit / arsip), kosong = layar utama */
   var SIMPAN = {}; // hasil per periode selama app terbuka (bukan di penyimpanan HP)
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -109,7 +110,21 @@
       '.gjiKaki{font-size:12px;color:var(--redup);line-height:1.55;margin:14px 4px 0}',
       '.gjiMuat{text-align:center;padding:30px 10px;color:var(--redup);font-size:13px}',
       '.gjiKosong{text-align:center;padding:22px 12px;color:var(--redup);font-size:13.5px}',
-      '.gjiJumlah{font-size:12px;color:var(--redup);margin:0 4px 8px}'
+      '.gjiJumlah{font-size:12px;color:var(--redup);margin:0 4px 8px}',
+      /* gaya-a-gaji-17des */
+      '.gjiA4{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;padding:10px}',
+      '.gjiA4>div{min-width:0;padding:9px 11px;border-radius:12px;background:rgba(127,127,127,.09)}',
+      '.gjiA4 small{display:block;font-size:11.5px;opacity:.78;font-weight:700;line-height:1.3}',
+      '.gjiA4 b{display:block;font-size:clamp(14px,4.3vw,17px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}',
+      '.gjiA4 .merah{grid-column:1/-1}.gjiA4 .merah b,.gjiA4 .merah small{color:var(--tMerah)}.gjiA4 .kuning b{color:var(--tKuning)}',
+      '@media(max-width:360px){.gjiA4{grid-template-columns:1fr 1fr;gap:6px;padding:8px}.gjiA4>div{padding:8px 9px}.gjiA4 b{font-size:14px}}',
+      '.gjiNom{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.gjiNom.plus{color:var(--tHijau)}.gjiNom.minus{color:var(--tMerah)}',
+      '.gjiKetA{display:block;font-size:12px;font-weight:700;margin-top:4px;text-align:left}.gjiKetA.kuning{color:var(--tKuning)}.gjiKetA.merah{color:var(--tMerah)}',
+      '.gjiCariA{position:relative;margin:2px 0 10px}.gjiCariA .w3-ik{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;opacity:.6}.gjiCariA input{padding-left:38px;width:100%;box-sizing:border-box}',
+      '.gjiRinciA{padding:4px 14px 10px;margin-top:10px}.gjiRinciA .gjiBaris span{color:inherit;opacity:.8}',
+      '.gjiLebar{width:100%;margin:2px 0 10px}.gjiJml{margin:2px 4px 8px}.gjiRedup{opacity:.55;transition:opacity .2s}',
+      '.gjiSegar.putar .w3-ik{animation:gjiPutar 1s linear infinite}.gjiKakiA{margin:14px 4px 0;line-height:1.55}',
+      '.gjiBagA{margin-top:12px;padding:10px 12px}.gjiBagA .w3-baris{margin-top:6px}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -119,24 +134,26 @@
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
     if (!lapisEl) {
       pasangGaya();
-      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis gjiLapis'; document.body.appendChild(lapisEl);
+      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis gjiLapis' + (W3() ? ' w3-layar' : ''); document.body.appendChild(lapisEl);
       requestAnimationFrame(function () { lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klik);
-      lapisEl.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'gjiCari') { cari = ev.target.value; var d = document.getElementById('gjiDaftar'); if (d) d.innerHTML = daftarHtml(); } });
+      lapisEl.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'gjiCari') { cari = ev.target.value; var d = document.getElementById('gjiDaftar'); if (d) d.innerHTML = W3() ? daftarA() : daftarHtml(); } });
     }
+    if (W3()) { gambarA(false); return; } /* gaya-a-gaji-17des */
+    lapisEl.classList.remove('w3-layar');
     var gulir = lapisEl.querySelector('.ksnIsi'), y = gulir ? gulir.scrollTop : 0;
     lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-g="kembali" aria-label="Kembali">‹</button><div class="nm">' + (gajiOk() ? 'Perkiraan<b>Gaji driver' : 'Rekap HRD<b>Cicilan karyawan') + '</b></div><span class="sp"></span>'
       + '<button type="button" class="kb segar' + (memuat ? ' putar' : '') + '" data-g="segar" aria-label="Hitung ulang">⟳</button></div>'
       + '<div class="ksnIsi' + (memuat && H ? ' redup' : '') + '">' + isi() + '</div>';
     var g2 = lapisEl.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
   }
-  function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
+  function tutup() { tumpukG = []; if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
 
   function buka(ctx) {
     CTX = ctx || CTX;
     if (!boleh()) { roti('Gaji driver khusus admin, pengawas, dan orang yang ditunjuk.'); return; }
     if (!gajiOk()) tab = 'staf'; else if (tab === 'staf' && !stafOk()) tab = 'driver';
-    terbuka = {}; lapis(); muat(false);
+    terbuka = {}; tumpukG = []; lapis(); muat(false);
   }
   function muat(paksa) {
     var k = periode || 'KINI', saya = ++urutan;
@@ -265,8 +282,12 @@
       + '<span class="ss"><small>Sisa gaji</small><b' + (sisaAsli(o) < 0 ? ' style="' + MERAH + '"' : '') + '>' + esc(rpS(sisaAsli(o))) + '</b></span></div>'
       + '<div class="gjiMini"><div><small>Gaji kotor</small><b>' + esc(rp(o.gajiKotor)) + '</b></div><div><small>Cicilan HP</small><b>' + esc(rp(o.potCicilan)) + '</b></div><div><small>Kasbon</small><b>' + esc(rp(potKas)) + '</b></div></div>'
       + (o.terbawa > 0 ? '<div class="gjiTerbawa">↪ ' + ((o.gajiKotor || 0) < 0 ? 'Gaji minus, terbawa' : 'Sisa kasbon terbawa') + ' ke bulan depan ' + esc(rp(o.terbawa)) + '</div>' : '');
-    if (buka) {
-      h += '<div class="gjiRinci">'
+    if (buka) h += '<div class="gjiRinci">' + rinciIsi(o) + '</div>';
+    return h + '</button>';
+  }
+  /* gaya-a-gaji-17des: isi rincian satu driver, dipakai kartu lama dan layar rincian gaya A (tulisan sama persis) */
+  function rinciIsi(o) {
+    var hb = habis(o), h = ''
         + baris('Gaji rit', rp(o.gajiRit), num(o.rit) + ' rit · borongan ' + rp(o.borongan))
         + (o.returRp ? baris('Retur solar', rp(o.returRp)) : '') + (o.potVcr ? baris('Voucher solar', rp(-o.potVcr)) : '') + (o.bonus ? baris('Bonus', rp(o.bonus)) : '') + (o.bonusKm ? baris('Bonus KM unit', rp(o.bonusKm), (o.bonusKmRinci || []).map(function (x) { return x.lambung + ' ' + num(x.km) + ' km'; }).join(', ') + ' · ke driver batangan') : '') + (o.km ? baris('KM dibawa', num(o.km) + ' km') : '') + (H.statusBayar && H.statusBayar.gpe && o.ritKlop != null ? baris('Klop GPE', num(o.ritKlop) + '/' + num(o.rit) + ' rit', o.ritKlop < o.rit ? 'ada rit yang SJB-nya belum ada di rekap GPE' : '') : '') + (o.ritDibayar != null && o.rit ? baris('Status bayar', o.ritDibayar >= o.rit ? '✅ Dibayar' : o.ritDibayar ? '⏳ ' + num(o.ritDibayar) + '/' + num(o.rit) + ' rit dibayar' : '⏳ Belum dibayar') : '') /* gaji-app-ikut-gpe-2des */
         + baris('Gaji kotor', rp(o.gajiKotor), 'sebelum cicilan & kasbon', 'color:var(--teks)')
@@ -278,14 +299,14 @@
         + '<div class="gjiBaris tot"><span>Sisa gaji (perkiraan)</span><b style="color:' + (hb ? 'var(--tMerah)' : 'var(--tHijau)') + '">' + esc(rpS(sisaAsli(o))) + '</b></div>' + (sisaAsli(o) < 0 ? baris('Yang dibayar', rp(sisaTampil(o)), 'kekurangan dibawa ke bulan depan') : '')
         + (o.bersih < 0 ? baris('Catatan', 'gaji rit minus ' + rp(o.bersih), '', 'color:var(--tMerah)') : '')
         + (o.terbawa > 0 ? baris('Terbawa ke bulan depan', rp(o.terbawa), '', 'color:var(--tKuning)') : '');
+    {
       var PR = potongRinci(o); /* tutup-buku-otomatis-2des */
       if ((o.cicilanRinci || []).length) h += '<div class="gjiSub">Cicilan HP</div>' + o.cicilanRinci.map(function (c, iC) { return baris(c.barang + (c.lunasCepat ? ' (lunas cepat)' : ''), rp(c.potong), 'ke-' + c.ke + ' dari ' + c.n + ' · sisa ' + rp(c.sisa) + (PR.cic[iC] ? ' · ' + PR.cic[iC] : '')); }).join('');
       if ((o.kasbonRinci || []).length) h += '<div class="gjiSub">Kasbon & bayar</div>' + o.kasbonRinci.map(function (k, iK) { return baris((k.jenis === 'BAYAR' ? 'Bayar · ' : '') + (k.tgl || ''), rp(k.jenis === 'BAYAR' ? -k.jumlah : k.jumlah), [k.ket || '', PR.kas[iK] || ''].filter(String).join(' · ')); }).join('') + (o.kasbonRetur ? baris('Kasbon dari retur', rp(o.kasbonRetur), PR.retur) : '');
       if ((o.lambungList || []).length > 1) h += baris('Lambung', o.lambungList.join(', '));
       if (o.nik) h += baris('NIK / kartu', o.nik);
-      h += '</div>';
     }
-    return h + '</button>';
+    return h;
   }
   function kartuUnit(u) {
     var kunci = 'u:' + u.lambung, buka = !!terbuka[kunci], hb = (u.minus || 0) > 0 || (u.bersih <= 0 && u.dipotong > 0), UD = ((H && H.driver) || []).filter(function (o) { return (u.driver || []).indexOf(o.driver) >= 0; }), UM = minusL(UD);
@@ -348,21 +369,143 @@
     }).join('');
     return h + '</div>';
   }
+  /* ---------- gaya-a-gaji-17des: layar gaya A (pustaka WHL_3D). Angka, hak, dan panggilan server sama dengan layar lama. ---------- */
+  function W3() { return window.WHL_3D && window.WHL_3D.kepala ? window.WHL_3D : null; }
+  function majuG(x, dari) { var W = W3(); if (!W || !lapisEl) return; W.ganti(lapisEl, function () { tumpukG.push(x); gambarA(true); }, { arah: 'maju', dari: dari }); if (x.k === 'a') { ARS.buka = x.id; if (!ARS.isi[x.id] && !ARS.memuat) arsipPanggil(x.id); } }
+  function mundurG() { var W = W3(); if (!W || !lapisEl) return; W.ganti(lapisEl, function () { tumpukG.pop(); gambarA(true); }, { arah: 'mundur' }); }
+  function gambarA(baru) {
+    var W = W3(), g0 = lapisEl.querySelector('.w3-gulir'), y = g0 ? g0.scrollTop : 0, top = tumpukG[tumpukG.length - 1];
+    lapisEl.classList.add('w3-layar'); lapisEl.innerHTML = top ? rinciA(top) : utamaA();
+    var g1 = lapisEl.querySelector('.w3-gulir'); if (g1 && !baru) g1.scrollTop = y; W.paralaks(lapisEl);
+  }
+  function nomA(n, hb) { return '<span class="gjiNom' + (n < 0 ? ' minus' : n > 0 && !hb ? ' plus' : '') + '">' + esc(rpS(n)) + '</span>'; }
+  function selA(l, isi, kelas) { return '<div class="' + (kelas || '') + '"><small>' + esc(l) + '</small><b>' + isi + '</b></div>'; }
+  function kepalaA(o) { var W = W3(); return W.kepala(Object.assign({ kembali: 'data-g="kembali"', kananHtml: '<button type="button" class="w3-pilK gjiSegar' + (memuat ? ' putar' : '') + '" data-g="segar" aria-label="Hitung ulang">' + W.ikon('segar') + '</button>' }, o)); }
+  function rangkaA(kp, isi) { return '<div class="w3-gulir">' + kepalaA(kp) + '<main class="w3-isi' + (kp.angkaHtml ? ' w3-naik' : '') + (memuat && H ? ' gjiRedup' : '') + '">' + isi + '</main></div>'; }
+  function utamaA() {
+    var W = W3(), per = (H && H.periodes) || [], h = '', kp = { judul: gajiOk() ? 'Gaji driver' : 'Cicilan karyawan', kecil: gajiOk() ? 'Perkiraan' : 'Rekap HRD', gambar: gajiOk() ? 'gaji' : 'hp', ikon: 'dompet' };
+    if (per.length) h += W.chip(per.slice(0, 6).map(function (p) { return { t: bulanPendek(p), attr: 'data-g="per:' + esc(p) + '"', on: p === (H && H.periode) }; }));
+    if (galat && !H) return rangkaA(kp, h + W.gagal({ judul: 'Gaji driver belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-g="ulang"' } }));
+    if (!H) return rangkaA(kp, h + '<p class="w3-ket">' + (gajiOk() ? 'Menghitung gaji driver…' : 'Memuat cicilan karyawan…') + ' Pertama kali bisa 20–40 detik (server membaca DO, kasbon, cicilan).</p>' + W.memuat(4));
+    if (galat) h += W.pesan('salah', 'Angka dari muatan sebelumnya', esc(galat));
+    h += H.tutupBuku ? W.pesan('baik', 'Gaji ' + bulan(H.periode) + ' sudah tutup buku', 'Angka FINAL.') : W.pesan('awas', 'Angka PERKIRAAN', 'Dihitung dari DO yang sudah masuk, berubah tiap hari sampai tutup buku.');
+    if (H.statusBayar) { var SBp = H.statusBayar, nB = (H.driver || []).reduce(function (s, o) { return s + (Number(o.ritDibayar) || 0); }, 0), nR = (H.driver || []).reduce(function (s, o) { return s + (Number(o.rit) || 0); }, 0), lunas = nR && nB >= nR;
+      h += W.pesan(lunas ? 'baik' : 'awas', lunas ? 'Gaji ' + bulan(H.periode) + ' sudah dibayar' : num(nB) + ' dari ' + num(nR) + ' rit sudah dibayar', esc(SBp.gpe ? 'Rekap GPE diunggah (' + num(SBp.gpe.n) + ' rit).' : 'Dicocokkan dengan GPE di akhir bulan.')); }
+    if (!H.terbawaSiap && H.terbawaMulai && H.periode > H.terbawaMulai) h += W.pesan('awas', 'Bulan lalu belum tutup buku', 'Sisa kasbon terbawa belum ikut dihitung.');
+    if (!gajiOk()) {
+      var LS = H.staf || []; kp.label = 'Potong cicilan HP · ' + bulan(H.periode); kp.angkaHtml = '<b>' + W.rupiah(LS.reduce(function (s, c) { return s + (Number(c.potong) || 0); }, 0)) + '</b>'; kp.ketHtml = esc(LS.length + ' karyawan');
+      return rangkaA(kp, h + '<button type="button" class="w3-kedua gjiLebar" data-g="rekapStaf">' + W.ikon('unduh') + ' Rekap PDF untuk HRD · ' + esc(bulan(H.periode)) + '</button><div id="gjiDaftar">' + stafA() + '</div><p class="w3-ket gjiKakiA">Rekap potongan cicilan HP karyawan untuk HRD. Gaji karyawan tidak dihitung sistem.</p>');
+    }
+    var T = H.total || {}, DL = H.driver || [];
+    var sisaTot = DL.length ? DL.reduce(function (s, o) { return s + sisaTampil(o); }, 0) : Math.max(0, T.bersih), nHabis = DL.length ? DL.filter(habis).length : T.minus, MN = minusL(DL);
+    kp.label = (H.tutupBuku ? 'Sisa gaji' : 'Perkiraan sisa gaji') + ' · ' + bulan(H.periode); kp.angkaHtml = '<b>' + W.rupiah(sisaTot) + '</b>';
+    kp.ketHtml = esc(num(T.driver) + ' driver · ' + num(T.rit) + ' rit' + (T.tunggu ? ' · ' + num(T.tunggu) + ' trip gantung, belum dihitung' + (T.tungguUj != null ? ' · UJ ' + rp(T.tungguUj) + ' · ' + num(T.tungguSolar) + ' L' : '') : '') + (H.tutupBuku ? ' · Final, sudah tutup buku' : H.statusBayar && H.statusBayar.gpe ? ' · File GPE sudah masuk, sedang dicocokkan' : ''));
+    h += '<div class="w3-kotak gjiA4">' + selA('Gaji kotor', W.rupiah(T.gajiKotor)) + selA('Dipotong', W.rupiah(T.dipotong)) + selA('Cicilan HP', W.rupiah(T.potCicilan)) + selA('Kasbon', W.rupiah((Number(T.potKasbon) || 0) - (Number(T.potUj) || 0)))
+      + (T.terbawa ? selA('Kasbon terbawa', W.rupiah(T.terbawa), 'kuning') : '')
+      + (MN.n ? '<div class="merah"><small>Gaji minus, ' + num(MN.n) + ' driver</small><b>' + esc(rpS(MN.rp)) + '</b><small>dibawa ke bulan depan, tidak mengurangi sisa gaji di atas</small></div>' : nHabis ? selA('Sisa gaji Rp 0', esc(num(nHabis) + ' driver'), 'merah') : '') + '</div>';
+    var tabs = [['driver', 'Per driver'], ['unit', 'Per unit']]; if (stafOk()) tabs.push(['staf', 'Cicilan karyawan']);
+    var ai = Math.max(0, tabs.map(function (t) { return t[0]; }).indexOf(tab));
+    h += W.tab(tabs.map(function (t) { return { t: t[1], attr: 'data-g="tab:' + t[0] + '"' }; }), ai) + '<div class="w3-kubus"><div>'
+      + (tab !== 'staf' ? '<div class="gjiCariA">' + W.ikon('cari') + '<input id="gjiCari" class="w3-isian" type="search" autocomplete="off" placeholder="Cari nama driver / lambung" value="' + esc(cari) + '"></div>' : '<button type="button" class="w3-kedua gjiLebar" data-g="rekapStaf">' + W.ikon('unduh') + ' Rekap PDF untuk HRD</button>')
+      + '<div id="gjiDaftar">' + daftarA() + '</div></div></div>';
+    if (tab !== 'staf') h += catatanStafA() + arsipA();
+    h += '<p class="w3-ket gjiKakiA">Angka perkiraan dari server (rumus sama dengan Gaji di Input DO). Sisa gaji minus = yang dibayar Rp 0 dan kekurangannya dibawa ke bulan depan. Jumlah di atas hanya yang dibayar. Dihitung ' + esc(String(H.diambil || '-')) + ' WIB' + (H.dariCache ? ' (simpanan ≤10 menit, tekan tombol putar untuk hitung ulang)' : '') + '.</p>';
+    return rangkaA(kp, h);
+  }
+  function kartuDriverA(o) {
+    var W = W3(), s = sisaAsli(o), hb = habis(o), lc = hb ? [s < 0 ? 'Gaji minus' : (Number(o.gajiKotor) || 0) > 0 ? 'Habis dipotong' : 'Belum ada gaji', 'merah'] : o.ritDibayar != null && o.rit ? (o.ritDibayar >= o.rit ? ['Dibayar', 'hijau'] : ['Belum dibayar', 'abu']) : null;
+    return W.kartu({ attr: 'data-g="gd:' + esc(o.driver) + '"', nama: o.driver, ket: (o.lambung || 'tanpa lambung') + ' · ' + num(o.rit) + ' rit · ' + num(o.ton, 2) + ' t' + (o.tunggu ? ' · ' + num(o.tunggu) + ' gantung' : ''), lencana: lc, angkaHtml: nomA(s, hb),
+      isiHtml: o.terbawa > 0 ? '<span class="gjiKetA kuning">↪ ' + esc(((o.gajiKotor || 0) < 0 ? 'Gaji minus, terbawa' : 'Sisa kasbon terbawa') + ' ke bulan depan ' + rp(o.terbawa)) + '</span>' : '' });
+  }
+  function unitA(u) { var UD = ((H && H.driver) || []).filter(function (o) { return (u.driver || []).indexOf(o.driver) >= 0; }); return { D: UD, M: minusL(UD) }; }
+  function nomUnitA(u, UM) { return UM.n && !(u.bersih > 0) ? nomA(UM.rp) : nomA(Math.max(0, u.bersih)); }
+  function kartuUnitA(u) {
+    var W = W3(), UM = unitA(u).M;
+    return W.kartu({ attr: 'data-g="gu:' + esc(u.lambung) + '"', nama: u.lambung, ket: (u.driver || []).length + ' driver · ' + num(u.rit) + ' rit · ' + num(u.ton, 2) + ' t', tanpaFoto: true, lencana: u.minus ? [u.minus + ' minus', 'merah'] : null, angkaHtml: nomUnitA(u, UM),
+      isiHtml: (UM.n && u.bersih > 0 ? '<span class="gjiKetA merah">' + esc(UM.n + ' driver ' + rpS(UM.rp)) + '</span>' : '') + (u.terbawa > 0 ? '<span class="gjiKetA kuning">↪ ' + esc('Sisa kasbon terbawa ' + rp(u.terbawa)) + '</span>' : '') });
+  }
+  function daftarA() {
+    if (!H) return ''; var W = W3();
+    if (tab === 'staf') return stafA();
+    if (tab === 'unit') {
+      var U = (H.unit || []).map(function (u) { return Object.assign({ driverList: u.driver }, u); }).filter(cocok);
+      if (!U.length) return W.kosong({ gambar: 'truk', judul: cari ? 'Tidak ada unit yang cocok' : 'Belum ada data unit', ket: cari ? 'Coba kata lain.' : 'Belum ada data unit di periode ini.' });
+      return '<p class="w3-ket gjiJml">' + U.length + ' unit</p>' + U.map(kartuUnitA).join('');
+    }
+    var D = (H.driver || []).slice().sort(function (a, b) { return String(a.driver).localeCompare(String(b.driver)); }).filter(cocok);
+    if (!D.length) return W.kosong({ gambar: 'gaji', judul: cari ? 'Tidak ada driver yang cocok' : 'Belum ada ritase', ket: cari ? 'Coba kata lain.' : 'Belum ada ritase di periode ini.' });
+    return '<p class="w3-ket gjiJml">' + D.length + ' driver' + (cari ? ' cocok' : '') + '</p>' + D.map(kartuDriverA).join('');
+  }
+  function stafA() {
+    var W = W3(), L = H.staf || [];
+    if (!L.length) return W.kosong({ gambar: 'hp', judul: 'Belum ada cicilan HP karyawan', ket: 'Belum ada cicilan HP karyawan di ' + bulan(H.periode) + '.' });
+    var tot = L.reduce(function (s, c) { return s + (Number(c.potong) || 0); }, 0);
+    return '<p class="w3-ket gjiJml">' + L.length + ' karyawan · potong bulan ini ' + esc(rp(tot)) + '</p>' + L.map(function (c) {
+      var tunggu = /MENUNGGU/.test(c.status), ket = [c.ajuan ? c.status : '', c.nrp || '', c.jabatan || '', c.barang, c.ke ? 'cicilan ' + c.ke + ' / ' + c.n : '', 'sisa utang ' + rp(c.sisa)].filter(Boolean).join(' · ');
+      return W.kartu({ nama: c.nama, ket: ket, lencana: c.ajuan ? null : [c.status, tunggu ? '' : 'abu'], angkaHtml: W.rupiah(c.potong), tombol: c.ajuan ? { t: 'Surat', attr: 'data-g="surat:' + esc(c.ajuan) + '"' } : null });
+    }).join('');
+  }
+  function catatanStafA() {
+    var C = H && Array.isArray(H.catatanStaf) ? H.catatanStaf : []; if (!C.length || !bolehLihatCatatan()) return '';
+    return W3().pesan('salah', 'Catatan atas nama staf (' + C.length + ')', 'Tidak dihitung sebagai gaji driver. Cek apakah DO / voucher ini salah nama.' + C.map(function (c) {
+      var V = (Array.isArray(c.voucher) ? c.voucher : []).map(teksVoucher).filter(Boolean), Tr = Array.isArray(c.trip) ? c.trip.length : 0;
+      return '<br><b>' + esc(c.nama || '-') + '</b> · ' + num(c.rit || Tr || 0) + ' rit' + (c.gajiKotor ? ' · kotor ' + esc(rp(c.gajiKotor)) : '') + (c.potongan ? ' · potongan ' + esc(rp(c.potongan)) : '') + (V.length ? ' · Voucher: ' + V.map(esc).join(', ') : '');
+    }).join(''));
+  }
+  function arsipA() {
+    if (!arsipPunya()) return ''; var W = W3(), h = '<section class="w3-kotak gjiBagA"><h3 class="w3-label">Arsip gaji (beku, sudah tutup buku)</h3>';
+    if (ARS.galat) h += W.pesan('salah', 'Arsip belum bisa dibuka', esc(ARS.galat));
+    if (!ARS.daftar) return h + '<button type="button" class="w3-kedua gjiLebar" data-g="arsip">' + (ARS.memuat ? 'Memuat…' : W.ikon('jam') + ' Lihat arsip bulan yang sudah dibayar') + '</button></section>';
+    if (!ARS.daftar.length) return h + '<p class="w3-ket">Belum ada bulan yang tutup buku. Arsip dibuat otomatis saat gaji ditandai dibayar di Input DO.</p></section>';
+    return h + ARS.daftar.map(function (a) { return W.baris({ attr: 'data-g="ga:' + esc(a.periode) + '"', nama: bulan(a.periode), ket: num(a.driver) + ' driver · ' + num(a.rit) + ' rit · ditutup ' + String(a.waktu || '').slice(0, 16), tanpaFoto: true, kananHtml: '<b class="gjiNom">' + W.rupiah(a.bersih) + '</b>' }); }).join('') + '</section>';
+  }
+  function rinciA(x) {
+    var W = W3(), kp = { judul: '', kecil: '' }, h = '';
+    if (!H) return rangkaA({ judul: 'Rincian' }, W.memuat(3));
+    if (x.k === 'd') {
+      var o = (H.driver || []).filter(function (d) { return d.driver === x.id; })[0];
+      if (!o) return rangkaA({ judul: x.id, kecil: 'Rincian gaji' }, W.kosong({ gambar: 'gaji', judul: 'Driver tidak ada di periode ini', ket: 'Pilih periode lain atau kembali ke daftar.' }));
+      var s = sisaAsli(o), potKas = (Number(o.potKasbon) || 0) + (Number(o.kasbonMasuk) || 0) - (Number(o.potUj) || 0);
+      kp = { judul: o.driver, kecil: (o.lambung || 'tanpa lambung') + ' · ' + bulan(H.periode), gambar: 'gaji', ikon: 'dompet', label: H.tutupBuku ? 'Sisa gaji' : 'Sisa gaji (perkiraan)', angkaHtml: '<b>' + esc(rpS(s)) + '</b>', ketHtml: esc(num(o.rit) + ' rit · ' + num(o.ton, 2) + ' t' + (o.tunggu ? ' · ' + num(o.tunggu) + ' trip gantung' : '')) };
+      h += '<div class="w3-kotak gjiA4">' + selA('Gaji kotor', W.rupiah(o.gajiKotor)) + selA('Cicilan HP', W.rupiah(o.potCicilan)) + selA('Kasbon', W.rupiah(potKas)) + '</div>';
+      if (s < 0) h += W.pesan('awas', 'Yang dibayar ' + rp(sisaTampil(o)), 'Kekurangannya dibawa ke bulan depan.');
+      return rangkaA(kp, h + '<section class="w3-kotak gjiRinciA">' + rinciIsi(o) + '</section>');
+    }
+    if (x.k === 'u') {
+      var u = (H.unit || []).filter(function (v) { return v.lambung === x.id; })[0];
+      if (!u) return rangkaA({ judul: x.id, kecil: 'Rincian unit' }, W.kosong({ gambar: 'truk', judul: 'Unit tidak ada di periode ini', ket: 'Pilih periode lain atau kembali ke daftar.' }));
+      var UA = unitA(u);
+      kp = { judul: u.lambung, kecil: 'Per unit · ' + bulan(H.periode), gambar: 'truk', ikon: 'truk', label: 'Sisa gaji unit', angkaHtml: '<b>' + esc(UA.M.n && !(u.bersih > 0) ? rpS(UA.M.rp) : rp(Math.max(0, u.bersih))) + '</b>', ketHtml: esc((u.driver || []).length + ' driver · ' + num(u.rit) + ' rit · ' + num(u.ton, 2) + ' t') };
+      h += '<div class="w3-kotak gjiA4">' + selA('Gaji kotor', W.rupiah(u.gajiKotor)) + selA('Cicilan HP', W.rupiah(u.potCicilan)) + selA('Kasbon', W.rupiah(u.potKasbon)) + (UA.M.n && u.bersih > 0 ? '<div class="merah"><small>Gaji minus</small><b>' + esc(UA.M.n + ' driver ' + rpS(UA.M.rp)) + '</b></div>' : '') + '</div>';
+      if (u.terbawa > 0) h += W.pesan('awas', 'Sisa kasbon terbawa ' + rp(u.terbawa), '');
+      h += '<section class="w3-kotak gjiBagA"><h3 class="w3-label">Driver di unit ini</h3>' + UA.D.map(function (o) { return W.baris({ attr: 'data-g="gd:' + esc(o.driver) + '"', nama: o.driver, ket: num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + (o.terbawa > 0 ? ' · terbawa ' + rp(o.terbawa) : ''), kananHtml: nomA(sisaAsli(o), habis(o)) }); }).join('') + '</section>';
+      return rangkaA(kp, h);
+    }
+    var a = (ARS.daftar || []).filter(function (v) { return v.periode === x.id; })[0] || { periode: x.id }, z = ARS.isi[x.id], q = String(cari || '').trim().toUpperCase();
+    kp = { judul: bulan(x.id), kecil: 'Arsip gaji beku', gambar: 'dokumen', ikon: 'dokumen', label: 'Ditransfer', angkaHtml: a.bersih != null ? '<b>' + W.rupiah(a.bersih) + '</b>' : '', ketHtml: a.driver != null ? esc(num(a.driver) + ' driver · ' + num(a.rit) + ' rit · ditutup ' + String(a.waktu || '').slice(0, 16)) : '' };
+    if (ARS.galat) h += W.pesan('salah', 'Arsip belum bisa dibuka', esc(ARS.galat));
+    if (!z) return rangkaA(kp, h + (ARS.memuat ? W.memuat(3) : W.kosong({ gambar: 'dokumen', judul: 'Arsip belum termuat', ket: '', tombol: { t: 'Coba lagi', attr: 'data-g="arsipUlang"' } })));
+    var DZ = (z.driver || []).filter(function (o) { return !q || String(o.driver).toUpperCase().indexOf(q) > -1 || String(o.lambung || '').toUpperCase().indexOf(q) > -1; });
+    if (q) h += '<p class="w3-ket gjiJml">Saringan "' + esc(cari) + '": ' + DZ.length + ' driver</p>';
+    return rangkaA(kp, h + '<section class="w3-kotak gjiBagA">' + DZ.map(function (o) { return W.baris({ nama: o.driver, ket: num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + ' · dipotong ' + rp(o.dipotong) + (o.terbawa ? ' · terbawa ' + rp(o.terbawa) : '') + (o.rekAda ? '' : ' · belum ada rekening'), kananHtml: '<b class="gjiNom">' + W.rupiah(o.bersih) + '</b>' }); }).join('') + '</section>');
+  }
   function klik(ev) {
     var b = ev.target.closest('[data-g]'); if (!b || !lapisEl || !lapisEl.contains(b)) return;
     var n = b.getAttribute('data-g');
-    if (n === 'kembali') { tutup(); return; }
+    if (n === 'kembali') { if (W3() && tumpukG.length) { mundurG(); return; } tutup(); return; }
+    if (/^g[dua]:/.test(n)) { majuG({ k: n.charAt(1), id: n.slice(3) }, b.closest('.w3-kartu,.w3-baris') || b); return; } /* gaya-a-gaji-17des */
     if (n === 'segar') { if (!memuat) muat(true); return; }
     if (n === 'ulang') { muat(false); return; }
     if (n.indexOf('per:') === 0) { periode = n.slice(4); terbuka = {}; muat(false); if (R.getar) R.getar(); return; }
-    if (n.indexOf('tab:') === 0) { tab = n.slice(4); terbuka = {}; lapis(); if (R.getar) R.getar(); return; }
+    if (n.indexOf('tab:') === 0) { var tL = tab; tab = n.slice(4); terbuka = {}; if (W3() && tL !== tab) { var urut = ['driver', 'unit', 'staf']; W3().pindahTab(lapisEl, function () { gambarA(false); }, urut.indexOf(tab) > urut.indexOf(tL) ? 1 : -1); } else lapis(); if (R.getar) R.getar(); return; }
     if (n.indexOf('buka:') === 0) { var k = n.slice(5); terbuka[k] = !terbuka[k]; lapis(); return; }
     if (n === 'rekapStaf') { ambilPdf(API.Pusat.cicilanStafPdf(sesi(), H ? H.periode : '')); return; }
     if (n.indexOf('surat:') === 0) { ambilPdf(API.Pusat.kasbonPdf(sesi(), n.slice(6))); return; }
-    if (n === 'arsip') { if (!ARS.memuat) arsipPanggil(''); return; } /* gaji-app-ikut-rombak-3des */
+    if (n === 'arsip') { if (!ARS.memuat) arsipPanggil(''); return; }
+    if (n === 'arsipUlang') { var tA = tumpukG[tumpukG.length - 1]; if (tA && !ARS.memuat) arsipPanggil(tA.id); return; } /* gaya-a-gaji-17des */ /* gaji-app-ikut-rombak-3des */
     if (n.indexOf('arsipBuka:') === 0) { var pA = n.slice(10); ARS.buka = ARS.buka === pA ? '' : pA; if (ARS.buka && !ARS.isi[pA]) arsipPanggil(pA); else lapis(); return; }
   }
-  function kembali() { if (!lapisEl) return false; tutup(); return true; }
-  function lupakan() { SIMPAN = {}; H = null; galat = ''; periode = ''; cari = ''; tab = 'driver'; AKSES = null; if (lapisEl) tutup(); }
+  function kembali() { if (!lapisEl) return false; if (W3() && tumpukG.length) { mundurG(); return true; } tutup(); return true; }
+  function lupakan() { SIMPAN = {}; H = null; galat = ''; periode = ''; cari = ''; tab = 'driver'; AKSES = null; tumpukG = []; if (lapisEl) tutup(); }
   window.WHL_GAJI = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, bukaPdf: bukaPdf, judul: judul, pramuat: pramuat, /* percepat-app-16nov A5 */ akses: function (S) { return aksesBaru() ? akses(S) : null; }, muatAkses: muatAkses };
 })();

@@ -226,3 +226,8 @@ html[data-tema="gelap"] .w3-k em[style*="#b91c1c"]{color:#ffa29c!important}html[
 /* layar masuk dan pilih site */
 #layarLogin,#layarMuat{background:repeating-linear-gradient(118deg,rgba(255,255,255,.05) 0 1px,transparent 1px 26px),radial-gradient(110% 55% at 96% 4%,var(--w3-c) 0,rgba(0,0,0,0) 60%),linear-gradient(168deg,var(--w3-a),var(--w3-b) 78%)!important}
 #layarLogin .kartu{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));color:var(--w3-tk);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 26px 50px -10px rgba(0,8,28,.65)}#layarLogin .tUtama{min-height:56px;border-radius:19px;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.5) inset,0 5px 0 var(--w3-u3),0 16px 22px -8px rgba(8,30,70,.6)}#layarLogin .tUtama:active{transform:translateY(4px);box-shadow:0 1px 0 var(--w3-u3)}#layarLogin input:not([type=checkbox]){min-height:54px;border-radius:16px;box-shadow:0 2px 4px rgba(10,30,70,.16) inset}
+
+/* kepala pendek bergambar (tanpa angka besar): gambar kecil di kanan, tidak terpotong di atas (17 Des) */
+.w3-kepala.adaB.tanpaT .w3-benda{height:60px;max-height:60px;max-width:72px;width:auto;object-fit:contain;bottom:auto;top:calc(10px + env(safe-area-inset-top));right:max(14px,calc(50% - 310px))}
+.w3-kepala.adaB.tanpaT .w3-atas{padding-right:70px}
+@media(max-width:350px){.w3-kepala.adaB.tanpaT .w3-benda{height:48px;max-height:48px;max-width:56px}.w3-kepala.adaB.tanpaT .w3-atas{padding-right:56px}}
