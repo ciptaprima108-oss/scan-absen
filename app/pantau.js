@@ -178,7 +178,7 @@
     var i2 = lb.querySelector('.w3-gulir'); if (i2) i2.scrollTop = y; W.paralaks(lb);
     if (k === 'forum' && atas && i2) setTimeout(function () { i2.scrollTop = i2.scrollHeight; }, 60);
   }
-  function subJudul(k) { var D = DATA[k === 'poin' ? 'poin|' + POIN.minggu : k]; if (k === 'forum') return 'Baca saja, ' + (D && D.dihitung ? 'diperbarui ' + D.dihitung : 'memuat…'); if (k === 'poin') return 'Baca saja, papan yang sama dengan karyawan'; return D && D.label ? 'Hari tambang ' + D.label : 'Ringkasan berkala, lihat saja'; }
+  function subJudul(k) { var D = DATA[k === 'poin' ? 'poin|' + POIN.minggu : k]; if (k === 'forum') return 'Baca saja, ' + (D && D.dihitung ? 'diperbarui ' + D.dihitung : 'memuat…'); if (k === 'poin') return 'Baca saja, papan yang sama dengan karyawan'; if (D && D.label && /undefined|NaN/.test(D.label)) return D.isi && D.isi.bulan ? 'Bulan ' + D.isi.bulan : 'Ringkasan berkala, lihat saja'; return D && D.label ? 'Hari tambang ' + D.label : 'Ringkasan berkala, lihat saja'; }
   function tutupLembar() {
     if (!lembar) return; var L = lembar; lembar = null; layar = ''; if (LAP && LAP.gambar) try { URL.revokeObjectURL(LAP.gambar); } catch (e) { /* */ } LAP = null; lapMuat = '';
     L.latar.classList.remove('buka'); L.el.classList.remove('buka'); setTimeout(function () { try { L.latar.remove(); L.el.remove(); } catch (e) { /* */ } }, tenang() ? 0 : 420);

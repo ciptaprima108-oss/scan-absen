@@ -293,7 +293,7 @@
       if (d.ok === false) { lapis('Poin WHL', 'Tiket hadiah WHL', kosong('poin', 'Belum bisa dimuat', d.pesan || '', ['ulangPoin', 'Coba lagi'])); return; }
       lapis('Poin WHL', 'Tiket hadiah WHL', gambarPoin(d, false));
       if (gulirKe) { var el = lapisEl.querySelector('#pnTukarSaya'); if (el) el.scrollIntoView({ block: 'start' }); }
-    }, function (e) { if (lapisEl && layar === 'poin' && !(P && P.d && aktif())) lapis('Poin WHL', 'Tiket hadiah WHL', kosong('poin', 'Belum bisa dimuat', e.message, ['ulangPoin', 'Coba lagi'])); });
+    }, function (e) { if (!lapisEl || layar !== 'poin') return; if (P && P.d && aktif()) { lapis('Poin WHL', 'Tiket hadiah WHL', gambarPoin(P.d, true).replace('<br>Memperbarui…', '<br>Angka terakhir di HP ini. Server belum terjangkau.')); roti('Poin belum bisa diperbarui. ' + (e && e.message ? e.message : '')); } else lapis('Poin WHL', 'Tiket hadiah WHL', kosong('poin', 'Belum bisa dimuat', e.message, ['ulangPoin', 'Coba lagi'])); });
   }
   var LABEL_CARA = [['KUIS', 'Kuis 10 tercepat', 'driver'], ['P2H', 'P2H di GASPOL', 'driver'], ['ABSEN', 'Absen tepat', 'staf'], ['KM', 'Target KM harian', 'driver'], ['HAZARD', 'Hazard valid'], ['NOLINS', 'Nol insiden / minggu']]; /* v3.30 Reza: target harian = KM dari DO (server susulan-km: aturan.poin.KM; server lama RIT) */
   function gambarPoin(d, dariSimpan) {
