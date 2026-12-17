@@ -10,6 +10,7 @@
   var NB = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ik(n) { var W = window.WHL_3D; return W ? W.ikon(n) : ''; } /* gaya-a-d2-karyawan-15des */
   function aktif() { return !!(API && API.Pusat && API.Pusat.punya && API.Pusat.punya(FN)); }
   function tgl(t) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t || '')) ? (+t.slice(8, 10)) + ' ' + NB[+t.slice(5, 7) - 1] + ' ' + t.slice(0, 4) : '-'; }
   function samar(n) { n = String(n || ''); return n.length > 6 ? n.slice(0, 3) + '•'.repeat(Math.max(3, n.length - 6)) + n.slice(-3) : (n ? '•••' : '-'); }
@@ -28,17 +29,18 @@
       + '.bpjsK .bpjsKel{margin-top:12px;padding-top:10px;border-top:1px solid var(--garis)}.bpjsK .bpjsKel>small{font-size:12px;color:var(--redup);font-weight:800;text-transform:uppercase;letter-spacing:.6px}'
       + '.bpjsK .bpjsOrg{display:flex;align-items:center;gap:10px;padding:8px 0}.bpjsK .bpjsOrg+.bpjsOrg{border-top:1px dashed var(--garis)}.bpjsK .bpjsOrg div{min-width:0;flex:1}'
       + '.bpjsK .bpjsOrg b{font-size:14px;display:block;white-space:normal}.bpjsK .bpjsOrg span{font-size:12.5px;color:var(--redup)}.bpjsK .bpjsOrg em{font-style:normal;font-size:13.5px;font-weight:800;color:var(--tBiru);font-variant-numeric:tabular-nums;white-space:nowrap}'
-      + '.bpjsK.kosong{display:flex;align-items:center;gap:10px}.bpjsK.kosong .kecil{margin:0}';
+      + '.bpjsK.kosong,.w3-layar .kartu.bpjsK.kosong{display:flex;align-items:center;gap:12px}.bpjsK.kosong .kecil{margin:0}'
+      /* gaya-a-d2-karyawan-15des */ + '.w3-layar .bpjsK{padding:16px 18px}.w3-layar .bpjsK .bpjsIk,.bpjsK .bpjsIk.w3g{width:46px;height:46px;flex:0 0 46px;border-radius:16px;color:#fff;background:linear-gradient(180deg,#2cb673,#0b7a45);box-shadow:0 1.5px 0 rgba(255,255,255,.5) inset,0 -3px 0 rgba(0,0,0,.22) inset,0 9px 13px -6px rgba(8,30,70,.5)}.bpjsK .bpjsIk .w3-ik{width:25px;height:25px}.bpjsK .bpjsLihat{gap:6px;min-height:44px}.bpjsK .bpjsLihat .w3-ik{width:18px;height:18px}.w3-layar .bpjsK .bpjsAtas b{font-size:17px;font-weight:800}.w3-layar .bpjsK .bpjsAtas small{font-size:12.5px}.w3-layar .bpjsK .bpjsSel{border-radius:18px;padding:12px 14px;background:var(--w3-bg);box-shadow:0 2px 4px rgba(10,30,70,.12) inset}.w3-layar .bpjsK .bpjsSel small{font-size:12.5px}.w3-layar .bpjsK .bpjsSel b{font-size:16px;color:var(--w3-tk)}.w3-layar .bpjsK .bpjsKel{border-top-color:var(--w3-gr)}.w3-layar .bpjsK .bpjsKel>small{font-size:13.5px;text-transform:none;letter-spacing:0;color:var(--w3-tk)}.w3-layar .bpjsK .bpjsOrg b{font-size:14.5px}.w3-layar .bpjsK .bpjsOrg em{color:var(--w3-tk)}@media (max-width:340px){.bpjsK .bpjsAtas{flex-wrap:wrap}.bpjsK .bpjsLihat{margin-left:0;width:100%}}';
     document.head.appendChild(st);
   }
 
   function isi(k, id) {
     var M = MEMO[k], h = M && M.h;
-    if (!M || (!h && M.jalan)) return '<div class="kecil">Memuat data BPJS…</div>';
+    if (!M || (!h && M.jalan)) return '<div class="kecil" role="status">Memuat data BPJS…</div>';
     if (M.galat) return '<div class="kecil">' + esc(M.galat) + '</div><button type="button" class="tKecil" data-bpjs-aksi="ulang" data-bpjs-k="' + esc(k) + '" style="margin-top:8px">Coba lagi</button>';
     if (!h.ada) return null;
-    var g = '<div class="bpjsAtas"><span class="bpjsIk">🛡️</span><div><b>BPJS</b><small>' + (h.diri ? 'Data BPJS kamu' : 'Data BPJS ' + esc(h.id || id || '')) + ' · rahasia</small></div>'
-      + '<button type="button" class="tKecil bpjsLihat" data-bpjs-aksi="lihat" data-bpjs-k="' + esc(k) + '">' + (TAMPIL[k] ? '🙈 Sembunyikan' : '👁 Lihat') + '</button></div>'
+    var g = '<div class="bpjsAtas"><span class="bpjsIk w3g">' + ik('perisai') + '</span><div><b>BPJS</b><small>' + (h.diri ? 'Data BPJS kamu' : 'Data BPJS ' + esc(h.id || id || '')) + ' · rahasia</small></div>'
+      + '<button type="button" class="tKecil bpjsLihat" data-bpjs-aksi="lihat" data-bpjs-k="' + esc(k) + '">' + ik(TAMPIL[k] ? 'gembok' : 'mata') + (TAMPIL[k] ? 'Sembunyikan' : 'Lihat') + '</button></div>'
       + '<div class="bpjsGrid"><div class="bpjsSel tk"><small>BPJS TK (KPJ)</small><b>' + esc(nomor(k, h.kpj)) + '</b></div>'
       + '<div class="bpjsSel"><small>Kepesertaan TK</small><b>' + esc(h.tglTk ? tgl(h.tglTk) : '-') + '</b></div>'
       + '<div class="bpjsSel kes lebar"><small>BPJS Kesehatan (JKN)</small><b>' + esc(nomor(k, h.jkn)) + '</b></div></div>';
@@ -52,7 +54,7 @@
     var M = MEMO[k];
     if (M && M.h && M.h.nyala === false) return '';
     var dalam = isi(k, id);
-    if (dalam === null) return '<div class="kartu bpjsK kosong" data-bpjs="' + esc(k) + '"><span class="bpjsIk" style="width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--panel2)">🛡️</span><div><b>BPJS</b><div class="kecil">Data BPJS belum ada, hubungi admin.</div></div></div>';
+    if (dalam === null) return '<div class="kartu bpjsK kosong" data-bpjs="' + esc(k) + '"><span class="bpjsIk w3g" style="display:grid;place-items:center">' + ik('perisai') + '</span><div><b>BPJS</b><div class="kecil">Data BPJS belum ada, hubungi admin.</div></div></div>';
     return '<div class="kartu bpjsK" data-bpjs="' + esc(k) + '">' + dalam + '</div>';
   }
   function lukisUlang(k) {

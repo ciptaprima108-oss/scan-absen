@@ -6,9 +6,11 @@
  * Kolom pribadi disamarkan di SERVER untuk level "lihat" (app tidak pernah menerima nilai aslinya).
  * Data cuma di memori selama layar terbuka; dibuang lewat lupakan() saat Keluar / ganti akun. Tanpa alert/confirm/prompt.
  */
+/* gaya-a-d2-karyawan-15des (Sekar): semua layar memakai WHL_3D. Server, hak, samaran kolom pribadi, dan batas baris tidak berubah. */
 (function () {
   'use strict';
-  var API = window.WHL_API;
+  var API = window.WHL_API, W = window.WHL_3D, LAYAR = '', DALAM = 0, DARI = null, TINGKAT = { utama: 0, db: 1, tab: 2 };
+  var GB = { unit: 'truk', do: 'kertas', pos: 'kunciP', gps: 'pin', gudang: 'kotak', orang: 'helm', kimper: 'kartuN', ban: 'ban', p2h: 'cek', lain: 'lonceng', _arsip: 'kotak', _tabArsip: 'kotak' }, WG = [['#2478d4', '#0d4f9f'], ['#12a68c', '#076356'], ['#8a63e8', '#4a2ba0'], ['#e8762b', '#a83e08'], ['#e2556b', '#981f39'], ['#3aa7c9', '#14607c']];
   var CTX = null, lapisEl = null, layar = 'utama', D = null, galat = '', memuat = false, urutan = 0, urutanCari = 0;
   var Q = '', H = null, DB = null, T = null, MODAL = null, MODE = '', BUKA = {};
 
@@ -83,39 +85,44 @@
       '.pdbTbl th{position:sticky;top:0;background:var(--panel2);font-weight:800;z-index:2}.pdbTbl td:first-child,.pdbTbl th:first-child{position:sticky;left:0;background:var(--panel);z-index:1;color:var(--redup);font-weight:800}.pdbTbl th:first-child{z-index:3;background:var(--panel2)}',
       '.pdbTbl tr{cursor:pointer}.pdbTbl tbody tr:active td{background:var(--panel2)}',
       '.pdbHal{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:4px 0 12px}.pdbHal button{min-height:46px;border-radius:12px;font-size:14px;font-weight:800;border:1px solid var(--garis);background:var(--panel);color:var(--teks)}.pdbHal button[disabled]{opacity:.4}.pdbHal span{font-size:13px;font-weight:800;color:var(--redup);text-align:center;white-space:nowrap}',
-      '.pdbS{color:var(--redup)}.pdbS::after{content:" 🔒";font-size:10px}',
+      '.pdbS{color:var(--redup)}.pdbS::after{content:" (samar)";font-size:11px}',
       '.pdbModal{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}.pdbModal .kt{background:var(--bg);width:100%;max-width:620px;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.3);max-height:86%;overflow-y:auto}',
       '.pdbModal h3{margin:0 0 2px;font-size:17px;font-weight:900}.pdbModal .sb{font-size:12px;color:var(--redup);font-weight:700;margin-bottom:10px}',
       '.pdbRow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--garis);font-size:13.5px}.pdbRow:first-of-type{border-top:0}.pdbRow span{color:var(--redup);flex:0 0 40%;word-break:break-word}.pdbRow b{text-align:right;word-break:break-word;flex:1;font-weight:700}',
       '.pdbModal .tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pdbModal .tb button{min-height:50px;border-radius:14px;font-size:15px;font-weight:800;border:0}.pdbModal .tb .batal{background:var(--panel2);color:var(--teks)}.pdbModal .tb .ya{background:var(--utama);color:#fff}',
-      '@media (min-width:1000px), (min-width:768px) and (min-height:600px){.pdbModal{align-items:center}.pdbModal .kt{border-radius:22px}}' /* app-lemot-2des (Bugi #11) */
+      '@media (min-width:1000px), (min-width:768px) and (min-height:600px){.pdbModal{align-items:center}.pdbModal .kt{border-radius:22px}}' /* app-lemot-2des (Bugi #11) */,
+      /* gaya-a-d2-karyawan-15des */ '.pdbLapis.w3-layar{--panel:var(--w3-kr);--panel2:var(--w3-bg);--teks:var(--w3-tk);--redup:var(--w3-rd);--samar:var(--w3-rd);--garis:var(--w3-gr);--utama:var(--w3-tt);--bg:var(--w3-bg);--bayang:var(--w3-timbul)}.pdbLapis.w3-layar .isian{border:1.5px solid var(--w3-tp);border-radius:16px;background:var(--w3-kr);color:var(--w3-tk);min-height:52px;padding:12px 15px;font-size:16px;font-weight:600;font-family:inherit;box-shadow:0 2px 3px rgba(10,30,70,.1) inset;box-sizing:border-box;max-width:100%}.pdbLapis.w3-layar .isian:focus{outline:3px solid var(--w3-tt);outline-offset:1px}.pdbLapis.w3-layar .tUtama{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:8px 16px;border-radius:18px;font-weight:800;font-size:15.5px;text-align:center;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}.pdbLapis.w3-layar .tUtama:active{transform:translateY(3px)}.pdbLapis.w3-layar .tUtama:disabled{opacity:.6}.pdbLapis.w3-layar .tKecil{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;font-weight:800;font-size:13.5px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.pdbLapis.w3-layar .tKecil:active{transform:translateY(2px)}.pdbLapis.w3-layar .kartu{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);padding:16px 18px;margin:0 0 14px;display:block}.pdbLapis.w3-layar .segar.putar .w3-ik{animation:pdbPutar 1s linear infinite}.pdbLapis.w3-layar .pdbCari{position:relative;gap:10px;margin-bottom:14px}.pdbLapis.w3-layar .pdbCari>.w3-ik{position:absolute;left:15px;top:15px;color:var(--w3-rd);pointer-events:none}.pdbLapis.w3-layar .pdbCari input{min-height:52px;padding-left:46px;border-radius:18px}.pdbLapis.w3-layar .pdbCari button{min-height:52px;min-width:74px;padding:0 16px;border-radius:18px;text-align:center;font-size:15px;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}.pdbLapis.w3-layar .pdbCari button:active{transform:translateY(3px)}.pdbLapis.w3-layar .pdbKet,.pdbLapis.w3-layar .pdbJml{font-size:13px;margin:0 4px 12px}.pdbLapis.w3-layar .pdbGrup{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);margin-bottom:12px}.pdbLapis.w3-layar .pdbGrup>button{min-height:68px;padding:12px 16px;gap:13px}.pdbLapis.w3-layar .pdbGrup>button .ik{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,var(--pg1),var(--pg2));box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -3px 0 rgba(0,0,0,.2) inset,0 8px 12px -6px rgba(8,30,70,.5)}.pdbLapis.w3-layar .pdbGrup>button .ik .w3-ik{width:24px;height:24px}.pdbLapis.w3-layar .pdbGrup>button .nm{font-size:15.5px;font-weight:800}.pdbLapis.w3-layar .pdbGrup>button .jm{min-width:30px;text-align:center;padding:4px 9px;border-radius:99px;background:var(--w3-gr);color:var(--w3-tk);font-size:12.5px}.pdbLapis.w3-layar .pdbGrup .pn .w3-ik{width:20px;height:20px;display:block}.pdbLapis.w3-layar .pdbDb{padding:13px 16px;min-height:64px;border-top:1px solid var(--w3-gr)}.pdbLapis.w3-layar .pdbDb b{font-size:15px}.pdbLapis.w3-layar .pdbDb small{font-size:12.5px}.pdbLapis.w3-layar .pdbChips{gap:6px;margin-top:8px}.pdbLapis.w3-layar .pdbC{font-size:12px;padding:4px 10px;background:var(--w3-gr);color:var(--w3-tk)}.pdbLapis.w3-layar .pdbC.ok{background:#c9f2d9;color:#065c2b}.pdbLapis.w3-layar .pdbC.kng{background:#ffe9b8;color:#7a4700}.pdbLapis.w3-layar .pdbC.mrh{background:#ffd9d9;color:#9b1515}.pdbLapis.w3-layar .pdbInfo{border:0;border-radius:20px;padding:14px 16px;font-size:13.5px;margin-bottom:14px;background:#dfeaff;color:#12305f}.pdbLapis.w3-layar .pdbInfo.kng{background:#fff0cc;color:#5c3600}.pdbLapis.w3-layar .pdbInfo.mrh{background:#ffdede;color:#7c1010}.pdbLapis.w3-layar .pdbStat{font-size:14px;margin:0 4px 10px}.pdbLapis.w3-layar .pdbStat button{min-height:44px;padding:0 14px;border-radius:14px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.pdbLapis.w3-layar .pdbBar{height:12px;border-radius:12px;background:var(--w3-gr);box-shadow:0 2px 3px rgba(10,30,70,.22) inset;margin:0 2px 14px}.pdbLapis.w3-layar .pdbBar i{border-radius:12px;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.5) inset}.pdbLapis.w3-layar .pdbHasil{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);padding:16px 18px;margin-bottom:14px}.pdbLapis.w3-layar .pdbHasil .sb{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:700}.pdbLapis.w3-layar .pdbHasil h4{font-size:17px;font-weight:800}.pdbLapis.w3-layar .pdbF{font-size:13.5px;padding:4px 0}.pdbLapis.w3-layar .pdbAksi{gap:10px;margin-top:12px}.pdbLapis.w3-layar .pdbAksi button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border:0;border-radius:16px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.pdbLapis.w3-layar .pdbAksi .w3-ik{width:19px;height:19px}.pdbLapis.w3-layar .pdbBtn{min-height:54px;border:0;border-radius:18px;margin:0 0 14px;text-align:center;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.pdbLapis.w3-layar .pdbBtn.utama{color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}.pdbLapis.w3-layar .pdbBtn:active{transform:translateY(2px)}.pdbLapis.w3-layar .pdbBtn .w3-ik{width:20px;height:20px}.pdbLapis.w3-layar .pdbTabB .w3-meter{margin-top:9px}.pdbTabB .w3-baris .tx b{overflow-wrap:anywhere}.pdbLapis.w3-layar .pdbAlat{gap:10px;margin-bottom:12px}.pdbLapis.w3-layar .pdbSeg{gap:4px;padding:5px;border-radius:18px;background:var(--w3-kr);box-shadow:var(--w3-timbul)}.pdbLapis.w3-layar .pdbSeg button{min-height:44px;border-radius:14px;text-align:center;font-size:13.5px;font-weight:700}.pdbLapis.w3-layar .pdbSeg button.on{color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 -3px 0 rgba(0,0,0,.25) inset}.pdbLapis.w3-layar .pdbBrs{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);border-radius:20px;padding:13px 16px;margin-bottom:11px}.pdbLapis.w3-layar .pdbBrs .no{font-size:12px;font-weight:700}.pdbLapis.w3-layar :is(.pdbTbl,.pdbVTbl){border:0;border-radius:20px;background:var(--w3-kr);box-shadow:var(--w3-timbul);margin-bottom:14px}.pdbLapis.w3-layar :is(.pdbTbl,.pdbVTbl) thead th:not([data-w]){background:var(--w3-kr2)}.pdbLapis.w3-layar .pdbHal{gap:10px;margin:4px 0 16px}.pdbLapis.w3-layar .pdbHal button{min-height:52px;border:0;border-radius:17px;text-align:center;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.pdbLapis.w3-layar .pdbModal{z-index:8;background:rgba(2,9,22,.62)}.pdbLapis.w3-layar .pdbModal .kt{background:var(--w3-kr);border-radius:28px 28px 0 0;max-width:640px;padding:24px 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;animation:pdbNaik .3s cubic-bezier(.2,.78,.2,1) both}@keyframes pdbNaik{from{transform:perspective(900px) translate3d(0,60%,0) rotateX(-18deg);opacity:0}}.pdbLapis.w3-layar .pdbModal h3{font-size:20px;font-weight:800}.pdbLapis.w3-layar .pdbModal .sb{font-size:13px}.pdbLapis.w3-layar .pdbRow{padding:11px 0;font-size:14.5px}.pdbLapis.w3-layar .pdbModal .tb{gap:10px;margin-top:18px}.pdbLapis.w3-layar .pdbModal .tb button{min-height:56px;border-radius:18px;text-align:center;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.pdbLapis.w3-layar .pdbModal .tb .ya{color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}@media (prefers-reduced-motion:reduce){.pdbLapis.w3-layar .pdbModal .kt{animation:none}}@media (min-width:1000px),(min-width:768px) and (min-height:600px){.pdbLapis.w3-layar .pdbModal .kt{border-radius:28px}}@media (min-width:900px){.pdbDua{columns:2;column-gap:14px}.pdbDua>*{break-inside:avoid}}'
     ].join('');
     document.head.appendChild(st);
   }
 
   /* ---------- lapis ---------- */
-  function judul() {
-    if (layar === 'db') return ['Database', DB && DB.db ? DB.db.n : 'Database'];
-    if (layar === 'tab') return [T && T.dbn ? T.dbn : 'Database', T ? T.tab : ''];
-    return [level() === 'penuh' ? 'Semua database WHL · baca saja' : 'Database WHL · baca saja', 'Database'];
+  function kepala() {
+    var kb = 'data-p="kembali"';
+    if (layar === 'db') {
+      var d = DB && (DB.db || DB.x), n = DB && DB.tabs ? DB.tabs.length : 0, bar = DB && DB.tabs ? DB.tabs.reduce(function (a, t) { return a + (Number(t.baris) || 0); }, 0) : 0;
+      return W.kepala({ judul: d ? d.n : 'Database', kecil: 'Database', kembali: kb, gambar: 'database', ikon: 'database', label: DB && DB.tabs ? n + ' tab aktif' : 'Isi database', angkaHtml: '<b>' + (DB && DB.tabs ? angka(bar) + ' baris' : DB && DB.galat ? 'Belum terbuka' : 'Memuat…') + '</b>' });
+    }
+    if (layar === 'tab') return W.kepala({ judul: T ? T.tab : '', kecil: T && T.dbn ? T.dbn : 'Database', kembali: kb, pendek: 1 });
+    var A = (D && D.db) || [], nA = A.filter(function (x) { return x.st === 'arsip'; }).length, penuh = level() === 'penuh';
+    return W.kepala({ judul: 'Database', kecil: penuh ? 'Semua database WHL, baca saja' : 'Database WHL, baca saja', kembali: kb, gambar: 'database', ikon: 'database', label: D ? 'Database aktif' : 'Daftar database', angkaHtml: '<b>' + (D ? A.length - nA : galat ? 'Belum termuat' : 'Memuat…') + '</b>',
+      isiHtml: D ? W.palang([[A.length - nA, '#4fdc92', 'aktif'], [nA, '#ffd35c', 'arsip']]) : '', kananHtml: H ? '' : '<button type="button" class="w3-bulat segar' + (memuat ? ' putar' : '') + '" data-p="segar" aria-label="Muat ulang">' + W.ikon('segar') + '</button>' });
   }
   function lapis() {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
     if (!lapisEl) {
-      pasangGaya();
-      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis pdbLapis'; document.body.appendChild(lapisEl);
+      pasangGaya(); LAYAR = ''; DALAM = 0;
+      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis pdbLapis w3-layar'; document.body.appendChild(lapisEl);
       requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klik); lapisEl.addEventListener('input', ketik); lapisEl.addEventListener('submit', kirimForm);
     }
     lapisEl.classList.toggle('pdbLebar', layar === 'tab');
-    var gulir = lapisEl.querySelector('.ksnIsi'), y = gulir ? gulir.scrollTop : 0, J = judul();
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-p="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(J[0]) + '<b>' + esc(J[1]) + '</b></div><span class="sp"></span>'
-      + (layar === 'utama' && !H ? '<button type="button" class="kb segar' + (memuat ? ' putar' : '') + '" data-p="segar" aria-label="Muat ulang">⟳</button>' : '') + '</div>'
-      + '<div class="ksnIsi">' + (layar === 'db' ? isiDb() : layar === 'tab' ? isiTab() : isiUtama()) + '</div>'
-      + (MODAL ? htmlModal() : '');
-    var g2 = lapisEl.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
+    var gulir = lapisEl.querySelector('.w3-gulir'), y = gulir ? gulir.scrollTop : 0, a = LAYAR ? TINGKAT[layar] - TINGKAT[LAYAR] : 0, pindah = !!LAYAR && LAYAR !== layar; LAYAR = layar;
+    var gambar = function () { lapisEl.innerHTML = '<div class="w3-gulir">' + kepala() + '<main class="w3-isi' + (layar === 'tab' ? '' : ' w3-naik') + '" style="padding-bottom:calc(30px + env(safe-area-inset-bottom))">' + (layar === 'db' ? isiDb() : layar === 'tab' ? isiTab() : isiUtama()) + '</main></div>' + (MODAL ? htmlModal() : ''); };
+    if (a > 0) { DALAM++; W.ganti(lapisEl, gambar, { arah: 'maju', dari: DARI }); } else if (a < 0 && DALAM > 0) { DALAM--; W.ganti(lapisEl, gambar, { arah: 'mundur' }); } else gambar();
+    DARI = null; var g2 = lapisEl.querySelector('.w3-gulir'); if (g2 && !pindah) g2.scrollTop = y; W.paralaks(lapisEl);
   }
-  function keAtas() { var g = lapisEl && lapisEl.querySelector('.ksnIsi'); if (g) g.scrollTop = 0; }
+  function keAtas() { var g = lapisEl && lapisEl.querySelector('.w3-gulir'); if (g) g.scrollTop = 0; }
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); urutanCari++; H = null; DB = null; T = null; MODAL = null; if (CTX && CTX.perbarui) CTX.perbarui(); }
   function kembali() {
     if (!lapisEl) return false;
@@ -152,39 +159,35 @@
 
   /* ---------- UTAMA: cari + daftar per kelompok ---------- */
   function htmlLevel() {
-    var lv = level();
-    return '<div class="pdbLv">' + (lv === 'penuh' ? '🔓 <span><b>Akses penuh</b> · semua kolom tampil · tidak bisa mengubah data</span>' : '🔒 <span><b>Akses lihat</b> · kolom pribadi (NIK KTP, alamat, rekening, gaji, no HP) disamarkan</span>') + '</div>';
+    return level() === 'penuh' ? W.pesan('baik', 'Akses penuh', 'Semua kolom tampil. Tidak bisa mengubah data.') : W.pesan('awas', 'Akses lihat', 'Kolom pribadi (NIK KTP, alamat, rekening, gaji, no HP) disamarkan.');
   }
+  function kotakCari(id, idIsi, t, v, label, tombol) { return '<form class="pdbCari" id="' + id + '" autocomplete="off">' + W.ikon('cari') + '<input type="search" class="isian" id="' + idIsi + '" placeholder="' + t + '" value="' + esc(v) + '" enterkeyhint="search" aria-label="' + label + '"><button type="submit">' + tombol + '</button></form>'; }
+  function grup(k, n, jml, isi, no) { var w = WG[no % WG.length], b = !!BUKA[k]; return '<div class="pdbGrup' + (b ? ' buka' : '') + '" style="--pg1:' + w[0] + ';--pg2:' + w[1] + '"><button type="button" data-p="grup:' + esc(k) + '" aria-expanded="' + b + '"><span class="ik">' + W.ikon(GB[k] || 'kertas') + '</span><span class="nm">' + esc(n) + '</span><span class="jm">' + jml + '</span><span class="pn">' + W.ikon('kanan') + '</span></button>' + (b ? isi() : '') + '</div>'; }
+  function satuDb(x) { return '<button type="button" class="pdbDb" data-p="db:' + esc(x.k) + '"><b>' + esc(x.n) + '</b><small>' + esc(x.ket) + (x.pm ? ' · ' + esc(x.pm) : '') + '</small><span class="pdbChips">' + chipSt(x) + '</span></button>'; }
   function chipSt(x) {
     if (x.st === 'arsip') return '<span class="pdbC">Arsip · diubah ' + esc(x.diubah || '-') + '</span>'; /* app-database-visual-25nov */
     if (x.st === 'belum') return '<span class="pdbC">Belum terhubung</span>';
-    if (x.st === 'kunci') return '<span class="pdbC mrh">🔒 Khusus akses penuh</span>';
+    if (x.st === 'kunci') return '<span class="pdbC mrh">Khusus akses penuh</span>';
     if (x.st === 'file') return '<span class="pdbC kng">Excel · buka di Drive</span>';
     return (x.sens ? '<span class="pdbC mrh">Sensitif</span>' : '') + (x.cari ? '<span class="pdbC ok">Ikut dicari</span>' : '<span class="pdbC">Buka saja</span>') + (x.diubah ? '<span class="pdbC">diubah ' + esc(x.diubah) + '</span>' : '');
   }
   function isiDaftar() {
-    if (!D) return galat ? '<div class="pdbInfo mrh">' + esc(galat) + '</div><button type="button" class="pdbBtn utama" data-p="segar">Coba lagi</button>' : '<div class="pdbKosong">Memuat daftar database…</div>';
-    var nArsip = (D.db || []).filter(function (x) { return x.st === 'arsip'; }).length; /* app-database-visual-25nov: aktif saja, arsip terlipat */
-    return '<div class="pdbKet">' + ((D.db || []).length - nArsip) + ' database aktif (diubah ≤ 30 hari)' + (nArsip ? ' · ' + nArsip + ' arsip di bawah' : '') + '. Ketuk kelompok untuk melihat isinya.</div>'
-      + (D.grup || []).map(function (g) {
+    if (!D) return galat ? W.gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-p="segar"' } }) : W.memuat(4);
+    return '<div class="pdbKet">Aktif = diubah dalam 30 hari. Ketuk kelompok untuk melihat isinya.</div><div class="pdbDua">' /* app-database-visual-25nov: aktif saja, arsip terlipat */
+      + (D.grup || []).map(function (g, no) {
         var L = (D.db || []).filter(function (x) { return x.g === g.k && x.st !== 'arsip'; }); if (!L.length) return '';
-        var b = !!BUKA[g.k];
-        return '<div class="pdbGrup' + (b ? ' buka' : '') + '"><button type="button" data-p="grup:' + esc(g.k) + '" aria-expanded="' + b + '"><span class="ik">' + esc(g.ik) + '</span><span class="nm">' + esc(g.n) + '</span><span class="jm">' + L.length + '</span><span class="pn">›</span></button>'
-          + (b ? L.map(function (x) { return '<button type="button" class="pdbDb" data-p="db:' + esc(x.k) + '"><b>' + esc(x.n) + '</b><small>' + esc(x.ket) + (x.pm ? ' · ' + esc(x.pm) : '') + '</small><span class="pdbChips">' + chipSt(x) + '</span></button>'; }).join('') : '') + '</div>';
+        return grup(g.k, g.n, L.length, function () { return L.map(satuDb).join(''); }, no);
       }).join('')
       + grupArsip() /* app-database-visual-25nov */
-      + '<div class="pdbKet" style="margin-top:12px">Semua data dibaca langsung dari Google Sheet aslinya (baca saja). Menambah / mengubah data tetap lewat aplikasi masing-masing.</div>';
+      + '</div><div class="pdbKet" style="margin-top:12px">Dibaca langsung dari Google Sheet aslinya. Menambah atau mengubah data tetap lewat menunya masing-masing.</div>';
   }
   function grupArsip() { /* app-database-visual-25nov: database lama / tidak diubah > 30 hari */
     var A = (D && D.db || []).filter(function (x) { return x.st === 'arsip'; }); if (!A.length) return '';
-    var b = !!BUKA._arsip;
-    return '<div class="pdbGrup' + (b ? ' buka' : '') + '"><button type="button" data-p="grup:_arsip" aria-expanded="' + b + '"><span class="ik">🗃️</span><span class="nm">Arsip (tidak aktif)</span><span class="jm">' + A.length + '</span><span class="pn">›</span></button>'
-      + (b ? A.map(function (x) { return '<button type="button" class="pdbDb" data-p="db:' + esc(x.k) + '"><b>' + esc(x.n) + '</b><small>' + esc(x.ket) + (x.pm ? ' · ' + esc(x.pm) : '') + '</small><span class="pdbChips">' + chipSt(x) + '</span></button>'; }).join('') : '') + '</div>';
+    return grup('_arsip', 'Arsip (tidak aktif)', A.length, function () { return A.map(satuDb).join(''); }, 5);
   }
   function isiUtama() {
-    return htmlLevel()
-      + '<form class="pdbCari" id="pdbForm" autocomplete="off"><input type="search" class="isian" id="pdbQ" placeholder="Lambung, nama, ID / NIK, no DO, tiket…" value="' + esc(Q) + '" enterkeyhint="search" aria-label="Cari di semua database"><button type="submit">Cari</button></form>'
-      + (H ? '<div id="pdbHasil">' + htmlHasil() + '</div>' : '<div class="pdbKet">Contoh: <b>1127</b> · <b>WHL-01003</b> · nama driver · nomor DO / tiket. Dicari di semua database bertanda "Ikut dicari".</div>' + isiDaftar());
+    return '<div class="w3-kotak" data-w3u style="padding:14px 14px 4px">' + kotakCari('pdbForm', 'pdbQ', 'Cari…', Q, 'Cari di semua database', 'Cari') + (H ? '' : '<div class="pdbKet">Contoh: <b>1127</b>, <b>WHL-01003</b>, nama driver, nomor DO atau tiket.</div>') + '</div>'
+      + (H ? '<div id="pdbHasil">' + htmlHasil() + '</div>' : isiDaftar() + htmlLevel());
   }
 
   /* ---------- HASIL CARI ---------- */
@@ -204,9 +207,9 @@
       + h.list.map(function (x, i) {
         return '<div class="pdbHasil"><div class="sb">' + esc(x.dbn) + ' · ' + esc(x.tab) + ' · baris ' + esc(x.r) + '</div><h4>' + hl(x.judul || '(tanpa judul)', h.q) + '</h4>'
           + (x.isi || []).map(function (f) { return '<div class="pdbF"><span>' + esc(f[0]) + '</span><b>' + hl(f[1], h.q) + '</b></div>'; }).join('')
-          + '<div class="pdbAksi"><button type="button" data-p="hTab:' + i + '">📋 Lihat di tab</button><button type="button" data-p="hSheet:' + i + '">📄 Buka sheet</button></div></div>';
+          + '<div class="pdbAksi"><button type="button" data-p="hTab:' + i + '">' + W.ikon('kertas') + 'Lihat di tab</button><button type="button" data-p="hSheet:' + i + '">' + W.ikon('layar') + 'Buka sheet</button></div></div>';
       }).join('')
-      + (h.selesai && !h.list.length && !h.galat ? '<div class="pdbKosong">Coba kata lain (mis. angka lambung saja), atau buka database-nya lalu saring per tab.</div>' : '')
+      + (h.selesai && !h.list.length && !h.galat ? W.kosong({ gambar: 'database', judul: 'Tidak ada yang cocok', ket: 'Coba kata lain (mis. angka lambung saja), atau buka database-nya lalu saring per tab.' }) : '')
       + (h.penuh ? '<div class="pdbInfo kng">Hasil dibatasi ' + (h.maks || 60) + '. Ketik lebih lengkap supaya lebih tepat.</div>' : '')
       + (h.gagal.length ? '<div class="pdbInfo kng">Tidak bisa dibuka: ' + esc(h.gagal.join(', ')) + '</div>' : '')
       + (h.selesai ? '<div class="pdbKet">Dicari di ' + angka(h.baris || 3000) + ' baris terbaru tiap tab. Data lebih lama: buka database → tab → saring.</div>' : '');
@@ -231,15 +234,12 @@
 
   /* ---------- DB: daftar tab ---------- */
   function isiDb() {
-    if (!DB || DB.memuat) return '<div class="pdbKosong">Memuat daftar tab…</div>';
-    if (DB.galat) return '<div class="pdbInfo mrh">' + esc(DB.galat) + '</div>' + (DB.x && DB.x.url ? '<button type="button" class="pdbBtn" data-p="dbSheet">📄 Buka sheet asli</button>' : '');
-    var d = DB.db, L = DB.tabs || [];
-    return '<div class="pdbKotak"><h1>' + esc(d.n) + '</h1><p>' + esc(d.ket) + (d.pm ? ' · pemilik ' + esc(d.pm) : '') + '</p></div>'
-      + '<button type="button" class="pdbBtn utama" data-p="dbSheet">📄 Buka sheet asli</button>'
-      + '<div class="pdbH2">' + L.length + ' tab aktif</div>'
-      + (L.length ? L.map(function (t, i) { return '<button type="button" class="pdbTab" data-p="tab:' + i + '"><span class="tx"><b>' + esc(t.n) + '</b><small>' + angka(t.baris) + ' baris · ' + angka(t.kolom) + ' kolom</small></span><span class="pn">›</span></button>'; }).join('') : '<div class="pdbKosong">Tidak ada tab aktif.</div>')
-      + (DB.arsip && DB.arsip.length ? '<div class="pdbGrup' + (BUKA._tabArsip ? ' buka' : '') + '"><button type="button" data-p="grup:_tabArsip"><span class="ik">🗃️</span><span class="nm">Tab arsip / kosong / bulan lalu</span><span class="jm">' + DB.arsip.length + '</span><span class="pn">›</span></button>'
-        + (BUKA._tabArsip ? DB.arsip.map(function (t, i) { return '<button type="button" class="pdbDb" data-p="tabA:' + i + '"><b>' + esc(t.n) + '</b><small>' + angka(t.baris) + ' baris</small></button>'; }).join('') : '') + '</div>' : ''); /* app-database-visual-25nov */
+    if (!DB || DB.memuat) return W.memuat(4);
+    if (DB.galat) return W.gagal({ ket: DB.galat, tombol: DB.x && DB.x.url ? { t: 'Buka sheet asli', attr: 'data-p="dbSheet"' } : null });
+    var d = DB.db, L = DB.tabs || [], maks = Math.max.apply(null, L.map(function (t) { return Number(t.baris) || 0; }).concat([1]));
+    return '<div class="w3-kotak" data-w3u><p style="margin:0 0 14px;font-size:14px;line-height:1.5">' + esc(d.ket) + (d.pm ? ' · pemilik ' + esc(d.pm) : '') + '</p><button type="button" class="pdbBtn utama" style="margin:0" data-p="dbSheet">' + W.ikon('layar') + 'Buka sheet asli</button></div>'
+      + (L.length ? '<div class="w3-kisi">' + L.map(function (t, i) { return '<div class="pdbTabB">' + W.kartu({ attr: 'data-p="tab:' + i + '"', tanpaFoto: 1, nama: t.n, ket: angka(t.baris) + ' baris · ' + angka(t.kolom) + ' kolom', isiHtml: W.meter({ persen: 100 * (Number(t.baris) || 0) / maks }) }) + '</div>'; }).join('') + '</div>' : W.kosong({ gambar: 'database', judul: 'Tidak ada tab aktif' }))
+      + (DB.arsip && DB.arsip.length ? '<div style="margin-top:14px">' + grup('_tabArsip', 'Tab arsip, kosong, atau bulan lalu', DB.arsip.length, function () { return DB.arsip.map(function (t, i) { return '<button type="button" class="pdbDb" data-p="tabA:' + i + '"><b>' + esc(t.n) + '</b><small>' + angka(t.baris) + ' baris</small></button>'; }).join(''); }, 5) + '</div>' : ''); /* app-database-visual-25nov */
   }
   function bukaDb(k) {
     var x = cariDb(k); if (!x) return;
@@ -292,23 +292,23 @@
   function isiTab() {
     var t = T; if (!t) return '';
     if (window.WHL_PDB_VIS && (t.visMemuat || (t.vis && t.vis.ok))) { /* app-database-visual-25nov */
-      if (t.visMemuat) return '<div class="pdbKosong">Membaca tab seperti di sheet…</div>';
+      if (t.visMemuat) return W.memuat(3);
       var V = window.WHL_PDB_VIS, bV = t.vis.blok[t.vb || 0], atasV = V.atas(t.vis, t);
-      if (!(bV && bV.pakaiIsi)) return atasV + V.bawah(t.vis, t) + '<button type="button" class="pdbBtn" data-p="tabSheet">📄 Buka tab ini di sheet</button>';
+      if (!(bV && bV.pakaiIsi)) return atasV + V.bawah(t.vis, t) + '<button type="button" class="pdbBtn" data-p="tabSheet">' + W.ikon('layar') + 'Buka tab ini di sheet</button>';
       t._atasV = atasV;
     }
     var d = t.data;
-    var alat = '<form class="pdbCari" id="pdbFormTab" autocomplete="off"><input type="search" class="isian" id="pdbQTab" placeholder="Saring di tab ini…" value="' + esc(t.ketik) + '" enterkeyhint="search" aria-label="Saring isi tab"><button type="submit">Saring</button></form>'
+    var alat = kotakCari('pdbFormTab', 'pdbQTab', 'Saring di tab ini…', t.ketik, 'Saring isi tab', 'Saring')
       + '<div class="pdbAlat"><div class="pdbSeg"><button type="button" data-p="urut:baru" class="' + (!t.lama ? 'on' : '') + '">Terbaru</button><button type="button" data-p="urut:lama" class="' + (t.lama ? 'on' : '') + '">Terlama</button></div>'
       + '<div class="pdbSeg"><button type="button" data-p="mode:kartu" class="' + (MODE === 'kartu' ? 'on' : '') + '">Kartu</button><button type="button" data-p="mode:tabel" class="' + (MODE === 'tabel' ? 'on' : '') + '">Tabel</button></div></div>';
-    if (t.galat) return alat + '<div class="pdbInfo mrh">' + esc(t.galat) + '</div><button type="button" class="pdbBtn utama" data-p="ulangTab">Coba lagi</button>';
-    if (!d) return alat + '<div class="pdbKosong">Memuat isi tab…</div>';
+    if (t.galat) return alat + W.gagal({ ket: t.galat, tombol: { t: 'Coba lagi', attr: 'data-p="ulangTab"' } });
+    if (!d) return alat + W.memuat(4);
     var awal = d.total ? d.hal * d.per + 1 : 0, akhir = Math.min(d.total, (d.hal + 1) * d.per);
     var info = '<div class="pdbJml">' + (t.memuat ? 'Memuat… · ' : '') + (d.cari ? 'Cocok “' + esc(d.cari) + '”: ' : '') + (d.total ? 'baris ' + angka(awal) + '–' + angka(akhir) + ' dari ' + angka(d.total) : 'tidak ada baris') + (d.terpotong ? ' · saringan di ' + angka(5000) + ' baris terbaru' : '') + (d.kolomLebih ? ' · 40 kolom pertama' : '') + '</div>';
     var ada = kolomTerisi(d), isi;
-    if (!d.baris.length) isi = '<div class="pdbKosong">' + (d.cari ? 'Tidak ada baris yang cocok.' : 'Tab ini kosong.') + '</div>';
+    if (!d.baris.length) isi = W.kosong({ gambar: 'database', judul: d.cari ? 'Tidak ada baris yang cocok' : 'Tab ini kosong' });
     else if (MODE === 'tabel') {
-      isi = '<div class="pdbTbl"><table><thead><tr><th>#</th>' + d.kolom.map(function (k, i) { return ada[i] ? '<th title="' + esc(k.n) + '">' + esc(k.n) + (k.s ? ' 🔒' : '') + '</th>' : ''; }).join('') + '</tr></thead><tbody>'
+      isi = '<div class="pdbTbl"><table><thead><tr><th>#</th>' + d.kolom.map(function (k, i) { return ada[i] ? '<th title="' + esc(k.n) + '">' + esc(k.n) + (k.s ? ' (samar)' : '') + '</th>' : ''; }).join('') + '</tr></thead><tbody>'
         + d.baris.map(function (b, j) { return '<tr data-p="baris:' + j + '"><td>' + esc(b.r) + '</td>' + b.v.map(function (s, i) { return ada[i] ? '<td' + (d.kolom[i].s ? ' class="pdbS"' : '') + '>' + (d.cari ? hl(s, d.cari) : esc(s)) + '</td>' : ''; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     } else {
       isi = d.baris.map(function (b, j) {
@@ -317,8 +317,8 @@
         return '<button type="button" class="pdbBrs" data-p="baris:' + j + '"><div class="no">Baris ' + esc(b.r) + ' · ketuk untuk semua kolom</div>' + f.join('') + '</button>';
       }).join('');
     }
-    var pager = d.jmlHal > 1 ? '<div class="pdbHal"><button type="button" data-p="hal:-1"' + (d.hal <= 0 || t.memuat ? ' disabled' : '') + '>‹ Sebelumnya</button><span>Hal ' + (d.hal + 1) + ' / ' + angka(d.jmlHal) + '</span><button type="button" data-p="hal:1"' + (d.hal >= d.jmlHal - 1 || t.memuat ? ' disabled' : '') + '>Berikutnya ›</button></div>' : '';
-    return (t._atasV || '') + alat + info + isi + pager + '<button type="button" class="pdbBtn" data-p="tabSheet">📄 Buka tab ini di sheet</button>';
+    var pager = d.jmlHal > 1 ? '<div class="pdbHal"><button type="button" data-p="hal:-1"' + (d.hal <= 0 || t.memuat ? ' disabled' : '') + '>Sebelumnya</button><span>Hal ' + (d.hal + 1) + ' / ' + angka(d.jmlHal) + '</span><button type="button" data-p="hal:1"' + (d.hal >= d.jmlHal - 1 || t.memuat ? ' disabled' : '') + '>Berikutnya</button></div>' : '';
+    return (t._atasV || '') + alat + info + isi + pager + '<button type="button" class="pdbBtn" data-p="tabSheet">' + W.ikon('layar') + 'Buka tab ini di sheet</button>';
   }
 
   /* ---------- MODAL detail baris ---------- */
@@ -327,13 +327,13 @@
     var d = T && T.data, b = d && d.baris[m.j]; if (!b) return '';
     return '<div class="pdbModal" data-p="latarModal"><div class="kt" role="dialog" aria-modal="true"><h3>Baris ' + esc(b.r) + '</h3><div class="sb">' + esc(T.dbn) + ' · ' + esc(T.tab) + '</div>'
       + d.kolom.map(function (k, i) { var s = String(b.v[i] || ''); return s.trim() ? '<div class="pdbRow"><span>' + esc(k.n) + '</span><b' + (k.s ? ' class="pdbS"' : '') + '>' + esc(s) + '</b></div>' : ''; }).join('')
-      + '<div class="tb"><button type="button" class="batal" data-p="tutupModal">Tutup</button><button type="button" class="ya" data-p="barisSheet">📄 Buka di sheet</button></div></div></div>';
+      + '<div class="tb"><button type="button" class="batal" data-p="tutupModal">Tutup</button><button type="button" class="ya" data-p="barisSheet">Buka di sheet</button></div></div></div>';
   }
   function urlBaris(r) { var d = T && (T.data || T.vis); return d && d.url ? d.url + '&range=A' + r : ''; }
   function htmlModalVis(x) { /* app-database-visual-25nov: rincian 1 baris tabel visual, nama kolom = header asli bertingkat */
     return '<div class="pdbModal" data-p="latarModal"><div class="kt" role="dialog" aria-modal="true"><h3>' + esc(x.v[0] || ('Baris ' + x.r)) + '</h3><div class="sb">' + esc(T.dbn) + ' · ' + esc(T.tab) + ' · baris ' + esc(x.r) + '</div>'
       + x.kol.map(function (k, i) { var s = String(x.v[i] || ''); return s.trim() ? '<div class="pdbRow"><span>' + esc(k.n) + '</span><b' + (k.s ? ' class="pdbS"' : '') + '>' + esc(s) + '</b></div>' : ''; }).join('')
-      + '<div class="tb"><button type="button" class="batal" data-p="tutupModal">Tutup</button><button type="button" class="ya" data-p="barisSheet">📄 Buka di sheet</button></div></div></div>';
+      + '<div class="tb"><button type="button" class="batal" data-p="tutupModal">Tutup</button><button type="button" class="ya" data-p="barisSheet">Buka di sheet</button></div></div></div>';
   }
 
   /* ---------- event ---------- */
@@ -357,9 +357,9 @@
     if (n === 'tabA') { var ta = DB && DB.arsip && DB.arsip[Number(v)]; if (ta) bukaTab(DB.db.k, ta.n, DB.db.n, '', false); return; } /* app-database-visual-25nov */
     if (n === 'segar') { muat(true); return; }
     if (n === 'grup') { BUKA[v] = !BUKA[v]; lapis(); return; }
-    if (n === 'db') { bukaDb(v); return; }
+    if (n === 'db') { DARI = b; bukaDb(v); return; }
     if (n === 'dbSheet') { bukaSheet((DB && DB.db && DB.db.url) || (DB && DB.x && DB.x.url)); return; }
-    if (n === 'tab') { var tb = DB && DB.tabs && DB.tabs[Number(v)]; if (tb) bukaTab(DB.db.k, tb.n, DB.db.n, '', false); return; }
+    if (n === 'tab') { DARI = b.closest('.w3-kartu') || b; var tb = DB && DB.tabs && DB.tabs[Number(v)]; if (tb) bukaTab(DB.db.k, tb.n, DB.db.n, '', false); return; }
     if (n === 'tutupHasil' || n === 'batalCari') { urutanCari++; if (n === 'tutupHasil') H = null; else if (H) { H.selesai = true; H.galat = H.galat || 'Pencarian dihentikan. Hasil belum lengkap.'; } lapis(); return; }
     if (n === 'hTab') { var x = H && H.list[Number(v)]; if (x) { bukaTab(x.db, x.tab, x.dbn, H.q, true); if (T) T.sorot = x.r; } return; }
     if (n === 'hSheet') { var y = H && H.list[Number(v)]; if (y) bukaSheet(y.url); return; }

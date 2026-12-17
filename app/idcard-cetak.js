@@ -32,11 +32,11 @@
   var OPSI = { tata: '4', sisi: 'dua', mirror: true, tanpa: 'siluet' };
   var FOTO = {}, FGAGAL = {}, KARTU = {}, PROSES = null, SIAP = false, kerja = 0, TPL = {}, HRD = null;
 
+  var W3 = window.WHL_3D, LANGKAH = ''; /* gaya-a-d2-karyawan-15des (Sekar): layar pilih & pratinjau saja; gambar kartu, posisi, dan PDF tidak berubah */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sesi() { return CTX && CTX.sesi ? CTX.sesi() : null; }
   function roti(t) { if (CTX && CTX.roti) CTX.roti(t); }
   function panggil(aksi, data, ms) { var S = sesi(); return API.Pusat.panggil('pusatIdCard', [S && S.tokenPusat, aksi, data || null], ms || 60000); }
-  function inisial(n) { return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); }
   function bacaOpsi() { try { var o = JSON.parse(localStorage.getItem('whlIdCetak') || 'null'); if (o) { if (TATA[o.tata]) OPSI.tata = o.tata; if (/^(dua|depan|belakang)$/.test(o.sisi)) OPSI.sisi = o.sisi; if (typeof o.mirror === 'boolean') OPSI.mirror = o.mirror; if (/^(siluet|lewati)$/.test(o.tanpa)) OPSI.tanpa = o.tanpa; } } catch (e) { /* bawaan */ } }
   function simpanOpsi() { try { localStorage.setItem('whlIdCetak', JSON.stringify(OPSI)); } catch (e) { /* tidak apa */ } }
 
@@ -210,7 +210,8 @@
       '.ctkKertas img{position:absolute;display:block}',
       '.ctkAksi{display:grid;grid-template-columns:1fr;gap:8px;margin:4px 0 10px}.ctkAksi button{min-height:52px;margin:0;font-size:15.5px;border-radius:14px}',
       '.ctkBtn2{border-radius:14px;font-weight:800;font-size:14.5px;background:var(--panel2);color:var(--teks);border:1px solid var(--garis);min-height:48px;padding:0 12px}',
-      '@media (min-width:700px){.ctkAksi{grid-template-columns:1fr 1fr}}'
+      '@media (min-width:700px){.ctkAksi{grid-template-columns:1fr 1fr}}',
+      /* gaya-a-d2-karyawan-15des */ '.ctkLapis.w3-layar{--panel:var(--w3-kr);--panel2:var(--w3-bg);--teks:var(--w3-tk);--redup:var(--w3-rd);--samar:var(--w3-rd);--garis:var(--w3-gr);--utama:var(--w3-tt);--bg:var(--w3-bg);--bayang:var(--w3-timbul)}.ctkLapis.w3-layar .isian{border:1.5px solid var(--w3-tp);border-radius:16px;background:var(--w3-kr);color:var(--w3-tk);min-height:52px;padding:12px 15px;font-size:16px;font-weight:600;font-family:inherit;box-shadow:0 2px 3px rgba(10,30,70,.1) inset;box-sizing:border-box;max-width:100%}.ctkLapis.w3-layar .isian:focus{outline:3px solid var(--w3-tt);outline-offset:1px}.ctkLapis.w3-layar .tUtama{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:8px 16px;border-radius:18px;font-weight:800;font-size:15.5px;text-align:center;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}.ctkLapis.w3-layar .tUtama:active{transform:translateY(3px)}.ctkLapis.w3-layar .tUtama:disabled{opacity:.6}.ctkLapis.w3-layar .tKecil{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;font-weight:800;font-size:13.5px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ctkLapis.w3-layar .tKecil:active{transform:translateY(2px)}.ctkLapis.w3-layar .kartu{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);padding:16px 18px;margin:0 0 14px;display:block}.ctkLapis.w3-layar .ctkCari{position:relative;margin-bottom:12px}.ctkLapis.w3-layar .ctkCari>.w3-ik{position:absolute;left:15px;top:15px;color:var(--w3-rd);pointer-events:none}.ctkLapis.w3-layar .ctkCari input{min-height:52px;margin:0;padding-left:46px;border-radius:18px}.ctkLapis.w3-layar .ctkSeg{gap:5px;padding:5px;border-radius:18px;background:var(--w3-bg);box-shadow:0 2px 4px rgba(10,30,70,.16) inset}.ctkLapis.w3-layar .ctkSeg button{min-height:48px;border-radius:14px;padding:6px 4px;text-align:center;font-size:13.5px;font-weight:700;line-height:1.2}.ctkLapis.w3-layar .ctkSeg button.on{color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 -3px 0 rgba(0,0,0,.25) inset}.ctkLapis.w3-layar .ctkChips{gap:10px;padding:0 0 12px}.ctkLapis.w3-layar .ctkChip{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 15px;border:0;border-radius:16px;font-size:13.5px;font-weight:700;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ctkLapis.w3-layar .ctkChip .w3-ik{width:18px;height:18px}.ctkLapis.w3-layar .ctkChip:active{transform:translateY(2px)}.ctkLapis.w3-layar .ctkChip:disabled{opacity:.5}.ctkLapis.w3-layar .ctkJml{font-size:13px;line-height:1.55;margin:0 4px 12px}.ctkLapis.w3-layar .ctkDasar{background:var(--w3-bg);box-shadow:0 -10px 22px rgba(2,9,22,.14);border-top:1px solid var(--w3-gr)}.ctkLapis.w3-layar .w3-isi{padding-bottom:calc(140px + env(safe-area-inset-bottom))}.ctkLapis.w3-layar .ctkBr{border:0;border-radius:22px;padding:12px 14px;margin:0;min-height:72px;background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul);transition:transform .16s}.ctkLapis.w3-layar .ctkBr:active{transform:scale(.98)}.ctkLapis.w3-layar .ctkBr.on{box-shadow:0 0 0 3px var(--w3-u1),var(--w3-timbul)}.ctkLapis.w3-layar .ctkBr .w3-foto{flex:none;width:48px;height:48px;font-size:19px}.ctkLapis.w3-layar .ctkBr .tx b{font-size:15px;font-weight:700;white-space:normal}.ctkLapis.w3-layar .ctkBr .tx small{font-size:12.5px;white-space:normal}.ctkLapis.w3-layar .ctkBr .tx{flex:1;min-width:0}.ctkLapis.w3-layar .ctkBr .tx .ctkLc .w3-lenc{white-space:normal;max-width:100%}.ctkLapis.w3-layar .ctkBr .tx .ctkLc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ctkLapis.w3-layar .ctkBr .tx .ctkLc:empty{display:none}.ctkLapis.w3-layar .ctkBr .ck{width:32px;height:32px;border:0;border-radius:11px;background:var(--w3-gr);box-shadow:0 2px 3px rgba(10,30,70,.25) inset}.ctkLapis.w3-layar .ctkBr .ck .w3-ik{width:20px;height:20px;stroke-width:3.2;opacity:0;transform:scale(.4);transition:transform .2s cubic-bezier(.2,.8,.3,1.5),opacity .12s}.ctkLapis.w3-layar .ctkBr.on .ck{background:linear-gradient(180deg,#25b866,#0c8a43);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -2px 0 rgba(0,0,0,.2) inset}.ctkLapis.w3-layar .ctkBr.on .ck .w3-ik{opacity:1;transform:none}.ctkLapis.w3-layar #ctkBawah .jm{flex:1;min-width:0;text-align:left;font-size:15px;font-weight:800;color:var(--w3-tk)}.ctkLapis.w3-layar #ctkBawah .jm small{display:block;font-size:12.5px;font-weight:600;color:var(--w3-rd);margin-top:2px}.ctkLapis.w3-layar #ctkBawah .w3-utama{flex:none;width:auto;min-width:132px}.ctkLapis.w3-layar .ctkKotak{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);padding:18px;margin-bottom:14px}.ctkLapis.w3-layar .ctkKotak h3{font-size:16px;font-weight:800;text-transform:none;letter-spacing:0;color:var(--w3-tk);margin-bottom:12px}.ctkLapis.w3-layar .ctkTata{gap:11px}.ctkLapis.w3-layar .ctkTata button{display:flex;align-items:center;gap:14px;border:0;border-radius:20px;padding:13px 15px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ctkLapis.w3-layar .ctkTata button .tx{flex:1;min-width:0}.ctkLapis.w3-layar .ctkTata button b{font-size:15px;font-weight:700}.ctkLapis.w3-layar .ctkTata button small{font-size:12.5px;line-height:1.4}.ctkLapis.w3-layar .ctkTata button.on{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:0 0 0 3px var(--w3-u1),var(--w3-timbul)}.ctkLbr{flex:none;display:grid;gap:3px;width:56px;height:40px;padding:5px;box-sizing:border-box;border-radius:7px;background:#fff;box-shadow:0 2px 5px rgba(8,30,70,.35)}.ctkLbr i{border-radius:2px;background:linear-gradient(180deg,#2478d4,#0d4f9f)}.ctkLbr.n4{grid-template-columns:repeat(4,1fr)}.ctkLbr.n8{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}.ctkLbr.nlipat{grid-template-columns:repeat(2,12px);justify-content:center;grid-template-rows:1fr 1fr}.ctkLbr.nlipat i:nth-child(n+3){background:#b9c9de}.ctkLapis.w3-layar .ctkSak{min-height:56px}.ctkLapis.w3-layar .ctkSak .tx{font-size:15.5px;font-weight:700}.ctkLapis.w3-layar .ctkSak .tx small{font-size:13px;line-height:1.5;font-weight:500}.ctkLapis.w3-layar .ctkSak .tg{width:58px;height:34px;background:var(--w3-tp);box-shadow:0 2px 4px rgba(0,0,0,.3) inset}.ctkLapis.w3-layar .ctkSak .tg i{width:28px;height:28px;box-shadow:0 2px 5px rgba(0,0,0,.35),0 -2px 0 rgba(0,0,0,.08) inset}.ctkLapis.w3-layar .ctkSak.on .tg{background:linear-gradient(180deg,#0c8a43,#25b866)}.ctkLapis.w3-layar .ctkSak.on .tg i{left:27px}.ctkLapis.w3-layar .ctkAwas{border:0;border-radius:20px;padding:15px 17px;margin-bottom:14px;font-size:13.5px;background:#fff0cc;color:#5c3600}.ctkLapis.w3-layar .ctkAwas.mrh{background:#ffdede;color:#7c1010}.ctkLapis.w3-layar .ctkAwas b{font-size:15px}.ctkLapis.w3-layar .ctkProg{display:block;padding:18px;background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul)}.ctkLapis.w3-layar .ctkProg .bar{display:block;height:14px;margin-top:14px;border-radius:14px;background:var(--w3-gr);box-shadow:0 2px 3px rgba(10,30,70,.25) inset}.ctkLapis.w3-layar .ctkProg .bar i{border-radius:14px;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.5) inset}.ctkLapis.w3-layar .ctkProg .putar{vertical-align:-4px;margin-right:8px}.ctkLapis.w3-layar .ctkAksi{gap:12px;margin:0 0 14px}.ctkLapis.w3-layar .ctkAksi button{min-height:58px;border-radius:18px}.ctkLapis.w3-layar .ctkBtn2{display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-weight:700;text-align:center;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ctkLapis.w3-layar .ctkBtn2:active{transform:translateY(2px)}.ctkLapis.w3-layar .ctkHal{margin-bottom:18px}.ctkLapis.w3-layar .ctkHal .jd{font-size:13.5px;font-weight:700;color:var(--w3-tk);margin:0 4px 9px}.ctkLapis.w3-layar .ctkHal .jd i{padding:4px 10px;background:var(--w3-gr);font-size:12px}.ctkLapis.w3-layar .ctkHal .jd i.mr{background:#5b35c4}.ctkLapis.w3-layar .ctkKertas{box-shadow:0 1px 0 #fff inset,0 3px 0 #cfd8e4,0 6px 0 #b7c3d3,0 20px 26px -12px rgba(8,30,70,.55)}@media (min-width:900px){.ctkDua{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -224,55 +225,61 @@
     var q = F.cari.trim().toUpperCase(); if (!q) return true;
     return [o.nama, o.id, o.kartu, o.jabatan, o.divisi, o.lambung].join(' ').toUpperCase().indexOf(q) >= 0;
   }
-  function gambar() {
+  function gambar(tab) {
     if (el && !document.body.contains(el)) el = null;
     if (!el) {
-      pasangGaya();
-      el = document.createElement('div'); el.className = 'lapis ksnLapis ctkLapis'; document.body.appendChild(el);
+      pasangGaya(); LANGKAH = '';
+      el = document.createElement('div'); el.className = 'lapis ksnLapis ctkLapis w3-layar'; document.body.appendChild(el);
       requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
       el.addEventListener('click', klik); el.addEventListener('input', ketik);
     }
     el.classList.toggle('lebar', langkah === 'cetak');
-    var gl = el.querySelector('.ksnIsi'), y = gl && el.getAttribute('data-langkah') === langkah ? gl.scrollTop : 0;
+    var gl = el.querySelector('.w3-gulir'), y = gl && LANGKAH === langkah ? gl.scrollTop : 0, arah = LANGKAH && LANGKAH !== langkah ? (langkah === 'cetak' ? 'maju' : 'mundur') : '';
     var aktif = document.activeElement && document.activeElement.id === 'ctkCari', pos = aktif ? document.activeElement.selectionStart : 0;
-    el.setAttribute('data-langkah', langkah);
-    el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-c="kembali" aria-label="Kembali">‹</button><div class="nm">' + (langkah === 'pilih' ? 'Data karyawan' : 'Cetak ID card') + '<b>' + (langkah === 'pilih' ? 'Cetak ID card' : 'Pratinjau &amp; PDF') + '</b></div><span class="sp"></span>'
-      + (langkah === 'pilih' ? '<button type="button" class="kb" data-c="segar" aria-label="Muat ulang">⟳</button>' : '') + '</div><div class="ksnIsi">' + (langkah === 'pilih' ? isiPilih() : isiCetak()) + '</div>';
-    var g2 = el.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
+    el.setAttribute('data-langkah', langkah); LANGKAH = langkah;
+    var isi = function () { el.innerHTML = layarHtml(); };
+    if (tab === 1 || tab === -1) W3.pindahTab(el, isi, tab); else if (arah) W3.ganti(el, isi, { arah: arah }); else isi();
+    var g2 = el.querySelector('.w3-gulir'); if (g2 && !arah) g2.scrollTop = y; W3.paralaks(el);
     if (aktif) { var ci = el.querySelector('#ctkCari'); if (ci) { ci.focus(); try { ci.setSelectionRange(pos, pos); } catch (e) { /* */ } } }
+  }
+  function layarHtml() {
+    var R = (D && D.ringkas) || {}, kb = 'data-c="kembali"';
+    if (langkah === 'cetak') { var n = terpilih().length, lb = n ? Math.ceil(n / tata(OPSI.tata).per) : 0; return '<div class="w3-gulir">' + W3.kepala({ judul: 'Pratinjau dan PDF', kecil: 'Cetak ID card', kembali: kb, label: 'Kartu dipilih', angkaHtml: '<b>' + n + ' orang</b>', ketHtml: lb + ' lembar A4', isiHtml: W3.langkah(1, ['Pilih orang', 'Pratinjau']) }) + '<main class="w3-isi w3-naik" style="padding-bottom:calc(30px + env(safe-area-inset-bottom))">' + isiCetak() + '</main></div>'; }
+    return '<div class="w3-gulir">' + W3.kepala({ judul: 'Cetak ID card', kecil: 'Data karyawan', kembali: kb, gambar: 'idcard', ikon: 'idcard', label: 'Siap dicetak', angkaHtml: '<b>' + (D ? (R.total || 0) - (R.tanpaFoto || 0) + ' orang' : memuat ? 'Memuat…' : 'Belum termuat') + '</b>', isiHtml: D ? W3.palang([[(R.total || 0) - (R.tanpaFoto || 0), '#4fdc92', 'ada foto'], [R.tanpaFoto || 0, '#ffd35c', 'belum ada foto']]) : '',
+      kananHtml: '<button type="button" class="w3-bulat" data-c="segar" aria-label="Muat ulang">' + W3.ikon('segar') + '</button>' }) + '<main class="w3-isi w3-naik">' + isiPilih() + '</main></div>' + (D ? '<div class="w3-dasar ctkDasar" id="ctkBawah">' + htmlBawah() + '</div>' : '');
   }
   function baris(o) {
     var on = !!PILIH[o.id];
-    return '<button type="button" class="ctkBr' + (on ? ' on' : '') + '" data-c="pilih:' + esc(o.id) + '" role="checkbox" aria-checked="' + on + '"><span class="ck">✓</span>'
-      + '<span class="av">' + (o.mini && /^data:image\//.test(o.mini) ? '<img src="' + esc(o.mini) + '" alt="" loading="lazy">' : esc(inisial(o.nama))) + '</span>'
-      + '<span class="tx"><b>' + esc(o.nama) + '</b><small>' + esc(o.id + ' · ' + (o.jabatan || '-') + (o.lambung ? ' · ' + o.lambung : '')) + '</small></span>'
-      + (o.jenis === 'DRIVER' ? '<span class="ctkCp drv">DRIVER</span>' : '') + (o.foto ? '' : '<span class="ctkCp">tanpa foto</span>') + '</button>';
+    return '<button type="button" class="ctkBr' + (on ? ' on' : '') + '" data-c="pilih:' + esc(o.id) + '" role="checkbox" aria-checked="' + on + '"><span class="ck">' + W3.ikon('cek') + '</span>'
+      + W3.foto(o.nama, { src: o.mini && /^data:image\//.test(o.mini) ? o.mini : '' })
+      + '<span class="tx"><b>' + esc(o.nama) + '</b><small>' + esc(o.id + ' · ' + (o.jabatan || '-') + (o.lambung ? ' · ' + o.lambung : '')) + '</small><span class="ctkLc">'
+      + (o.jenis === 'DRIVER' ? W3.lencana('Driver', 'biru') : '') + (o.foto ? '' : W3.lencana('Belum ada foto', '')) + '</span></span></button>';
   }
   function htmlDaftar() {
     var L = D.orang.filter(cocok), nP = L.filter(function (o) { return PILIH[o.id]; }).length;
-    return '<div class="ctkChips"><button type="button" class="ctkChip" data-c="semua"' + (L.length ? '' : ' disabled') + '>☑ Pilih semua hasil saring (' + L.length + ')</button>'
+    return '<div class="ctkChips"><button type="button" class="ctkChip" data-c="semua"' + (L.length ? '' : ' disabled') + '>' + W3.ikon('cek') + 'Pilih semua (' + L.length + ')</button>'
       + '<button type="button" class="ctkChip" data-c="kosong"' + (Object.keys(PILIH).length ? '' : ' disabled') + '>Kosongkan pilihan</button></div>'
       + '<div class="ctkJml">' + L.length + ' orang tampil' + (nP ? ' · ' + nP + ' di antaranya dipilih' : '') + '</div>'
-      + (L.length ? L.map(baris).join('') : '<div class="ctkKosong">Tidak ada yang cocok.</div>');
+      + (L.length ? '<div class="w3-kisi">' + L.map(baris).join('') + '</div>' : W3.kosong({ gambar: 'idcard', ikon: 'idcard', judul: 'Tidak ada yang cocok', ket: 'Coba nama lain atau ganti saringannya.' }));
   }
   function htmlBawah() {
     var n = terpilih().length, tf = terpilih().filter(function (o) { return !o.foto; }).length;
     return '<div class="jm">' + n + ' orang dipilih<small>' + (n ? Math.ceil(n / tata(OPSI.tata).per) + ' lembar A4' + (tf ? ' · ' + tf + ' tanpa foto' : '') : 'Centang orangnya dulu') + '</small></div>'
-      + '<button type="button" class="tUtama" data-c="lanjut"' + (n ? '' : ' disabled') + '>Pratinjau ›</button>';
+      + '<button type="button" class="w3-utama" data-c="lanjut"' + (n ? '' : ' disabled') + '><span>Pratinjau</span></button>';
   }
   function isiPilih() {
-    if (!D) return memuat ? '<div class="ctkKosong"><span class="putar"></span> Memuat daftar karyawan…</div>' : '<div class="ctkKosong">' + esc(galat || 'Belum termuat.') + '<br><br><button type="button" class="tUtama" data-c="segar">Coba lagi</button></div>';
-    var R = D.ringkas || {};
-    return '<div class="ctkCari"><input id="ctkCari" class="isian" type="search" placeholder="Cari nama, ID, jabatan…" value="' + esc(F.cari) + '" autocomplete="off"></div>'
-      + (R.driver ? '<div class="ctkSeg">' + [['SEMUA', 'Semua ' + (R.total || 0)], ['STAF', 'Staf ' + (R.staf || 0)], ['DRIVER', 'Driver ' + (R.driver || 0)]].map(function (x) { return '<button type="button" data-c="jenis:' + x[0] + '" class="' + (F.jenis === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' : '')
-      + '<div class="ctkChips"><button type="button" class="ctkChip krg' + (F.tanpa ? ' on' : '') + '" data-c="tanpa">' + (F.tanpa ? '✓ ' : '') + 'Belum ada foto · ' + (R.tanpaFoto || 0) + '</button></div>'
-      + '<div id="ctkDaftar">' + htmlDaftar() + '</div><div class="ctkBawah" id="ctkBawah">' + htmlBawah() + '</div>';
+    if (!D) return memuat ? W3.memuat(5) : W3.gagal({ ket: galat || 'Belum termuat.', tombol: { t: 'Coba lagi', attr: 'data-c="segar"' } });
+    var R = D.ringkas || {}, J = ['SEMUA', 'STAF', 'DRIVER'];
+    return (R.driver ? W3.tab([{ t: 'Semua ' + (R.total || 0), attr: 'data-c="jenis:SEMUA"' }, { t: 'Staf ' + (R.staf || 0), attr: 'data-c="jenis:STAF"' }, { t: 'Driver ' + (R.driver || 0), attr: 'data-c="jenis:DRIVER"' }], J.indexOf(F.jenis)) : '') + '<div class="w3-kubus"><div>'
+      + '<div class="ctkCari">' + W3.ikon('cari') + '<input id="ctkCari" class="isian" type="search" placeholder="Cari nama, ID, jabatan" aria-label="Cari orang" value="' + esc(F.cari) + '" autocomplete="off"></div>'
+      + W3.chip([{ t: 'Belum ada foto', n: R.tanpaFoto || 0, attr: 'data-c="tanpa" aria-pressed="' + !!F.tanpa + '"', on: F.tanpa }])
+      + '<div id="ctkDaftar">' + htmlDaftar() + '</div></div></div>';
   }
   function saklar(nama, on, judul, ket) { return '<button type="button" class="ctkSak' + (on ? ' on' : '') + '" data-c="' + nama + '" role="switch" aria-checked="' + on + '"><span class="tx">' + judul + '<small>' + ket + '</small></span><span class="tg"><i></i></span></button>'; }
   function isiCetak() {
     var T = terpilih(), tanpa = T.filter(function (o) { return !FOTO[o.id]; }), C = dicetak();
     var lipat = OPSI.tata === 'lipat';
-    var h = '<div class="ctkKotak"><h3>Tata letak</h3><div class="ctkTata">' + [['4', '4 per lembar', 'Depan 4 kartu, belakang 4 kartu (bolak-balik)'], ['8', '8 per lembar', 'Hemat kertas (bolak-balik)'], ['lipat', '1 sisi: depan di atas, belakang di bawah', '2 orang per lembar, tanpa bolak-balik; gunting lalu tempel']].map(function (x) { return '<button type="button" data-c="tata:' + x[0] + '" class="' + (OPSI.tata === x[0] ? 'on' : '') + '" role="radio" aria-checked="' + (OPSI.tata === x[0]) + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('') + '</div></div>'
+    var h = '<div class="ctkKotak"><h3>Tata letak</h3><div class="ctkTata">' + [['4', '4 per lembar', 'Depan 4 kartu, belakang 4 kartu (bolak-balik)'], ['8', '8 per lembar', 'Hemat kertas (bolak-balik)'], ['lipat', '1 sisi: depan di atas, belakang di bawah', '2 orang per lembar, tanpa bolak-balik; gunting lalu tempel']].map(function (x) { return '<button type="button" data-c="tata:' + x[0] + '" class="' + (OPSI.tata === x[0] ? 'on' : '') + '" role="radio" aria-checked="' + (OPSI.tata === x[0]) + '"><span class="ctkLbr n' + x[0] + '" aria-hidden="true">' + new Array((x[0] === '8' ? 8 : 4) + 1).join('<i></i>') + '</span><span class="tx"><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') + '</div></div>'
       + (lipat ? '' : '<div class="ctkKotak"><h3>Sisi yang dicetak</h3><div class="ctkSeg" style="margin:0">' + [['dua', 'Depan + belakang'], ['depan', 'Depan saja'], ['belakang', 'Belakang saja']].map(function (x) { return '<button type="button" data-c="sisi:' + x[0] + '" class="' + (OPSI.sisi === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>')
       + '<div class="ctkKotak">' + saklar('mirror', OPSI.mirror, 'Mirror (cermin kiri-kanan)', 'Seluruh halaman dibalik kiri-kanan, sama dengan berkas “-MIRROR” yang biasa dicetak. Matikan kalau mau cetak biasa.') + '</div>';
     if (PROSES) return h + '<div class="ctkProg"><span class="putar"></span><span>' + esc(PROSES.teks) + '</span><span class="bar"><i style="width:' + Math.round(100 * PROSES.n / (PROSES.dari || 1)) + '%"></i></span></div>';
@@ -287,10 +294,10 @@
     var tg = T.filter(tanpaGaspol); /* idcard-gaspol-3des */
     if (tg.length) h += '<div class="ctkAwas"><b>' + tg.length + ' driver belum punya ID GASPOL - DITAHAN, tidak dicetak</b>' + tg.map(function (o) { return esc(o.nama + ' (' + o.id + ')'); }).join('<br>') + '<br>Barcode belakang kartu driver = ID GASPOL (WHL-D). Buat dulu: Data karyawan > profil > Buatkan kartu driver.</div>';
     if (beda.length) h += '<div class="ctkJml">Jabatan di kartu mengikuti keputusan cetak: ' + beda.map(function (o) { return esc(o.nama + ' = ' + o.jabatan + ' (data: ' + o.jabatanData + ')'); }).join('; ') + '</div>';
-    if (!C.length) return h + '<div class="ctkKosong">Tidak ada kartu untuk dicetak.<br>Semua yang dipilih belum punya foto.</div>';
+    if (!C.length) return h + W3.kosong({ gambar: 'idcard', ikon: 'idcard', judul: 'Tidak ada kartu untuk dicetak', ket: 'Semua yang dipilih belum punya foto.' });
     var H = daftarHalaman(C.length, OPSI.sisi, OPSI.tata), apk = !!(window.AndroidDownloader && window.AndroidDownloader.simpanFile), nBerkas = apk ? Math.ceil(C.length / MAKS_KARTU_APK) : 1;
-    h += '<div class="ctkAksi"><button type="button" class="tUtama" data-c="pdf">📄 ' + (apk ? 'Simpan PDF' : 'Buka / simpan PDF') + ' (' + C.length + ' kartu, ' + H.length + ' halaman)</button>'
-      + (apk ? '' : '<button type="button" class="ctkBtn2" data-c="unduh">⬇ Unduh berkas PDF</button>') + '</div>'
+    h += '<div class="ctkAksi"><button type="button" class="tUtama" data-c="pdf">' + W3.ikon('cetak') + '' + (apk ? 'Simpan PDF' : 'Buka / simpan PDF') + ' (' + C.length + ' kartu, ' + H.length + ' halaman)</button>'
+      + (apk ? '' : '<button type="button" class="ctkBtn2" data-c="unduh">' + W3.ikon('unduh') + 'Unduh berkas PDF</button>') + '</div>'
       + '<div class="ctkJml">Kertas A4 mendatar, ' + (lipat ? '2 orang per lembar (depan di atas, belakang di bawah)' : tata(OPSI.tata).per + ' kartu per lembar') + ', ukuran kartu 54 × 85,6 mm. Saat mencetak pilih <b>skala 100% / Actual size</b> (jangan “Fit to page”).'
       + (lipat ? ' Cetak 1 sisi saja; gunting tiap kartu lalu tempel belakang ke punggung depannya.' : OPSI.sisi === 'dua' ? ' Bolak-balik: balik di sisi panjang.' : '') + (nBerkas > 1 ? ' Di APK berkas dipecah jadi ' + nBerkas + ' PDF (' + MAKS_KARTU_APK + ' kartu per berkas).' : '') + '</div>';
     H.forEach(function (p, i) {
@@ -390,7 +397,7 @@
     var a = b.getAttribute('data-c'), i = a.indexOf(':'), n = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
     if (n === 'kembali') { kembali(); return; }
     if (n === 'segar') { muat(); return; }
-    if (n === 'jenis') { F.jenis = v; gambar(); return; }
+    if (n === 'jenis') { var J = ['SEMUA', 'STAF', 'DRIVER'], bd = J.indexOf(v) - J.indexOf(F.jenis); if (!bd) return; F.jenis = v; gambar(bd > 0 ? 1 : -1); return; }
     if (n === 'tanpa' && langkah === 'pilih') { F.tanpa = !F.tanpa; gambar(); return; }
     if (n === 'pilih') { if (PILIH[v]) delete PILIH[v]; else PILIH[v] = 1; b.classList.toggle('on', !!PILIH[v]); b.setAttribute('aria-checked', String(!!PILIH[v])); var bw = el.querySelector('#ctkBawah'); if (bw) bw.innerHTML = htmlBawah(); return; }
     if (n === 'semua') { if (D) D.orang.filter(cocok).forEach(function (o) { PILIH[o.id] = 1; }); segarDaftar(); return; }

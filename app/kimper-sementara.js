@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var API = window.WHL_API, R = window.WHL_RASA || {};
+  var API = window.WHL_API, R = window.WHL_RASA || {}, W = window.WHL_3D, LAYAR = '', DALAM = 0, DARI = null, TINGKAT = { daftar: 0, saya: 0, rincian: 1, jpg: 1, form: 2, kop: 2, batal: 2 }; /* gaya-a-d2-karyawan-15des (Sekar): layar memakai WHL_3D; server, hak, aturan 14 hari, dan gambar JPG tidak berubah */
   var FN = 'pusatKimperSementara';
   var CTX = null, lapisEl = null, DATA = null, OPSI = null, galat = '', layar = 'daftar', pilih = '', yDaftar = 0, urutan = 0;
   var F = { cari: '', vendor: '', seg: 'aktif' }, FORM = null;
@@ -28,7 +28,6 @@
   function tgl(t) { return ymdOk(t) ? (+t.slice(8, 10)) + ' ' + NB[+t.slice(5, 7) - 1] + ' ' + t.slice(0, 4) : '-'; }
   function tglHari(t) { return ymdOk(t) ? NH[new Date(utc(t)).getUTCDay()] + ' ' + tgl(t) : '-'; }
   function dmy(t) { return ymdOk(t) ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : '-'; }
-  function inisial(n) { return String(n || '?').trim().split(/\s+/).filter(function (w) { return !/^(M|MUH|MUHAMMAD|MUHAMAD|MOH)\.?$/i.test(w); }).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || '?'; }
   function hariAturan() { return (DATA && DATA.hari) || (OPSI && OPSI.hari) || (CEK.h && CEK.h.hari) || 14; }
   function hariIni() { return (DATA && DATA.hariIni) || (OPSI && OPSI.hariIni) || (CEK.h && CEK.h.hariIni) || new Date().toISOString().slice(0, 10); }
   function tahapTeks(t) { return t ? (TAHAP_LABEL[t] || t) : 'Tahap belum diisi'; }
@@ -38,6 +37,7 @@
     return o.sisa < 0 ? 'Lewat ' + (-o.sisa) + ' hari' : o.sisa === 0 ? 'Habis hari ini' : 'Sisa ' + o.sisa + ' hari';
   }
   function pilKelas(o) { return o.warna === 'lewat' ? 'm' : o.warna === 'segera' ? 'k' : o.warna === 'ok' ? 'h' : 'a'; }
+  function pil(o) { return [pilTeks(o), { m: 'merah', k: '', h: 'hijau', a: 'abu' }[pilKelas(o)]]; }
 
   /* ---------- hak & ubin menu (cek latar 1x per sesi) ---------- */
   function cekLatar() {
@@ -111,7 +111,8 @@
       '.ksGalat{color:var(--tMerah,var(--merah));font-weight:800;font-size:13.5px;margin-top:10px}',
       '.ksKosong{text-align:center;padding:22px 12px;color:var(--redup);font-size:13.5px;line-height:1.5}',
       '.ksMuat{display:flex;align-items:center;gap:10px;color:var(--redup);font-size:13px;padding:22px 6px}.ksMuat i{width:18px;height:18px;border-radius:50%;border:3px solid var(--garis);border-top-color:var(--utama);animation:ksPutar 1s linear infinite;flex:none}@keyframes ksPutar{to{transform:rotate(360deg)}}',
-      '@media (min-width:900px){.ksLapis .ksnIsi{max-width:1180px}.ksDuaKol{display:grid;grid-template-columns:420px 1fr;gap:16px;align-items:start}}'
+      '@media (min-width:900px){.ksLapis .ksnIsi{max-width:1180px}.ksDuaKol{display:grid;grid-template-columns:420px 1fr;gap:16px;align-items:start}}',
+      /* gaya-a-d2-karyawan-15des */ '.ksLapis.w3-layar{--panel:var(--w3-kr);--panel2:var(--w3-bg);--teks:var(--w3-tk);--redup:var(--w3-rd);--samar:var(--w3-rd);--garis:var(--w3-gr);--utama:var(--w3-tt);--bg:var(--w3-bg);--bayang:var(--w3-timbul)}.ksLapis.w3-layar .isian{border:1.5px solid var(--w3-tp);border-radius:16px;background:var(--w3-kr);color:var(--w3-tk);min-height:52px;padding:12px 15px;font-size:16px;font-weight:600;font-family:inherit;box-shadow:0 2px 3px rgba(10,30,70,.1) inset;box-sizing:border-box;max-width:100%}.ksLapis.w3-layar .isian:focus{outline:3px solid var(--w3-tt);outline-offset:1px}.ksLapis.w3-layar .tUtama{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:8px 16px;border-radius:18px;font-weight:800;font-size:15.5px;text-align:center;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}.ksLapis.w3-layar .tUtama:active{transform:translateY(3px)}.ksLapis.w3-layar .tUtama:disabled{opacity:.6}.ksLapis.w3-layar .tKecil{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;font-weight:800;font-size:13.5px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ksLapis.w3-layar .tKecil:active{transform:translateY(2px)}.ksLapis.w3-layar .kartu{background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));border:0;border-radius:24px;box-shadow:var(--w3-timbul);padding:16px 18px;margin:0 0 14px;display:block}.ksLapis.w3-layar{--tint:var(--w3-bg);--track:var(--w3-gr)}.ksLapis.w3-layar .segar .w3-ik{width:22px;height:22px}\n.ksLapis.w3-layar .ksCariB{position:relative;margin:0 0 12px}.ksLapis.w3-layar .ksCariB>.w3-ik{position:absolute;left:15px;top:15px;color:var(--w3-rd);pointer-events:none}.ksLapis.w3-layar .ksCariB .ksCari{width:100%;min-height:52px;padding-left:46px;border-radius:18px;margin:0}\n.ksLapis.w3-layar .ksKet,.ksLapis.w3-layar .ksJml{font-size:13px;color:var(--w3-rd)}.ksLapis.w3-layar .ksJml{margin:2px 4px 10px;font-weight:600}.ksLapis.w3-layar .ksH3{font-size:16px;font-weight:800;color:var(--w3-tk);margin-bottom:12px}\n.ksBr{position:relative}.ksBr .w3-kartu{margin:0}.ksBr .w3-foto{width:50px;height:50px;font-size:20px}.ksBr.on .w3-kartu{box-shadow:0 0 0 3px var(--w3-u1),var(--w3-timbul)}.ksBr .w3-meter{margin-top:11px}.ksBr .ksKr{display:block;margin-top:10px;font-size:13px;font-weight:600;color:var(--w3-rd)}.ksBr .ksKr em{font-style:normal;font-weight:800;color:var(--w3-tk)}.ksLapis.w3-layar .ksBr{display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none}\n.ksSisa{display:flex;align-items:center;gap:16px}.ksSisa .tx{flex:1;min-width:0}.ksSisa .tx b{display:block;font-size:17.5px;font-weight:800;line-height:1.3;letter-spacing:-.2px}.ksSisa .tx small{display:block;margin-top:6px;font-size:13px;line-height:1.5;color:var(--w3-rd)}.ksSisa.k .w3-cincin .isi{stroke:#e8a224}.ksSisa.m .w3-cincin .isi{stroke:#d23c3c}.ksSisa .w3-cincin{width:104px;height:104px}.ksSisa .w3-cincin>b{padding-top:25px;font-size:30px}@media (max-width:340px){.ksSisa{gap:12px}.ksSisa .w3-cincin{width:86px;height:86px}.ksSisa .w3-cincin>b{padding-top:19px;font-size:25px}.ksSisa .w3-cincin>span{font-size:11px}}\n.ksLapis.w3-layar .ksAlur li{gap:14px;padding:8px 0}.ksLapis.w3-layar .ksAlur li:not(:last-child):after{left:14px;top:38px;bottom:-8px;width:3px;border-radius:3px;background:var(--w3-gr)}.ksLapis.w3-layar .ksAlur li.ok:not(:last-child):after{background:#25b866}.ksLapis.w3-layar .ksAlur .d{width:31px;height:31px;border:0;font-size:13.5px;font-weight:800;background:var(--w3-gr);color:var(--w3-rd);box-shadow:0 1px 2px rgba(0,0,0,.2) inset}.ksLapis.w3-layar .ksAlur .d .w3-ik{width:18px;height:18px;stroke-width:3.2}.ksLapis.w3-layar .ksAlur .ok .d{background:linear-gradient(180deg,#25b866,#0c8a43);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 3px 5px rgba(12,138,67,.45)}.ksLapis.w3-layar .ksAlur .now .d{color:#3a2600;background:linear-gradient(180deg,#ffd76b,#f0a21d);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 0 0 5px rgba(240,162,29,.25)}.ksLapis.w3-layar .ksAlur .ms .d{background:linear-gradient(180deg,#e25555,#b01c1c);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 3px 5px rgba(150,20,20,.45)}.ksLapis.w3-layar .ksAlur b{font-size:15px;font-weight:700}.ksLapis.w3-layar .ksAlur span{font-size:13px}.ksLapis.w3-layar .ksAlur li:not(.ok):not(.now):not(.ms) b{color:var(--w3-rd)}\n.ksLapis.w3-layar .ksDl{font-size:14.5px;gap:0}.ksLapis.w3-layar .ksDl dt,.ksLapis.w3-layar .ksDl dd{padding:10px 0;border-top:1px solid var(--w3-gr)}.ksLapis.w3-layar .ksDl dt{font-weight:500;padding-right:14px}.ksLapis.w3-layar .ksDl dd{font-weight:700}.ksLapis.w3-layar .ksDl dt:first-of-type,.ksLapis.w3-layar .ksDl dd:first-of-type{border-top:0;padding-top:0}.ksLapis.w3-layar .ksRw{font-size:13px}\n.ksLapis.w3-layar .ksInfo{border-radius:20px;padding:14px 16px;margin:0 0 14px;font-size:13.5px;font-weight:500;background:#dfeaff;color:#12305f}html[data-site="MTB"] .ksLapis.w3-layar .ksInfo{background:#ffe6e2;color:#5f1512}.ksLapis.w3-layar .kartu .ksInfo{margin:16px 0 0}.ksLapis.w3-layar .ksInfo .ksLink{color:inherit;text-decoration:underline}.ksLapis.w3-layar .ksLink{font-weight:700;color:var(--w3-tt);min-height:44px}\n.ksLapis.w3-layar .ksLab{font-size:14px;font-weight:700;color:var(--w3-tk);margin:18px 2px 7px}.ksLapis.w3-layar .ksLab em{color:#c9302c}.ksLapis.w3-layar .ksIn{min-height:54px}.ksLapis.w3-layar textarea.ksIn{min-height:96px}.ksLapis.w3-layar .ksTetap{min-height:54px;border-radius:16px;background:var(--w3-bg);box-shadow:0 2px 4px rgba(10,30,70,.14) inset;font-weight:800}.ksLapis.w3-layar .ksOtom{font-size:12.5px;font-weight:700;color:#0b7038}html[data-tema="gelap"] .ksLapis.w3-layar .ksOtom{color:#6fe0a4}\n.ksLapis.w3-layar .ksOrg{border:0;border-radius:20px;padding:13px 15px;background:var(--w3-bg);box-shadow:0 0 0 2.5px var(--w3-u1) inset}.ksLapis.w3-layar .ksOrg b{font-size:15.5px;font-weight:800}.ksLapis.w3-layar .ksOrg small{font-size:13px}.ksLapis.w3-layar .ksPilih{gap:10px;margin-top:10px}.ksLapis.w3-layar .ksPilih button{border:0;border-radius:18px;padding:10px 13px;min-height:58px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ksLapis.w3-layar .ksPilih .w3-foto{width:40px;height:40px;font-size:16px}.ksLapis.w3-layar .ksPilih button small{font-size:12.5px}\n.ksLapis.w3-layar .ksGalat{border-radius:16px;padding:12px 15px;margin-top:16px;background:#ffdede;color:#7c1010;font-weight:700}\n.ksLapis.w3-layar .ksTbl{gap:12px;margin:0 0 14px}.ksLapis.w3-layar .ksTbl button,.ksLapis.w3-layar .ksLebarB{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:0;border-radius:18px;font-size:15px;font-weight:800;text-align:center}.ksLapis.w3-layar .ksLebarB{width:100%}.ksLapis.w3-layar .ksB1{color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2) 70%);box-shadow:0 1.5px 0 rgba(255,255,255,.45) inset,0 4px 0 var(--w3-u3),0 13px 18px -8px rgba(8,30,70,.55)}.ksLapis.w3-layar .ksB2{color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul),0 3px 0 var(--w3-tebal)}.ksLapis.w3-layar .ksB2.h{color:#fff;background:linear-gradient(180deg,#1c9c58,#0b7038);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 0 #064a24}.ksLapis.w3-layar .ksB2.m{color:#fff;background:linear-gradient(180deg,#c9302c,#a31515);box-shadow:0 1.5px 0 rgba(255,255,255,.4) inset,0 4px 0 #650b0b}.ksLapis.w3-layar .ksTbl button:active,.ksLapis.w3-layar .ksLebarB:active{transform:translateY(3px)}.ksLapis.w3-layar .ksTbl button:disabled{opacity:.6}.ksLapis.w3-layar .ksTbl .w3-ik,.ksLapis.w3-layar .ksLebarB .w3-ik{width:20px;height:20px}\n@media (min-width:900px){.ksLapis.w3-layar .ksDuaKol{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px}.ksLapis.w3-layar .ksDuaKol .w3-kisi{display:block}.ksLapis.w3-layar .ksDuaKol .ksBr{margin-bottom:12px}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -121,26 +122,38 @@
     return { daftar: 'Kimper sementara', rincian: 'Rincian', form: FORM && FORM.mode === 'panjang' ? 'Perpanjang' : FORM && FORM.mode === 'ubah' ? 'Ubah data' : 'Tambah baru', kop: 'KOP terbit', batal: 'Batalkan', saya: 'Kimper saya', jpg: 'Export JPG' /* kimper-jpg-absen-divisi-2des */ }[layar] || 'Kimper sementara';
   }
   function lebar() { return window.innerWidth >= 900; }
-  function lapis() {
+  function lapis(tab) {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
     if (!lapisEl) {
-      gaya(); lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis ksLapis'; document.body.appendChild(lapisEl);
+      gaya(); LAYAR = ''; DALAM = 0; lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis ksLapis w3-layar'; document.body.appendChild(lapisEl);
       requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klik); lapisEl.addEventListener('input', ketik); lapisEl.addEventListener('change', ganti);
     }
-    var isi;
-    if (layar === 'jpg') isi = isiJpg(); /* kimper-jpg-absen-divisi-2des */
-    else if (layar === 'saya') isi = isiSaya();
-    else if (layar === 'form') isi = isiForm();
-    else if (layar === 'kop') isi = isiKop();
-    else if (layar === 'batal') isi = isiBatal();
-    else if (lebar() && DATA && DATA.siap && layar !== 'daftar-saja') isi = '<div class="ksDuaKol"><div>' + isiDaftar() + '</div><div>' + (pilih && cariKode(pilih) ? isiRincian() : '<div class="kartu ksKosong">Ketuk nama di kiri untuk melihat rincian.</div>') + '</div></div>';
-    else isi = layar === 'rincian' ? isiRincian() : isiDaftar();
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-ks="kembali" aria-label="Kembali">‹</button><div class="nm">' + (mode() === 'saya' ? 'Izin tambang' : 'Data karyawan · Izin tambang') + '<b>' + esc(judulLayar()) + '</b></div></div><div class="ksnIsi">' + isi + '</div>';
-    var g = lapisEl.querySelector('.ksnIsi'); if (g) g.scrollTop = layar === 'daftar' ? yDaftar : 0;
+    var g0 = lapisEl.querySelector('.w3-gulir'), y = g0 ? g0.scrollTop : 0, html = isiLayar(), a = LAYAR ? TINGKAT[layar] - TINGKAT[LAYAR] : 0, sama = LAYAR === layar; LAYAR = layar; /* isiLayar bisa mengembalikan layar ke daftar kalau orangnya sudah tidak ada */
+    var gambar = function () { lapisEl.innerHTML = html; }, g;
+    if (tab === 1 || tab === -1) W.pindahTab(lapisEl, gambar, tab);
+    else if (a > 0) { DALAM++; W.ganti(lapisEl, gambar, { arah: 'maju', dari: DARI }); }
+    else if (a < 0 && DALAM > 0) { DALAM = layar === 'daftar' ? 0 : DALAM - 1; W.ganti(lapisEl, gambar, { arah: 'mundur' }); }
+    else gambar();
+    DARI = null; g = lapisEl.querySelector('.w3-gulir'); if (g) g.scrollTop = sama ? y : layar === 'daftar' ? yDaftar : 0; W.paralaks(lapisEl);
+  }
+  function siapa(o, ket) { return '<div class="w3-siapa">' + W.foto(o.nama, { besar: 1 }) + '<b>' + esc(o.nama) + '</b><small>' + ket + '</small></div>'; }
+  function isiLayar() {
+    var kb = 'data-ks="kembali"', o = cariKode(pilih), susun = function (kp, badan, naik, bawah) { return '<div class="w3-gulir">' + kp + '<main class="w3-isi' + (naik ? ' w3-naik' : '') + '">' + badan + '</main></div>' + (bawah || ''); };
+    var badan = layar === 'jpg' ? isiJpg() : layar === 'saya' ? isiSaya() : layar === 'form' ? isiForm() : layar === 'kop' ? isiKop() : layar === 'batal' ? isiBatal() : layar === 'rincian' && !lebar() ? isiRincian() : null;
+    if (layar === 'jpg' && JPG) return susun(W.kepala({ judul: 'Gambar siap dibagikan', kecil: 'Kimper sementara', kembali: kb, gambar: 'kimper', ikon: 'dokSaya', label: (JPG.nPt || 1) + ' PT, ' + JPG.jml + ' orang', angkaHtml: '<b>' + JPG.hal.length + ' gambar</b>' }), badan, true, JPG.hal.length > 1 ? W.bawah([{ t: 'Bagikan semua (' + JPG.hal.length + ' gambar)', attr: 'data-ks="jpgSemua"' }]) : '');
+    if (layar === 'saya') { var s = CEK.h && CEK.h.saya; return susun(W.kepala({ judul: 'Kimper saya', kecil: 'Izin tambang', kembali: kb, isiHtml: s ? siapa(s, esc(s.id || '') + ' · ' + esc(s.vendor || '-')) : '' }), badan, !!s); }
+    if (layar === 'form' && FORM) return susun(W.kepala({ judul: judulLayar(), kecil: 'Kimper sementara', kembali: kb, pendek: 1 }), badan, false, W.bawah([{ t: 'Batal', jenis: 'kedua', attr: kb }, { t: FORM.kirim ? 'Menyimpan…' : 'Simpan', attr: 'data-ks="simpan"', mati: FORM.kirim }]));
+    if ((layar === 'kop' || layar === 'batal') && AKSI && o) return susun(W.kepala({ judul: judulLayar(), kecil: 'Kimper sementara', kembali: kb, isiHtml: siapa(o, esc(o.id || 'belum ID') + ' · ' + esc(o.vendor || '-')) }), badan, true, W.bawah([{ t: layar === 'kop' ? 'Batal' : 'Kembali', jenis: 'kedua', attr: kb }, { t: AKSI.kirim ? 'Menyimpan…' : layar === 'kop' ? 'Simpan KOP terbit' : 'Ya, batalkan', jenis: layar === 'kop' ? 'utama' : 'bahaya', attr: 'data-ks="kirimAksi"', mati: AKSI.kirim }]));
+    if (layar === 'rincian' && o && badan !== null) return susun(W.kepala({ judul: 'Rincian', kecil: 'Kimper sementara', kembali: kb, isiHtml: siapa(o, esc(o.id || 'Belum ada ID WHL') + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.jabatan || '-')) }), badan, true);
+    var Rg = (DATA && DATA.ringkas) || {}, siap = !!(DATA && DATA.siap), ubah = siap && DATA.mode === 'ubah', A = siap ? semua().filter(function (x) { return x.status === 'AKTIF'; }).length : 0;
+    var kp = W.kepala({ judul: 'Kimper sementara', kecil: 'Izin tambang', kembali: kb, gambar: 'kimper', ikon: 'dokSaya', label: siap ? 'Aktif, ' + tglHari(DATA.hariIni) : 'Kimper sementara', angkaHtml: '<b>' + (siap ? A + ' orang' : DATA || galat ? 'Belum termuat' : 'Memuat…') + '</b>',
+      isiHtml: siap ? W.palang([[Rg.lewat || 0, '#ff8a80', 'lewat'], [Rg.segera || 0, '#ffd35c', 'habis ≤ ' + (DATA.segera || 3) + ' hari'], [Rg.ok || 0, '#4fdc92', 'berlaku']]) : '' });
+    var isi = isiDaftar(); if (siap && lebar()) isi = '<div class="ksDuaKol"><div>' + isi + '</div><div>' + (o ? '<div class="kartu">' + '<div class="ksH3" style="font-size:20px;margin:0">' + esc(o.nama) + '</div><div class="ksKet">' + esc(o.id || 'Belum ada ID WHL') + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.jabatan || '-') + '</div></div>' + isiRincian() : W.kosong({ gambar: 'kimper', ikon: 'dokSaya', judul: 'Pilih orang', ket: 'Ketuk nama di kiri untuk melihat rincian.' })) + '</div></div>';
+    return susun(kp, isi, true, siap ? W.bawah((ubah ? [{ t: 'Tambah', attr: 'data-ks="tambah"' }] : []).concat([{ t: 'Export JPG', jenis: ubah ? 'kedua' : 'utama', attr: 'data-ks="jpg"' }])) : '');
   }
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); FORM = null; if (CTX && CTX.perbarui) CTX.perbarui(); }
-  function simpanGulir() { var g = lapisEl && lapisEl.querySelector('.ksnIsi'); if (g && layar === 'daftar') yDaftar = g.scrollTop; }
+  function simpanGulir() { var g = lapisEl && lapisEl.querySelector('.w3-gulir'); if (g && layar === 'daftar') yDaftar = g.scrollTop; }
 
   /* ---------- daftar ---------- */
   function semua() { return (DATA && DATA.orang) || []; }
@@ -156,54 +169,51 @@
   }
   function barisHtml(o) {
     var hr = hariAturan(), lewat = o.sisa == null ? hr : hr - o.sisa, pct = Math.max(4, Math.min(100, Math.round(lewat / hr * 100)));
-    var w = o.warna === 'lewat' ? 'var(--merah)' : o.warna === 'segera' ? 'var(--kuning)' : o.warna === 'ok' ? 'var(--hijau)' : 'var(--garis)';
-    return '<button type="button" class="ksBr" data-ks="o:' + esc(o.kode) + '"' + (lebar() && pilih === o.kode ? ' style="outline:2.5px solid var(--utama)"' : '') + '><span class="ksAv">' + esc(inisial(o.nama)) + '</span><span class="tx"><b>' + esc(o.nama) + '</b><small>'
-      + (o.id ? esc(o.id) : '<span class="ksTag">Belum ada ID</span>' + (o.saranId ? ' mirip ' + esc(o.saranId.nama) + '?' : '')) /* kimper-sementara-id-2des */ + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.status === 'AKTIF' ? tahapTeks(o.tahap) : 'induksi ' + tgl(o.induksi)) + '</small>'
-      + (o.status === 'AKTIF' ? '<span class="ksBar"><i style="width:' + pct + '%;background:' + w + '"></i></span>' : '') + '</span><span class="ksPil ' + pilKelas(o) + '">' + esc(pilTeks(o)) + '</span></button>';
+    var w = o.warna === 'lewat' ? '#d23c3c' : o.warna === 'segera' ? '#e8a224' : o.warna === 'ok' ? '#1c9c58' : 'var(--w3-rd)';
+    return '<div class="ksBr' + (lebar() && pilih === o.kode ? ' on' : '') + '">' + W.kartu({ attr: 'data-ks="o:' + esc(o.kode) + '"', nama: o.nama, ket: (o.id || 'Belum ada ID') + ' · ' + (o.vendor || '-'), lencana: pil(o),
+      isiHtml: (o.status === 'AKTIF' ? W.meter({ persen: pct, warna: w }) : '') + '<span class="ksKr">' + (o.status === 'AKTIF' ? '<em>' + esc(tahapTeks(o.tahap)) + '</em>, s/d ' + esc(tgl(o.berlaku)) : 'Induksi ' + esc(tgl(o.induksi))) + (!o.id && o.saranId ? '<br>Mirip ' + esc(o.saranId.nama) + '?' : '') + '</span>' }) + '</div>';
   }
   function daftarHtml() {
     var L = saring();
     return '<div class="ksJml">' + L.length + ' orang' + (F.cari ? ' cocok "' + esc(F.cari) + '"' : '') + (F.seg === 'selesai' ? ' · terbaru dulu' : ' · paling cepat habis dulu') + '</div>'
-      + (L.length ? L.map(barisHtml).join('') : '<div class="kartu ksKosong">' + (F.cari ? 'Tidak ada nama yang cocok.' : F.seg === 'perlu' ? 'Tidak ada yang perlu ditindak. 👍' : F.seg === 'selesai' ? 'Belum ada yang selesai (KOP terbit / batal).' : 'Belum ada kimper sementara aktif.') + '</div>');
+      + (L.length ? '<div class="w3-kisi">' + L.map(barisHtml).join('') + '</div>' : W.kosong({ gambar: 'kimper', ikon: 'dokSaya', judul: F.cari ? 'Tidak ada nama yang cocok.' : F.seg === 'perlu' ? 'Tidak ada yang perlu ditindak' : F.seg === 'selesai' ? 'Belum ada yang selesai (KOP terbit / batal).' : 'Belum ada kimper sementara aktif.' }));
   }
   function isiDaftar() {
-    if (galat && !DATA) return '<div class="kartu ksKosong">' + esc(galat) + '<br><button type="button" class="tKecil" data-ks="ulang" style="margin-top:10px">Coba lagi</button></div>';
-    if (!DATA) return '<div class="ksMuat"><i></i><span>Memuat kimper sementara…</span></div>';
-    if (!DATA.siap) return '<div class="kartu ksKosong"><b>Database belum siap.</b><br>' + esc(DATA.pesan || '') + '</div>';
-    var Rg = DATA.ringkas || {}, ubah = DATA.mode === 'ubah', A = semua().filter(function (o) { return o.status === 'AKTIF'; });
-    var h = '<div class="kartu"><div class="ksH3">Kimper sementara hari ini · ' + esc(tglHari(DATA.hariIni)) + '</div><div class="ksUbin"><div class="m"><b>' + (Rg.lewat || 0) + '</b><small>Lewat</small></div><div class="k"><b>' + (Rg.segera || 0) + '</b><small>≤ ' + (DATA.segera || 3) + ' hari</small></div><div class="h"><b>' + (Rg.ok || 0) + '</b><small>Berlaku</small></div><div class="u"><b>' + (Rg.belumId || 0) + '</b><small>Belum ID</small></div></div>'
-      + '<div class="ksKet">Berlaku ' + hariAturan() + ' hari sejak induksi (otomatis). Merah = sudah lewat: diinfokan, unit tetap boleh jalan. Kuning = habis ≤ ' + (DATA.segera || 3) + ' hari.' + (DATA.dibaca ? ' Data jam ' + esc(DATA.dibaca) + '.' : '') + '</div></div>';
-    h += '<div class="ksTbl"' + (ubah ? '' : ' style="grid-template-columns:1fr"') + '>' + (ubah ? '<button type="button" class="ksB1" data-ks="tambah">＋ Tambah</button>' : '') + '<button type="button" class="ksB2" data-ks="jpg">🖼 Export JPG</button></div>'; /* kimper-jpg-absen-divisi-2des */ /* PDF & Excel dibuang (Reza: "export jpg saja") */
-    h += '<input type="search" class="isian ksCari" id="ksCari" placeholder="Cari nama, ID, vendor…" autocomplete="off" value="' + esc(F.cari) + '">';
-    var vs = {}; A.forEach(function (o) { vs[o.vendor || '-'] = (vs[o.vendor || '-'] || 0) + 1; });
-    h += '<div class="ksChips"><button type="button" class="ksChip' + (F.vendor ? '' : ' on') + '" data-ks="v:">Semua ' + A.length + '</button>' + Object.keys(vs).sort().map(function (v) { return '<button type="button" class="ksChip' + (F.vendor === v ? ' on' : '') + '" data-ks="v:' + esc(v) + '">' + esc(v) + ' ' + vs[v] + '</button>'; }).join('') + '</div>';
-    var nP = semua().filter(perlu).length, nS = semua().filter(function (o) { return dalamSeg(o, 'selesai'); }).length;
-    h += '<div class="ksSeg">' + [['aktif', 'Aktif ' + A.length], ['perlu', 'Perlu tindakan ' + nP], ['selesai', 'Selesai ' + nS]].map(function (s) { return '<button type="button" data-ks="seg:' + s[0] + '" class="' + (F.seg === s[0] ? 'on' : '') + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>';
-    return h + '<div id="ksDaftar">' + daftarHtml() + '</div>';
+    if (galat && !DATA) return W.gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-ks="ulang"' } });
+    if (!DATA) return W.memuat(4);
+    if (!DATA.siap) return W.kosong({ gambar: 'kimper', ikon: 'dokSaya', judul: 'Database belum siap', ket: DATA.pesan || '' });
+    var Rg = DATA.ringkas || {}, A = semua().filter(function (o) { return o.status === 'AKTIF'; }), SG = ['aktif', 'perlu', 'selesai'];
+    var nP = semua().filter(perlu).length, nS = semua().filter(function (o) { return dalamSeg(o, 'selesai'); }).length, vs = {}; A.forEach(function (o) { vs[o.vendor || '-'] = (vs[o.vendor || '-'] || 0) + 1; });
+    return W.tab([{ t: 'Aktif ' + A.length, attr: 'data-ks="seg:aktif"' }, { t: 'Perlu ' + nP, attr: 'data-ks="seg:perlu"' }, { t: 'Selesai ' + nS, attr: 'data-ks="seg:selesai"' }], SG.indexOf(F.seg)) + '<div class="w3-kubus"><div>'
+      + '<div class="ksCariB">' + W.ikon('cari') + '<input type="search" class="isian ksCari" id="ksCari" placeholder="Cari nama, ID, vendor" aria-label="Cari kimper" autocomplete="off" value="' + esc(F.cari) + '"></div>'
+      + W.chip([{ t: 'Semua', n: A.length, attr: 'data-ks="v:"', on: !F.vendor }].concat(Object.keys(vs).sort().map(function (v) { return { t: v, n: vs[v], attr: 'data-ks="v:' + esc(v) + '"', on: F.vendor === v }; })))
+      + '<div id="ksDaftar">' + daftarHtml() + '</div>'
+      + '<div class="ksKet" style="margin:14px 4px 0">Berlaku ' + hariAturan() + ' hari sejak induksi, dihitung otomatis. Yang sudah lewat diinfokan, unit tetap boleh jalan.' + (Rg.belumId ? ' Belum punya ID: ' + Rg.belumId + ' orang.' : '') + (DATA.dibaca ? ' Data jam ' + esc(DATA.dibaca) + '.' : '') + '</div></div></div>';
   }
 
   /* ---------- rincian ---------- */
   function statusBesar(o) {
-    if (o.status !== 'AKTIF') return '<div class="ksBesar a">' + esc(pilTeks(o)) + (o.kop ? ' · no ' + esc(o.kop) : '') + '<small>Induksi ' + esc(tglHari(o.induksi)) + ' · berlaku s/d ' + esc(tgl(o.berlaku)) + '</small></div>';
-    var k = pilKelas(o), t = o.sisa == null ? 'Tanggal induksi belum ada' : o.sisa < 0 ? 'Sudah lewat ' + (-o.sisa) + ' hari — berlaku s/d ' + tglHari(o.berlaku) : o.sisa === 0 ? 'Habis HARI INI — ' + tglHari(o.berlaku) : 'Sisa ' + o.sisa + ' hari — berlaku s/d ' + tglHari(o.berlaku);
-    return '<div class="ksBesar ' + k + '">' + esc(t) + '<small>Induksi ' + esc(tglHari(o.induksi)) + ' · kimper sementara ' + hariAturan() + ' hari' + (o.sisa != null && o.sisa < 0 ? ' · diinfokan, unit tidak diblokir' : '') + '</small></div>';
+    var hr = hariAturan(), k = pilKelas(o);
+    if (o.status !== 'AKTIF') return '<div class="kartu ksSisa a"><span class="tx"><b>' + esc(pilTeks(o)) + (o.kop ? ', no ' + esc(o.kop) : '') + '</b><small>Induksi ' + esc(tglHari(o.induksi)) + '<br>Berlaku s/d ' + esc(tgl(o.berlaku)) + '</small></span></div>';
+    var t = o.sisa == null ? 'Tanggal induksi belum ada' : o.sisa < 0 ? 'Sudah lewat ' + (-o.sisa) + ' hari' : o.sisa === 0 ? 'Habis hari ini' : 'Sisa ' + o.sisa + ' hari';
+    return '<div class="kartu ksSisa ' + k + '" data-w3u>' + (o.sisa == null ? '' : W.cincin({ isi: o.sisa < 0 ? hr : Math.max(0, hr - o.sisa), dari: hr, besarHtml: String(Math.abs(o.sisa)), ket: o.sisa < 0 ? 'hari lewat' : 'hari lagi' })) + '<span class="tx"><b>' + esc(t) + '</b><small>Berlaku s/d ' + esc(tglHari(o.berlaku)) + '<br>Induksi ' + esc(tglHari(o.induksi)) + (o.sisa != null && o.sisa < 0 ? '<br>Diinfokan, unit tidak diblokir' : '') + '</small></span></div>';
   }
   function alurHtml(o) {
-    var urut = ['BELUM BNN', 'TUNGGU MCU', 'TUNGGU TTD PJO SLR'], i = urut.indexOf(o.tahap), kop = o.status === 'KOP TERBIT';
+    var urut = ['BELUM BNN', 'TUNGGU MCU', 'TUNGGU TTD PJO SLR'], i = urut.indexOf(o.tahap), CK = W.ikon('cek'), kop = o.status === 'KOP TERBIT';
     var li = function (cls, ik, judul, sub) { return '<li class="' + cls + '"><div class="d">' + ik + '</div><div><b>' + esc(judul) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></li>'; };
-    var h = li('ok', '✓', 'Induksi', tgl(o.induksi));
-    h += li(o.status === 'AKTIF' && o.warna === 'lewat' ? 'ms' : 'ok', o.status === 'AKTIF' && o.warna === 'lewat' ? '!' : '✓', 'Kimper sementara', 's/d ' + tgl(o.berlaku));
+    var h = li('ok', CK, 'Induksi', tgl(o.induksi));
+    h += li(o.status === 'AKTIF' && o.warna === 'lewat' ? 'ms' : 'ok', o.status === 'AKTIF' && o.warna === 'lewat' ? '!' : CK, 'Kimper sementara', 's/d ' + tgl(o.berlaku));
     urut.forEach(function (t, j) {
       var cls = kop || (i >= 0 && j < i) ? 'ok' : j === i && o.status === 'AKTIF' ? 'now' : '';
-      h += li(cls, cls === 'ok' ? '✓' : cls === 'now' ? '!' : String(j + 3), { 'BELUM BNN': 'BNN', 'TUNGGU MCU': 'MCU', 'TUNGGU TTD PJO SLR': 'TTD PJO SLR' }[t], cls === 'now' ? 'tahap sekarang: ' + TAHAP_LABEL[t] : cls === 'ok' ? 'beres' : '');
+      h += li(cls, cls === 'ok' ? CK : cls === 'now' ? '!' : String(j + 3), { 'BELUM BNN': 'BNN', 'TUNGGU MCU': 'MCU', 'TUNGGU TTD PJO SLR': 'TTD PJO SLR' }[t], cls === 'now' ? 'tahap sekarang: ' + TAHAP_LABEL[t] : cls === 'ok' ? 'beres' : '');
     });
-    h += li(kop ? 'ok' : '', kop ? '✓' : '6', 'Kimper permanen (KOP) terbit', kop ? 'no ' + (o.kop || '-') : o.kopKimper ? 'DATA KIMPER: no ' + o.kopKimper.kop : 'nomor KOP masuk DATA KIMPER');
+    h += li(kop ? 'ok' : '', kop ? CK : '6', 'Kimper permanen (KOP) terbit', kop ? 'no ' + (o.kop || '-') : o.kopKimper ? 'DATA KIMPER: no ' + o.kopKimper.kop : 'nomor KOP masuk DATA KIMPER');
     return '<ul class="ksAlur">' + h + '</ul>';
   }
   function isiRincian() {
     var o = cariKode(pilih); if (!o) { layar = 'daftar'; return isiDaftar(); }
     var ubah = DATA.mode === 'ubah', h = '';
-    h += '<div class="kartu ksHero"><div class="ksAv">' + esc(inisial(o.nama)) + '</div><h2>' + esc(o.nama) + '</h2><p>' + esc(o.id || 'Belum ada ID WHL') + ' · ' + esc(o.vendor || '-') + ' · ' + esc(o.jabatan || '-') + '</p>' + statusBesar(o) + '</div>';
+    h += statusBesar(o);
     if (ubah && o.status === 'AKTIF' && o.kopKimper && o.kopKimper.kop) h += '<div class="ksInfo">DATA KIMPER sudah mencatat KOP no <b>' + esc(o.kopKimper.kop) + '</b>' + (o.kopKimper.berlaku ? ' (berlaku s/d ' + esc(tgl(o.kopKimper.berlaku)) + ')' : '') + '. Kalau benar sudah terbit, ketuk <b>KOP terbit</b>.</div>';
     if (ubah && o.berlakuSheet) h += '<div class="ksInfo">Di sheet tertulis berlaku s/d ' + esc(dmy(o.berlakuSheet)) + '. Aturan 14 hari: ' + esc(dmy(o.berlaku)) + ' (App pakai aturan). Simpan sekali untuk menyamakan sheet.</div>';
     if (o.idOtomatis) h += '<div class="ksInfo">ID <b>' + esc(o.id) + '</b> diambil otomatis dari data karyawan (nama sama persis).' + (ubah ? ' Ketuk <b>Ubah</b> lalu <b>Simpan</b> sekali kalau mau ID ini tersimpan di sheet.' : '') + '</div>'; /* kimper-sementara-id-2des */
@@ -214,16 +224,16 @@
       + (o.kop ? '<dt>No KOP</dt><dd>' + esc(o.kop) + '</dd>' : '') + (ubah ? '<dt>Catatan</dt><dd>' + esc(o.catatan || '-') + '</dd><dt>Diubah</dt><dd>' + esc((o.diubahOleh || '-') + (o.diubah ? ' · ' + o.diubah : '')) + '</dd>' : '') + '</dl>'
       + (ubah ? '' : '<div class="ksKet">Catatan MCU/BNN hanya untuk admin Rike & pimpinan.</div>') + '</div>';
     var lain = semua().filter(function (x) { return x.kunci === o.kunci && x.kode !== o.kode; });
-    if (lain.length) h += '<div class="kartu"><div class="ksH3">Periode lain</div>' + lain.map(function (x) { return '<div class="ksKet" style="margin:4px 0">' + esc(dmy(x.induksi)) + ' → ' + esc(dmy(x.berlaku)) + ' · ' + esc(x.status) + '</div>'; }).join('') + '</div>';
+    if (lain.length) h += '<div class="kartu"><div class="ksH3">Periode lain</div>' + lain.map(function (x) { return '<div class="ksKet" style="margin:4px 0">' + esc(dmy(x.induksi)) + ' s/d ' + esc(dmy(x.berlaku)) + ' · ' + esc(x.status) + '</div>'; }).join('') + '</div>';
     if (ubah && o.riwayat) h += '<div class="kartu"><div class="ksH3">Riwayat</div><div class="ksRw">' + esc(o.riwayat) + '</div></div>';
-    if (ubah && o.status === 'AKTIF') h += '<div class="ksTbl"><button type="button" class="ksB1" data-ks="panjang">↻ Perpanjang</button><button type="button" class="ksB2" data-ks="ubah">✎ Ubah</button></div><div class="ksTbl"><button type="button" class="ksB2 h" data-ks="kop">✓ KOP terbit</button><button type="button" class="ksB2 m" data-ks="batal">Batal / keluar</button></div>';
+    if (ubah && o.status === 'AKTIF') h += '<div class="ksTbl"><button type="button" class="ksB1" data-ks="panjang">' + W.ikon('segar') + 'Perpanjang</button><button type="button" class="ksB2" data-ks="ubah">' + W.ikon('ubah') + 'Ubah</button></div><div class="ksTbl"><button type="button" class="ksB2 h" data-ks="kop">' + W.ikon('cek') + 'KOP terbit</button><button type="button" class="ksB2 m" data-ks="batal">Batal / keluar</button></div>';
     return h;
   }
 
   /* ---------- layar pemegang kimper (status sendiri) ---------- */
   function isiSaya() {
-    var o = CEK.h && CEK.h.saya; if (!o) return '<div class="kartu ksKosong">Tidak ada kimper sementara aktif atas namamu.</div>';
-    return '<div class="kartu ksHero"><div class="ksAv">' + esc(inisial(o.nama)) + '</div><h2>' + esc(o.nama) + '</h2><p>' + esc(o.id || '') + ' · ' + esc(o.vendor || '-') + '</p>' + statusBesar(o) + '</div>'
+    var o = CEK.h && CEK.h.saya; if (!o) return W.kosong({ gambar: 'kimper', ikon: 'dokSaya', judul: 'Tidak ada kimper sementara', ket: 'Tidak ada kimper sementara aktif atas namamu.' });
+    return statusBesar(o)
       + '<div class="kartu"><div class="ksH3">Proses sampai kimper permanen</div>' + alurHtml(o) + '</div>'
       + '<div class="ksKet">Kimper sementara berlaku ' + hariAturan() + ' hari sejak induksi. Kalau sudah lewat atau mau habis, lapor admin Rike supaya diperpanjang / KOP diurus.</div>';
   }
@@ -241,12 +251,12 @@
     panggil('opsi', null, 40000).then(function (h) { if (h && h.ok) { OPSI = h; if (lapisEl && layar === 'form') lapis(); } else if (FORM) { FORM.galat = (h && h.pesan) || 'Daftar orang gagal dimuat.'; if (lapisEl) lapis(); } }, function () { if (FORM) { FORM.galat = 'Daftar orang gagal dimuat. Cek internet.'; if (lapisEl) lapis(); } });
   }
   function opsiOrang() { var q = FORM.cariOrang.trim().toUpperCase(); if (!OPSI || q.length < 2) return []; return OPSI.orang.filter(function (p) { return (p.nama + ' ' + p.id).toUpperCase().indexOf(q) >= 0; }).slice(0, 8); }
-  function pilihHtml() { var L = opsiOrang(); return L.map(function (p) { return '<button type="button" data-ks="pilih:' + esc(p.id) + '"><span class="ksAv" style="width:34px;height:34px;font-size:12px;border-radius:10px">' + esc(inisial(p.nama)) + '</span><span><b>' + esc(p.nama) + '</b><br><small>' + esc(p.id) + ' · ' + esc(p.jabatan || '-') + (p.vendor ? ' · ' + esc(p.vendor) : '') + '</small></span></button>'; }).join('') || (FORM.cariOrang.trim().length >= 2 ? '<div class="ksKet">Tidak ketemu di Data karyawan / DATA KIMPER.</div>' : ''); }
+  function pilihHtml() { var L = opsiOrang(); return L.map(function (p) { return '<button type="button" data-ks="pilih:' + esc(p.id) + '">' + W.foto(p.nama) + '<span><b>' + esc(p.nama) + '</b><br><small>' + esc(p.id) + ' · ' + esc(p.jabatan || '-') + (p.vendor ? ' · ' + esc(p.vendor) : '') + '</small></span></button>'; }).join('') || (FORM.cariOrang.trim().length >= 2 ? '<div class="ksKet">Tidak ketemu di Data karyawan / DATA KIMPER.</div>' : ''); }
   function orangHtml() {
     var I = FORM.isi;
-    if (FORM.mode === 'panjang') return '<div class="ksOrg"><span class="ksAv">' + esc(inisial(I.nama)) + '</span><span class="tx"><b>' + esc(I.nama) + '</b><small>' + esc(I.id || 'Belum ada ID') + ' · ' + esc(I.vendor) + '</small></span></div>';
+    if (FORM.mode === 'panjang') return '<div class="ksOrg">' + W.foto(I.nama) + '<span class="tx"><b>' + esc(I.nama) + '</b><small>' + esc(I.id || 'Belum ada ID') + ' · ' + esc(I.vendor) + '</small></span></div>';
     if (FORM.manual) return '<input class="isian ksIn ksKap" id="ksNama" placeholder="Nama lengkap" autocomplete="off" value="' + esc(I.nama) + '"><div class="ksKet">Ditandai "Belum ada ID", nanti disambung lewat Ubah. <button type="button" class="ksLink" data-ks="cariOrang">Cari dari Data karyawan</button></div>';
-    if (I.nama) return '<div class="ksOrg"><span class="ksAv">' + esc(inisial(I.nama)) + '</span><span class="tx"><b>' + esc(I.nama) + '</b><small>' + esc(I.id || 'Belum ada ID') + ' · ' + esc(I.jabatan || '-') + '</small></span><button type="button" class="tKecil" data-ks="gantiOrang" style="min-height:40px;padding:6px 12px">Ganti</button></div>';
+    if (I.nama) return '<div class="ksOrg">' + W.foto(I.nama) + '<span class="tx"><b>' + esc(I.nama) + '</b><small>' + esc(I.id || 'Belum ada ID') + ' · ' + esc(I.jabatan || '-') + '</small></span><button type="button" class="tKecil" data-ks="gantiOrang" style="min-height:40px;padding:6px 12px">Ganti</button></div>';
     return '<input type="search" class="isian ksIn" id="ksCariOrang" placeholder="Ketik nama / ID (min 2 huruf)…" autocomplete="off" value="' + esc(FORM.cariOrang) + '">' + (OPSI ? '' : '<div class="ksKet">Memuat daftar orang…</div>')
       + '<div class="ksPilih" id="ksPilih">' + pilihHtml() + '</div><button type="button" class="ksLink" data-ks="manual">Belum ada di Data karyawan? Tulis nama saja</button>';
   }
@@ -262,7 +272,7 @@
     h += '<span class="ksLab">Catatan</span><textarea class="isian ksIn" id="ksCatatan" maxlength="300" placeholder="mis. berkas ke PJO, BNN belum, hasil MCU…">' + esc(I.catatan) + '</textarea><div class="ksKet">Catatan (termasuk MCU/BNN) hanya terlihat oleh admin Rike & pimpinan.</div>';
     h += '<div class="ksInfo">' + (panjang ? 'Periode lama ditutup (DIPERPANJANG), periode baru dibuat. ' : '') + 'Disimpan ke Google Sheet KIMPER SEMENTARA, tab DATA KIMPER SEMENTARA. Tab per vendor lama tidak diubah.</div>';
     if (FORM.galat) h += '<div class="ksGalat">' + esc(FORM.galat) + '</div>';
-    h += '</div><div class="ksTbl"><button type="button" class="ksB1" data-ks="simpan"' + (FORM.kirim ? ' disabled' : '') + '>' + (FORM.kirim ? 'Menyimpan…' : 'Simpan') + '</button><button type="button" class="ksB2" data-ks="kembali">Batal</button></div>';
+    h += '</div>';
     return h;
   }
   function bacaForm() {
@@ -288,16 +298,14 @@
   var AKSI = null;
   function isiKop() {
     var o = cariKode(pilih); if (!o || !AKSI) { layar = 'rincian'; return isiRincian(); }
-    return '<div class="kartu"><div class="ksH3">' + esc(o.nama) + ' · ' + esc(o.id || 'belum ID') + '</div><span class="ksLab">Nomor KOP (kimper permanen) <em>*</em></span><input class="isian ksIn" id="ksKop" autocomplete="off" value="' + esc(AKSI.nilai) + '">'
+    return '<div class="kartu"><span class="ksLab" style="margin-top:0">Nomor KOP (kimper permanen) <em>*</em></span><input class="isian ksIn" id="ksKop" autocomplete="off" value="' + esc(AKSI.nilai) + '">'
       + (o.kopKimper ? '<div class="ksKet">Dari DATA KIMPER: ' + esc(o.kopKimper.kop) + (o.kopKimper.berlaku ? ' (s/d ' + esc(tgl(o.kopKimper.berlaku)) + ')' : '') + '</div>' : '')
-      + '<div class="ksInfo">Periode kimper sementara ditutup (STATUS KOP TERBIT). DATA KIMPER tidak diubah dari sini.</div>' + (AKSI.galat ? '<div class="ksGalat">' + esc(AKSI.galat) + '</div>' : '') + '</div>'
-      + '<div class="ksTbl"><button type="button" class="ksB1" data-ks="kirimAksi"' + (AKSI.kirim ? ' disabled' : '') + '>' + (AKSI.kirim ? 'Menyimpan…' : 'Simpan KOP terbit') + '</button><button type="button" class="ksB2" data-ks="kembali">Batal</button></div>';
+      + '<div class="ksInfo">Periode kimper sementara ditutup (STATUS KOP TERBIT). DATA KIMPER tidak diubah dari sini.</div>' + (AKSI.galat ? '<div class="ksGalat" role="alert">' + esc(AKSI.galat) + '</div>' : '') + '</div>';
   }
   function isiBatal() {
     var o = cariKode(pilih); if (!o || !AKSI) { layar = 'rincian'; return isiRincian(); }
-    return '<div class="kartu"><div class="ksH3">' + esc(o.nama) + ' · ' + esc(o.id || 'belum ID') + '</div><span class="ksLab">Alasan <em>*</em></span><input class="isian ksIn" id="ksAlasan" autocomplete="off" placeholder="mis. keluar / pindah vendor / salah input" value="' + esc(AKSI.nilai) + '">'
-      + '<div class="ksInfo">Ditandai BATAL (baris tetap ada di sheet, tidak dihapus).</div>' + (AKSI.galat ? '<div class="ksGalat">' + esc(AKSI.galat) + '</div>' : '') + '</div>'
-      + '<div class="ksTbl"><button type="button" class="ksB2 m" data-ks="kirimAksi"' + (AKSI.kirim ? ' disabled' : '') + '>' + (AKSI.kirim ? 'Menyimpan…' : 'Ya, batalkan') + '</button><button type="button" class="ksB2" data-ks="kembali">Kembali</button></div>';
+    return '<div class="kartu"><span class="ksLab" style="margin-top:0">Alasan <em>*</em></span><input class="isian ksIn" id="ksAlasan" autocomplete="off" placeholder="mis. keluar / pindah vendor / salah input" value="' + esc(AKSI.nilai) + '">'
+      + '<div class="ksInfo">Ditandai BATAL (baris tetap ada di sheet, tidak dihapus).</div>' + (AKSI.galat ? '<div class="ksGalat" role="alert">' + esc(AKSI.galat) + '</div>' : '') + '</div>';
   }
   function kirimAksi() {
     var o = cariKode(pilih), el = lapisEl.querySelector(layar === 'kop' ? '#ksKop' : '#ksAlasan'); AKSI.nilai = String((el && el.value) || '').trim();
@@ -419,10 +427,9 @@
   function isiJpg() {
     if (!JPG) { layar = 'daftar'; return isiDaftar(); }
     var h = '<div class="ksInfo">' + JPG.hal.length + ' gambar JPG · ' + (JPG.nPt || 1) + ' PT · ' + JPG.jml + ' orang · ' + esc(JPG.ket) + ' · 1 PT = gambar sendiri, maks ' + KS_JPG_BARIS + ' orang per gambar. Catatan MCU/BNN tidak ikut. Kalau tombol simpan tidak jalan: tekan lama gambar → Simpan / Bagikan.</div>'; /* kimper-jpg-per-pt-2des */
-    if (JPG.hal.length > 1) h += '<button type="button" class="ksB1" data-ks="jpgSemua" style="width:100%;min-height:50px;border-radius:15px;margin:0 0 10px;font-weight:900">📤 Bagikan semua (' + JPG.hal.length + ' gambar)</button>';
     JPG.hal.forEach(function (p, i) {
       h += '<div class="kartu"><div class="ksH3">' + (p.pt ? esc(p.pt) + ' · ' + p.orang + ' orang' + (p.dari > 1 ? ' · gambar ' + p.ke + ' dari ' + p.dari : '') : JPG.hal.length > 1 ? 'Gambar ' + (i + 1) + ' dari ' + JPG.hal.length : 'Gambar') + '</div><img src="' + p.url + '" alt="Kimper sementara halaman ' + (i + 1) + '" style="width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--garis)">'
-        + '<button type="button" class="ksB1" data-ks="jpgS:' + i + '" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px;font-weight:900">⬇ Simpan / bagikan' + (JPG.hal.length > 1 ? ' gambar ' + (i + 1) : '') + '</button></div>';
+        + '<button type="button" class="ksB1 ksLebarB" data-ks="jpgS:' + i + '" style="margin-top:14px">' + W.ikon('unduh') + 'Simpan / bagikan' + (JPG.hal.length > 1 ? ' gambar ' + (i + 1) : '') + '</button></div>';
     });
     return h;
   }
@@ -475,9 +482,9 @@
     var b = ev.target.closest('[data-ks]'); if (!b || !lapisEl || !lapisEl.contains(b)) return; var n = b.getAttribute('data-ks');
     if (n === 'kembali') { kembali(); return; }
     if (n === 'ulang') { muat(true); return; }
-    if (n.indexOf('o:') === 0) { simpanGulir(); pilih = n.slice(2); layar = lebar() ? 'daftar' : 'rincian'; getar(); lapis(); return; }
+    if (n.indexOf('o:') === 0) { simpanGulir(); DARI = b.closest('.w3-kartu') || b; pilih = n.slice(2); layar = lebar() ? 'daftar' : 'rincian'; getar(); lapis(); return; }
     if (n.indexOf('v:') === 0) { F.vendor = n.slice(2); getar(); simpanGulir(); lapis(); return; }
-    if (n.indexOf('seg:') === 0) { F.seg = n.slice(4); getar(); simpanGulir(); lapis(); return; }
+    if (n.indexOf('seg:') === 0) { var SG = ['aktif', 'perlu', 'selesai'], sg = n.slice(4), bd = SG.indexOf(sg) - SG.indexOf(F.seg); if (!bd) return; F.seg = sg; getar(); simpanGulir(); lapis(bd > 0 ? 1 : -1); return; }
     if (n === 'tambah') { bukaForm('baru'); return; }
     if (n === 'ubah') { bukaForm('ubah'); return; }
     if (n === 'pakaiSaran') { var so = cariKode(pilih); if (!so || !so.saranId) return; bukaForm('ubah'); FORM.isi.id = so.saranId.id; FORM.isi.nama = so.saranId.namaData || so.saranId.nama; FORM.manual = false; lapis(); return; } /* kimper-sementara-id-2des */
