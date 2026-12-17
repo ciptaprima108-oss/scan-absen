@@ -103,7 +103,7 @@
     var A = aturan(), a = [], s = F.untuk === DRV && angkaGaji(driverPilih()) ? sisaSesudah() : null;
     if (F.jenis === HP) a.push('semua cicilan HP di-ACC pimpinan');
     if (F.jenis === KASBON && F.nominal >= A.batasKasbon) a.push('kasbon ' + rp(A.batasKasbon) + ' ke atas'); /* v3.21: server Input DO V294 / DASHBOARD V508 = >= 1 jt */
-    if (s != null && s < A.batasSisa) a.push('perkiraan sisa gaji sesudah ajuan ' + rp(Math.max(0, s)) + ' (di bawah ' + rp(A.batasSisa) + ')');
+    if (s != null && s < A.batasSisa) a.push('perkiraan sisa gaji sesudah ajuan ' + (S3() ? S3().rp(s) : rp(s)) + ' (di bawah ' + rp(A.batasSisa) + ')');
     return a;
   }
 
@@ -175,6 +175,36 @@
     document.head.appendChild(st);
   }
 
+  /* ---------- sisa-gaji-jelas-15des: gaya A + rincian sisa gaji ---------- */
+  var BUKA_R = {}, HITUNG = false, TAB_LALU = '';
+  function S3() { return window.WHL_SISA; }
+  function W3() { return window.WHL_3D; }
+  /** salinan untuk disimpan di HP: rincian gaji tidak pernah ikut */
+  function tanpaRinci(L) { return (L || []).map(function (x) { var o = Object.assign({}, x); delete o.rinci; return o; }); }
+  /** rincian belum ada di simpanan server: minta di belakang, satu kali untuk semua ajuan */
+  function ambilRinci(h) {
+    if (!h || !h.rinciNanti || HITUNG || !lapisEl) return; HITUNG = true;
+    API.Pusat.kasbonSaya(sesi(), true).then(function (z) {
+      HITUNG = false; var p = {}; if (z && z.ok) [].concat(z.list || [], z.pimpinan || []).forEach(function (x) { if (x.rinci) p[x.id] = x.rinci; });
+      (LIST || []).concat(PIMP).forEach(function (x) { if (p[x.id]) x.rinci = p[x.id]; }); segarRinci();
+    }, function () { HITUNG = false; segarRinci(); });
+  }
+  function segarRinci() { if (lapisEl && tab !== 'baru' && !tolakId && !memutus) segarTab(); }
+  function sisaAjuan(x) {
+    if (x.untuk === KRY || (AK() && !AK().bolehGaji) || !S3()) return ''; var hp = x.jenis === HP;
+    if (x.rinci) return S3().blok(x.rinci, { attr: 'data-k="rinciG:' + esc(x.id) + '"', buka: !!BUKA_R[x.id], ini: x.rinci.ajuanIni, sesudah: x.rinci.sesudah, nama: hp ? 'cicilan' : 'kasbon', awal: x.sisaGaji, ketIni: hp && !x.rinci.ajuanIni && x.mulai ? 'Cicilan mulai dipotong ' + bulan(x.mulai) : '' });
+    return HITUNG && /^MENUNGGU/.test(x.status) ? '<div class="wsTunggu"><span class="putar"></span><span>Menghitung sisa gaji sekarang…</span></div>' : '';
+  }
+  /** kartu ajuan gaya A */
+  function kartuA(x, acc) {
+    var w = labelStatus(x), hp = x.jenis === HP, sd = sisaAjuan(x), h = '<div class="w3-kotak" data-w3u data-id="' + esc(x.id) + '"><div class="kbOrg">' + W3().foto(x.nama) + '<div><b>' + esc(x.nama || '') + '</b><small>' + esc((x.untuk === KRY ? (x.jabatan || 'Karyawan') : (x.lambung || 'Driver')) + ' · ' + (hp ? 'Cicilan HP' : 'Kasbon')) + '</small></div><span class="w3-lenc ' + ({ hijau: 'hijau', merah: 'merah', abu: 'abu' }[w[0]] || '') + '">' + esc(w[1]) + '</span></div>'
+      + '<div class="kbNomA">' + W3().rupiah(x.nominal) + '</div><p class="kbKetA">' + rinciAjuan(x) + '</p>' + sd
+      + '<div class="kbJejak">' + esc(x.id) + ', ' + esc(x.waktu || '') + (x.pengaju ? '<br>Diajukan <b>' + esc(x.pengaju) + '</b>' : '')
+      + (!sd && x.sisaGaji != null && x.sisaGaji !== '' && x.untuk !== KRY && !(AK() && !AK().bolehGaji) ? '<br>Sisa gaji saat diajukan ' + S3().uang(x.sisaGaji) : '')
+      + (x.accAdmin ? '<br>ACC admin <b>' + esc(x.accAdmin) + '</b> ' + esc(x.accAdminWaktu || '') : '') + (x.accPimpinan ? '<br>ACC pimpinan <b>' + esc(x.accPimpinan) + '</b> ' + esc(x.accPimpinanWaktu || '') : '') + (x.adaBukti ? '<br>Ditransfer admin <b>' + esc(x.buktiOleh || '') + '</b> ' + esc(x.buktiWaktu || '') : '') + '</div>';
+    return h + ekorAjuan(x, acc) + '</div>';
+  }
+
   /* ---------- lapis utama ---------- */
   function lapis(h) {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
@@ -186,6 +216,12 @@
     }
     var tabs = BOLEHACC ? [['acc', 'Perlu ACC pimpinan' + (PIMP.length ? ' <i class="angka">' + PIMP.length + '</i>' : '')], ['daftar', 'Ajuan saya'], ['baru', 'Ajukan']] /* v3.18: tab ACC pimpinan PALING DULU; 3 tab tanpa ikon */
       : [['daftar', IK('kotak') + 'Ajuan saya'], ['baru', IK('input') + 'Ajukan']];
+    if (W3() && window.WHL_ADM3D && S3()) { /* sisa-gaji-jelas-15des: layar penuh gaya A */
+      S3().gaya(); window.WHL_ADM3D.gaya(); var g0 = lapisEl.querySelector('.w3-gulir'), y0 = g0 && TAB_LALU === tab ? g0.scrollTop : 0, KF = window.WHL_KONFIG || {}; TAB_LALU = tab;
+      lapisEl.classList.add('w3-layar', 'kbA3'); var T3 = BOLEHACC ? [{ t: 'Perlu ACC', n: PIMP.length || '', attr: 'data-k="tab:acc"' }, { t: 'Ajuan saya', attr: 'data-k="tab:daftar"' }, { t: 'Ajukan', attr: 'data-k="tab:baru"' }] : [{ t: 'Ajuan saya', attr: 'data-k="tab:daftar"' }, { t: 'Ajukan', attr: 'data-k="tab:baru"' }];
+      lapisEl.innerHTML = '<div class="ksnKp" style="display:none"><button type="button" class="kb" data-k="kembali" tabindex="-1" aria-hidden="true"></button></div><div class="w3-gulir">' + W3().kepala({ judul: 'Kasbon dan cicilan HP', kecil: window.WHL_SITE && KF.SITE && KF.SITE.nama ? KF.SITE.nama : 'Potong gaji', kembali: 'data-k="kembali"', pendek: 1 }) + '<main class="w3-isi">' + W3().tab(T3, tab === 'baru' ? T3.length - 1 : tab === 'acc' ? 0 : T3.length - 2) + h + '</main></div>';
+      if (y0) lapisEl.querySelector('.w3-gulir').scrollTop = y0; W3().paralaks(lapisEl); return;
+    }
     lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-k="kembali" aria-label="Kembali">‹</button><div class="nm">Potong gaji<b>Kasbon &amp; cicilan HP</b></div></div>'
       + '<div class="ksnIsi"><div class="segmen kbSeg" style="--n:' + tabs.length + '">' + tabs.map(function (t) { return '<button type="button" data-k="tab:' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + h + '</div>';
   }
@@ -226,10 +262,10 @@
   function pramuat(ctx) {
     CTX = ctx || CTX; if (!boleh()) return;
     muatOpsi(false).then(null, function () { /* diam */ });
-    API.Pusat.kasbonSaya(sesi()).then(function (h) { if (h && h.ok) { LIST = Array.isArray(h.list) ? h.list : []; PIMP = Array.isArray(h.pimpinan) ? h.pimpinan : []; BOLEHACC = !!h.bolehAcc; cekAlur(LIST.concat(PIMP)); Simpan.taruh('whlKasbonSaya_' + akun(), JSON.stringify(LIST)); } }, function () { /* diam */ });
+    API.Pusat.kasbonSaya(sesi()).then(function (h) { if (h && h.ok) { LIST = Array.isArray(h.list) ? h.list : []; PIMP = Array.isArray(h.pimpinan) ? h.pimpinan : []; BOLEHACC = !!h.bolehAcc; cekAlur(LIST.concat(PIMP)); Simpan.taruh('whlKasbonSaya_' + akun(), JSON.stringify(tanpaRinci(LIST))); } }, function () { /* diam */ });
   }
   var daftarUrut = 0;
-  function pitaSegar() { var el = lapisEl && lapisEl.querySelector('.ksnIsi'); if (el && !el.querySelector('.kbSegar')) el.insertAdjacentHTML('afterbegin', '<div class="pitaData kbSegar" style="display:flex;gap:8px;align-items:center"><span class="putar"></span><span>Menyegarkan dari server…</span></div>'); }
+  function pitaSegar() { var el = lapisEl && lapisEl.querySelector('.ksnIsi,.w3-isi'), tb = el && el.querySelector('.w3-tab'); if (el && !el.querySelector('.kbSegar')) (tb || el).insertAdjacentHTML(tb ? 'afterend' : 'afterbegin', '<div class="pitaData kbSegar" style="display:flex;gap:8px;align-items:center"><span class="putar"></span><span>Menyegarkan dari server…</span></div>'); }
   function daftar(keTab) {
     tab = keTab || (tab === 'acc' ? 'acc' : 'daftar');
     var urutD = ++daftarUrut, beres = false;
@@ -245,7 +281,7 @@
     Promise.all([antre(), API.Pusat.kasbonSaya(sesi()).then(function (h) {
       beres = true;
       if (h && h.login === false) return 'Sesi habis, keluar lalu masuk lagi.';
-      if (h && h.ok) { LIST = Array.isArray(h.list) ? h.list : []; PIMP = Array.isArray(h.pimpinan) ? h.pimpinan : []; BOLEHACC = !!h.bolehAcc; cekAlur(LIST.concat(PIMP)); Simpan.taruh('whlKasbonSaya_' + akun(), JSON.stringify(LIST)); return ''; }
+      if (h && h.ok) { LIST = Array.isArray(h.list) ? h.list : []; PIMP = Array.isArray(h.pimpinan) ? h.pimpinan : []; BOLEHACC = !!h.bolehAcc; cekAlur(LIST.concat(PIMP)); Simpan.taruh('whlKasbonSaya_' + akun(), JSON.stringify(tanpaRinci(LIST))); ambilRinci(h); return ''; }
       return (h && h.pesan) || 'Daftar belum bisa dimuat.';
     }, function (e) {
       return Simpan.ambil('whlKasbonSaya_' + akun()).then(function (v) { try { LIST = JSON.parse(v || 'null') || LIST; } catch (x) { /* */ } return e.message; });
@@ -262,20 +298,26 @@
     return esc(x.alasan || '');
   }
   function kartuAjuan(x, acc) {
+    if (W3() && window.WHL_ADM3D && S3()) return kartuA(x, acc);
     var w = labelStatus(x), h ='<div class="kbKartu"><div class="kbAtas"><b>' + esc(judulAjuan(x)) + '</b><em class="notaSt ' + w[0] + '">' + esc(w[1]) + '</em></div>'
       + '<div class="kbNom">' + rp(x.nominal) + '</div><div class="kbRinci">' + rinciAjuan(x) + '</div>'
       + '<div class="kbRinci">' + (x.untuk === KRY ? 'Karyawan' + (x.jabatan ? ' · ' + esc(x.jabatan) : '') : 'Driver' + (x.lambung ? ' · ' + esc(x.lambung) : '')) + (x.nik ? ' · ' + esc(x.nik) : '') + '</div>'
       + '<div class="kbJejak">' + esc(x.waktu || '') + ' · ' + esc(x.id) + (acc || x.pengaju ? '<br>Diajukan <b>' + esc(x.pengaju || '') + '</b>' + (x.peranPengaju ? ' · ' + esc(x.peranPengaju) : '') : '')
-      + (x.sisaGaji != null && x.sisaGaji !== '' && x.untuk !== KRY && !(AK() && !AK().bolehGaji) ? '<br>Perkiraan sisa gaji saat diajukan <b>' + rp(Math.max(0, x.sisaGaji)) + '</b>' : '')
+      + (x.sisaGaji != null && x.sisaGaji !== '' && x.untuk !== KRY && !(AK() && !AK().bolehGaji) ? '<br>Perkiraan sisa gaji saat diajukan ' + (S3() ? S3().uang(x.sisaGaji) : '<b>' + rp(x.sisaGaji) + '</b>') : '')
       + (x.accAdmin ? '<br>✓ ACC admin <b>' + esc(x.accAdmin) + '</b> ' + esc(x.accAdminWaktu || '') : '')
       + (x.accPimpinan ? '<br>✓ ACC pimpinan <b>' + esc(x.accPimpinan) + '</b> ' + esc(x.accPimpinanWaktu || '') : '')
       + (x.adaBukti ? '<br>✓ Ditransfer admin <b>' + esc(x.buktiOleh || '') + '</b> ' + esc(x.buktiWaktu || '') : '') + '</div>';
+    return h + ekorAjuan(x, acc) + '</div>';
+  }
+  /** bukti, status, batalkan, dokumen, tombol ACC (dipakai kartu lama dan gaya A) */
+  function ekorAjuan(x, acc) {
+    var h = '';
     if (x.adaBukti || x.buktiUrl || x.alasanTanpaBukti) {
       h += '<div class="kbBukti">' + IK('centang') + '<span>' + (x.adaBukti || x.buktiUrl ? (x.jenis === HP ? 'Bukti pembayaran ada' : 'Bukti transfer ada') : 'Tanpa bukti: ' + esc(x.alasanTanpaBukti)) + '</span>'
         + (/^https:\/\//.test(String(x.buktiUrl || '')) ? '<button type="button" class="link" data-k="bukti:' + esc(x.id) + '">Lihat bukti transfer</button>' : '') + '</div>';
     }
     if (x.status === 'MENUNGGU ADMIN' && x.adaBukti !== undefined) h += '<div class="kbAcc biru">' + IK('alarm') + '<span>' + (x.accPimpinan ? 'Sudah di-ACC pimpinan. ' : '') + 'Menunggu transfer admin (bukti transfer diunggah admin di Input DO).</span></div>';
-    else if (x.perluPimpinan && x.status !== 'DITOLAK' && x.status !== 'DISETUJUI') h += '<div class="kbAcc biru">' + IK('alarm') + '<span>Butuh ACC ' + (ALUR_BARU ? 'pimpinan' : 'Pak Fanza') + (x.alasanPimpinan ? ': ' + esc(x.alasanPimpinan) : '') + '</span></div>';
+    else if (x.perluPimpinan && x.status !== 'DITOLAK' && x.status !== 'DISETUJUI') h += '<div class="kbAcc biru">' + IK('alarm') + '<span>Butuh ACC ' + (ALUR_BARU ? 'pimpinan' : 'Pak Fanza') + (x.alasanPimpinan ? ': ' + esc(S3() ? S3().alasan(x.alasanPimpinan, !!x.rinci) : x.alasanPimpinan) : '') + '</span></div>';
     if (x.status === 'BATAL') h += '<div class="kbTolak">' + IK('alarm') + '<span>Dibatalkan' + (x.batalOleh ? ' oleh ' + esc(x.batalOleh) : '') + (x.batalWaktu ? ' · ' + esc(x.batalWaktu) : '') + (x.alasanBatal ? '<br>Alasan: ' + esc(x.alasanBatal) : '') + '</span></div>';
     if (bisaBatal(x, BOLEHACC)) h += '<button type="button" class="tKecil kbDokumen" data-k="batalKb:' + esc(x.id) + '" style="color:var(--tMerah);margin-left:6px">⛔ Batalkan</button>';
     if (x.status === 'DITOLAK') h += '<div class="kbTolak">' + IK('alarm') + '<span>Alasan: ' + esc(x.alasanTolak || '-') + (x.ditolakOleh ? '<br><small style="font-weight:600">' + esc(x.ditolakOleh) + '</small>' : '') + '</span></div>';
@@ -288,7 +330,7 @@
         h += '<div class="kbTombol"><button type="button" class="tKecil" data-k="tolak:' + esc(x.id) + '"' + (memutus ? ' disabled' : '') + '>Tolak</button><button type="button" class="tUtama" data-k="acc:' + esc(x.id) + '"' + (memutus ? ' disabled' : '') + '>' + (memutus === x.id ? '<span class="putar"></span> ' : '') + IK('centang') + ' ACC</button></div>';
       }
     }
-    return h + '</div>';
+    return h;
   }
   /* v3.19 BATALKAN KASBON (KONTRAK REVISI nama-driver-satu-15nov, DASHBOARD V502): khusus Fanza/Reza, kasbon MENUNGGU PIMPINAN/ADMIN/DISETUJUI, alasan wajib (modal sendiri) */
   function bisaBatal(x, hak) { return !!hak && !!x && x.jenis === KASBON && ['MENUNGGU PIMPINAN', 'MENUNGGU ADMIN', 'DISETUJUI'].indexOf(x.status) >= 0 && !!(API.Pusat.punya && API.Pusat.punya('pusatKasbonBatal')); }
@@ -332,7 +374,7 @@
     }).join('') + '</div>';
     var L = LIST || [];
     h += '<h2 class="bagW">Ajuan saya <span>' + L.length + '</span></h2>';
-    h += L.length ? '<div class="kartu notaDaftar">' + L.map(function (x) { return kartuAjuan(x, false); }).join('') + '</div>'
+    h += L.length ? (W3() && window.WHL_ADM3D ? '<div>' : '<div class="kartu notaDaftar">') + L.map(function (x) { return kartuAjuan(x, false); }).join('') + '</div>'
       : (R.kosong ? R.kosong('Belum ada ajuan', 'Kasbon & cicilan HP yang kamu ajukan tampil di sini beserta statusnya.') : '');
     h += ALUR_BARU ? '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">Alur: cicilan HP, kasbon Rp 1.000.000 ke atas, atau perkiraan sisa gaji driver sesudah ajuan di bawah Rp 1 juta → <b>Menunggu ACC pimpinan</b> (Pak Fanza / Pak Reza) dulu. Sesudah itu <b>Menunggu transfer admin</b>: admin mentransfer dan mengunggah bukti di Input DO → <b>Ditransfer</b>, mulai dipotong dari gaji.</div>'
       : '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">Alur: <b>Menunggu admin</b> (ACC/Tolak di Input DO) → kasbon biasa langsung <b>Disetujui</b>. Cicilan HP, kasbon Rp 1.000.000 ke atas, atau perkiraan sisa gaji driver sesudah ajuan di bawah Rp 1 juta → <b>Menunggu Pak Fanza</b> → Disetujui / Ditolak.</div>';
@@ -342,7 +384,7 @@
     var h = '';
     if (GALAT_DAFTAR) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(GALAT_DAFTAR) + '</span><button type="button" data-k="muatUlang">Coba lagi</button></div>';
     h += '<h2 class="bagW">Perlu ACC pimpinan <span>' + PIMP.length + '</span></h2>';
-    h += PIMP.length ? '<div class="kartu notaDaftar">' + PIMP.map(function (x) { return kartuAjuan(x, true); }).join('') + '</div>'
+    h += PIMP.length ? (W3() && window.WHL_ADM3D ? '<div>' : '<div class="kartu notaDaftar">') + PIMP.map(function (x) { return kartuAjuan(x, true); }).join('') + '</div>'
       : (R.kosong ? R.kosong('Tidak ada yang menunggu', 'Ajuan yang butuh ACC pimpinan tampil di sini.') : '');
     if (ALUR_BARU) h += '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">ACC = ajuan diteruskan ke admin untuk <b>ditransfer</b>. Sesudah admin mengunggah bukti transfer, kasbon / cicilan aktif dan mulai dipotong dari gaji. Tolak wajib dengan alasan; pengaju & admin dapat notifikasi.</div>';
     else h += '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">ACC = catatan kasbon / cicilan diaktifkan dan mulai dipotong dari gaji. Tolak wajib dengan alasan; pengaju & admin dapat notifikasi.</div>';
@@ -399,13 +441,14 @@
       h += '<div class="kbInfo"><div class="kecil">Angka gaji driver tidak ditampilkan untuk akunmu. Server tetap memeriksa perkiraan sisa gaji sesudah ajuan untuk aturan ACC Pak Fanza.</div></div>';
     } else if (F.untuk === DRV && d) {
       var potIni = potonganIni(), stl = d.sisa - potIni;
-      h += '<div class="kbInfo"><div class="br"><span>Gaji kotor ' + esc(bulan(OPSI.periode)) + '</span><b>' + rp(d.gajiKotor) + '</b></div>'
+      if (d.rinci && S3()) h += S3().blok(Object.assign({ ajuanLain: d.menunggu }, d.rinci), { attr: 'data-k="rinciG:form"', buka: !!BUKA_R.form, ini: potIni, sesudah: stl, nama: F.jenis === HP ? 'cicilan' : 'kasbon', ketIni: F.jenis === HP && F.mulai && F.mulai !== OPSI.periode ? 'Cicilan mulai dipotong ' + bulan(F.mulai) : '' });
+      else h += '<div class="kbInfo"><div class="br"><span>Gaji kotor ' + esc(bulan(OPSI.periode)) + '</span><b>' + rp(d.gajiKotor) + '</b></div>'
         + '<div class="br"><span>Potongan tercatat (cicilan + kasbon)</span><b>' + rp(-d.potongan) + '</b></div>'
         + (d.menunggu ? '<div class="br"><span>Kasbon ajuan masih proses</span><b>' + rp(-d.menunggu) + '</b></div>' : '')
-        + '<div class="br"><span>Perkiraan sisa gaji sekarang</span><b>' + rp(Math.max(0, d.sisa)) + '</b></div>'
+        + '<div class="br"><span>Perkiraan sisa gaji sekarang</span><b' + (d.sisa < 0 ? ' class="merah"' : '') + '>' + rp(d.sisa) + '</b></div>'
         + (potIni ? '<div class="br"><span>Ajuan ini ' + (F.jenis === HP ? '(cicilan ke-1)' : '') + '</span><b>' + rp(-potIni) + '</b></div>' : '')
-        + '<div class="br tot"><span>Perkiraan sisa setelah ajuan</span><b class="' + (stl < A.batasSisa ? 'merah' : 'hijau') + '">' + rp(Math.max(0, stl)) + '</b></div>'
-        + (stl < 0 ? '<div class="kecil" style="margin-top:4px;color:var(--tKuning)">Sisa gaji tidak minus: kekurangan ' + rp(-stl) + ' dibawa ke bulan depan (sisa kasbon terbawa).</div>' : '')
+        + '<div class="br tot"><span>Perkiraan sisa setelah ajuan</span><b class="' + (stl < A.batasSisa ? 'merah' : 'hijau') + '">' + rp(stl) + '</b></div>'
+        + (stl < 0 ? '<div class="kecil" style="margin-top:4px;color:var(--tKuning)">Yang dibayar Rp 0, kekurangan ' + rp(-stl) + ' dibawa ke bulan depan.</div>' : '')
         + (F.jenis === HP && F.mulai !== OPSI.periode && F.mulai ? '<div class="kecil" style="margin-top:4px">Cicilan mulai dipotong ' + esc(bulan(F.mulai)) + ', gaji ' + esc(bulan(OPSI.periode)) + ' belum terpotong.</div>' : '')
         + '<div class="kecil" style="margin-top:4px">' + d.rit + ' rit tercatat · perkiraan, bisa berubah sampai tutup buku.</div></div>';
     } else if (F.untuk === KRY) {
@@ -605,6 +648,7 @@
     if (n === 'kembali') { if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); daftar('daftar'); } else tutup(); return; }
     if (n.indexOf('tab:') === 0) { var t = n.slice(4); tabOtomatis = false; if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); } tolakId = ''; if (t === 'baru') bukaForm(); else daftar(t); return; }
     if (n === 'muatUlang') { daftar(tab); return; }
+    if (n.indexOf('rinciG:') === 0) { var ir = n.slice(7); BUKA_R[ir] = !BUKA_R[ir]; if (ir === 'form') segarInfo(); else { if (tolakId) { var tr = document.getElementById('kbAlasanTolak'); if (tr) tolakAlasan = tr.value; } segarTab(); } var fr = lapisEl && lapisEl.querySelector('[data-k="' + n + '"]'); if (fr) fr.focus({ preventScroll: true }); return; } /* sisa-gaji-jelas-15des */
     if (n === 'hrdKasbon') { var cH = CTX; tutup(); if (window.WHL_HRD && window.WHL_HRD.buka) window.WHL_HRD.buka(cH, 'hutang'); return; } /* hrd-lihat-kasbon-9des */
     if (n === 'ulangOpsi') { bukaForm(); return; }
     if (n === 'buangDraf') { hapusDraf(); F = formKosong(); rapikan(); pesanForm = ''; gambarForm(); return; }
@@ -643,7 +687,7 @@
   }
   /** untuk tombol Back HP (MainActivity -> WHL_KEMBALI menekan .ksnKp .kb lapis paling atas) */
   function kembali() { if (window.WHL_PEMILIH && window.WHL_PEMILIH.tutup()) return true; if (tutupBatal()) return true; if (ttdEl) { tutupTtd(); return true; } if (!lapisEl) return false; if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); daftar('daftar'); } else tutup(); return true; }
-  function lupakan() { OPSI = null; OPSI_T = 0; LIST = null; PIMP = []; BOLEHACC = false; F = null; if (lapisEl) tutup(); }
+  function lupakan() { BUKA_R = {}; HITUNG = false; OPSI = null; OPSI_T = 0; LIST = null; PIMP = []; BOLEHACC = false; F = null; if (lapisEl) tutup(); }
   window.WHL_KASBON = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, kirimAntrean: kirimAntrean, kembali: kembali, lupakan: lupakan, pramuat: pramuat, /* percepat-app-16nov A5 */
     batalModal: batalModal, bisaBatal: bisaBatal, tutupBatal: tutupBatal,
     _uji: { rencana: rencana, isi: function () { return F; }, setDriver: setDriver } };

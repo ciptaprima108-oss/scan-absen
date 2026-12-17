@@ -199,7 +199,7 @@
     gajiDriver: function (sesi, periode, paksa) { return rpc(K.DASH, 'pusat', 'pusatGajiDriver', [sesi.tokenPusat, periode || '', !!paksa], K.BATAS_GAJI || 90000); },
     kasbonOpsi: function (sesi) { return rpc(K.DASH, 'pusat', 'pusatKasbonOpsi', [sesi.tokenPusat], K.BATAS_GAJI || 90000); },
     kasbonAjukan: function (sesi, d) { return rpc(K.DASH, 'pusat', 'pusatKasbonAjukan', [sesi.tokenPusat, d], K.BATAS_NOTA || 90000); },
-    kasbonSaya: function (sesi) { return rpc(K.DASH, 'pusat', 'pusatKasbonSaya', [sesi.tokenPusat], 30000); },
+    kasbonSaya: function (sesi, lengkap) { return rpc(K.DASH, 'pusat', 'pusatKasbonSaya', lengkap ? [sesi.tokenPusat, true] : [sesi.tokenPusat], lengkap ? (K.BATAS_GAJI || 90000) : 30000); }, /* sisa-gaji-jelas-15des: lengkap = rincian sisa gaji ajuan yang menunggu */
     kasbonPutus: function (sesi, id, keputusan, alasan) { return rpc(K.DASH, 'pusat', 'pusatKasbonPutus', [sesi.tokenPusat, id, keputusan, alasan || ''], 45000); },
     kasbonPdf: function (sesi, id) { return rpc(K.DASH, 'pusat', 'pusatKasbonPdf', [sesi.tokenPusat, id], 60000); },
     cicilanStafPdf: function (sesi, periode) { return rpc(K.DASH, 'pusat', 'pusatCicilanStafPdf', [sesi.tokenPusat, periode || ''], 90000); },

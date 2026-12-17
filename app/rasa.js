@@ -61,6 +61,22 @@
     pinSalah: function () { nada(300, 240, 0.09, 'triangle', 0.05); nada(300, 220, 0.12, 'triangle', 0.05, 0.13); },                 /* khas app: dua ketuk rendah, keluarga "alarm" tapi lebih pendek */
     achievement: function () { [523, 659, 784, 1047].forEach(function (f, i) { nada(f, f, 0.2, 'sine', 0.045, i * 0.09); }); nada(1568, 2093, 0.3, 'sine', 0.025, 0.38); } /* khas app: "aman" + satu nada lebih tinggi & kilau */
   };
+  /* whl3d-suara-15des: suara gerak layar (masuk, kembali, lembar, tab, papan angka). Tanpa berkas, di bawah 150 ms */
+  var DESIS = null;
+  function desis(f1, f2, dur, vol) {
+    var c = audio(); if (!c) return; if (!DESIS) { DESIS = c.createBuffer(1, Math.round(c.sampleRate * 0.3), c.sampleRate); var z = DESIS.getChannelData(0); for (var i = 0; i < z.length; i++) z[i] = Math.random() * 2 - 1; }
+    var t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = DESIS; b.type = 'bandpass'; b.Q.value = 1.1; b.frequency.setValueAtTime(f1, t); b.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b); b.connect(g); g.connect(induk); s.start(t); s.stop(t + dur + 0.02);
+  }
+  RESEP.masuk = function () { desis(420, 2300, 0.145, 0.06); nada(190, 320, 0.12, 'sine', 0.016); };
+  RESEP.kembali = function () { desis(2300, 420, 0.13, 0.05); nada(320, 190, 0.11, 'sine', 0.014); };
+  RESEP.lembar = function () { desis(520, 1900, 0.14, 0.045); nada(320, 540, 0.14, 'sine', 0.024); };
+  RESEP.pop = function () { nada(330, 640, 0.1, 'sine', 0.045); };
+  RESEP.tab = function () { nada(1500, 1150, 0.03, 'triangle', 0.025); desis(1600, 2600, 0.09, 0.016); };
+  RESEP.angka = function (x) { x = Number(x) || 0; nada(620 + x * 26, 520 + x * 24, 0.045, 'triangle', 0.03); };
+  /* satu ketukan = satu bunyi: yang lemah (ketuk, tutup, sheet) kalah dari bunyi gerak layar di ketukan yang sama */
+  var KUAT = { ketuk: 1, tutup: 2, sheet: 3, angka: 4, tab: 5, kembali: 6, masuk: 6, lembar: 7, pop: 8 }, TUNDA = null;
+  function antreBunyi(nm, x) { if (TUNDA) { if (KUAT[nm] > KUAT[TUNDA.nm]) { TUNDA.nm = nm; TUNDA.x = x; } return; } TUNDA = { nm: nm, x: x }; setTimeout(function () { var t = TUNDA; TUNDA = null; try { RESEP[t.nm](t.x); } catch (e) { /* */ } }, 16); }
   /* v3.6 suara khas WHL (perempuan "Pesan WHL" / "Tiket WHL" / "Pengumuman WHL" + jingle, -1 dBFS): file di suara/ */
   var BERKAS = { pesanWhl: 'suara/whl_pesan.mp3', tiketWhl: 'suara/whl_tiket.mp3', pengumumanWhl: 'suara/whl_pengumuman.mp3', kuisWhl: 'suara/whl_kuis.mp3' /* kuis-karyawan-24nov: perempuan "Saatnya kuis, We Ha El!" */ }, PUTAR = {};
   /* kuis-karyawan-24nov: berkas gagal diputar -> kuis diucapkan speechSynthesis id-ID (suara perempuan kalau ada), lainnya pop */
@@ -70,11 +86,11 @@
     if (setel.keras === false) { (nm === 'tiketWhl' ? WEB.alarm : WEB.pop)(); return; }
     try { var a = PUTAR[nm] || (PUTAR[nm] = new Audio(BERKAS[nm])); a.volume = 1; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { cadangan(nm); }); } catch (e) { cadangan(nm); } /* kuis-karyawan-24nov */
   }
-  function bunyi(nm) {
+  function bunyi(nm, nilai) { /* whl3d-bunyi-15des */
     if (BERKAS[nm]) { if (setel.suara && !document.hidden && !senyap()) suaraBerkas(nm); return; }
     if (!setel.suara || !RESEP[nm] || document.hidden || senyap()) return;
     var c = audio(); if (!c) return;
-    try { if (c.state === 'suspended') c.resume(); RESEP[nm](); } catch (e) { /* */ }
+    try { if (c.state === 'suspended') c.resume(); if (KUAT[nm]) antreBunyi(nm, nilai); /* whl3d-antre-15des */ else { if (TUNDA) TUNDA.nm = 'ketuk'; RESEP[nm](); } } catch (e) { /* */ }
   }
 
   /* ---------- GETAR (Capacitor Haptics, cadangan navigator.vibrate) ---------- */

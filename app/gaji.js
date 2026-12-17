@@ -56,7 +56,12 @@
 
   /* sisa gaji tampil tidak minus; merah kalau habis karena potongan (atau gaji rit sendiri minus) */
   function chipBayar(o) { if (o.ritDibayar == null || !o.rit) return ''; return o.ritDibayar >= o.rit ? '<span class="gjiChip" style="background:#dcfce7;color:#166534">✅ Dibayar</span>' : '<span class="gjiChip kuning">⏳ Belum</span>'; } /* gaji-app-ikut-gpe-2des */
-  function sisaTampil(o) { return Math.max(0, Number(o.bersih) || 0); }
+  function sisaTampil(o) { return Math.max(0, Number(o.bersih) || 0); } /* = yang dibayar, untuk jumlah */
+  /* sisa-gaji-jelas-15des (Reza: "Harusnya - dong kenapa 0?"): sisa gaji per driver ditulis apa adanya, boleh minus. Bulan yang sudah tutup buku tidak berubah. */
+  function sisaAsli(o) { return window.WHL_SISA ? window.WHL_SISA.asli(o, !!(H && H.tutupBuku)) : sisaTampil(o); }
+  function rpS(n) { return window.WHL_SISA ? window.WHL_SISA.rp(n) : rp(n); }
+  function minusL(L) { return window.WHL_SISA ? window.WHL_SISA.minus(L, !!(H && H.tutupBuku)) : { rp: 0, n: 0 }; }
+  var MERAH = 'color:var(--tMerah)';
   function habis(o) { var b = Number(o.bersih) || 0; return b < 0 || (b <= 0 && ((Number(o.dipotong) || 0) > 0 || (Number(o.gajiKotor) || 0) < 0 || (Number(o.terbawa) || 0) > 0)); } /* estimasi-13des: semua yang sisa gajinya Rp 0 */
   function minusK(o) { return (Number(o.gajiKotor) || 0) < 0; }
 
@@ -86,7 +91,7 @@
       '.gjiKartu .nm{flex:1;min-width:0}.gjiKartu .nm b{display:block;font-size:14.5px;line-height:1.3;word-break:break-word}',
       '.gjiKartu .nm small{display:block;font-size:12px;color:var(--redup);margin-top:2px}',
       '.gjiKartu .ss{flex:none;text-align:right;font-variant-numeric:tabular-nums}.gjiKartu .ss small{display:block;font-size:11px;color:var(--redup);font-weight:700}',
-      '.gjiKartu .ss b{display:block;font-size:16px;color:var(--tHijau)}.gjiKartu.habis .ss b{color:var(--tMerah)}',
+      '.gjiKartu .ss b{display:block;font-size:16px;color:var(--tHijau)}.gjiKartu.habis .ss b{color:var(--teks)}',
       '.gjiMini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}',
       '.gjiMini div{background:var(--panel2);border-radius:10px;padding:6px 7px;min-width:0}',
       '.gjiMini small{display:block;font-size:10.5px;color:var(--redup);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -182,13 +187,13 @@
     }
     var T = H.total || {}, DL = H.driver || [];
     /* jumlah sisa = jumlah sisa tampil per driver (tidak minus), "habis" = sisa Rp 0 karena potongan atau gaji rit minus */
-    var sisaTot = DL.length ? DL.reduce(function (s, o) { return s + sisaTampil(o); }, 0) : Math.max(0, T.bersih), nHabis = DL.length ? DL.filter(habis).length : T.minus;
+    var sisaTot = DL.length ? DL.reduce(function (s, o) { return s + sisaTampil(o); }, 0) : Math.max(0, T.bersih), nHabis = DL.length ? DL.filter(habis).length : T.minus, MN = minusL(DL);
     h += '<div class="kartu gjiHero"><div class="jd">' + (H.tutupBuku ? 'Sisa gaji' : 'Perkiraan sisa gaji') + ' · ' + esc(bulan(H.periode)) + '</div><div class="ag">' + esc(rp(sisaTot)) + '</div>'
       + '<div class="pn">' + num(T.driver) + ' driver · ' + num(T.rit) + ' rit' + '</div>' + (T.tunggu ? '<div class="pn">' + num(T.tunggu) + ' trip gantung, belum dihitung' + (T.tungguUj != null ? ' · UJ ' + esc(rp(T.tungguUj)) + ' · ' + num(T.tungguSolar) + ' L' : '') + '</div>' : '') + '<div class="pn">' + (H.tutupBuku ? 'Final, sudah tutup buku' : H.statusBayar && H.statusBayar.gpe ? 'File GPE sudah masuk, sedang dicocokkan' : '') + '</div>'
       + '<div class="gjiEmpat"><div><small>Gaji kotor</small><b>' + esc(rp(T.gajiKotor)) + '</b></div><div><small>Dipotong</small><b>' + esc(rp(T.dipotong)) + '</b></div>'
       + '<div><small>Cicilan HP</small><b>' + esc(rp(T.potCicilan)) + '</b></div><div><small>Kasbon</small><b>' + esc(rp((Number(T.potKasbon) || 0) - (Number(T.potUj) || 0))) + '</b></div>'
       + (T.terbawa ? '<div><small>Kasbon terbawa</small><b style="color:var(--tKuning)">' + esc(rp(T.terbawa)) + '</b></div>' : '')
-      + (nHabis ? '<div class="merah"><small>Sisa gaji Rp 0</small><b>' + num(nHabis) + ' driver</b>' + (DL.filter(minusK).length ? '<small>' + num(DL.filter(minusK).length) + ' di antaranya gaji minus</small>' : '') + '</div>' : '') + '</div></div>';
+      + (MN.n ? '<div class="merah"><small>Gaji minus, ' + num(MN.n) + ' driver</small><b>' + esc(rpS(MN.rp)) + '</b><small>dibawa ke bulan depan, tidak mengurangi sisa gaji di atas</small></div>' : nHabis ? '<div class="merah"><small>Sisa gaji Rp 0</small><b>' + num(nHabis) + ' driver</b></div>' : '') + '</div></div>';
 
     var tabs = [['driver', 'Per driver'], ['unit', 'Per unit']]; if (stafOk()) tabs.push(['staf', 'Cicilan karyawan']);
     h += '<div class="segmen gjiTab" style="--n:' + tabs.length + '">' + tabs.map(function (t) { return '<button type="button" data-g="tab:' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -197,7 +202,7 @@
     h += '<div id="gjiDaftar">' + daftarHtml() + '</div>';
     if (tab !== 'staf') h += catatanStafHtml();
     if (tab !== 'staf') h += arsipHtml(); /* gaji-app-ikut-rombak-3des */
-    h += '<div class="gjiKaki">Angka perkiraan dari server (rumus sama dengan Gaji di Input DO). Sisa gaji tidak dibuat minus: potongan yang tidak muat dibawa ke bulan depan sebagai <b>sisa kasbon terbawa</b>. '
+    h += '<div class="gjiKaki">Angka perkiraan dari server (rumus sama dengan Gaji di Input DO). Sisa gaji minus = yang dibayar Rp 0 dan kekurangannya dibawa ke bulan depan. Jumlah di atas hanya yang dibayar. '
       + 'Dihitung ' + esc(String(H.diambil || '-')) + ' WIB' + (H.dariCache ? ' (simpanan ≤10 menit, tekan ⟳ untuk hitung ulang)' : '') + '.</div>';
     return h;
   }
@@ -256,8 +261,8 @@
   function kartuDriver(o) {
     var kunci = 'd:' + o.driver, buka = !!terbuka[kunci], hb = habis(o), potKas = (Number(o.potKasbon) || 0) + (Number(o.kasbonMasuk) || 0) - (Number(o.potUj) || 0);
     var h = '<button type="button" class="gjiKartu' + (hb ? ' habis' : '') + '" data-g="buka:' + esc(kunci) + '" aria-expanded="' + buka + '"><div class="at">'
-      + '<span class="nm"><b>' + esc(o.driver) + (hb ? '<span class="gjiChip merah">' + (o.bersih < 0 || minusK(o) ? 'Gaji minus' : (Number(o.gajiKotor) || 0) > 0 ? 'Habis dipotong' : 'Belum ada gaji') + '</span>' : '') + chipBayar(o) + '</b><small>' + esc(o.lambung || 'tanpa lambung') + ' · ' + num(o.rit) + ' rit · ' + num(o.ton, 2) + ' t' + (o.tunggu ? ' · ' + num(o.tunggu) + ' gantung' : '') + '</small></span>'
-      + '<span class="ss"><small>Sisa gaji</small><b>' + esc(rp(sisaTampil(o))) + '</b></span></div>'
+      + '<span class="nm"><b>' + esc(o.driver) + (hb ? '<span class="gjiChip merah">' + (sisaAsli(o) < 0 ? 'Gaji minus' : (Number(o.gajiKotor) || 0) > 0 ? 'Habis dipotong' : 'Belum ada gaji') + '</span>' : '') + chipBayar(o) + '</b><small>' + esc(o.lambung || 'tanpa lambung') + ' · ' + num(o.rit) + ' rit · ' + num(o.ton, 2) + ' t' + (o.tunggu ? ' · ' + num(o.tunggu) + ' gantung' : '') + '</small></span>'
+      + '<span class="ss"><small>Sisa gaji</small><b' + (sisaAsli(o) < 0 ? ' style="' + MERAH + '"' : '') + '>' + esc(rpS(sisaAsli(o))) + '</b></span></div>'
       + '<div class="gjiMini"><div><small>Gaji kotor</small><b>' + esc(rp(o.gajiKotor)) + '</b></div><div><small>Cicilan HP</small><b>' + esc(rp(o.potCicilan)) + '</b></div><div><small>Kasbon</small><b>' + esc(rp(potKas)) + '</b></div></div>'
       + (o.terbawa > 0 ? '<div class="gjiTerbawa">↪ ' + ((o.gajiKotor || 0) < 0 ? 'Gaji minus, terbawa' : 'Sisa kasbon terbawa') + ' ke bulan depan ' + esc(rp(o.terbawa)) + '</div>' : '');
     if (buka) {
@@ -270,7 +275,7 @@
         + baris('Kasbon bulan ini', rp(-((Number(o.potKasbon) || 0) - (Number(o.potUj) || 0))), (o.bayar ? 'sudah dikurangi bayar ' + rp(o.bayar) : '')) + (o.potUj ? baris('Potongan uang jalan', rp(-o.potUj), 'lebihan uang jalan, bukan kasbon') : '')
         + (o.kasbonMasuk ? baris('Sisa kasbon bulan lalu', rp(-o.kasbonMasuk), potongRinci(o).masuk) : '')
         + baris('Total potongan', rp(-o.potongan)) + (o.potongan !== o.dipotong ? baris('Yang bisa dipotong', rp(-o.dipotong), 'dibatasi sampai gaji Rp 0') : '')
-        + '<div class="gjiBaris tot"><span>Sisa gaji (perkiraan)</span><b style="color:' + (hb ? 'var(--tMerah)' : 'var(--tHijau)') + '">' + esc(rp(sisaTampil(o))) + '</b></div>'
+        + '<div class="gjiBaris tot"><span>Sisa gaji (perkiraan)</span><b style="color:' + (hb ? 'var(--tMerah)' : 'var(--tHijau)') + '">' + esc(rpS(sisaAsli(o))) + '</b></div>' + (sisaAsli(o) < 0 ? baris('Yang dibayar', rp(sisaTampil(o)), 'kekurangan dibawa ke bulan depan') : '')
         + (o.bersih < 0 ? baris('Catatan', 'gaji rit minus ' + rp(o.bersih), '', 'color:var(--tMerah)') : '')
         + (o.terbawa > 0 ? baris('Terbawa ke bulan depan', rp(o.terbawa), '', 'color:var(--tKuning)') : '');
       var PR = potongRinci(o); /* tutup-buku-otomatis-2des */
@@ -283,15 +288,15 @@
     return h + '</button>';
   }
   function kartuUnit(u) {
-    var kunci = 'u:' + u.lambung, buka = !!terbuka[kunci], hb = (u.minus || 0) > 0 || (u.bersih <= 0 && u.dipotong > 0);
+    var kunci = 'u:' + u.lambung, buka = !!terbuka[kunci], hb = (u.minus || 0) > 0 || (u.bersih <= 0 && u.dipotong > 0), UD = ((H && H.driver) || []).filter(function (o) { return (u.driver || []).indexOf(o.driver) >= 0; }), UM = minusL(UD);
     var h = '<button type="button" class="gjiKartu' + (hb ? ' habis' : '') + '" data-g="buka:' + esc(kunci) + '" aria-expanded="' + buka + '"><div class="at">'
       + '<span class="nm"><b>' + esc(u.lambung) + (u.minus ? '<span class="gjiChip merah">' + u.minus + ' minus</span>' : '') + '</b><small>' + (u.driver || []).length + ' driver · ' + num(u.rit) + ' rit · ' + num(u.ton, 2) + ' t</small></span>'
-      + '<span class="ss"><small>Sisa gaji</small><b>' + esc(rp(Math.max(0, u.bersih))) + '</b></span></div>'
+      + '<span class="ss"><small>Sisa gaji</small><b' + (u.bersih > 0 ? ' style="color:var(--tHijau)"' : UM.n ? ' style="' + MERAH + '"' : '') + '>' + esc(UM.n && !(u.bersih > 0) ? rpS(UM.rp) : rp(Math.max(0, u.bersih))) + '</b>' + (UM.n && u.bersih > 0 ? '<small style="' + MERAH + '">' + UM.n + ' driver ' + esc(rpS(UM.rp)) + '</small>' : '') + '</span></div>'
       + '<div class="gjiMini"><div><small>Gaji kotor</small><b>' + esc(rp(u.gajiKotor)) + '</b></div><div><small>Cicilan HP</small><b>' + esc(rp(u.potCicilan)) + '</b></div><div><small>Kasbon</small><b>' + esc(rp(u.potKasbon)) + '</b></div></div>'
       + (u.terbawa > 0 ? '<div class="gjiTerbawa">↪ Sisa kasbon terbawa ' + esc(rp(u.terbawa)) + '</div>' : '');
     if (buka) {
       var D = (H.driver || []).filter(function (o) { return (u.driver || []).indexOf(o.driver) >= 0; });
-      h += '<div class="gjiRinci"><div class="gjiSub">Driver di unit ini</div>' + D.map(function (o) { return baris(o.driver, rp(sisaTampil(o)), num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + (o.terbawa > 0 ? ' · terbawa ' + rp(o.terbawa) : ''), habis(o) ? 'color:var(--tMerah)' : ''); }).join('') + '</div>';
+      h += '<div class="gjiRinci"><div class="gjiSub">Driver di unit ini</div>' + D.map(function (o) { return baris(o.driver, rpS(sisaAsli(o)), num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + (o.terbawa > 0 ? ' · terbawa ' + rp(o.terbawa) : ''), habis(o) ? 'color:var(--tMerah)' : ''); }).join('') + '</div>';
     }
     return h + '</button>';
   }
