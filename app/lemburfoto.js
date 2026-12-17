@@ -48,12 +48,14 @@
     if (!DATA || !DATA.bulan || !punya(FN_EKS) || !(window.WHL_LEX || window.WHL_MUAT_NANTI)) return ''; /* app-lemot-2des: pustaka export dimuat saat tombol diketuk */
     return '<div class="lfxEks"><button type="button" class="tKecil" data-lfx="pdf:' + esc(DATA.bulan) + '"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'pdf' ? 'Membuat PDF…' : '📄 PDF') + '</button>'
       + '<button type="button" class="tKecil" data-lfx="xlsx:' + esc(DATA.bulan) + '"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'xlsx' ? 'Membuat Excel…' : '📊 Excel') + '</button></div>'
+      + '<div class="lfxPesan" role="status" aria-live="polite"' + (pesanEks ? '' : ' hidden') + '>' + esc(pesanEks) + '</div>' /* fix-lembur-ekspor-17des */
       + '<div class="lbtKet" style="margin-top:-4px">Pengajuan lembur ' + esc(DATA.namaBulan || DATA.bulan) + ': kalender per orang, maks 5 jam/hari, Rp 15.000/jam, TTD Fanza & Steven. Hanya lembur ACC dan lembur web Absensi yang ada foto bukti.</div>';
   }
   function gayaEks() {
     if (document.getElementById('lfxGaya')) return;
     var st = document.createElement('style'); st.id = 'lfxGaya';
     st.textContent = '.lfxEks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.lfxEks button{min-height:44px;font-weight:800}'
+      + '.lfxPesan{margin:-2px 2px 12px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;background:var(--kartu2,rgba(21,101,192,.08));color:var(--teks)}.lfxPesan.gagal{background:rgba(198,40,40,.1);color:var(--tMerah,#b71c1c);font-weight:700}' /* fix-lembur-ekspor-17des */
       + '.lfbLapis .ksnIsi{padding-bottom:40px}.lfbKartu{padding:12px 2px}.lfbKartu + .lfbKartu{border-top:1px solid var(--garis)}'
       + '.lfbAtas{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.lfbAtas b{font-size:14px;line-height:1.35}'
       + '.lfbKecil{font-size:12.5px;color:var(--redup);line-height:1.55;margin-top:3px}.lfbKecil b{color:var(--teks)}'
@@ -61,25 +63,29 @@
       + '.lfbKet{font-size:12.5px;color:var(--redup);line-height:1.5;margin:2px 3px 12px}.lfbFoto{display:block;max-width:100%;border-radius:12px;margin-top:8px}';
     document.head.appendChild(st);
   }
+  var pesanEks = '', gagalEks = false; /* fix-lembur-ekspor-17des */
+  function pesanE(t, gagal) { pesanEks = t || ''; gagalEks = !!gagal; perbaruiLbt(); }
   function ekspor(jenis, bulan) {
     if (sibuk) return;
-    if (!window.WHL_LEX && window.WHL_MUAT_NANTI) { sibuk = jenis; perbaruiLbt(); window.WHL_MUAT_NANTI.muat('WHL_LEX').then(function () { sibuk = ''; ekspor(jenis, bulan); }, function (e) { sibuk = ''; perbaruiLbt(); roti((e && e.message) || 'Pustaka export gagal dimuat. Cek internet lalu coba lagi.'); }); return; } /* app-lemot-2des */
-    if (!window.WHL_LEX || !window.WHL_BERKAS) { roti('Pustaka export belum termuat. Tutup lalu buka lagi app.'); return; }
+    pesanEks = (jenis === 'pdf' ? 'Membuat PDF' : 'Membuat Excel') + '. Mengambil data' + (jenis === 'pdf' ? ' dan foto bukti' : '') + ' dari server, bisa sampai 1-2 menit. Layar ini jangan ditutup.'; gagalEks = false; /* fix-lembur-ekspor-17des */
+    if (!window.WHL_LEX && window.WHL_MUAT_NANTI) { sibuk = jenis; perbaruiLbt(); window.WHL_MUAT_NANTI.muat('WHL_LEX').then(function () { sibuk = ''; ekspor(jenis, bulan); }, function (e) { sibuk = ''; pesanE(((e && e.message) || 'Pustaka export gagal dimuat.') + ' Ketuk tombolnya lagi untuk mencoba ulang.', true); roti((e && e.message) || 'Pustaka export gagal dimuat. Cek internet lalu coba lagi.'); }); return; } /* app-lemot-2des */
+    if (!window.WHL_LEX || !window.WHL_BERKAS) { pesanE('Pustaka export belum termuat. Tutup lalu buka lagi app.', true); roti('Pustaka export belum termuat. Tutup lalu buka lagi app.'); return; }
     sibuk = jenis; perbaruiLbt(); getar();
-    panggil(FN_EKS, [bulan], 120000).then(function (D) {
-      if (!D || !D.ok) { sibuk = ''; perbaruiLbt(); roti((D && D.pesan) || 'Data export belum bisa diambil.'); return; }
+    panggil(FN_EKS, [bulan, jenis], 180000).then(function (D) { /* fix-lembur-ekspor-17des: + jenis (Excel tanpa gambar foto), batas 120 -> 180 dtk */
+      if (!D || !D.ok) { sibuk = ''; pesanE(((D && D.pesan) || 'Data export belum bisa diambil.') + ' Ketuk tombolnya lagi untuk mencoba ulang.', true); roti((D && D.pesan) || 'Data export belum bisa diambil.'); return; }
       try {
         var kop = null /* lembur-export-tanpa-kop-1des: Reza minta kop dibuang */, u = jenis === 'pdf' ? window.WHL_LEX.pdf(D, kop) : window.WHL_LEX.xlsx(D, kop);
         var nama = 'Pengajuan-Lembur-' + D.bulan + (jenis === 'pdf' ? '.pdf' : '.xlsx');
         var mime = jenis === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-        sibuk = ''; perbaruiLbt();
-        window.WHL_BERKAS.buka(nama, window.WHL_LEX.keB64(u), mime);
+        sibuk = ''; pesanE('Berkas ' + nama + ' sudah dibuat.' + (D.fotoTerpotong ? ' ' + D.fotoTerpotong + ' foto tidak ikut di PDF karena server lama; link fotonya ada di Excel.' : '') + ' Kalau tidak terbuka otomatis, ketuk tombolnya lagi.');
+        Promise.resolve(window.WHL_BERKAS.buka(nama, window.WHL_LEX.keB64(u), mime)).catch(function (e2) { pesanE('Berkas sudah dibuat tapi tidak bisa dibuka: ' + ((e2 && e2.message) || e2) + '. Coba tombol lain (PDF/Excel) atau buka App di laptop.', true); });
         roti((D.orang && D.orang.length ? D.orang.length + ' orang, ' + String(D.totalJam).replace('.', ',') + ' jam' : 'Belum ada lembur terhitung') + (D.tanpaFoto ? ' · ' + D.tanpaFoto + ' ajuan ACC tanpa foto tidak dihitung' : ''));
-      } catch (e) { sibuk = ''; perbaruiLbt(); roti('Gagal membuat berkas: ' + ((e && e.message) || e)); }
-    }, function (e) { sibuk = ''; perbaruiLbt(); roti((e && e.message) || 'Gagal. Cek internet lalu coba lagi.'); });
+      } catch (e) { sibuk = ''; pesanE('Gagal membuat berkas: ' + ((e && e.message) || e) + '. Ketuk tombolnya lagi untuk mencoba ulang.', true); roti('Gagal membuat berkas: ' + ((e && e.message) || e)); }
+    }, function (e) { sibuk = ''; pesanE(((e && e.message) || 'Gagal. Cek internet lalu coba lagi.') + ' Belum ada berkas yang dibuat. Ketuk tombolnya lagi untuk mencoba ulang; kalau tetap gagal, coba Excel dulu (lebih ringan).', true); roti((e && e.message) || 'Gagal. Cek internet lalu coba lagi.'); });
   }
   function perbaruiLbt() { /* gambar ulang layar riwayat lembur tim (tombol sibuk) */
     var b = document.querySelectorAll('[data-lfx]'); for (var i = 0; i < b.length; i++) { var j = b[i].getAttribute('data-lfx').split(':')[0]; b[i].disabled = !!sibuk; b[i].textContent = sibuk === j ? (j === 'pdf' ? 'Membuat PDF…' : 'Membuat Excel…') : (j === 'pdf' ? '📄 PDF' : '📊 Excel'); }
+    var p = document.querySelectorAll('.lfxPesan'); for (var k = 0; k < p.length; k++) { p[k].textContent = pesanEks; p[k].hidden = !pesanEks; p[k].classList.toggle('gagal', gagalEks); } /* fix-lembur-ekspor-17des */
   }
 
   /* ---------- lapis foto bukti ---------- */
