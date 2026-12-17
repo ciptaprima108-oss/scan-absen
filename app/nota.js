@@ -274,8 +274,10 @@
 
   /* ---------- VIDEO: simpan di HP (IndexedDB) + unggah per potongan 4 MB, bisa lanjut ---------- */
   var VDB = null, VURL = {}, PROGRES = {};
-  function vdb() { if (VDB) return VDB; VDB = new Promise(function (ok, gagal) { var r = indexedDB.open('whl-nota-video', 1); r.onupgradeneeded = function () { r.result.createObjectStore('blob'); r.result.createObjectStore('unggah'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { gagal(r.error); }; }); return VDB; }
-  function vtx(toko, mode2, fn) { return vdb().then(function (d) { return new Promise(function (ok, gagal) { var t = d.transaction(toko, mode2), s = t.objectStore(toko), r = fn(s); t.oncomplete = function () { ok(r && r.result); }; t.onerror = function () { gagal(t.error); }; }); }); }
+  function vdb() { if (VDB) return VDB; VDB = new Promise(function (ok, gagal) { var r = indexedDB.open('whl-nota-video', 1); r.onupgradeneeded = function () { r.result.createObjectStore('blob'); r.result.createObjectStore('unggah'); }; var w = setTimeout(function () { gagal(new Error('penyimpanan HP tidak bisa dibuka')); }, 10000); r.onsuccess = function () { clearTimeout(w); var d = r.result; d.onclose = d.onversionchange = function () { try { d.close(); } catch (e) { /* */ } VDB = null; }; ok(d); }; r.onerror = function () { clearTimeout(w); gagal(r.error || new Error('penyimpanan HP gagal dibuka')); }; r.onblocked = function () { clearTimeout(w); gagal(new Error('penyimpanan HP sedang dipakai')); }; }); return VDB; } /* fix-nota-macet-16des */
+  function vtx1(toko, mode2, fn) { return vdb().then(function (d) { return new Promise(function (ok, gagal) { var w = setTimeout(function () { gagal(new Error('penyimpanan HP tidak menjawab')); }, 15000), t = d.transaction(toko, mode2), s = t.objectStore(toko), r = fn(s); t.oncomplete = function () { clearTimeout(w); ok(r && r.result); }; t.onerror = function () { clearTimeout(w); gagal(t.error || new Error('penyimpanan HP gagal')); }; t.onabort = function () { clearTimeout(w); gagal(t.error || new Error('penyimpanan HP dibatalkan')); }; }); }); }
+  /* fix-nota-macet-16des: sambungan IndexedDB putus (iPhone sesudah app ke belakang) -> buka ulang 1x, bukan gagal selamanya */
+  function vtx(toko, mode2, fn) { return vtx1(toko, mode2, fn).catch(function () { var lama = VDB; VDB = null; if (lama) lama.then(function (d) { try { d.close(); } catch (e) { /* */ } }, function () { }); return vtx1(toko, mode2, fn); }); }
   function vSimpanBlob(vid, b) { return vtx('blob', 'readwrite', function (s) { return s.put(b, vid); }); }
   function vBlob(vid) { return vtx('blob', 'readonly', function (s) { return s.get(vid); }); }
   function vInfo(vid) { return vtx('unggah', 'readonly', function (s) { return s.get(vid); }); }
@@ -300,7 +302,7 @@
       return vSimpanBlob(x.vid, file).then(function () { return vTaruhInfo(x.vid, { ke: 0, upId: '', fileId: '', total: Math.ceil(file.size / POTONG) }); }).then(function () { VURL[x.vid] = URL.createObjectURL(file); return x; });
     });
   }
-  function keBase64(b) { return new Promise(function (ok, gagal) { var r = new FileReader(); r.onload = function () { var s = String(r.result); ok(s.slice(s.indexOf(',') + 1)); }; r.onerror = function () { gagal(r.error); }; r.readAsDataURL(b); }); }
+  function keBase64(b) { return new Promise(function (ok, gagal) { var r = new FileReader(), w = setTimeout(function () { gagal(new Error('baca berkas terlalu lama')); }, 60000); r.onload = function () { clearTimeout(w); var s = String(r.result); ok(s.slice(s.indexOf(',') + 1)); }; r.onerror = r.onabort = function () { clearTimeout(w); gagal(r.error || new Error('berkas tidak terbaca')); }; r.readAsDataURL(b); }); }
   /* percepat-app-20nov: 1 video = 1 unggahan berjalan (pramuat saat dipilih + Kirim / antrean memakai janji yang sama, tidak kirim potongan dobel) */
   var JALAN_V = {};
   function unggahVideo(v) { if (JALAN_V[v.vid]) return JALAN_V[v.vid]; var p = unggahVideoInti(v), lepas = function () { if (JALAN_V[v.vid] === p) delete JALAN_V[v.vid]; }; JALAN_V[v.vid] = p; p.then(lepas, lepas); return p; }
@@ -314,7 +316,7 @@
     return vInfo(v.vid).then(function (st) {
       st = st || { ke: 0, upId: '', fileId: '' }; if (st.fileId) return st.fileId;
       return vBlob(v.vid).then(function (blob) {
-        if (!blob) throw new Error('berkas video hilang dari HP, pilih ulang');
+        if (!blob) throw tolak('berkas video "' + String(v.nama || '').slice(0, 40) + '" hilang dari HP, pilih ulang video itu'); /* fix-nota-macet-16des */
         var total = Math.ceil(blob.size / POTONG);
         var mulai = st.upId ? Promise.resolve(st.upId) : API.Pusat.notaVideoMulai(sesi(), { nama: v.nama, mime: v.mime, ukuran: blob.size }).then(function (h) {
           if (!h || !h.ok) throw tolak((h && h.pesan) || 'unggah video ditolak'); st.upId = h.upId; return vTaruhInfo(v.vid, st).then(function () { return h.upId; });
@@ -327,7 +329,7 @@
               if (!h || !h.ok) throw tolak((h && h.pesan) || 'video gagal diselesaikan'); st.fileId = h.fileId; PROGRES[v.vid] = 1; segarProgres();
               return vTaruhInfo(v.vid, st).then(function () { return vtx('blob', 'readwrite', function (s) { return s.delete(v.vid); }); }).then(function () { return h.fileId; });
             });
-            return keBase64(blob.slice(st.ke * POTONG, Math.min(blob.size, (st.ke + 1) * POTONG))).then(function (b64) { return API.Pusat.notaVideoPotong(sesi(), upId, st.ke, b64); }).then(function (h) {
+            return keBase64(blob.slice(st.ke * POTONG, Math.min(blob.size, (st.ke + 1) * POTONG))).then(null, function (eB) { throw tolak('video "' + String(v.nama || '').slice(0, 40) + '" tidak terbaca di HP (' + ((eB && eB.message) || 'galat') + '), pilih ulang video itu'); }).then(function (b64) { return API.Pusat.notaVideoPotong(sesi(), upId, st.ke, b64); }).then(function (h) {
               if (!h || !h.ok) throw tolak((h && h.pesan) || 'potongan video ditolak'); st.ke++; return vTaruhInfo(v.vid, st).then(lanjut);
             });
           };
@@ -339,7 +341,7 @@
   function tolak(pesan) { var e = new Error(pesan); e.server = true; return e; }
   function segarProgres() {
     if (!lapisEl) return;
-    Object.keys(PROGRES).forEach(function (vid) { var el = lapisEl.querySelector('[data-prog="' + vid + '"]'); if (el) { var p = Math.round(PROGRES[vid] * 100); el.querySelector('i').style.width = p + '%'; el.querySelector('em').textContent = p >= 100 ? 'terunggah' : 'mengunggah ' + p + '%'; } });
+    Object.keys(PROGRES).forEach(function (vid) { var el = lapisEl.querySelector('[data-prog="' + vid + '"]'); if (el) { var p = Math.round(PROGRES[vid] * 100); el.querySelector('i').style.width = p + '%'; el.querySelector('em').textContent = p >= 100 ? 'terunggah' : (JALAN_V[vid] ? 'mengunggah ' : 'baru ') + p + '%'; } });
   }
 
   /* ---------- lapis ---------- */
@@ -408,13 +410,23 @@
   }
   function ringkasAntre(x) { var d = x.d; if (d.unitRinci) return d.toko + ' · ' + d.unitRinci.map(function (u) { return u.lambung || '-'; }).join(' + ') + ' · ' + rp(d.unitRinci.reduce(function (s, u) { return s + Number(u.total || 0); }, 0)); if (x.jenis === 'banyak') return d.toko + ' · ' + d.nota.length + ' nota · ' + rp(d.nota.reduce(function (s, n) { return s + Number(n.total || 0); }, 0)); return d.toko + ' · ' + d.lambung + ' · ' + rp(d.total); }
   function jumlahVideo(x) { var d = x.d; return x.jenis === 'banyak' ? d.nota.reduce(function (s, n) { return s + (n.videoVid || []).length; }, 0) : (d.videoVid || []).length; }
+  /* fix-nota-macet-16des: sebab gagal terakhir + tahap kirim tampil per kiriman; status video dibaca dari HP tiap daftar digambar */
+  var ALASAN = {}, YAKIN_HAPUS = '';
+  function drafLama(x) { return !!(x && x.waktu && Date.now() - Number(x.waktu) > 6 * 3600000); } /* draf > 6 jam: tunggu orangnya memilih Kirim atau Hapus, supaya tidak dobel dengan yang sudah diinput admin */
+  function tglDraf(w) { var d = new Date(Number(w)); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + jamAls(w); }
+  function jamAls(w) { var d = new Date(w); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
+  function alasanTeks(cid) { var a = ALASAN[cid]; if (!a) return ''; return a.gagal ? 'Belum terkirim (' + jamAls(a.w) + '): ' + a.gagal + '. Dicoba lagi otomatis.' : a.tahap ? a.tahap + '… (' + jamAls(a.w) + ')' : ''; }
+  function catat(item, tahap, gagal) { sedangAntreT = Date.now(); ALASAN[item.cid] = { tahap: tahap || '', gagal: String(gagal || '').slice(0, 220), w: Date.now() }; if (!lapisEl) return; var L = lapisEl.querySelectorAll('[data-als]'); for (var i = 0; i < L.length; i++) if (L[i].getAttribute('data-als') === item.cid) L[i].textContent = alasanTeks(item.cid); }
+  function segarVideo(A) { (A || []).forEach(function (x) { (x.d.nota || [x.d]).forEach(function (n) { (n.videoVid || []).forEach(function (v) { vInfo(v.vid).then(function (st) { if (st && st.fileId) PROGRES[v.vid] = 1; else if (st && PROGRES[v.vid] == null) PROGRES[v.vid] = st.total ? Math.min(0.99, (st.ke || 0) / st.total) : 0; segarProgres(); }, function () { }); }); }); }); }
   function gambarDaftar(A, galat) {
+    setTimeout(function () { segarVideo(A); }, 0);
     var h = !fiturBaru() ? '' : '<div class="baris" style="gap:8px;margin-bottom:12px"><button type="button" class="tUtama" data-n="baru:satu" style="margin:0;flex:1">' + IK('input') + ' 1 nota</button><button type="button" class="tUtama notaBanyakT" data-n="baru:banyak" style="margin:0;flex:1">📚 Banyak nota</button></div>';
     if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : '') + '</span><button type="button" data-n="tab:daftar">Coba lagi</button></div>';
     if (A.length) h += '<h2 class="bagW">Belum terkirim <span>' + A.length + '</span></h2><div class="kartu daftarKm">' + A.map(function (x, i) {
-      var nv = jumlahVideo(x), st = x.salah ? '<em class="notaSt merah">Ditolak server</em>' : '<em class="notaSt kuning">' + (nv ? 'Menunggu unggah video' : 'Menunggu sinyal') + '</em>';
-      return '<div class="notaBaris"><div class="tx"><b>' + esc(ringkasAntre(x)) + (nv ? ' · 🎥 ' + nv : '') + '</b><small>' + esc(x.d.masukKe) + (x.salah ? ' · ' + esc(x.salah) : ' · dikirim otomatis saat sinyal ada') + '</small>'
-        + (x.d.nota || [x.d]).map(function (n) { return (n.videoVid || []).map(function (vid) { return '<span class="notaProg" data-prog="' + vid + '"><i></i><em>menunggu</em></span>'; }).join(''); }).join('') + '</div>' + st
+      var nv = jumlahVideo(x), st = x.salah ? '<em class="notaSt merah">Perlu diperbaiki</em>' : '<em class="notaSt kuning">Belum terkirim</em>';
+      return '<div class="notaBaris"><div class="tx"><b>' + esc(ringkasAntre(x)) + (nv ? ' · 🎥 ' + nv : '') + '</b><small>' + esc(x.d.masukKe) + (x.salah ? ' · ' + esc(x.salah) : ' · dikirim otomatis saat sinyal ada') + '</small><small data-als="' + esc(x.cid) + '" style="display:block;color:#f59e0b;white-space:normal">' + esc(x.salah ? '' : alasanTeks(x.cid) || (drafLama(x) ? 'Draf lama (' + tglDraf(x.waktu) + '), tidak dikirim otomatis. Ketuk Kirim kalau masih perlu, atau Hapus draf kalau sudah diinput admin.' : '')) + '</small>'
+        + '<button type="button" class="tKecil" data-n="hapusAntre:' + i + '" style="margin-top:8px">' + (YAKIN_HAPUS === x.cid ? 'Yakin hapus? Ketuk lagi' : 'Hapus draf') + '</button>'
+        + (x.d.nota || [x.d]).map(function (n) { return (n.videoVid || []).map(function (vid) { return '<span class="notaProg" data-prog="' + esc(vid.vid) + '"><i></i><em>menunggu</em></span>'; }) /* fix-nota-macet-16des: dulu objeknya yang tertulis, batang tidak pernah bergerak */.join(''); }).join('') + '</div>' + st
         + (x.salah ? '<button type="button" class="tKecil" data-n="ubahAntre:' + i + '">Perbaiki</button>' : '<button type="button" class="tKecil" data-n="kirimSekarang">Kirim</button>') + '</div>';
     }).join('') + '</div>';
     var L = kelompok(LIST || []);
@@ -778,31 +790,38 @@
   }
   /** kirim 1 item antrean: unggah videonya dulu, lalu ajuan dengan cid -> {ok,id} | {ditolak,pesan} | {tunda} */
   function kirimSatu(item) {
-    var rows = item.jenis === 'banyak' ? item.d.nota : [item.d], semua = [];
-    rows.forEach(function (n) { (n.videoVid || []).forEach(function (v) { semua.push(v); }); });
-    return semua.reduce(function (pr, v) { return pr.then(function (peta) { return unggahVideo(v).then(function (fid) { peta[v.vid] = fid; return peta; }); }); }, Promise.resolve({})).then(function (peta) {
+    var rows = item.jenis === 'banyak' ? item.d.nota : [item.d], semua = [], brs = [];
+    rows.forEach(function (n, i) { (n.videoVid || []).forEach(function (v) { semua.push(v); brs.push(i + 1); }); });
+    return semua.reduce(function (pr, v, j) { return pr.then(function (peta) {
+      catat(item, 'Mengunggah video ' + (j + 1) + ' dari ' + semua.length);
+      return unggahVideo(v).then(function (fid) { peta[v.vid] = fid; return peta; }, function (e) { var e2 = new Error((rows.length > 1 ? 'nota ke-' + brs[j] + ', ' : '') + ((e && e.message) || 'gagal')); e2.server = !!(e && e.server); throw e2; });
+    }); }, Promise.resolve({})).then(function (peta) {
       var d = JSON.parse(JSON.stringify(item.d));
       (item.jenis === 'banyak' ? d.nota : [d]).forEach(function (n) { n.video = (n.videoVid || []).map(function (v) { return peta[v.vid]; }); delete n.videoVid; delete n._baris; });
+      catat(item, 'Mengirim nota ke server');
       return (item.jenis === 'banyak' ? API.Pusat.notaAjukanBanyak(sesi(), d) : API.Pusat.notaAjukan(sesi(), d)).then(function (h) {
-        if (h && h.ok) return Promise.all(semua.map(function (v) { return vHapus(v.vid).catch(function () { }); })).then(function () { return hapusAntre(item.cid); }).then(function () { return { ok: true, id: h.ids || h.id, kode: h.kode || '', total: h.total }; });
-        if (h && h.login === false) return { tunda: true };
+        if (h && h.ok) { delete ALASAN[item.cid]; return Promise.all(semua.map(function (v) { return vHapus(v.vid).catch(function () { }); })).then(function () { return hapusAntre(item.cid); }).then(function () { return { ok: true, id: h.ids || h.id, kode: h.kode || '', total: h.total }; }); }
+        if (h && h.login === false) { catat(item, '', 'sesi habis, masuk lagi (nota tetap tersimpan di HP)'); return { tunda: true }; }
         item.salah = (h && h.pesan) || 'ditolak server'; return ubahAntre(item).then(function () { return { ditolak: true, pesan: item.salah }; });
-      }, function () { return { tunda: true }; }); // jaringan: kirim ulang nanti dengan cid yang SAMA -> server tidak menyimpan dobel
+      }, function (e) { catat(item, '', 'server belum menerima nota (' + ((e && e.message) || 'tidak ada jawaban') + ')'); return { tunda: true }; }); // jaringan: kirim ulang nanti dengan cid yang SAMA -> server tidak menyimpan dobel
     }, function (e) {
       if (e && e.server) { item.salah = 'Video: ' + e.message; return ubahAntre(item).then(function () { return { ditolak: true, pesan: item.salah }; }); }
-      return { tunda: true }; // video belum selesai terunggah (sinyal putus) -> lanjut nanti dari potongan terakhir
+      catat(item, '', 'video belum terunggah (' + ((e && e.message) || 'gagal') + ')'); return { tunda: true }; // lanjut nanti dari potongan terakhir
     });
   }
   function ubahAntre(item) { return antre().then(function (A) { A = A.map(function (x) { return x.cid === item.cid ? item : x; }); return taruhAntre(A); }); }
   function hapusAntre(cid) { return antre().then(function (A) { return taruhAntre(A.filter(function (x) { return x.cid !== cid; })); }); }
-  var sedangAntre = false;
-  function kirimAntrean() {
-    if (sedangAntre || mengirim || !sesi() || !boleh() || !navigator.onLine) return Promise.resolve();
-    sedangAntre = true;
+  var sedangAntre = false, sedangAntreT = 0;
+  function kirimAntrean(paksa) {
+    paksa = paksa === true; /* fix-nota-macet-16des: tombol Kirim tidak ikut terkunci; kunci yang macet > 15 menit dilepas */
+    if (sedangAntre && Date.now() - sedangAntreT > 900000) sedangAntre = false;
+    if (sedangAntre || (mengirim && !paksa) || !sesi() || !boleh() || !navigator.onLine) return Promise.resolve();
+    sedangAntre = true; sedangAntreT = Date.now();
     return antre().then(function (A) {
-      var L = A.filter(function (x) { return !x.salah; }), terkirim = 0;
-      return L.reduce(function (p, x) { return p.then(function () { return kirimSatu(x).then(function (h) { if (h.ok) terkirim += [].concat(h.id).length; }); }); }, Promise.resolve()).then(function () {
-        sedangAntre = false; if (terkirim) { CTX && CTX.roti(terkirim + ' nota tertunda berhasil dikirim.'); if (lapisEl && tab === 'daftar') daftar(); }
+      var L = A.filter(function (x) { return !x.salah && (paksa || !drafLama(x)); }), terkirim = 0, tolakN = 0;
+      return L.reduce(function (p, x) { return p.then(function () { return kirimSatu(x).then(function (h) { if (h.ok) terkirim += [].concat(h.id).length; else if (h.ditolak) { tolakN++; delete ALASAN[x.cid]; } }); }); }, Promise.resolve()).then(function () {
+        sedangAntre = false; if (terkirim) CTX && CTX.roti(terkirim + ' nota tertunda berhasil dikirim.');
+        if ((terkirim || tolakN) && lapisEl && tab === 'daftar') daftar(); /* fix-nota-macet-16des: yang perlu diperbaiki langsung tampil */
       });
     }).catch(function () { sedangAntre = false; });
   }
@@ -829,7 +848,19 @@
     if (n === 'tambahBaris') { simpanIsian(); var akhir = F.baris[F.baris.length - 1] || barisKosong(); var nb = barisKosong(); nb.tglNota = akhir.tglNota || hariIni(); F.baris.push(nb); gambarForm(); setTimeout(function () { var k = lapisEl && lapisEl.querySelectorAll('.notaBarisK'); if (k && k.length) k[k.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
     if (n.indexOf('hapusBaris:') === 0) { simpanIsian(); var hb = F.baris.splice(+n.slice(11), 1)[0]; (hb && hb.video || []).forEach(function (v) { vHapus(v.vid).catch(function () { }); }); gambarForm(); return; }
     if (n === 'kirim') { if (!mengirim) kirim(); return; }
-    if (n === 'kirimSekarang') { kirimAntrean().then(function () { daftar(); }); return; }
+    if (n.indexOf('hapusAntre:') === 0) { /* fix-nota-macet-16des: draf bisa dibuang (2 ketukan) */
+      var ih = +n.slice(11); antre().then(function (A) {
+        var it = A[ih]; if (!it) return;
+        if (YAKIN_HAPUS !== it.cid) { YAKIN_HAPUS = it.cid; daftar(); setTimeout(function () { if (YAKIN_HAPUS === it.cid) { YAKIN_HAPUS = ''; if (lapisEl && tab === 'daftar') daftar(); } }, 8000); return; }
+        YAKIN_HAPUS = ''; var vv = []; (it.d.nota || [it.d]).forEach(function (r) { (r.videoVid || []).forEach(function (v) { vv.push(v.vid); }); });
+        return hapusAntre(it.cid).then(function () { delete ALASAN[it.cid]; vv.forEach(function (id) { vHapus(id).catch(function () { }); }); CTX.roti('Draf dihapus dari HP. Tidak ada yang dikirim.'); daftar(); });
+      }); return; }
+    if (n === 'kirimSekarang') { /* fix-nota-macet-16des: tombol Kirim selalu memberi kabar */
+      if (!navigator.onLine) { CTX.roti('HP sedang tidak tersambung internet.'); return; }
+      if (sedangAntre) { antre().then(function (A) { var x0 = (A || []).filter(function (y) { return !y.salah; })[0], a0 = x0 && ALASAN[x0.cid]; CTX.roti('Masih proses' + (a0 && a0.tahap ? ': ' + a0.tahap : '') + '. Tunggu sebentar.'); }); return; }
+      CTX.roti('Mengirim…');
+      kirimAntrean(true).then(function () { daftar(); return antre(); }).then(function (A) { var x1 = (A || []).filter(function (y) { return !y.salah; })[0], a1 = x1 && ALASAN[x1.cid]; if (x1) CTX.roti(a1 && a1.gagal ? 'Belum terkirim: ' + a1.gagal : 'Belum terkirim, dicoba lagi otomatis.'); else if (A && A.length) CTX.roti('Ada kiriman yang perlu diperbaiki, ketuk Perbaiki.'); });
+      return; }
     if (n.indexOf('retur:') === 0) { bukaRetur(n.slice(6)); return; } /* nota-retur-16nov */
     if (n.indexOf('edit:') === 0 && window.WHL_NOTA_EDIT) { window.WHL_NOTA_EDIT.buka(n.slice(5), { ctx: CTX, opsi: OPSI, kompres: kompres, sesudah: function () { if (lapisEl) daftar(); } }); return; } /* nota-edit-ajuan-17nov */
     if (n.indexOf('ulang:') === 0) {
