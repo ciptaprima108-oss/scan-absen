@@ -231,5 +231,5 @@
       + '<div data-lfwbox="' + esc(a.id) + '"></div>';
     return { html: h, kunci: kunci };
   }
-  window.WHL_LEMBURFOTO = { tombol: tombol, tombolEkspor: function (D) { pasangKlik(); return tombolEkspor(D); }, buka: buka, ekspor: ekspor, lupakan: lupakan, accInfo: accInfo, _isi: function (s) { SAYA = s; return isi(); } }; /* lembur-foto-wajib-4des */
+  window.WHL_LEMBURFOTO = { tombol: tombol, tombolEkspor: function (D, ctx) { CTX = ctx || CTX; /* fix-lembur-token-17des */ pasangKlik(); return tombolEkspor(D); }, buka: buka, ekspor: ekspor, lupakan: lupakan, accInfo: accInfo, _isi: function (s) { SAYA = s; return isi(); } }; /* lembur-foto-wajib-4des */
 })();
