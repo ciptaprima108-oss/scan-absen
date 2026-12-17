@@ -212,8 +212,66 @@
     document.head.appendChild(st);
   }
 
+  /* ---------- gaya-a-15des (Posko, 15 Des 2026): susunan gaya A (kepala kemajuan, tab, kartu, tombol Kirim menetap di bawah). Item, aturan, antrean, dan kiriman sama. Tanpa window.WHL_3D = tampilan sebelumnya. ---------- */
+  var EMJ = { '✅': 'cek', '✓': 'cek', '❌': 'silang', '✕': 'silang', '⚠': 'awas', 'ℹ': 'kertas', '⏳': 'pasir', '📥': 'kotak', '📵': 'hp', '📝': 'ubah', '📷': 'foto', '🖼': 'gambar', '⟳': 'segar', '📟': 'layar', '📱': 'hp' }, EMJ_P = new RegExp('^\\s*(' + Object.keys(EMJ).join('|') + ')\\uFE0F?\\s*');
+  function W3() { return window.WHL_3D || null; }
+  function ikonkan(akar) {
+    if (akar.nodeType !== 1 || akar.closest('.w3-em,svg')) return; var w = document.createTreeWalker(akar, 4), L = [], n, m;
+    while ((n = w.nextNode())) if ((m = EMJ_P.exec(n.nodeValue)) && !n.parentNode.closest('.w3-em,select,textarea')) L.push([n, m]);
+    L.forEach(function (x) { var s = document.createElement('span'), i = document.createElement('i'); s.className = 'w3-em'; s.innerHTML = W3().ikon(EMJ[x[1][1]]); i.textContent = x[1][0]; s.appendChild(i); x[0].nodeValue = x[0].nodeValue.slice(x[1][0].length); x[0].parentNode.insertBefore(s, x[0]); });
+  }
+  function pasangGayaA() {
+    if (document.getElementById('p2aGaya3')) return;
+    var st = document.createElement('style'); st.id = 'p2aGaya3'; st.textContent = [
+      '.p2A{--panel:var(--w3-kr);--panel2:var(--w3-kr2);--garis:var(--w3-gr);--teks:var(--w3-tk);--redup:var(--w3-rd);--bg:var(--w3-bg);--utama:var(--w3-u2);--bayang:var(--w3-timbul);--pkB:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));--pkU:linear-gradient(180deg,color-mix(in srgb,var(--w3-u1) 80%,#000),color-mix(in srgb,var(--w3-u2) 90%,#000));--hj:#0b6b35;--mr:#b81d1d;--kn:#7a4700}html[data-tema="gelap"] .p2A{--hj:#5fe09a;--mr:#ff9a9a;--kn:#ffd27a}',
+      '.p2A .w3-kepala{padding-bottom:58px}.p2A .w3-kepala .w3-benda{bottom:24px;width:138px}.p2A .w3-total{margin-top:10px;padding-right:138px}.p2A .p2aMj{position:relative;max-width:640px;margin:10px auto 0;padding-right:146px}.p2A .p2aMj .w3-meter{background:rgba(255,255,255,.25)}.p2A .w3-naik{margin-top:-42px}.p2A .w3-tab{margin-bottom:14px}.p2A .w3-isi{padding-bottom:calc(128px + env(safe-area-inset-bottom))}',
+      '.p2A .p2aChip{min-height:44px;padding:0 13px;background:#ffd35c;color:#4a2c00;border-radius:99px;font-size:12.5px;font-weight:800}',
+      '.p2A .p2aKartu{border:0;border-radius:24px;padding:16px;margin-bottom:14px;background:var(--pkB);box-shadow:var(--w3-timbul)}',
+      '.p2A .p2aPita{border:0;border-radius:18px;padding:13px 15px;margin-bottom:14px;font-size:13.5px;line-height:1.5;background:#fff3d6;color:#4a3200;box-shadow:var(--w3-timbul)}.p2A .p2aPita.br{background:#dfecff;color:#0a2f66}.p2A .p2aPita.mrh{background:#ffe1e1;color:#7a1212}.p2A .p2aPita.hij{background:#d5f5e2;color:#064a24}.p2A .p2aPita b{font-size:15px}',
+      'html[data-tema="gelap"] .p2A .p2aPita{background:#3a2c0d;color:#ffe3a6}html[data-tema="gelap"] .p2A .p2aPita.br{background:#15294a;color:#cfe2ff}html[data-tema="gelap"] .p2A .p2aPita.mrh{background:#421818;color:#ffd0d0}html[data-tema="gelap"] .p2A .p2aPita.hij{background:#0d3a22;color:#b9f5d0}',
+      '.p2A .p2aLbl{font-size:15px;color:var(--w3-tk);margin:16px 2px 9px}.p2A .p2aLbl:first-child{margin-top:0}.p2A .p2aLbl .w{font-size:11px;color:#9b1515;background:#ffd9d9;border-radius:99px;padding:3px 8px}.p2A .p2aLbl small{font-size:12.5px;font-weight:600;color:var(--w3-rd)}',
+      '.p2A .p2aIn{border:1.5px solid var(--w3-tp);border-radius:16px;min-height:52px;padding:12px 15px;font-weight:600;background:var(--w3-kr);color:var(--w3-tk)}',
+      '.p2A .p2aSeg{gap:10px}.p2A .p2aSeg button,.p2A .p2aKc{border:0;border-radius:16px;min-height:52px;text-align:center;font-size:15px;font-weight:800;background:var(--pkB);color:var(--w3-tk);box-shadow:0 0 0 1px var(--w3-gr) inset,0 3px 0 var(--w3-tebal)}.p2A .p2aKc{min-height:46px;padding:0 15px;font-size:13.5px}.p2A .p2aFoto .p2aKc{min-height:54px}',
+      '.p2A .p2aSeg button.on,.p2A .p2aKc.utama{color:#fff;background:var(--pkU);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 0 var(--w3-u3)}.p2A .p2aKc.mrh{color:var(--mr)}.p2A .p2aKc.siap{color:#fff;background:linear-gradient(180deg,#c9302c,#a31515);box-shadow:0 4px 0 #640808}',
+      '.p2A .p2aSemua{min-height:54px;border:0;border-radius:17px;text-align:center;color:#fff;font-size:15px;font-weight:800;background:linear-gradient(180deg,#128446,#0b7038);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 0 #064a24;margin-bottom:14px}html[data-tema="gelap"] .p2A .p2aSemua{color:#fff}',
+      '.p2A .p2aGrp{font-size:15px;letter-spacing:0;text-transform:none;color:var(--w3-tt);margin:18px 2px 8px}.p2A .p2aIt{padding:13px 0}.p2A .p2aIt .nm b{font-size:14.5px;text-transform:lowercase}.p2A .p2aIt .nm b::first-letter{text-transform:uppercase}.p2A .p2aIt .nm small{font-size:12.5px}',
+      '.p2A .p2aIt .jw{gap:8px}.p2A .p2aIt .jw button{width:60px;min-height:54px;border:0;border-radius:16px;text-align:center;font-size:12px;background:var(--pkB);color:var(--w3-tk);box-shadow:0 0 0 1px var(--w3-gr) inset,0 3px 0 var(--w3-tebal)}.p2A .p2aIt .jw button.on.b{color:#fff;background:linear-gradient(180deg,#128446,#0b7038);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 1px 0 #064a24;transform:translateY(2px)}.p2A .p2aIt .jw button.on.t{color:#fff;background:linear-gradient(180deg,#c9302c,#a31515);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 1px 0 #640808;transform:translateY(2px)}',
+      '.p2A .p2aIt .tk{gap:9px;margin-bottom:9px}.p2A .p2aIt .tk button{min-height:54px;border:0;border-radius:16px;text-align:center;background:var(--pkB);color:var(--w3-tk);box-shadow:0 0 0 1px var(--w3-gr) inset,0 3px 0 var(--w3-tebal)}.p2A .p2aIt .tk button small{font-size:11.5px;opacity:1}.p2A .p2aIt .tk button.on.r{color:#2a1800;background:linear-gradient(180deg,#ffc04a,#f0a020);box-shadow:0 3px 0 #a86605}.p2A .p2aIt .tk button.on.br{color:#fff;background:linear-gradient(180deg,#c9302c,#a31515);box-shadow:0 3px 0 #640808}',
+      '.p2A .p2aHasil{border:0;border-radius:18px;padding:14px 16px;background:var(--w3-bg)}.p2A .p2aHasil.hij{background:#d5f5e2;color:#064a24}.p2A .p2aHasil.kng{background:#fff3d6;color:#4a3200}.p2A .p2aHasil.mrh{background:#ffe1e1;color:#7a1212}html[data-tema="gelap"] .p2A .p2aHasil.hij{background:#0d3a22;color:#b9f5d0}html[data-tema="gelap"] .p2A .p2aHasil.kng{background:#3a2c0d;color:#ffe3a6}html[data-tema="gelap"] .p2A .p2aHasil.mrh{background:#421818;color:#ffd0d0}',
+      '.p2A .p2aTtd{border:2px dashed #8394ad;border-radius:18px}.p2A .p2aTtd .hp{min-height:44px;padding:0 14px;border-radius:13px;background:#e4ebf5;color:#16233b}.p2A .p2aTtd .ph{color:#56647c}',
+      '.p2A .w3-dasar{display:block;padding:14px max(14px,calc(50% - 306px)) calc(16px + env(safe-area-inset-bottom));pointer-events:none}.p2A .w3-dasar>*{pointer-events:auto}.p2A .p2aKirim{min-height:60px;margin:0;border-radius:19px;text-align:center;color:#fff;background:linear-gradient(180deg,#128446,#0b7038);box-shadow:0 1.5px 0 rgba(255,255,255,.5) inset,0 5px 0 #064a24,0 16px 22px -8px rgba(7,85,42,.6)}.p2A .p2aKirim:active{transform:translateY(3px)}',
+      '.p2A .p2aMsg{margin:0;min-height:0}.p2A .p2aMsg:not(:empty){background:#ffe1e1;color:#7a1212;border-radius:16px;padding:10px 14px;margin-bottom:10px;box-shadow:var(--w3-timbul)}html[data-tema="gelap"] .p2A .p2aMsg{color:#7a1212}',
+      '.p2A .p2aLama{text-align:center;min-height:46px;font-size:13px}',
+      '.p2A .p2aR{position:relative;padding-left:28px;border-left:0}.p2A .p2aR::before{content:"";position:absolute;left:11px;top:16px;bottom:16px;width:6px;border-radius:6px;background:#94a3b8}.p2A .p2aR.hij::before{background:#17a06a}.p2A .p2aR.kng::before{background:#e8a224}.p2A .p2aR.mrh::before{background:#d93a3a}.p2A .p2aR .lb{font-size:21px}.p2A .p2aR .jm{font-size:15px;color:var(--w3-tk)}.p2A .p2aR .hs{font-size:12px;padding:4px 10px;margin:7px 4px 0 0}.p2A .p2aR.hij .hs{background:#c9f2d9;color:#065c2b}.p2A .p2aR.kng .hs{background:#ffe9b8;color:#7a4700}.p2A .p2aR.mrh .hs{background:#ffd9d9;color:#9b1515}.p2A .p2aR .hs.as{background:var(--w3-gr)!important;color:var(--w3-tk)!important}.p2A .p2aR .inf{font-size:13.5px}',
+      '.p2A .p2aGr h4{margin:0 0 12px;font-size:15px;font-weight:800}',
+      '@media (max-width:350px){.p2A .w3-total,.p2A .p2aMj{padding-right:112px}.p2A .w3-kepala .w3-benda{width:112px}.p2A .p2aIt .jw button{width:52px;font-size:11.5px}.p2A .p2aIt .jw{gap:6px}}@media (min-width:900px){.p2A .p2aMj{max-width:1080px}.p2A .p2aSemuaU{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 14px;align-items:start}}',
+      'html[data-tema="gelap"] .p2A .p2aR.hij .hs{background:#0d3a22;color:#b9f5d0}html[data-tema="gelap"] .p2A .p2aR.kng .hs{background:#3a2c0d;color:#ffe3a6}html[data-tema="gelap"] .p2A .p2aR.mrh .hs{background:#421818;color:#ffd0d0}'
+    ].join('\n'); document.head.appendChild(st);
+  }
+  function kepalaA() {
+    var W = W3(), s = saya(), n = antre(), dr = s.g === 'driver', o = { judul: dr ? 'P2H Harian' : 'P2H hari ini', kecil: (dr ? 'Driver' : 'Lihat saja') + (s.nama ? ' · ' + s.nama : ''), kembali: 'data-a="kembali"', gambar: 'p2h', ikon: 'mesin', kananHtml: n ? '<button type="button" class="p2aChip" data-a="tab:antre">' + n + ' belum terkirim</button>' : '' };
+    if (TAB === 'isi') { var r = F ? hasilKini() : { jawab: 0, total: itemList().length, hasil: '' }; o.label = 'Sudah diperiksa'; o.angkaHtml = '<b>' + r.jawab + ' / ' + r.total + '</b>'; o.ketHtml = esc(r.hasil ? r.hasil.charAt(0) + r.hasil.slice(1).toLowerCase() : F && F.lambung ? 'Unit ' + F.lambung : 'Pilih unit dulu'); o.isiHtml = '<div class="p2aMj">' + W.meter({ persen: r.total ? r.jawab / r.total * 100 : 0, warna: '#4fdc92' }) + '</div>'; }
+    else if (TAB === 'hari') { var L = (RIW && RIW.list) || []; o.label = dr ? 'P2H saya' : 'Unit sudah P2H'; o.angkaHtml = '<b>' + (RIW ? L.length : '-') + '</b>'; o.ketHtml = RIW ? 'hari tambang ' + esc(tglId(RIW.hari)) : memuatRiw ? 'memuat' : ''; }
+    else { o.label = 'Belum terkirim'; o.angkaHtml = '<b>' + Q.length + '</b>'; o.ketHtml = daring() ? 'dikirim otomatis' : 'menunggu sinyal'; }
+    return W.kepala(o);
+  }
+  function tabA() {
+    if (saya().g !== 'driver') return '';
+    var T = [['isi', 'Isi P2H', ''], ['hari', 'P2H saya', '']]; if (Q.length) T.push(['antre', 'Antrean', String(Q.length)]);
+    var a = 0; T.forEach(function (t, i) { if (t[0] === TAB) a = i; });
+    return W3().tab(T.map(function (t) { return { t: t[1], n: t[2], attr: 'data-a="tab:' + t[0] + '"' }; }), a);
+  }
+  function gambarA(y) {
+    el.innerHTML = '<div class="w3-gulir">' + kepalaA() + '<main class="w3-isi' + (saya().g === 'driver' ? ' w3-naik' : '') + '"' + (saya().g === 'driver' ? '' : ' style="padding-top:16px"') + '>' + tabHtml() + (TAB === 'isi' ? isiHtml() : TAB === 'hari' ? hariHtml() : antreHtml()) + '</main></div>';
+    Array.prototype.slice.call(el.querySelectorAll('.p2aKosong')).forEach(function (k) { if (k.querySelector('.putar')) k.outerHTML = W3().memuat(3); else k.insertAdjacentHTML('afterbegin', W3().gambar('p2h', '', 'mesin').replace('class="', 'style="display:block;width:132px;margin:0 auto 10px" class="')); });
+    var b = el.querySelector('.p2aKirim'), m = el.querySelector('#p2aMsg'); /* tombol Kirim + pesannya menetap di bawah layar */
+    if (b) { var d = document.createElement('div'); d.className = 'w3-dasar'; if (m) d.appendChild(m); d.appendChild(b); el.appendChild(d); }
+    ikonkan(el); el.querySelector('.w3-gulir').scrollTop = y;
+  }
+
   /* ---------- lapis ---------- */
   function kepala() {
+    if (W3()) return kepalaA();
     var s = saya(), n = antre();
     return '<div class="ksnKp"><button type="button" class="kb" data-a="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc((s.g === 'driver' ? 'Driver' : 'Lihat saja') + (s.nama ? ' · ' + s.nama : '')) + '<b>' + (s.g === 'driver' ? 'Isi P2H Harian' : 'P2H Harian hari ini') + '</b></div><span class="sp"></span>'
       + (n ? '<button type="button" class="p2aChip" data-a="tab:antre">' + n + ' belum terkirim</button>' : '') + '</div>';
@@ -222,13 +280,14 @@
     if (el && !document.body.contains(el)) el = null;
     if (!el) {
       pasangGaya();
-      el = document.createElement('div'); el.className = 'lapis ksnLapis p2aLapis'; document.body.appendChild(el);
+      el = document.createElement('div'); el.className = 'lapis ksnLapis p2aLapis' + (W3() ? ' w3-layar p2A' : ''); if (W3()) pasangGayaA(); document.body.appendChild(el);
       requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
       el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ubah);
     }
     if (TAB === 'antre' && !Q.length) TAB = 'isi';
     if (saya().g !== 'driver') TAB = 'hari'; /* pengawas / pimpinan / HSE: lihat saja */
-    var g = el.querySelector('.ksnIsi'), y = g ? g.scrollTop : 0;
+    var g = el.querySelector('.ksnIsi, .w3-gulir'), y = g ? g.scrollTop : 0;
+    if (W3()) { gambarA(y); if (TAB === 'isi') pasangTtd(); return; } /* gaya-a-15des */
     el.innerHTML = kepala() + '<div class="ksnIsi">' + tabHtml() + (TAB === 'isi' ? isiHtml() : TAB === 'hari' ? hariHtml() : antreHtml()) + '</div>';
     var g2 = el.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
     if (TAB === 'isi') pasangTtd();
@@ -237,11 +296,12 @@
   function gambarRingan() {
     if (!el) return;
     if (TAB !== 'isi') { gambar(); return; }
-    var kp = el.querySelector('.ksnKp'); if (kp) kp.outerHTML = kepala();
-    var a = el.querySelector('#p2aAtas'); if (a) a.innerHTML = atasHtml();
-    var t = el.querySelector('.p2aTab'); if (t) t.outerHTML = tabHtml();
+    var kp = el.querySelector('.ksnKp, .w3-kepala'); if (kp) kp.outerHTML = kepala();
+    var a = el.querySelector('#p2aAtas'); if (a) { a.innerHTML = atasHtml(); if (W3()) ikonkan(a); }
+    var t = el.querySelector('.p2aTab, .w3-tab'); if (t) t.outerHTML = tabHtml();
   }
   function tabHtml() {
+    if (W3()) return tabA();
     if (saya().g !== 'driver') return '';
     var T = [['isi', 'Isi P2H'], ['hari', 'P2H saya']];
     if (Q.length) T.push(['antre', 'Antrean (' + Q.length + ')']);
@@ -273,7 +333,7 @@
     return '<div class="p2aPita hij" style="margin:8px 0 0">✅ <b style="display:inline">' + esc(STATUS.lambung) + ' sudah P2H hari ini</b>' + (STATUS.jam ? ' jam ' + esc(String(STATUS.jam).replace(':', '.')) : '') + (STATUS.sumber === 'GASPOL' ? ' lewat tablet GASPOL' : ' lewat app') + (STATUS.hasil ? ' · ' + esc(STATUS.hasil) : '') + '. Tidak perlu isi lagi.</div>';
   }
   function segarKirim() {
-    var b = el && el.querySelector('[data-a="kirim"]'), x = el && el.querySelector('#p2aStatus'); if (x && F) x.innerHTML = statusHtml();
+    var b = el && el.querySelector('[data-a="kirim"]'), x = el && el.querySelector('#p2aStatus'); if (x && F) { x.innerHTML = statusHtml(); if (W3()) ikonkan(x); }
     if (b) { b.disabled = sudahP2h(); b.textContent = sudahP2h() ? 'Unit ini sudah P2H hari ini' : 'Kirim P2H Harian'; }
   }
   function hasilHtml() {
@@ -317,12 +377,18 @@
     h += '<div class="p2aPita br"><b>' + (s.g === 'driver' ? 'P2H saya' : 'P2H semua unit') + ' · hari tambang ' + esc(tglId(RIW.hari)) + '</b>' + (RIW.gabung ? L.length + ' unit sudah P2H · ' + ((RIW.asal || {}).gaspol || 0) + ' P2H dari tablet GASPOL, ' + ((RIW.asal || {}).app || 0) + ' dari app' + (tl ? ' · ' + tl + ' tidak layak jalan' : '') + '. Satu baris per unit (P2H terakhirnya).' : L.length + ' P2H diisi driver lewat app' + (tl ? ' · ' + tl + ' tidak layak jalan' : '') + '. ' + esc(RIW.gaspolGalat || 'P2H yang diisi di tablet GASPOL tidak tampil di daftar ini.')) /* app-p2h-lengkap-26nov */
       + '<div class="brs"><button type="button" class="p2aKc" data-a="muatRiw">⟳ Muat ulang</button></div></div>';
     if (!L.length) return h + '<div class="p2aKosong">' + (RIW.gabung ? 'Belum ada P2H hari ini (tablet GASPOL maupun app).' : 'Belum ada P2H dari app hari ini.') + '</div>'; /* app-p2h-lengkap-26nov */
+    if (W3()) { /* gaya-a-15des: grafik dari daftar yang sama */
+      var J = { b: 0, c: 0, t: 0 }; L.forEach(function (x) { var k = kelasHasil(x.hasil) || (x.jmlTidakBaik ? 'kng' : 'hij'); J[k === 'mrh' ? 't' : k === 'kng' ? 'c' : 'b']++; });
+      h += '<section class="p2aKartu p2aGr"><h4>Hasil P2H</h4>' + W3().donat([{ n: J.b, l: 'Layak jalan', warna: '#17a06a' }, { n: J.c, l: 'Ada catatan', warna: '#e8a224' }, { n: J.t, l: 'Tidak layak', warna: '#d93a3a' }], { tengah: String(L.length), ket: 'unit', judul: 'Hasil P2H' }) + '</section>';
+    }
+    if (W3()) h += '<div class="p2aSemuaU">';
     L.forEach(function (x) {
       var asalG = x.asal === 'GASPOL', ketUnit = [x.armada === 'TRONTON' ? 'Tronton' : x.armada === 'TRINTIN' || !asalG ? 'Trintin' : '', x.shift].filter(Boolean).join(' · '); /* app-p2h-lengkap-26nov */
       h += '<div class="p2aKartu p2aR ' + (kelasHasil(x.hasil) || (asalG ? (x.jmlTidakBaik ? 'kng' : 'hij') : '')) + '"><div class="a"><span class="lb">' + esc(x.lambung) + '</span><small>' + esc(ketUnit) + '</small><span class="jm">' + esc(String(x.jam || '').replace(':', '.')) + '</span></div>'
-        + '<span class="hs">' + esc(x.hasil) + '</span>' + (x.asal ? ' <span class="hs" style="background:rgba(148,163,184,.2);color:inherit">' + (asalG ? '📟 tablet GASPOL' : '📱 app') + (x.kali > 1 ? ' · ' + x.kali + '× hari ini' + (x.asalLain ? ' (juga ' + esc(x.asalLain === 'GASPOL' ? 'tablet GASPOL' : 'app') + ')' : '') : '') + '</span>' : '') + (x.temuan ? '<div class="inf"><b>Temuan:</b> ' + esc(x.temuan) + '</div>' : '')
+        + '<span class="hs">' + esc(x.hasil) + '</span>' + (x.asal ? ' <span class="hs as" style="background:rgba(148,163,184,.2);color:inherit">' + (asalG ? '📟 tablet GASPOL' : '📱 app') + (x.kali > 1 ? ' · ' + x.kali + '× hari ini' + (x.asalLain ? ' (juga ' + esc(x.asalLain === 'GASPOL' ? 'tablet GASPOL' : 'app') + ')' : '') : '') + '</span>' : '') + (x.temuan ? '<div class="inf"><b>Temuan:</b> ' + esc(x.temuan) + '</div>' : '')
         + '<div class="inf">Driver <b>' + esc(x.driver || '-') + '</b></div>' + (x.catatan ? '<div class="inf">Catatan: ' + esc(x.catatan) + '</div>' : '') + '</div>';
     });
+    if (W3()) h += '</div>';
     return h;
   }
   function antreHtml() {
@@ -381,7 +447,7 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-f]'), function (x) { var f = x.getAttribute('data-f'); if (x.tagName === 'INPUT' && !x.readOnly && f === 'catatan') F[f] = x.value; });
   }
   function msg(t) { pesanForm = t || ''; var m = el && el.querySelector('#p2aMsg'); if (m) m.textContent = pesanForm; }
-  function segarHasil() { var x = el && el.querySelector('#p2aHasil'); if (x) x.innerHTML = hasilHtml(); }
+  function segarHasil() { var x = el && el.querySelector('#p2aHasil'); if (x) x.innerHTML = hasilHtml(); if (x && W3()) { var kp = el.querySelector('.w3-kepala'), d = document.createElement('div'); d.innerHTML = kepalaA(); ['.w3-total', '.p2aMj'].forEach(function (s) { var a = kp && kp.querySelector(s), b = d.querySelector(s); if (a && b) a.innerHTML = b.innerHTML; }); } /* gaya-a-15des: kemajuan di kepala */ }
   function setJawab(i, nilai) {
     var it = itemList()[i]; if (!it) return;
     F.jawab[it.n] = nilai;
@@ -432,7 +498,7 @@
     }).then(function (ok) {
       if (!ok) KABAR = { jenis: 'penuh', teks: 'P2H ' + x.lambung + ' belum bisa disimpan di HP. Jangan tutup app sampai muncul tanda terkirim.' };
       F = formBaru(); DIPULIHKAN = 0; STATUS = null; pesanForm = ''; buangDraf(); TAB = 'isi';
-      if (el) { gambar(); var g = el.querySelector('.ksnIsi'); if (g) g.scrollTop = 0; }
+      if (el) { gambar(); var g = el.querySelector('.ksnIsi, .w3-gulir'); if (g) g.scrollTop = 0; }
       if (CTX && CTX.perbarui) CTX.perbarui();
       if (daring()) { if (!sedangKirim) kirim(x); else jadwal(500); } else { if (KABAR && KABAR.cid === cid) KABAR = { jenis: 'antre', cid: cid, lambung: x.lambung }; gambarRingan(); jadwal(15000); }
     });
@@ -452,7 +518,7 @@
     var a = b.getAttribute('data-a'), i = a.indexOf(':'), n = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
     if (n === 'kembali') { tutup(); return; }
     if (n === 'lama') { if (CTX && CTX.bukaWeb) CTX.bukaWeb(K.DASH + '?mode=p2hharian'); return; }
-    if (n === 'tab') { bacaIsian(); TAB = v; if (v === 'hari' && !RIW) muatRiw(); gambar(); var g = el.querySelector('.ksnIsi'); if (g) g.scrollTop = 0; return; }
+    if (n === 'tab') { bacaIsian(); TAB = v; if (v === 'hari' && !RIW) muatRiw(); gambar(); var g = el.querySelector('.ksnIsi, .w3-gulir'); if (g) g.scrollTop = 0; return; }
     if (n === 'muatRiw') { RIW = null; muatRiw(); gambar(); return; }
     if (n === 'muatSetup') { muatSetup(); return; }
     if (n === 'kirimKini') { var x = Q.filter(function (y) { return y.cid === v; })[0]; if (!x) return; if (!daring()) { roti('Belum ada sinyal.'); return; } if (sedangKirim) { roti('Masih mengirim P2H lain, tunggu sebentar.'); return; } x.st = 'tunggu'; kirim(x); return; }

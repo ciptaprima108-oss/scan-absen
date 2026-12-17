@@ -73,7 +73,8 @@
   /* ---------- html ---------- */
   function kepala(m) {
     var a = DT.aktif && DT.aktif.ok ? ' (' + DT.aktif.tiket.length + ')' : '';
-    return '<h3>🧾 Kwitansi storing<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>'
+    var d3 = DT[m.tab] || {}, L3 = d3.tiket || [], a3 = A.kepala3 ? (m.lihat ? A.kepala3({ judul: 'Kwitansi storing', kecil: (m.kw || {}).penerima || 'Pos Kontrol', label: 'Total', angka: m.kw && m.kw.total != null ? rp(m.kw.total) : 'Memuat', ket: (m.kw || {}).no || '' }) : m.tab === 'rekap' ? (RK && RK.ok ? A.kepala3({ label: 'Total 30 hari', angka: rp(RK.total), ket: RK.jumlahKwitansi + ' kwitansi · ' + RK.jumlahTiket + ' tiket' }) : '') : d3.ok ? A.kepala3({ label: m.tab === 'aktif' ? 'Storing sedang aktif' : 'Belum punya kwitansi', angka: String(m.tab === 'aktif' ? L3.length : L3.filter(function (t) { return !t.no; }).length), ket: 'tiket storing' }) : '') : ''; /* gaya-a-15des */
+    return a3 + '<h3>🧾 Kwitansi storing<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>'
       + '<div class="kwaTab"><button type="button" data-p="kwaTab:aktif" class="' + (m.tab === 'aktif' ? 'on' : '') + '">🔧 Sedang aktif' + a + '<small>mekanik berangkat</small></button>'
       + '<button type="button" data-p="kwaTab:selesai" class="' + (m.tab === 'selesai' ? 'on' : '') + '">✅ Selesai<small>kwitansi susulan</small></button>'
       + '<button type="button" data-p="kwaTab:rekap" class="' + (m.tab === 'rekap' ? 'on' : '') + '">📊 Rekap<small>cetak ulang</small></button></div>';

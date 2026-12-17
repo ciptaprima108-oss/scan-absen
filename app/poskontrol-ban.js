@@ -145,6 +145,24 @@
   function kartu(t) {
     gaya();
     var g = t.gb || {}, tr = t.ar === 'TRONTON', k = e(t.ar + '|' + t.id), s = S();
+    var b = function (cls, n, txt) { return '<button type="button" class="' + cls + '" data-p="' + n + ':' + k + '">' + txt + '</button>'; }, ak = '';
+    if (t.g === 'menunggu' && s.proses) ak = b('mu', 'gbTunjukBuka', '🛞 Tunjuk tyreman') + b('bt', 'batal', '❌');
+    if (t.g === 'dikerjakan' && bisaKerja()) ak = b('sl', 'gbSelesaiBuka', '✅ Selesaikan ganti ban') + b('pd', 'gbPendingBuka', '⏸ Tunggu ban') + (s.proses ? b('bt', 'batal', '❌') : '');
+    if (t.g === 'pending' && bisaKerja()) ak = b('ln', 'gbLanjut', '▶ Lanjutkan') + b('sl', 'gbSelesaiBuka', '✅ Selesaikan') + (s.proses ? b('bt', 'batal', '❌') : '');
+    if (t.g === 'selesai') ak = stN() ? b('', 'cetak', '🖼️ Gambar tiket') : ''; /* pk-app-setara-web-26nov: tombol cetak tiket ban dulu buntu (Bugi #2) */
+    if (A.w3 && A.w3()) { /* gaya-a-15des: isi sama, susunan kartu baru */
+      var i3 = '';
+      if (g.lokasi === 'STORING' && g.lokasiKm) i3 += '<div class="inf">📍 ' + e(g.lokasiKm) + (g.zona ? ' · zona ' + e(g.zona) : ' · zona belum terbaca') + '</div>';
+      i3 += t.g === 'menunggu' ? '<div class="inf">👤 ' + e(t.drv || '-') + ' · belum ditunjuk</div>' : '<div class="inf">🛞 <b>' + e(t.mek || '-') + '</b>' + (t.oleh ? ' · ditunjuk ' + e(t.oleh) : '') + '</div>';
+      if (t.g === 'dikerjakan' || t.g === 'pending') i3 += '<div class="gbJam"><span class="on">👷 ditunjuk ' + e(String(t.jamTunjuk || '').slice(11)) + ' = mulai dihitung</span>' + (g.menitPending ? '<span>⏸ ' + A.umur(g.menitPending) + ' tidak dihitung</span>' : '') + '</div>';
+      if (t.g === 'pending') i3 += '<div class="pd">⏸ ' + e(String(t.kp || '').replace(/\s*·\s*diproses\s+[^·]*$/, '')) + '</div>';
+      if (t.g === 'selesai' && t.ks) i3 += '<div class="inf">✅ ' + e(String(t.ks).slice(0, 140)) + '</div>';
+      if ((t.g === 'dikerjakan' || t.g === 'pending') && g.target != null) i3 += A.meter3(g.target, g.sisa);
+      return A.kartu3(t, { c: g.lokasi === 'STORING' && t.g !== 'selesai' ? '#c62828' : '#0f766e', orang: 'Tyreman', ak: ak, info: i3,
+        ket: (g.n || 1) + ' ban · ' + (g.belumPasti || !g.pos || !g.pos.length ? 'posisi ditentukan tyreman' : g.pos.join(', ')) + (g.alasan ? ' · ' + g.alasan : ''),
+        waktu: t.g === 'selesai' ? e(String(t.jamSelesai || '').slice(11)) + '<small>selesai</small>' : A.umur(t.mnt) + '<small>berjalan</small>',
+        badge: '<span class="pkaBd ban" style="--c:#0f766e">🛞 Ganti ban</span>' + (g.lokasi === 'STORING' ? '<span class="pkaBd sto">🆘 Storing</span>' : '<span class="pkaBd pool">🏠 Pool</span>') + (t.g === 'pending' ? '<span class="pkaBd" style="--c:#9333ea">Pending</span>' : '') });
+    }
     var tm = t.g === 'selesai' ? '✓ ' + String(t.jamSelesai || '').slice(11) : '⏱ ' + A.umur(t.mnt);
     var h = '<div class="pkaK" style="--c:#0f766e" data-p="det:' + k + '"><div class="a"><span class="lb">' + e(A.lbPendek(t.lb)) + (tr ? '<small>TR</small>' : '') + '</span><span class="pkaBd ban">🛞 GANTI BAN</span>'
       + (g.lokasi === 'STORING' ? '<span class="pkaBd sto">🆘 STORING</span>' : '<span class="pkaBd pool">🏠 POOL</span>') + (t.g === 'pending' ? '<span class="pkaBd" style="background:#9333ea">⏸</span>' : '')
@@ -157,11 +175,6 @@
     if (t.g === 'pending') h += '<div class="pd">⏸ ' + e(String(t.kp || '').replace(/\s*·\s*diproses\s+[^·]*$/, '')) + '</div>';
     if (t.g === 'selesai' && t.ks) h += '<div class="inf">✅ ' + e(String(t.ks).slice(0, 140)) + '</div>';
     if ((t.g === 'dikerjakan' || t.g === 'pending') && g.target != null) h += '<div class="st" style="color:' + (g.sisa < 0 ? '#dc2626' : '#16a34a') + '">🎯 target ' + A.umur(g.target) + ' · ' + (g.sisa < 0 ? 'lewat ' + A.umur(-g.sisa) : 'sisa ' + A.umur(g.sisa)) + '</div>';
-    var b = function (cls, n, txt) { return '<button type="button" class="' + cls + '" data-p="' + n + ':' + k + '">' + txt + '</button>'; }, ak = '';
-    if (t.g === 'menunggu' && s.proses) ak = b('mu', 'gbTunjukBuka', '🛞 Tunjuk tyreman') + b('bt', 'batal', '❌');
-    if (t.g === 'dikerjakan' && bisaKerja()) ak = b('sl', 'gbSelesaiBuka', '✅ Selesaikan ganti ban') + b('pd', 'gbPendingBuka', '⏸ Tunggu ban') + (s.proses ? b('bt', 'batal', '❌') : '');
-    if (t.g === 'pending' && bisaKerja()) ak = b('ln', 'gbLanjut', '▶ Lanjutkan') + b('sl', 'gbSelesaiBuka', '✅ Selesaikan') + (s.proses ? b('bt', 'batal', '❌') : '');
-    if (t.g === 'selesai') ak = stN() ? b('', 'cetak', '🖼️ Gambar tiket') : ''; /* pk-app-setara-web-26nov: tombol cetak tiket ban dulu buntu (Bugi #2) */
     if (ak) h += '<div class="pkaAk">' + ak + '</div>';
     return h + '</div>';
   }
@@ -183,6 +196,7 @@
   function kepala(judul, t) { return A.kepalaModal(judul, t); }
   function htmlDetail(t) {
     var g = t.gb || {}, h = kepala('🛞', t), s = S();
+    if (A.tahap3) h += A.tahap3(t, 'Tyreman'); /* gaya-a-15des */
     h += '<div class="pkaBox">' + A.baris('Jenis', 'GANTI BAN · ' + (g.lokasi || 'POOL')) + A.baris('Posisi', g.belumPasti ? 'ditentukan tyreman (' + (g.n || 1) + ' ban)' : (g.pos || []).join(', ')) + A.baris('Lokasi', g.lokasiKm ? g.lokasiKm + (g.zona ? ' · zona ' + g.zona : '') : '')
       + A.baris('Driver', t.drv) + A.baris('Dibuat', t.lapor) + A.baris('Tyreman', t.mek) + A.baris('Ditunjuk oleh', t.oleh) + A.baris('Jam tunjuk', t.jamTunjuk) + A.baris('Target', g.target != null ? A.umur(g.target) : '')
       + A.baris('Pilihan pengawas', t.g === 'selesai' ? '' : renTeks(t)) /* pk-4-jenis-petugas-26nov */ + A.baris('Jam selesai', t.jamSelesai) + A.baris('Pekerjaan', t.ks) + '</div>';
@@ -590,7 +604,7 @@
         if (M() !== m) return;
         m.ch = ch;
         if (ch.ok) (g.posPanjang || []).forEach(function (p) { if (m.urut.indexOf(p) < 0) { m.urut.push(p); m.item[p] = itemBaru(p, ch); } });
-        var w = el().querySelector('.pkaModal .kt'); if (w) { w.innerHTML = htmlSelesai(t); pasangTtd(w); }
+        var w = el().querySelector('.pkaModal .kt'); if (w) { if (A.isiKt) A.isiKt(w, htmlSelesai(t)); else w.innerHTML = htmlSelesai(t); pasangTtd(w); } /* gaya-a-15des */
         m.urut.forEach(function (p, i) { if (m.item[p] && m.item[p].seriBaru) cekSeriServer(i); }); /* pk-4-jenis-petugas-26nov */
       });
     });

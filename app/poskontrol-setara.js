@@ -123,6 +123,7 @@
     var s = St(), L = (s && s.selip) || [];
     if (!S().semua || !L.length) return '';
     return '<div class="pkaJd" style="--c:#d97706;margin-top:14px"><b>📦 CEK SELIP</b>' + L.length + ' barang keluar gudang tanpa tiket</div><div class="pkaGrid">' + L.map(function (x, i) {
+      if (A.w3 && A.w3()) return '<div class="pkaK pkK" style="--c:#b45309" data-p="stSelip:' + i + '"><div class="a"><span class="lb">' + e(A.lbPendek(x.lb)) + '</span><span class="pkT"><span class="bd"><span class="pkaBd">📦 Cek selip</span></span><span class="ket">' + e(x.detail) + '</span></span></div><div class="inf">PIC ' + e(x.pic || '-') + ' · cek ' + e(x.slot || '') + '</div>' + (S().proses ? '<div class="pkaAk"><button type="button" class="tj" data-p="stSelip:' + i + '">📦 Proses</button></div>' : '') + '</div>'; /* gaya-a-15des */
       return '<div class="pkaK" style="--c:#d97706" data-p="stSelip:' + i + '"><div class="a"><span class="lb">' + e(A.lbPendek(x.lb)) + '</span><span class="pkaBd">CEK SELIP</span></div><div class="ket">' + e(x.detail) + '</div><div class="inf">PIC ' + e(x.pic || '-') + ' · cek ' + e(x.slot || '') + '</div>'
         + (S().proses ? '<div class="pkaAk"><button type="button" class="tj" data-p="stSelip:' + i + '">📦 Proses</button></div>' : '') + '</div>';
     }).join('') + '</div>';
@@ -450,6 +451,7 @@
   /* ---------- modal: cek selip ---------- */
   function htmlSelip() {
     var m = M(), x = m.x, h = '<h3>📦 Cek selip <span style="font-weight:900">' + e(x.lb) + '</span><button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
+    if (A.w3 && A.w3()) h += A.kepala3({ judul: 'Cek selip', label: 'Barang keluar untuk unit', angka: x.lb, ket: x.detail });
     h += '<div class="sb">Barang <b>' + e(x.detail) + '</b> keluar gudang untuk unit <b>' + e(x.lb) + '</b>, tapi belum ada tiket kerja di Pos Kontrol.<br>PIC ' + e(x.pic || '-') + ' · cek ' + e(x.slot || '') + '</div>';
     if (!S().proses) return h + '<div class="pkaPita">Diproses oleh pengawas yang sudah absen / pimpinan.</div><div class="pkaMsg"></div>';
     h += '<div class="pkaBox"><div class="pkaLbl" style="margin-top:0">🔧 (a) Buat tiket & tunjuk mekanik</div><div class="sb">Form buat tiket terisi otomatis (unit + pekerjaan dari nama barang).</div><button type="button" class="pkaTombol kn" style="margin-top:0" data-p="stSelipA">🔧 BUAT TIKET</button></div>';
@@ -560,6 +562,7 @@
     if (!PT) return h + '<div class="pkaKosong"><span class="putar"></span> Memuat…</div><div class="pkaMsg"></div>';
     if (!PT.ok) return h + '<div class="pkaPita mrh">⚠️ ' + e(PT.pesan || 'Gagal memuat.') + '</div><div class="pkaMsg"></div>';
     var ms = D().ms || [], m = M();
+    if (A.w3 && A.w3()) { var nA = 0, nS = 0; ['pengawas', 'mekanik', 'tyreman', 'admin'].forEach(function (k) { ((PT.grup || {})[k] || []).forEach(function (x) { nS++; if (x.aktif) nA++; }); }); h += A.kepala3({ label: 'Sedang bertugas', angka: String(nA), ket: 'dari ' + nS + ' orang' }); } /* gaya-a-15des */
     h += '<div class="sb">Aktif otomatis dari absen masuk di App WHL. ' + (PT.bolehTandai ? 'Ketuk nama yang <b>belum absen</b> untuk menandai bertugas manual (tekan 2x); ketuk yang bertanda <b>manual</b> untuk mencabut.' : 'Menandai manual hanya oleh pengawas yang sudah absen / pimpinan.') + '</div>';
     if (PT.pimpinan) h += '<div class="pkaLbl" style="margin-top:0">Jam lembur saat menandai <small>pimpinan · lewat jam pulang</small></div><select class="pkaIn" id="stPtJam">' + [0, 1, 2, 3, 4, 5, 6].map(function (j) { return '<option value="' + j + '"' + (String(m.ptJam || '0') === String(j) ? ' selected' : '') + '>' + (j ? j + ' jam' : 'tanpa jam lembur') + '</option>'; }).join('') + '</select>';
     [['pengawas', '🧑‍✈️ Pengawas'], ['mekanik', '🔧 Mekanik'], ['tyreman', '🛞 Tyreman'], ['admin', '🗂️ Admin']].forEach(function (g) {
@@ -577,6 +580,7 @@
   function htmlBelum() {
     var m = M(), h = '<h3>🚚 Belum masuk<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
     if (!m.l) return h + '<div class="pkaKosong"><span class="putar"></span> Memuat…</div><div class="pkaMsg"></div>';
+    if (A.w3 && A.w3()) h += A.kepala3({ label: 'Belum ada laporan hari ini', angka: String(m.l.length), ket: S().proses ? 'Ketuk nomor untuk buat tiket' : 'unit' });
     h += '<div class="sb"><b>' + m.l.length + ' unit</b> belum punya laporan Pos Kontrol hari ini.' + (S().proses ? ' Ketuk nomor = buat tiket / catat unit itu.' : '') + '</div>';
     ['TRINTIN', 'TRONTON'].forEach(function (ar) {
       var l = m.l.filter(function (u) { return u.ar === ar; }); if (!l.length) return;
@@ -589,18 +593,29 @@
   /* ---------- modal: riwayat & revisi lengkap ---------- */
   var WST = { 'SELESAI': '#16a34a', 'DIBATALKAN': '#dc2626', 'SEDANG DIKERJAKAN': '#1565c0', 'MENUNGGU PENUNJUKAN': '#d97706', 'STANDBY': '#64748b' };
   function muatRiwayat() { var m = M(); RW = null; segar(); A.panggil('pksRiwayat', { tanggal: m.tgl, armada: m.arm || '' }, 60000).then(function (h) { RW = h || { ok: false }; if (M() === m) segar(); }, function (x) { RW = { ok: false, pesan: (x && x.message) || 'Tidak ada sinyal.' }; if (M() === m) segar(); }); }
+  /* gaya-a-15des: grafik dari daftar yang sama dengan tabel di bawahnya (tanpa hitungan baru dari server) */
+  function grafikRw(l) {
+    var W = A.w3(); if (!W || !l.length) return '';
+    var st = {}, jn = {}; l.forEach(function (r) { st[r.st] = (st[r.st] || 0) + 1; var j = JL[r.jenis] || r.jenis || '-'; jn[j] = (jn[j] || 0) + 1; });
+    var nm = function (s) { s = s === 'SEDANG DIKERJAKAN' ? 'DIKERJAKAN' : s === 'MENUNGGU PENUNJUKAN' ? 'MENUNGGU' : String(s || '-'); return s.charAt(0) + s.slice(1).toLowerCase(); };
+    var D1 = Object.keys(st).sort(function (a, b) { return st[b] - st[a]; }).map(function (k) { return { n: st[k], l: nm(k), warna: WST[k] || '#7b8ba5' }; });
+    var D2 = Object.keys(jn).sort(function (a, b) { return jn[b] - jn[a]; }).slice(0, 5).map(function (k, i) { return { n: jn[k], l: nm(k), kini: i === 0 }; });
+    return '<section class="w3-kotak pkGraf"><h4>Status tiket</h4>' + W.donat(D1, { tengah: String(l.length), ket: 'tiket', judul: 'Status tiket' }) + '</section>' + (D2.length > 1 ? '<section class="w3-kotak pkGraf"><h4>Jenis pekerjaan</h4>' + W.kolom(D2, 'Jenis pekerjaan') + '</section>' : '');
+  }
   function htmlRiwayat() {
     var m = M(), h = '<h3>📅 Riwayat<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
     h += '<div class="pkaDua"><input class="pkaIn" id="stRwTgl" type="date" value="' + e(m.tgl) + '" max="' + isoTgl(new Date()) + '"><div class="stArm">' + [['', 'Semua'], ['TRINTIN', 'Trintin'], ['TRONTON', 'Tronton']].map(function (a) { return '<button type="button" data-p="stRwArm:' + a[0] + '" class="' + ((m.arm || '') === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div></div><div style="height:10px"></div>';
     if (!RW) return h + '<div class="pkaKosong"><span class="putar"></span> Memuat…</div><div class="pkaMsg"></div>';
     if (!RW.ok) return h + '<div class="pkaPita mrh">⚠️ ' + e(RW.pesan || 'Gagal memuat.') + '</div><div class="pkaMsg"></div>';
     var l = RW.tiket || [];
+    if (A.w3 && A.w3()) h = A.kepala3({ judul: 'Riwayat', kecil: 'Pos Kontrol', label: 'Tiket masuk', angka: String(l.length), ket: String(m.tgl || '').split('-').reverse().join('/') }) + h + grafikRw(l); /* gaya-a-15des */
     h += '<div class="sb">' + l.length + ' tiket masuk tanggal ini (semua status, termasuk dibatalkan). Ketuk untuk detail' + (RW.revisi ? ' / revisi.' : '.') + '</div>';
     h += l.length ? l.map(function (r, i) { return '<button type="button" class="stRow" style="--c:' + (WST[r.st] || '#64748b') + '" data-p="stRw:' + i + '"><b>' + e(A.lbPendek(r.lb)) + (r.ar === 'TRONTON' ? '<small style="font-size:9px"> TR</small>' : '') + '</b><span class="i">' + e(String(r.jamMasuk).slice(11)) + ' · ' + e(JL[r.jenis] || r.jenis) + (r.mek ? ' · 🔧 ' + e(r.mek) : '') + '<br>' + e(String(r.ker || '').slice(0, 90)) + '</span><span class="tg">' + e(r.st === 'SEDANG DIKERJAKAN' ? 'DIKERJAKAN' : r.st === 'MENUNGGU PENUNJUKAN' ? 'MENUNGGU' : r.st) + '</span></button>'; }).join('') : '<div class="pkaKosong">Tidak ada tiket masuk di tanggal ini.</div>';
     return h + '<div class="pkaMsg"></div>';
   }
   function htmlRwDet() {
     var r = M().r, h = '<h3>' + e(r.lb) + ' <span class="pkaBd" style="--c:' + (WST[r.st] || '#64748b') + ';background:' + (WST[r.st] || '#64748b') + '">' + e(r.st) + '</span><button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>';
+    if (A.w3 && A.w3()) h += A.kepala3({ judul: 'Rincian tiket', kecil: r.st, label: JL[r.jenis] || r.jenis, angka: r.lb, ket: r.ker || '-' });
     h += '<div class="pkaBox">' + A.baris('Jenis', JL[r.jenis] || r.jenis) + A.baris('Driver', r.drv) + A.baris('Keterangan', r.ker) + A.baris('Dilaporkan', r.lapor) + A.baris('Mekanik', r.mek) + A.baris('Ditunjuk oleh', r.oleh) + A.baris('Jam masuk', r.jamMasuk) + A.baris('Jam selesai / batal', r.jamSelesai) + A.baris('Pending', r.kp) + A.baris('Pekerjaan', r.ks) + A.baris('Alasan batal', r.kb) + A.baris('KM', r.km) + '</div><div class="pkaAksiD">';
     if (RW && RW.revisi && /SELESAI|BATAL/.test(r.st) && r.jenis !== 'GANTI BAN') h += '<button type="button" class="pkaTombol penuh" data-p="stRev">✏️ Revisi lengkap (status, jenis, mekanik, jam)</button>';
     else if (RW && RW.revisi && !/SELESAI|BATAL/.test(r.st)) h += '<div class="pkaPita penuh">Tiket ini masih terbuka — proses dari papan.</div>';
