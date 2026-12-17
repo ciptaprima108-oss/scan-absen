@@ -21,6 +21,7 @@
   var KMB = 'data-n="kembali" data-w3-kembali'; /* data-w3-kembali = tombol yang diketuk Back HP (WHL_KEMBALI di app.js) */
   var LAYAR = '', RINCI = null, SUK = null, SARING = '', AKHIR = { A: [], galat: '' }, LB = null;
   var CTX = null, OPSI = null, LIST = null, LIST_AKUN = '', lapisEl = null, /* v3.43 (audit 20 Nov #4): LIST milik akun LIST_AKUN saja */ F = null, mengirim = false, tab = 'daftar', mode = 'satu';
+  var REK_LAMA = null; /* nota-pengajuan-rekening-17des: rekening yang baru dikosongkan (untuk Urungkan) */
   var BENGKEL = 'BENGKEL TETAP', AJU = 'PENGAJUAN > 3 JT', LANGSUNG = 'BAYAR LANGSUNG', MAKS_B64 = 200000, OPSI_T = 0;
   function tanpaAf() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } /* nota-bayung-tanpa-afiliasi-12des */ /* Reza: site Bayung tanpa bengkel terafiliasi */
   function adaLangsung() { return tanpaAf() || !!(OPSI && Array.isArray(OPSI.masukKe) && OPSI.masukKe.indexOf(LANGSUNG) >= 0); }
@@ -59,7 +60,8 @@
       + '<input class="w3-isian" id="ntNoRek" data-f="rekNo" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nomor rekening" value="' + esc(F.rekNo) + '"></div>'
       + (lain ? '<input class="w3-isian kapital" id="ntBankLain" data-f="rekBankLain" placeholder="Nama bank" value="' + esc(F.rekBankLain) + '">' : '')
       + '<input class="w3-isian kapital" id="ntAtasNama" data-f="rekNama" placeholder="Atas nama" value="' + esc(F.rekNama) + '">'
-      + (F.rekening && !F.rekNo ? '<div class="ntKecil">Tersimpan: ' + esc(F.rekening) + '</div>' : '') + '</div>';
+      + (F.rekening && !F.rekNo ? '<div class="ntKecil">Tersimpan: ' + esc(F.rekening) + '</div>' : '')
+      + (F.rekBank || F.rekNo || F.rekNama || F.rekening ? '<button type="button" class="w3-kecilT ntBawahT" data-n="kosongRek">Kosongkan rekening</button>' : (REK_LAMA ? '<button type="button" class="w3-kecilT ntBawahT" data-n="urungRek">Urungkan, kembalikan rekening</button>' : '')) + '</div>'; /* nota-pengajuan-rekening-17des */
   }
   /* v3.23 (Reza 16 Nov 10.40): bengkel = DROPDOWN asli dari daftar server + "➕ Bengkel baru…" (baru muncul kotak ketik); kategori = dropdown SAJA. */
   var BUKAN_BENGKEL = /KWITANSI|\bNOTA\b|PEMBAYARAN|^[^A-Z0-9]*$/; /* entri daftar server yang jelas bukan nama bengkel / toko disembunyikan */
@@ -578,7 +580,7 @@
   function buktiNota() { return !!(OPSI && OPSI.buktiPerNota); }
   function formBaru(isi, keMode) {
     tab = 'baru'; RINCI = null; if (keMode) mode = keMode;
-    F = Object.assign({ masukKe: adaLangsung() ? LANGSUNG : BENGKEL, kategori: '', kerja: [], unitR: [unitKosong()], rekBank: '', rekBankLain: '', rekNo: '', rekNama: '', jenisNota: 'JASA', tglNota: hariIni(), lambung: '', unit: '', toko: '', rekening: '', hariBayar: '', uraian: '', total: 0, keperluan: '', foto: [], wa: [], ba: [], video: [], baris: [barisKosong()] }, isi || {});
+    REK_LAMA = null; F = Object.assign({ masukKe: adaLangsung() ? LANGSUNG : BENGKEL, kategori: '', kerja: [], unitR: [unitKosong()], rekBank: '', rekBankLain: '', rekNo: '', rekNama: '', jenisNota: 'JASA', tglNota: hariIni(), lambung: '', unit: '', toko: '', rekening: '', hariBayar: '', uraian: '', total: 0, keperluan: '', foto: [], wa: [], ba: [], video: [], baris: [barisKosong()] }, isi || {});
     if (F.masukKe === LANGSUNG && !adaLangsung()) F.masukKe = BENGKEL;
     if (F.masukKe === BENGKEL && tanpaAf()) F.masukKe = LANGSUNG; /* nota-bayung-tanpa-afiliasi-12des */
     if (!Array.isArray(F.unitR) || !F.unitR.length) F.unitR = [unitKosong()];
@@ -618,6 +620,7 @@
         + rekeningHtml('Rekening <span class="ntKecil">(opsional)</span>')
         + '<div class="w3-label">Hari bayar <i class="wajib">wajib</i></div>' + W.pilihan([opsiP('hariBayar', 'SELASA', 'Selasa'), opsiP('hariBayar', 'JUMAT', 'Jumat')], 2)
         : tokoHtml('Vendor <i class="wajib">wajib</i>', 'semua', 'Ketik nama vendor / toko baru')
+        + rekeningHtml('Rekening <span class="ntKecil">(opsional)</span>') /* nota-pengajuan-rekening-17des */
         + '<label class="w3-label" for="ntKep">Keperluan / alasan <i class="wajib">wajib</i></label><textarea class="w3-isian bnrTA" id="ntKep" data-f="keperluan" rows="3" placeholder="Kenapa perlu pengajuan ini">' + esc(F.keperluan) + '</textarea>');
   }
   /** layar form: kepala dengan jumlah berjalan; tombol kirim + pesan salah menempel di bawah (selalu terlihat) */
@@ -770,7 +773,7 @@
     simpanIsian(); if (F.masukKe === LANGSUNG) return periksaLangsung(); var b = F.masukKe === BENGKEL;
     if (!F.toko.trim()) return b ? 'Pilih bengkel terafiliasi.' : 'Isi nama vendor.';
     if (b && !F.hariBayar) return 'Pilih hari bayar: Selasa atau Jumat.';
-    if (b) { var sr2 = periksaRek(); if (sr2) return sr2; }
+    if (b || F.masukKe === AJU) { var sr2 = periksaRek(); if (sr2) return sr2; } /* nota-pengajuan-rekening-17des */
     if (!b && !F.keperluan.trim()) return 'Isi keperluan / alasan pengajuan.';
     if (!b && !F.ba.length) return 'Lampirkan berita acara (BA).';
     if (mode === 'banyak') { for (var i = 0; i < F.baris.length; i++) { var s = periksaNota(F.baris[i], b, 'Nota ' + (i + 1) + ': '); if (s) return s; }
@@ -779,7 +782,7 @@
     return periksaNota(F, b, '');
   }
   function vidRingkas(L) { return (L || []).map(function (v) { return { vid: v.vid, nama: v.nama, mime: v.mime, ukuran: v.ukuran }; }); }
-  function paketBersama(b) { return { masukKe: F.masukKe, jenisNota: F.jenisNota, toko: F.toko.trim(), rekening: b ? rekeningGabung() : '', rekBank: b ? (F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank) : '', rekNo: b ? String(F.rekNo || '').replace(/\D/g, '') : '', rekNama: b ? hurufBesar(F.rekNama) : '', hariBayar: b ? F.hariBayar : '', keperluan: b ? '' : F.keperluan.trim(), wa: F.wa.slice(), ba: b ? [] : F.ba.slice() }; }
+  function paketBersama(b) { var rk = b || F.masukKe === AJU; /* nota-pengajuan-rekening-17des */ return { masukKe: F.masukKe, jenisNota: F.jenisNota, toko: F.toko.trim(), rekening: rk ? rekeningGabung() : '', rekBank: rk ? (F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank) : '', rekNo: rk ? String(F.rekNo || '').replace(/\D/g, '') : '', rekNama: rk ? hurufBesar(F.rekNama) : '', hariBayar: b ? F.hariBayar : '', keperluan: b ? '' : F.keperluan.trim(), wa: F.wa.slice(), ba: b ? [] : F.ba.slice() }; }
   /** -> daftar item antrean (1 untuk "1 nota"; banyak dipecah per kelompok <= ±6 MB foto) */
   function buatItem() {
     var b = F.masukKe === BENGKEL, cid = 'c' + idAcak();
@@ -888,6 +891,8 @@
     if (n.indexOf('hapusVideo:') === 0) { simpanIsian(); var qv = n.slice(11), iv = qv.lastIndexOf(':'), tv = qv.slice(0, iv), Lv = ambilTempat(tv), x = Lv.splice(+qv.slice(iv + 1), 1)[0]; if (x) vHapus(x.vid).catch(function () { }); gambarForm(); return; }
     if (n === 'tokoDaftar') { simpanIsian(); F.tokoBaru = false; F.toko = ''; gambarForm(); return; }
     if (n === 'tambahAf') { simpanIsian(); bukaTambahAf(''); return; } /* tambah-bengkel-nota-5des */
+    if (n === 'kosongRek') { simpanIsian(); REK_LAMA = { rekBank: F.rekBank, rekBankLain: F.rekBankLain, rekNo: F.rekNo, rekNama: F.rekNama, rekening: F.rekening }; F.rekBank = ''; F.rekBankLain = ''; F.rekNo = ''; F.rekNama = ''; F.rekening = ''; gambarForm(); return; } /* nota-pengajuan-rekening-17des */
+    if (n === 'urungRek') { simpanIsian(); if (REK_LAMA) Object.assign(F, REK_LAMA); REK_LAMA = null; gambarForm(); return; }
     if (n === 'tambahUnit') { simpanIsian(); if (F.unitR.length < maksUnit()) F.unitR.push(unitKosong()); gambarForm(); setTimeout(function () { var k = lapisEl && lapisEl.querySelectorAll('.notaUnitK'); if (k && k.length) k[k.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
     if (n.indexOf('hapusUnit:') === 0) { simpanIsian(); F.unitR.splice(+n.slice(10), 1); if (!F.unitR.length) F.unitR = [unitKosong()]; gambarForm(); return; }
     if (n === 'tambahBaris') { simpanIsian(); var akhir = F.baris[F.baris.length - 1] || barisKosong(); var nb = barisKosong(); nb.tglNota = akhir.tglNota || hariIni(); F.baris.push(nb); gambarForm(); setTimeout(function () { var k = lapisEl && lapisEl.querySelectorAll('.notaBarisK'); if (k && k.length) k[k.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
