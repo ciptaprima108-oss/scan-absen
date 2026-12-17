@@ -25,6 +25,8 @@
   function ketWeb(D) { return D.webN ? ' Kecuali ' + D.webN + ' lembur lama dari web Absensi.' : ''; } /* lembur-aturan-12des */
   function catMulai(D) { return D.mulai ? 'Lembur dihitung mulai tanggal kerja ' + tglMulai(D.mulai) + '; lembur sebelum tanggal itu tidak dihitung (data tetap tersimpan).' : ''; }
   function jamT(n) { var v = Math.round((Number(n) || 0) * 10) / 10; return String(v).replace('.', ','); }
+  function mntT(m) { m = Math.max(0, Math.round(Number(m) || 0)); var j = Math.floor(m / 60), s = m % 60; return j && s ? j + ' j ' + s + ' m' : j ? j + ' j' : s + ' mnt'; } /* lembur-per-jam-17des */
+  function catJam(D) { return D.perJam ? ' Dihitung per jam penuh per hari (dibulatkan ke bawah); kurang dari 1 jam = 0 (tanda *), tidak dihitung.' : ''; } /* lembur-per-jam-17des */
   function hariKe(th, bl, tg) { return new Date(Date.UTC(th, bl - 1, tg)).getUTCDay(); }
   function bersih(s) { return String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim(); } /* lembur-export-tanpa-kop-1des: perbaikan huruf rusak */
 
@@ -166,7 +168,7 @@
     });
     sel(xs[0], xs[cT], y, 6 * mm, 'TOTAL KESELURUHAN', { font: 'Helvetica-Bold', sz: 7.5, rata: 'r' }); sel(xs[cT], xs[cT + 1], y, 6 * mm, jamT(S.gJam), { font: 'Helvetica-Bold', sz: 7.5 });
     sel(xs[cT + 1], xs[cT + 2], y, 6 * mm, ''); sel(xs[cT + 2], xs[cT + 3], y, 6 * mm, 'Rp ' + ribu(S.gJam * S.tarif), { font: 'Helvetica-Bold', sz: 7.5, rata: 'r' }); y += 6 * mm;
-    var cat = ['1. Angka di kalender = jam lembur yang di-ACC pimpinan pada tanggal kerja tersebut. Maks ' + S.maks + ' jam/hari dihitung.',
+    var cat = ['1. Angka di kalender = jam lembur yang di-ACC pimpinan pada tanggal kerja tersebut. Maks ' + S.maks + ' jam/hari dihitung.' + catJam(D), /* lembur-per-jam-17des */
       '2. Tarif lembur Rp ' + ribu(S.tarif) + '/jam untuk semua jabatan. Jumlah = Total jam x Tarif. Ajuan ditolak / menunggu tidak dihitung.',
       (D.fotoWajib === false ? '3. Foto bukti tidak wajib: ajuan ACC tanpa foto tetap dihitung. Rincian per ajuan di halaman Rincian Lembur.' : '3. Hanya lembur yang sudah ada foto bukti yang dihitung' + (D.tanpaFoto ? ' (' + D.tanpaFoto + ' ajuan ACC belum ada foto, tidak dihitung)' : '') + '.' + ketWeb(D) + ' Rincian per ajuan di halaman Rincian Lembur.')].concat(catMulai(D) ? ['4. ' + catMulai(D)] : []); /* lembur-sisa-4des */
     if (y + 4.5 * mm + cat.length * 3.8 * mm + 40 * mm > bawah) { y = lanjut('PENGAJUAN LEMBUR'); }
@@ -199,8 +201,8 @@
         no++;
         var t = String(r.tanggal || ''), tg = t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4);
         sel(x2[0], x2[1], y, rf, String(no), { sz: 7.5 }); sel(x2[1], x2[2], y, rf, tg, { sz: 7.5 });
-        sel(x2[2], x2[3], y, rf, (r.mulai || '-') + ' - ' + (r.sampai || '-'), { sz: 7.5 }); sel(x2[3], x2[4], y, rf, jamT(r.jamAcc), { sz: 7.5 });
-        sel(x2[4], x2[5], y, rf, jamT(r.jamHitung), { font: 'Helvetica-Bold', sz: 7.5 }); sel(x2[5], x2[6], y, rf, bersih(r.ket) || '-', { sz: 7.5, rata: 'l', wrap: true });
+        sel(x2[2], x2[3], y, rf, (r.mulai || '-') + ' - ' + (r.sampai || '-'), { sz: 7.5 }); sel(x2[3], x2[4], y, rf, D.perJam && r.menit != null ? mntT(r.menit) : jamT(r.jamAcc), { sz: 7.5 }); /* lembur-per-jam-17des */
+        sel(x2[4], x2[5], y, rf, jamT(r.jamHitung) + (D.perJam && !(Number(r.jamHitung) > 0) && Number(r.menit) > 0 ? '*' : ''), { font: 'Helvetica-Bold', sz: 7.5 }); sel(x2[5], x2[6], y, rf, bersih(r.ket) || '-', { sz: 7.5, rata: 'l', wrap: true });
         sel(x2[6], x2[7], y, rf, '');
         if (r.foto) { var z = p.ukuranGambar(r.foto); if (z) { var bh = rf - 3 * mm, bw = bh * z.w / z.h; if (bw > w2[6] - 3 * mm) { bw = w2[6] - 3 * mm; bh = bw * z.h / z.w; } p.gambar(r.foto, (x2[6] + x2[7]) / 2 - bw / 2, y + (rf - bh) / 2, bw, bh); } }
         else sel(x2[6], x2[7], y, rf, r.fotoUrl ? 'lihat link di Excel' : '-', { font: 'Helvetica-Oblique', sz: 6.5 });
@@ -213,7 +215,7 @@
     if (y + 7 * mm > bawah) { y = lanjut('RINCIAN LEMBUR'); }
     sel(x2[0], x2[4], y, 7 * mm, 'JUMLAH KESELURUHAN', { font: 'Helvetica-Bold', sz: 8, rata: 'r' }); sel(x2[4], x2[5], y, 7 * mm, jamT(S.gJam), { font: 'Helvetica-Bold', sz: 8 });
     sel(x2[5], x2[7], y, 7 * mm, jamT(S.gJam) + ' jam x Rp ' + ribu(S.tarif) + ' = Rp ' + ribu(S.gJam * S.tarif), { font: 'Helvetica-Bold', sz: 8, rata: 'l' }); y += 7 * mm;
-    if (y + 5 * mm < bawah) p.teks(x2[0], y + 4 * mm, 'Foto bukti = foto yang diunggah karyawan di App. Di file Excel foto berupa link Drive (hanya akun kantor).' + (D.dihitung ? ' Data jam ' + D.dihitung + '.' : ''), 'Helvetica-Oblique', 7, 'l');
+    if (y + 5 * mm < bawah) p.teks(x2[0], y + 4 * mm, (D.perJam ? '* = kurang dari 1 jam, tidak dihitung (lembur dihitung per jam penuh per hari). ' : '') + 'Foto bukti = foto yang diunggah karyawan di App. Di file Excel foto berupa link Drive (hanya akun kantor).' + (D.dihitung ? ' Data jam ' + D.dihitung + '.' : ''), 'Helvetica-Oblique', 7, 'l');
     return p.selesai('Pengajuan Lembur ' + (D.namaBulan || ''));
   }
 
@@ -323,8 +325,8 @@
       o.rinci.forEach(function (q) {
         no++; var t = String(q.tanggal || ''), sr = serial(+t.slice(0, 4), +t.slice(5, 7), +t.slice(8, 10)), R = r + 1;
         B.set(0, r, no, GY.selTengah).set(1, r, sr, GY.selTgl).set(2, r, o.nama, GY.selKiri).set(3, r, o.jabatan, GY.selKiri)
-          .set(4, r, (q.mulai || '-') + ' - ' + (q.sampai || '-'), GY.selTengah).set(5, r, Number(q.jamAcc) || 0, GY.selTengah)
-          .set(6, r, null, GY.selJamAngka, r === awal ? 'MAX(0,MIN(F' + R + ',' + MK + '))' : 'MAX(0,MIN(F' + R + ',' + MK + '-SUMIFS(G$' + (awal + 1) + ':G' + r + ',B$' + (awal + 1) + ':B' + r + ',B' + R + ')))')
+          .set(4, r, (q.mulai || '-') + ' - ' + (q.sampai || '-'), GY.selTengah).set(5, r, D.perJam && q.menit != null ? Math.round(q.menit / 60 * 100) / 100 : Number(q.jamAcc) || 0, GY.selTengah) /* lembur-per-jam-17des */
+          .set(6, r, D.perJam ? Number(q.jamHitung) || 0 : null, GY.selJamAngka, D.perJam ? null : r === awal ? 'MAX(0,MIN(F' + R + ',' + MK + '))' : 'MAX(0,MIN(F' + R + ',' + MK + '-SUMIFS(G$' + (awal + 1) + ':G' + r + ',B$' + (awal + 1) + ':B' + r + ',B' + R + ')))')
           .set(7, r, bersih(q.ket) || '-', GY.selKiri);
         if (q.fotoUrl) B.set(8, r, 'Lihat foto', GY.selLink).link(8, r, q.fotoUrl); else B.set(8, r, '-', GY.selTengah);
         B.tinggi(r, 30); r++;
@@ -363,7 +365,7 @@
       .set(cT + 2, rr, null, GY.selRpTebal, S.orang.length ? 'SUM(' + kol(cT + 2) + (first + 1) + ':' + kol(cT + 2) + last + ')' : '0');
     var rc = rr + 2;
     A.set(0, rc, 'Catatan:', GY.tebal);
-    ['1. Angka di kalender = jam lembur ACC pimpinan per tanggal kerja. Maks ' + S.maks + ' jam/hari dihitung.',
+    ['1. Angka di kalender = jam lembur ACC pimpinan per tanggal kerja. Maks ' + S.maks + ' jam/hari dihitung.' + catJam(D), /* lembur-per-jam-17des */
       '2. Tarif Rp ' + ribu(S.tarif) + '/jam semua jabatan. Jumlah = Total jam x Tarif. Ajuan ditolak / menunggu tidak dihitung.',
       (D.fotoWajib === false ? '3. Foto bukti tidak wajib: ajuan ACC tanpa foto tetap dihitung. Rincian, jam mulai-selesai & link foto di sheet "Rincian Lembur".' : '3. Hanya lembur yang sudah ada foto bukti yang dihitung.' + ketWeb(D) + ' Rincian, jam mulai-selesai & link foto di sheet "Rincian Lembur".')].concat(catMulai(D) ? ['4. ' + catMulai(D)] : []).forEach(function (t, k) { A.set(1, rc + 1 + k, t, GY.biasa); });
     var rt = rc + 5, T = D.ttd && D.ttd.length ? D.ttd : [];

@@ -1073,7 +1073,7 @@
       } catch (e) {}
     }
     /* ---------- Lembur ---------- */
-    function l5Pot(x) { if (x && x.sebelumMulai) return '<div class="sub">tidak dihitung (lembur dihitung mulai 1 Des 2026)</div>'; return x && x.dihitung != null && x.dihitung < x.durasi ? '<div class="sub">✂ dihitung ' + esc(menitTeks(x.dihitung)) + ' (maks ' + (x.maksJam || 5) + ' jam/hari)</div>' : ''; } /* lembur-5jam-semua-3des */
+    function l5Pot(x) { if (x && x.sebelumMulai) return '<div class="sub">tidak dihitung (lembur dihitung mulai 1 Des 2026)</div>'; return x && x.dihitung != null && x.dihitung < x.durasi ? '<div class="sub">' + (x.dihitung > 0 ? '✂ dihitung ' + esc(menitTeks(x.dihitung)) : '0 jam, tidak dihitung (kurang dari 1 jam)') + ' (per jam penuh, maks ' + (x.maksJam || 5) + ' jam/hari)</div>' : ''; } /* lembur-5jam-semua-3des */ /* lembur-per-jam-17des */
     function menitTeks(n) { n = +n || 0; var j = Math.floor(n / 60), m = n % 60; return (j ? j + " jam" : "") + (m ? (j ? " " : "") + m + " mnt" : (j ? "" : "0 mnt")); }
     function tampilJmlLembur(n) { var e = $("jmlLembur"); e.textContent = n > 99 ? "99+" : String(n); e.style.display = n ? "inline-block" : "none"; }
     function muatLembur() {
