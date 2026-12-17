@@ -114,7 +114,7 @@
     mulai(CTX).then(function (h) {
       if (h.ok && driverForum() && INFO.ruang.indexOf('semua') >= 0) bukaRuang('semua');
       else if (h.ok) gambarDaftar();
-      else if (h.disiapkan) lapis(kepala('Forum WHL', 'Segera hadir', 'tutup') + '<div class="ksnIsi"><div class="kartu ksnTutup"><span>💬</span><b>Forum sedang disiapkan</b><small>Ruang obrolan, foto, dan pesan suara antar staf WHL sedang dipasang di server. Kalau sudah siap, menu ini langsung bisa dipakai tanpa memperbarui app.</small></div>'
+      else if (h.disiapkan) lapis(kepala('Forum WHL', 'Segera hadir', 'tutup') + '<div class="ksnIsi"><div class="kartu ksnTutup">' + (window.WHL_3D ? WHL_3D.gambar('forum', '') : '<span>💬</span>') /* w3a-forumsiap */ + '<b>Forum sedang disiapkan</b><small>Ruang obrolan, foto, dan pesan suara antar staf WHL sedang dipasang di server. Kalau sudah siap, menu ini langsung bisa dipakai tanpa memperbarui app.</small></div>'
         + '<div class="ksnInfo">Yang akan ada: ruang Umum + ruang per divisi, kirim foto & pesan suara, balas, reaksi, sebut @nama, pengumuman yang disematkan.</div></div>');
       else lapis(kepala('Forum WHL', 'Belum bisa dibuka', 'tutup', chipUji()) + '<div class="ksnIsi">' + R.kosong(h.ditolak ? 'Forum belum dibuka untuk peranmu' : 'Forum belum tersambung', h.pesan || gagalMasuk || '') + (h.ditolak ? '' : '<button type="button" class="tKecil" data-f="ulang" style="width:100%">Coba lagi</button>') + '</div>');
     });

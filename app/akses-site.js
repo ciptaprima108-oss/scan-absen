@@ -21,7 +21,7 @@
     var sesi = c.sesi, Api = c.api, roti = c.roti || function () { }, T = window.WHL_SITE_TEMA, SITE = window.WHL_SITE;
     if (!document.getElementById('aksGaya')) { var st = document.createElement('style'); st.id = 'aksGaya'; st.textContent = GAYA; document.head.appendChild(st); }
     var d = document.createElement('div'); d.className = 'tirai buka siteTirai'; d.style.zIndex = '2147483000';
-    d.innerHTML = '<div class="lembar aksLembar"><div class="pegangan"></div><h3>Akses site karyawan</h3>'
+    d.innerHTML = '<div class="lembar aksLembar"><div class="pegangan"></div>' + (window.WHL_3D && WHL_3D.puncak ? WHL_3D.puncak({ label: 'Khusus admin', angkaHtml: 'Akses site karyawan', teks: 1, gambar: 'kartuId' }) : '<h3>Akses site karyawan</h3>') /* w3d-akses */
       + '<div class="kecil" style="margin:4px 0 10px;font-size:14px">Centang site yang boleh dibuka tiap staf. Hapus centang site asal = staf dipindah tugas ke site lain. Berlaku saat staf itu masuk berikutnya.</div>'
       + '<input class="aksCari" type="search" placeholder="Cari nama / ID / jabatan" aria-label="Cari staf"><div class="aksIsi"><div class="kecil aksKosong">Memuat data akses…</div></div>'
       + '<button type="button" class="tKecil" data-aks="sinkron" style="width:100%;margin-top:6px">⟳ Catat semua staf site ini</button>'

@@ -8,6 +8,8 @@
  * Layar tiap modul tetap milik modulnya; hub.js menempelkan bilah tab di bawah kepala layar (juga kalau layar dibuka dari notifikasi /
  * deep link / kartu Beranda). Cuma 1 tab yang boleh = tanpa bilah (langsung layarnya). Pindah tab = buka modul tujuan lewat [data-ke] yang sama
  * dengan menu lama (jadi notifikasi & deep link lama tetap jalan), layar modul lain di kelompok yang sama ditutup.
+ * gaya-a-hub-15des (Vanesa 15 Des): layar gaya A (.w3-layar) -> bilah tab masuk ke dalam kepala biru, di bawah .w3-atas; judul dibaca dari .w3-atas h1.
+ *   Layar halaman dalam yang tidak perlu bilah tab: beri atribut data-hub="tanpa" di elemen .lapis. Layar lama (.ksnKp) tetap seperti dulu.
  * Atur ikon: id lama yang tersimpan (whlBerandaIkon_<akun>) dimigrasi ke id gabungan (WHL_HUB.migrasi).
  */
 (function () {
@@ -81,8 +83,8 @@
 
   /* ---------- bilah tab di layar modul ---------- */
   function kenali(el) {
-    if (!el || !el.classList || !el.classList.contains('lapis')) return null;
-    var j = (el.querySelector('.ksnKp .nm b') || {}).textContent || el.getAttribute('data-j') || '';
+    if (!el || !el.classList || !el.classList.contains('lapis') || el.classList.contains('w3-hantu') || el.getAttribute('data-hub') === 'tanpa') return null;
+    var j = (el.querySelector('.w3-atas h1') || el.querySelector('.ksnKp .nm b') || {}).textContent || el.getAttribute('data-j') || '';
     if (el.classList.contains('hzLapis')) return { k: 'hazard', tab: /Validasi/i.test(j) ? 'val' : (GULIR && Date.now() - GULIR.t < 2500 ? 'saya' : 'lapor') };
     if (el.classList.contains('gjiLapis')) return { k: 'gaji', tab: 'gaji' };
     if (el.classList.contains('kbLapis')) return { k: 'gaji', tab: 'kasbon' };
@@ -101,10 +103,10 @@
     }).join('') + '</div>';
   }
   function pasangBilah(el) {
-    var x = kenali(el); if (!x) return; var tabs = ADA[x.k] || [];
-    var lama = el.querySelector(':scope > .hubTab');
+    var x = kenali(el), w3 = el && el.querySelector ? el.querySelector('.w3-atas') : null, lama = w3 ? el.querySelector('.hubTab') : el.querySelector(':scope > .hubTab');
+    if (!x) { if (lama && el.getAttribute('data-hub') === 'tanpa') lama.remove(); return; } var tabs = ADA[x.k] || [];
     if (tabs.length < 2 || !tabs.some(function (y) { return y.t.k === x.tab || (x.tab === 'lapor' && y.t.k === 'lapor'); })) { if (lama) lama.remove(); return; }
-    var kp = el.querySelector(':scope > .ksnKp'); if (!kp) return;
+    var kp = w3 || el.querySelector(':scope > .ksnKp'); if (!kp) return;
     var h = bilahHtml(x.k, x.tab); if (lama && lama.outerHTML === h) return;
     if (lama) lama.remove(); kp.insertAdjacentHTML('afterend', h);
     var on = el.querySelector('.hubTab button.on'); if (on && on.scrollIntoView) try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* */ }
@@ -114,6 +116,7 @@
     st.textContent = '.hubTab{flex:none;display:flex;gap:6px;overflow-x:auto;padding:10px 14px 2px;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box;scrollbar-width:none}.hubTab::-webkit-scrollbar{display:none}'
       + '.hubTab button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 14px;border-radius:99px;border:1px solid var(--garis);background:var(--panel);color:var(--redup);font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap}'
       + '.hubTab button.on{background:var(--utama);border-color:var(--utama);color:#fff}.hubTab button i{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F2484D;color:#fff;font-size:11px;line-height:18px;text-align:center}'
+      + '.w3-layar .hubTab{position:relative;z-index:2;gap:8px;max-width:640px;width:auto;margin:10px -18px 0;padding:2px 18px 4px}.w3-layar .hubTab button{min-height:44px;padding:0 16px;border:0;border-radius:99px;font-size:14px;font-weight:700;color:#fff;background:rgba(0,12,40,.28);box-shadow:0 1px 0 rgba(255,255,255,.28) inset}.w3-layar .hubTab button.on{border:0;background:linear-gradient(180deg,#fff,#dbe7f7);color:#0b2a5c;box-shadow:0 -3px 0 rgba(11,42,92,.18) inset,0 8px 14px -6px rgba(0,8,30,.7)}.w3-layar .hubTab button i{min-width:20px;height:20px;line-height:20px;font-size:12px;background:#c22a26}@media(min-width:700px){.w3-layar .hubTab{margin-left:auto;margin-right:auto;padding-left:0;padding-right:0}}'
       + '.lapis.hubLangsung{transition:none!important}';
     document.head.appendChild(st);
   }

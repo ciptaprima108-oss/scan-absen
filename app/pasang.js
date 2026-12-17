@@ -31,7 +31,7 @@
   var tunda = null; // event beforeinstallprompt (Android Chrome)
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function lembar(html) {
-    var d = document.createElement('div'); d.className = 'tirai buka'; d.innerHTML = '<div class="lembar"><div class="pegangan"></div>' + html + '</div>';
+    var d = document.createElement('div'); d.className = 'tirai buka'; d.innerHTML = '<div class="lembar"><div class="pegangan"></div>' + (window.WHL_3D && WHL_3D.puncak ? html.replace(/^<h3>([^<]*)<\/h3>/, function (s, j) { return WHL_3D.puncak({ label: 'WHL App', angkaHtml: j, teks: 1, gambar: 'hp' }); }) : html) /* w3d-pasang */ + '</div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.closest('[data-tutup]')) d.remove(); });
     return d;

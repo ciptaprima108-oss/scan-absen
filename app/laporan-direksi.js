@@ -613,38 +613,23 @@
   }
 
   /* ---------------- lembar di app ---------------- */
+  /* gaya-a-laporan-direksi-15des (Vanesa 15 Des; gaya A): HANYA lembar pratinjau ini yang berubah. Gambar, PDF, dan teks WA tidak disentuh. */
   var CSS = ''
-    + '.wld-latar{position:fixed;inset:0;z-index:10050;background:rgba(5,14,28,.55);display:flex;align-items:flex-end;justify-content:center;animation:wldMuncul .18s ease-out}'
-    + '.wld{width:100%;max-width:480px;max-height:94vh;max-height:94dvh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--panel,#fff);color:var(--teks,#0f1b2d);border-radius:22px 22px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.25);padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit}'
-    + '.wld *{box-sizing:border-box}.wld [hidden]{display:none!important}'
-    + '.wld-pegang{width:44px;height:5px;border-radius:3px;background:var(--garis,#d5dde8);margin:2px auto 10px}'
-    + '.wld-kepala{display:flex;align-items:center;gap:10px;margin-bottom:10px}'
-    + '.wld-kepala h3{flex:1;margin:0;font-size:17px;font-weight:800;line-height:1.25}'
-    + '.wld-kepala small{display:block;font-size:12px;font-weight:600;color:var(--redup,#56677e)}'
-    + '.wld-x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:var(--panel2,#eef3fa);color:var(--teks,#0f1b2d);font-size:22px;font-weight:700;line-height:1;cursor:pointer}'
-    + '.wld-hal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 8px;min-height:120px;position:relative}'
-    + '.wld-hal img{flex:none;width:calc(100% - 28px);max-width:min(100%,calc(52vh * .707));aspect-ratio:1240/1754;scroll-snap-align:center;border-radius:6px;border:1px solid var(--garis,#e3eaf3);background:#fff;box-shadow:var(--bayang,0 6px 18px rgba(16,42,84,.1))}'
+    + '.wld-latar{position:fixed;inset:0;z-index:10050;background:rgba(2,9,22,.62);display:flex;align-items:flex-end;justify-content:center;animation:wldMuncul .18s ease-out}'
+    + '.wld{width:100%;max-width:640px;height:95vh;height:95dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--w3-bg);color:var(--w3-tk);border-radius:28px 28px 0 0;animation:wldNaik .34s cubic-bezier(.16,1,.3,1)}'
+    + '.wld *{box-sizing:border-box}.wld [hidden]{display:none!important}.wld .w3-isi{padding-bottom:calc(30px + env(safe-area-inset-bottom))}.wld .w3-total>b{font-size:29px;letter-spacing:-.8px;line-height:1.2}'
+    + '.wld-hal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;min-height:200px;margin:0 -14px;padding:4px 14px 20px;scrollbar-width:none}.wld-hal::-webkit-scrollbar{display:none}'
+    + '.wld-hal img{flex:none;width:calc(100% - 40px);max-width:min(100%,calc(58vh * .707));aspect-ratio:1240/1754;scroll-snap-align:center;border-radius:12px;background:#fff;box-shadow:0 16px 26px -12px rgba(8,28,70,.55)}'
     + '.wld-hal img:only-child{margin:0 auto}'
-    + '.wld-muat{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--redup,#56677e);min-height:200px}'
-    + '.wld-info{font-size:12px;color:var(--redup,#56677e);text-align:center;margin-top:2px}'
-    + '.wld-label{display:block;font-size:12.5px;font-weight:800;color:var(--redup,#56677e);margin:14px 0 6px;letter-spacing:.2px}'
-    + '.wld textarea,.wld input[type=text]{width:100%;font:inherit;font-size:15px;line-height:1.45;color:var(--teks,#0f1b2d);background:var(--isian,#f3f6fb);border:1px solid var(--garis,#e3eaf3);border-radius:12px;padding:10px 12px;outline:none;resize:vertical}'
-    + '.wld textarea{min-height:140px}'
-    + '.wld textarea:focus,.wld input[type=text]:focus{border-color:var(--utama,#1565c0);box-shadow:0 0 0 3px rgba(21,101,192,.18)}'
-    + '.wld-cek{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;font-weight:600;min-height:40px;cursor:pointer}'
-    + '.wld-cek input{width:20px;height:20px;accent-color:var(--utama,#1565c0)}'
-    + '.wld-tips{font-size:12px;color:var(--redup,#56677e);margin-top:4px;line-height:1.4}'
-    + '.wld-aksi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}'
-    + '.wld-aksi button{min-height:50px;border:0;border-radius:14px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;line-height:1.15}'
-    + '.wld-wa{grid-column:1/-1;background:#1faa59;color:#fff;box-shadow:0 6px 16px rgba(31,170,89,.28)}'
-    + '.wld-wa:active,.wld-dua:active{transform:scale(.98)}'
-    + '.wld-dua{background:var(--panel2,#eef3fa);color:var(--teks,#0f1b2d);border:1px solid var(--garis,#e3eaf3)!important}'
-    + '.wld-aksi button[disabled]{opacity:.55}'
-    + '.wld-aksi svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'
-    + '.wld-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10060;background:#0f1b2d;color:#fff;font-size:14px;font-weight:700;padding:12px 18px;border-radius:14px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}'
-    + '@keyframes wldMuncul{from{opacity:0}to{opacity:1}}'
-    + '@media (prefers-reduced-motion:reduce){.wld-latar{animation:none}}'
-    + '@media (min-width:600px){.wld-latar{align-items:center}.wld{border-radius:22px;max-height:90vh}}';
+    + '.wld-muat{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;font-weight:700;color:var(--w3-rd);min-height:200px;border-radius:24px;padding:18px;background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul)}'
+    + '.wld .wld-info{margin:-6px 0 16px!important}.wld textarea{min-height:170px;resize:vertical}.wld .w3-kotak .w3-label:first-child{margin-top:0}.wld .w3-kotak .w3-ket{text-align:left}'
+    + '.wld-cek{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:15px;font-weight:700;min-height:46px;cursor:pointer}.wld-cek input{width:24px;height:24px;flex:none;accent-color:var(--w3-u1)}'
+    + '.wld-aksi{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-top:18px}.wld-aksi button:first-child{grid-column:1/-1}.wld-aksi .w3-kedua{min-height:54px;font-size:14.5px}.wld-aksi button:disabled{opacity:.55}'
+    + '.wld-aksi svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'
+    + '.wld-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10060;background:#0a1b38;color:#fff;font-size:14px;font-weight:700;padding:13px 18px;border-radius:16px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 12px 26px -6px rgba(0,0,0,.6)}'
+    + '@keyframes wldMuncul{from{opacity:0}to{opacity:1}}@keyframes wldNaik{from{transform:perspective(1100px) translate3d(0,100%,0) rotateX(-14deg)}to{transform:none}}'
+    + 'html.hemat .wld,html.hemat .wld-latar{animation:none}@media (prefers-reduced-motion:reduce){.wld-latar,.wld{animation:none}}@media (max-width:350px){.wld-aksi .w3-kedua{font-size:13.5px;gap:6px}}'
+    + '@media (min-width:700px){.wld-latar{align-items:center}.wld{border-radius:28px;height:90vh}}';
   function pasangCss() { if (document.getElementById('wld-css')) return; var s = document.createElement('style'); s.id = 'wld-css'; s.textContent = CSS; document.head.appendChild(s); }
   var IK = {
     wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.4 19z"/><path d="M9 9.5c.3 2 2.2 4.3 4.6 5 .7.2 1.6-.5 1.8-1.2l-1.6-.9-.8.8c-1-.4-2-1.4-2.4-2.4l.8-.8-.9-1.6c-.7.2-1.5.6-1.5 1.1z" fill="currentColor" stroke="none"/></svg>',
@@ -674,22 +659,22 @@
     tutup(); pasangCss();
     var d = normal(data), harian = d.jenis === 'Harian';
     var el = document.createElement('div'); el.className = 'wld-latar'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Laporan ' + d.jenis + ' ke direksi');
-    el.innerHTML = '<div class="wld"><div class="wld-pegang"></div>'
-      + '<div class="wld-kepala"><h3>Laporan ' + d.jenis + ' ke Direksi<small></small></h3><button type="button" class="wld-x" data-a="tutup" aria-label="Tutup">×</button></div>'
-      + '<div class="wld-hal"><div class="wld-muat">Menyusun laporan…</div></div><div class="wld-info"></div>'
-      + '<label class="wld-label" for="wld-teks">PESAN WA (BISA DIUBAH)</label><textarea id="wld-teks" rows="7"></textarea>'
-      + '<label class="wld-label" for="wld-cat">CATATAN TAMBAHAN (OPSIONAL)</label>'
-      + '<input type="text" id="wld-cat" maxlength="240" placeholder="mis. Besok koordinasi perbaikan jalan KM 12" autocomplete="off">'
+    var W = root.WHL_3D;
+    el.innerHTML = '<div class="wld w3-layar"><div class="w3-gulir">' + W.kepala({ judul: 'Laporan ' + d.jenis + ' ke Direksi', kecil: 'Periksa dulu, lalu bagikan', kembali: 'data-a="tutup"', label: d.namaPendek || 'Periode', angkaHtml: '<b>' + W.esc(d.periode || d.jenis) + '</b>', gambar: 'dokumen' })
+      + '<main class="w3-isi w3-naik"><div class="wld-hal"><div class="wld-muat">Menyusun laporan…</div></div><p class="wld-info w3-ket"></p>'
+      + '<div class="w3-kotak"><label class="w3-label" for="wld-teks">Pesan WA (bisa diubah)</label><textarea id="wld-teks" class="w3-isian" rows="7"></textarea>'
+      + '<label class="w3-label" for="wld-cat">Catatan tambahan (boleh kosong)</label>'
+      + '<input type="text" id="wld-cat" class="w3-isian" maxlength="240" placeholder="mis. Besok koordinasi perbaikan jalan KM 12" autocomplete="off">'
       + '<label class="wld-cek"><input type="checkbox" id="wld-catgb"> Masukkan catatan ke laporan</label>'
-      + '<div class="wld-tips">Catatan ikut di akhir pesan WA. Kalau teks tidak ikut terkirim bersama berkas, tinggal tempel (teks sudah disalin otomatis).</div>'
+      + '<p class="w3-ket">Catatan ikut di akhir pesan WA. Kalau teks tidak ikut terkirim bersama berkas, tinggal tempel (teks sudah disalin otomatis).</p></div>'
       + '<div class="wld-aksi">'
-      + '<button type="button" class="wld-wa" data-a="wa" disabled>' + IK.wa + (harian ? 'Bagikan gambar ke WA' : 'Bagikan PDF ke WA') + '</button>'
-      + '<button type="button" class="wld-dua" data-a="wa2" disabled>' + IK.bagi + (harian ? 'Bagikan PDF' : 'Bagikan gambar hal. 1') + '</button>'
-      + '<button type="button" class="wld-dua" data-a="salin">' + IK.salin + 'Salin teks</button>'
-      + '<button type="button" class="wld-dua" data-a="unduhPdf" disabled>' + IK.unduh + 'Unduh PDF</button>'
-      + '<button type="button" class="wld-dua" data-a="unduhPng" disabled>' + IK.unduh + 'Unduh gambar</button>'
-      + '</div></div>';
-    el.querySelector('.wld-kepala small').textContent = [d.namaPendek, d.periode].filter(Boolean).join(' · ');
+      + '<button type="button" class="w3-utama" data-a="wa" disabled>' + IK.wa + (harian ? 'Bagikan gambar ke WA' : 'Bagikan PDF ke WA') + '</button>'
+      + '<button type="button" class="w3-kedua" data-a="wa2" disabled>' + IK.bagi + (harian ? 'Bagikan PDF' : 'Bagikan gambar hal. 1') + '</button>'
+      + '<button type="button" class="w3-kedua" data-a="salin">' + IK.salin + 'Salin teks</button>'
+      + '<button type="button" class="w3-kedua" data-a="unduhPdf" disabled>' + IK.unduh + 'Unduh PDF</button>'
+      + '<button type="button" class="w3-kedua" data-a="unduhPng" disabled>' + IK.unduh + 'Unduh gambar</button>'
+      + '</div></main></div></div>';
+    W.paralaks(el);
     var ta = el.querySelector('#wld-teks'), inCat = el.querySelector('#wld-cat'), cekGb = el.querySelector('#wld-catgb'), wadah = el.querySelector('.wld-hal'), info = el.querySelector('.wld-info');
     ta.value = teks(d, '');
     var st = { el: el, url: [], png: null, pdf: null, kunci: null, waktu: null, nomor: 0 }; aktif = st;
@@ -704,7 +689,7 @@
           st.url.forEach(function (u) { URL.revokeObjectURL(u); }); st.url = [];
           st.png = bl[0]; wadah.innerHTML = '';
           bl.slice(1).forEach(function (b, i) { var u = URL.createObjectURL(b), im = document.createElement('img'); st.url.push(u); im.src = u; im.alt = 'Halaman ' + (i + 1); wadah.appendChild(im); });
-          info.textContent = hs.length > 1 ? hs.length + ' halaman A4 · geser untuk melihat' : '1 halaman A4';
+          info.textContent = hs.length > 1 ? hs.length + ' halaman A4, geser untuk melihat' : '1 halaman A4';
           var jp = hs.map(function (c) { return { w: c.width, h: c.height, b: b64keBytes(c.toDataURL('image/jpeg', 0.9).split(',')[1]) }; });
           st.pdf = new Blob([rakitPdf(jp, 'Laporan ' + d.jenis + ' Operasional ' + d.periode)], { type: 'application/pdf' });
           aktifkan(true);

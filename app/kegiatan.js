@@ -126,7 +126,7 @@
   function lapis(judul, sub, isi) {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
     if (!lapisEl) {
-      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis kgLapis'; document.body.appendChild(lapisEl);
+      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis ' + (/^Cuaca/.test(judul) ? 'kgCua ' : '') /* w3d-cuaca */ + 'kgLapis'; document.body.appendChild(lapisEl);
       requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', function (ev) { var b = ev.target.closest('[data-kgc]'); if (!b) return; if (b.getAttribute('data-kgc') === 'tutup') { R.bunyi('tutup'); tutup(); } else if (b.getAttribute('data-kgc') === 'segar') { bukaCuaca(true); } });
     }

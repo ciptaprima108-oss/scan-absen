@@ -424,7 +424,7 @@
     var J = { beranda: 'Pusat WHL', unit: 'Aktivitas', absen: 'Kehadiran', apps: 'Semua layanan', akun: 'Akun saya', kotak: 'Kotak masuk' }[t];
     $('judulTab').textContent = J; $('kpl').classList.toggle('ringkas', t !== 'beranda'); if ($('tKembali')) $('tKembali').hidden = t === 'beranda';
     gambar(true); window.scrollTo(0, 0);
-    var el = $('isi'); el.classList.remove('masukKanan', 'masukKiri'); if (pindah) { void el.offsetWidth; el.classList.add(arah); }
+    var el = $('isi'); el.classList.remove('masukKanan', 'masukKiri'); if (pindah && el.animate) { if (!document.documentElement.classList.contains('hemat') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) el.animate([{ opacity: 0, transform: 'translateX(' + (arah === 'masukKanan' ? 18 : -18) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); } else if (pindah) { void el.offsetWidth; el.classList.add(arah); } /* w3d-tabcepat: gerak masuk tab tanpa hitung tata letak paksa (lebih cepat di HP lemah) */
   }
   /* v3.0 tombol Back HP (dipanggil MainActivity): 'ok' = sudah ditangani, 'keluar' = tutup app */
   function tanyaKeluar() { if (Date.now() - tekanKeluar < 2000) return 'keluar'; tekanKeluar = Date.now(); roti('Tekan sekali lagi untuk keluar'); return 'ok'; }
@@ -437,10 +437,11 @@
       if (window.WHL_BERKAS && window.WHL_BERKAS.tutup()) return 'ok'; /* v3.20: lembar pratinjau PDF */
       if (window.WHL_KASBON && window.WHL_KASBON.tutupBatal && window.WHL_KASBON.tutupBatal()) return 'ok'; /* v3.19: modal Batalkan kasbon */
       if (document.querySelector('.izLihat') && window.WHL_IZIN) { window.WHL_IZIN.kembali(); return 'ok'; } /* v3.19: lampiran izin layar penuh */
+      var w3t = document.querySelectorAll('.w3-tirai'); w3t = w3t[w3t.length - 1]; if (w3t && !w3t.inert) { w3t.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 'ok'; } /* w3d-tirai: lembar WHL_3D ditutup dulu */
       var tr = document.querySelectorAll('.tirai.buka'), atas = tr[tr.length - 1];
       if (atas) { if (atas.id === 'tirai') tutupLembar(); else atas.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 'ok'; }
       var L = document.querySelectorAll('.lapis.tampil'), lp = L[L.length - 1];
-      if (lp) { var b = lp.querySelector('.ksnKp .kb, .pinBatal, .suksesBawah button, [data-o="lewati"]'); if (b) { b.click(); return 'ok'; } }
+      if (lp) { var b = lp.querySelector('.ksnKp .kb'); if (!b) { b = [].filter.call(lp.querySelectorAll('.w3-atas .kb, [data-w3-kembali]'), function (x) { return !x.closest('[inert]') && !x.disabled; }).pop(); } /* w3d-back: layar gaya A bertumpuk dalam satu lapis -> tombol kembali TERAKHIR yang tidak inert */ if (!b) b = lp.querySelector('.pinBatal, .suksesBawah button, [data-o="lewati"]'); if (b) { b.click(); return 'ok'; } }
       if (!SESI || $('layarApp').classList.contains('sembunyi')) return tanyaKeluar();
       if (tab !== 'beranda') { var p = RIWAYAT.pop(); while (p && p === tab) p = RIWAYAT.pop(); mundur = true; keTab(p || 'beranda'); mundur = false; return 'ok'; }
       if (window.scrollY > 300) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -497,11 +498,12 @@
     var fb = forumBaru(); if (fb) P.push(['forum', 'biru', fb + ' pesan forum belum dibaca', 'Ketuk untuk buka Forum WHL', 'data-ke="forum"']);
     if (KSN && KSN.ada && KSN.buka && KSN.sisa) P.push(['kuesioner', 'kuning', 'Kuesioner: ' + KSN.sisa + ' rekan belum dinilai', 'Anonim, boleh dicicil', 'data-ke="ksn"']);
     if (SESI.user.peran !== 'driver' && ABSEN && ABSEN.ok && !(ABSEN.hari || []).some(function (x) { return x.tipe === 'Masuk'; })) P.push(['absen', 'biru', 'Kamu belum absen masuk hari ini', 'Absen pakai pindai wajah + GPS', 'data-ke="tab:absen"']);
+    if (W3) h += W3.panggung({ label: 'Perlu tindakan', angkaHtml: P.length ? String(P.length) : 'Semua beres', teks: !P.length, ketHtml: P.length ? 'urusan menunggu kamu' : 'Tidak ada yang perlu kamu tindak sekarang.', gambar: 'kotak', ikon: 'kotak' }); /* w3a-kotak */ else
     h += '<h2 class="bagW">Perlu tindakan <span>' + (P.length ? P.length : '') + '</span></h2>';
-    h += P.length ? '<div class="kartu daftarKm">' + P.map(function (x) { return barisKotak(x[0], x[1], x[2], x[3], '', x[4], false); }).join('') + '</div>' : '<div class="kartu kosongKm">' + IK('centang', 'besar') + '<b>Semua beres</b><small>Tidak ada yang perlu kamu tindak sekarang.</small></div>';
+    h += P.length ? '<div class="kartu daftarKm">' + P.map(function (x) { return barisKotak(x[0], x[1], x[2], x[3], '', x[4], false); }).join('') + '</div>' : '<div class="kartu kosongKm">' + (W3 ? W3.gambar('centang', '', 'centang') : IK('centang', 'besar')) /* w3a-beres */ + '<b>Semua beres</b><small>Tidak ada yang perlu kamu tindak sekarang.</small></div>';
     h += '<h2 class="bagW">Notifikasi <span>' + (KOTAK.length ? '<button type="button" class="chip" data-aksi="kotakHapus">Bersihkan</button>' : '') + '</span></h2>';
     h += KOTAK.length ? '<div class="kartu daftarKm">' + KOTAK.map(function (x, i) { var ik = IKON_KOTAK[x.j] || IKON_KOTAK.info; return barisKotak(ik[0], ik[1], x.t, x.i, waktuLalu(x.w), 'data-kotak="' + i + '"', !x.b); }).join('') + '</div>'
-      : '<div class="kartu kosongKm">' + IK('kotak', 'besar') + '<b>Belum ada notifikasi</b><small>Pesan forum, pengumuman, dan tiket Pos Kontrol yang masuk ke HP ini tampil di sini.</small></div>';
+      : '<div class="kartu kosongKm">' + (W3 ? W3.gambar('lonceng', '', 'lonceng') : IK('kotak', 'besar')) /* w3a-kosongkm */ + '<b>Belum ada notifikasi</b><small>Pesan forum, pengumuman, dan tiket Pos Kontrol yang masuk ke HP ini tampil di sini.</small></div>';
     return h;
   }
   /* kartu "sedang berjalan" melayang di atas navigasi (Beranda) */
@@ -542,9 +544,19 @@
     }
     return h;
   }
+  var W3 = window.WHL_3D || null; /* w3a-wadah */ /* gaya A kelompok a: tanpa pustaka = tampilan lama */
+  function panggungAkt() {
+    if (!W3) return ''; if (tab === 'absen') {
+      var c = (ABSEN && ABSEN.ok && ABSEN.hari) || [], m = c.filter(function (x) { return x.tipe === 'Masuk'; })[0], p = c.filter(function (x) { return /^Pulang/.test(x.tipe); })[0], dr = SESI.user.peran === 'driver';
+      return W3.panggung({ label: dr ? 'Kehadiran' : 'Absen hari ini', teks: !m, angkaHtml: dr ? 'Absen saya' : !ABSEN ? 'Memuat' : ABSEN.ok ? (p ? 'Sudah pulang' : m ? esc(String(m.jam).replace(':', '.')) : 'Belum masuk') : 'Belum terbaca', ketHtml: dr ? '' : p ? 'Masuk ' + esc(String((m || {}).jam || '-').replace(':', '.')) + ', pulang ' + esc(String(p.jam).replace(':', '.')) : m ? 'Jam masuk' + (m.status === 'Telat' ? ', telat' : '') + '. Belum absen pulang.' : '', gambar: 'absen', ikon: 'absen' });
+    }
+    if (!ok('pos')) return W3.panggung({ label: 'Unit siap jalan', teks: true, angkaHtml: D.galat ? 'Belum terbaca' : 'Memuat', gambar: 'trukWhl', ikon: 'truk', lebar: true });
+    var H = hitungUnit(), P = D.pos, pb = (H.nunggu || 0) + (H.dikerjakan || 0), r = H.rfu != null ? H.rfu : Math.max(0, (P.total || 0) - pb);
+    return W3.panggung({ label: 'Unit siap jalan', angkaHtml: naik(r), ketHtml: 'dari ' + rp(P.total) + ' unit', gambar: 'trukWhl', ikon: 'truk', lebar: true, isiHtml: W3.palang([[H.siap || 0, '#3ddc84', 'sudah dicek'], [H.belum || 0, '#a5b0ff', 'belum masuk'], [H.standby || 0, '#cfd8e6', 'standby'], [H.nunggu || 0, '#ffd04a', 'nunggu mekanik'], [H.dikerjakan || 0, '#ff9149', 'diperbaiki']]) });
+  }
   function segmenAkt() {
-    if (!bolehUnit()) return '';
-    return '<div class="segmen" role="tablist"><button type="button" role="tab" data-ke="tab:unit" class="' + (tab === 'unit' ? 'on' : '') + '">' + IK('truk') + 'Unit hari ini</button><button type="button" role="tab" data-ke="tab:absen" class="' + (tab === 'absen' ? 'on' : '') + '">' + IK('absen') + 'Kehadiran</button></div>';
+    if (!bolehUnit()) return panggungAkt() ? panggungAkt() + '<div style="height:20px"></div>' : ''; /* w3a-segmen */
+    return panggungAkt() + '<div class="segmen" role="tablist"><button type="button" role="tab" data-ke="tab:unit" class="' + (tab === 'unit' ? 'on' : '') + '">' + IK('truk') + 'Unit hari ini</button><button type="button" role="tab" data-ke="tab:absen" class="' + (tab === 'absen' ? 'on' : '') + '">' + IK('absen') + 'Kehadiran</button></div>';
   }
   /* kartu sorotan yang bisa digeser (pola kartu promo super-app; isinya informasi kerja) */
   function sorotan() {
@@ -555,7 +567,7 @@
     if (KSN && KSN.ada && KSN.k3) L.push(['ungu', 'insiden', 'Penilaian K3 staf', 'Isi insiden, pelanggaran & temuan APD bulan ini.', 'k3', 'Isi']);
     if (N && N.nilai != null) L.push(['tua', 'profil', 'Nilai bulan ini ' + N.nilai, (N.kategori || '') + (N.label ? ' · ' + N.label : ''), 'tab:akun', 'Lihat rincian']);
     if (!L.length) return '';
-    return '<div class="geser">' + L.map(function (x) { return '<button type="button" class="sorot ' + x[0] + '" data-ke="' + x[4] + '"><span class="soI">' + IK(x[1]) + '</span><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small><em>' + esc(x[5]) + ' ' + IK('kanan') + '</em><span class="soBesar">' + IK(x[1]) + '</span></button>'; }).join('') + '</div>';
+    return '<div class="geser">' + L.map(function (x) { return '<button type="button" class="sorot ' + x[0] + '" data-ke="' + x[4] + '"><span class="soI">' + IK(x[1]) + '</span><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small><em>' + esc(x[5]) + ' ' + IK('kanan') + '</em>' + (W3 ? W3.gambar(x[1], '', x[1]) : '<span class="soBesar">' + IK(x[1]) + '</span>') /* w3a-sorot */ + '</button>'; }).join('') + '</div>';
   }
 
   /* ---------- Kuesioner (v2.10): layar asli di kuesioner.js; di sini cuma kartu Beranda + lencana ---------- */
@@ -746,7 +758,7 @@
       + (pluginPush() ? '<button type="button" class="tKecil" data-aksi="pushTips" style="width:100%;margin-top:8px">Notifikasi telat / tidak bunyi?</button>' : '');
   }
   function lembarTipsNotif() {
-    bukaLembar('<h3>Supaya notifikasi selalu muncul</h3>'
+    bukaLembar((W3 ? W3.puncak({ label: 'Cukup sekali', angkaHtml: 'Supaya notifikasi selalu muncul', teks: 1, gambar: 'lonceng' }) : '<h3>Supaya notifikasi selalu muncul</h3>') /* w3d-notif */
       + '<p class="kecil">Beberapa merek HP mematikan app di latar untuk hemat baterai. Lakukan sekali saja:</p>'
       + '<ol class="kecil" style="padding-left:18px;line-height:1.55"><li><b>Semua HP:</b> Setelan &gt; Aplikasi &gt; WHL &gt; Notifikasi = <b>Izinkan</b>, semua kategori nyala (Forum, Tiket, Pengumuman).</li>'
       + '<li><b>Baterai:</b> Setelan &gt; Aplikasi &gt; WHL &gt; Baterai = <b>Tidak dibatasi</b>.</li>'
@@ -1019,7 +1031,7 @@
     };
     var sisa = K.filter(function (x) { return ATR.indexOf(x[4]) < 0; });
     atrEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-t="tutup" aria-label="Kembali">‹</button><div class="nm">Sesuai selera<b>Atur ikon Beranda</b></div></div>'
-      + '<div class="ksnIsi"><div class="kecil" style="margin:0 4px 10px;line-height:1.5">Pilih ikon yang tampil di Beranda (maks ' + IKON_MAKS + ') dan urutannya dengan ↑ ↓. Ikon <b>Lainnya</b> selalu di paling akhir. Tersimpan di HP ini untuk akunmu.</div>'
+      + '<div class="ksnIsi">' + (W3 ? W3.panggung({ label: 'Tampil di Beranda', angkaHtml: ATR.length + '<small> dari ' + IKON_MAKS + '</small>', isiHtml: '<div class="w3-jejer" aria-hidden="true">' + ATR.map(function (id) { return '<span class="ik">' + ILUS(peta[id][0]) + '</span>'; }).join('') + '</div>' }) : '') /* w3d-atur */ + '<div class="kecil" style="margin:0 4px 10px;line-height:1.5">Pilih ikon yang tampil di Beranda (maks ' + IKON_MAKS + ') dan urutannya dengan ↑ ↓. Ikon <b>Lainnya</b> selalu di paling akhir. Tersimpan di HP ini untuk akunmu.</div>'
       + '<h2 class="bagW">Tampil di Beranda <span>' + ATR.length + '/' + IKON_MAKS + '</span></h2><div class="kartu">' + ATR.map(function (id, i) { return baris(peta[id], i); }).join('') + '</div>'
       + (sisa.length ? '<h2 class="bagW">Bisa ditambahkan <span>' + sisa.length + '</span></h2><div class="kartu">' + sisa.map(function (x) { return '<div class="atrBar"><span class="ik">' + ILUS(x[0]) + '</span><b>' + esc(x[1]) + '</b><button type="button" class="tbh" data-t="tambah" data-id="' + esc(x[4]) + '">+ Tambah</button></div>'; }).join('') + '</div>' : '')
       + '<button type="button" class="tUtama" data-t="simpan">Simpan</button><button type="button" class="tKecil" data-t="bawaan" style="width:100%;margin-top:10px">Kembalikan bawaan</button></div>';
@@ -1081,7 +1093,7 @@
     A = A.filter(bukanMati); /* pilih-site-appwhl-10des */
     var W = appsSaya().filter(function (a) { return !(a.ke === 'posKontrol' && window.WHL_PK && window.WHL_PK.boleh(SESI)); }) /* pk-4-jenis-petugas-26nov */.map(function (a) { return [a.ik || IKON_DIV[a.d] || 'web', a.n.replace(/ WHL$/, '').replace(/^Live Monitor /, ''), 'web:' + alamat(a), 0, 'app:' + a.n]; });
     /* app-ubin-pusatweb-27nov: ubin "Pusat WHL web" DIBUANG untuk semua peran (halaman webnya sendiri tidak diubah) */
-    bukaLembar('<div class="lembarLy"><div class="atrBaris"><button type="button" class="atrTombol" data-ke="aturBeranda">✏️ Atur ikon Beranda</button></div><h3>Layanan WHL</h3><div class="layanan">' + (window.WHL_HUB ? window.WHL_HUB.gabung(A) : A).map(petakLy).join('') + '</div>'
+    bukaLembar('<div class="lembarLy"><div class="atrBaris"><button type="button" class="atrTombol" data-ke="aturBeranda">✏️ Atur ikon Beranda</button></div>' + (W3 ? W3.puncak({ label: 'Semua menu untukmu', angkaHtml: 'Layanan WHL', teks: 1, gambar: 'kotak' }) : '<h3>Layanan WHL</h3>') /* w3d-lainnya */ + '<div class="layanan">' + (window.WHL_HUB ? window.WHL_HUB.gabung(A) : A).map(petakLy).join('') + '</div>'
       + (W.length ? '<h3>Aplikasi WHL</h3><div class="kecil" style="margin:-4px 0 10px">Halaman web, dibuka di dalam app. Tombol Kembali membawa kamu ke sini lagi.</div><div class="layanan">' + W.map(petakLy).join('') + '</div>' : '') /* app-ubin-pusatweb-27nov: tanpa ubin = tanpa judul */ + '</div>');
   }
 
@@ -1145,14 +1157,14 @@
   }
   function kartuTopik(k) {
     var d = DIV[k] || DIV.apps, x = isiKartu(k);
-    return '<button type="button" class="kt' + (x.mati ? ' mati' : '') + '" data-kt="' + k + '" style="--a:' + d[2] + '"><span class="ic">' + IK(IKON_DIV[k] || 'lainnya') + '</span><span class="jd">' + esc(d[0]) + '</span>' + (x.vis ? '<span class="vis">' + x.vis + '</span>' : '')
+    return '<button type="button" class="kt' + (x.mati ? ' mati' : '') + '" data-kt="' + k + '" style="--a:' + d[2] + '"><span class="ic">' + (W3 ? W3.gambar(IKON_DIV[k] || 'dokumen', '', IKON_DIV[k]) : IK(IKON_DIV[k] || 'lainnya')) /* w3a-topik */ + '</span><span class="jd">' + esc(d[0]) + '</span>' + (x.vis ? '<span class="vis">' + x.vis + '</span>' : '')
       + '<span class="ang">' + (x.v != null ? naik(x.v, x.v % 1 ? 2 : 0) + (x.sat ? '<small>' + esc(x.sat) + '</small>' : '') : esc(x.ang)) + '</span><span class="art">' + esc(x.art) + '</span></button>';
   }
   /* Rincian singkat satu topik (lembar bawah): baris kecil seperti di kartu web + tombol ke aplikasinya */
   function lembarTopik(k) {
     if (k === 'pos') { keTab('unit'); return; } if (k === 'absensi') { keTab('absen'); return; } if (k === 'apps') { keTab('apps'); return; } if (k === 'input') { lembarLapor(); return; }
     var d = DIV[k] || DIV.apps, x = isiKartu(k), TUJU = { ritase: K.DASH, gps: alamat(APPS[4]), subcon: K.DASH, insiden: alamat(APPS[5]), 'do': K.INPUTDO, solar: alamat(APPS[8]), gudang: alamat(APPS[9]), /* 15 Nov: DO & Kendala + Inputan DO dihapus, indeks geser 2 */ kreatif: K.DASH + '?mode=kreatif' };
-    bukaLembar('<h3>' + d[1] + ' ' + esc(d[0]) + '</h3><div class="dt-angka" style="color:' + d[2] + '">' + (x.v != null ? rp(x.v) + esc(x.sat) : esc(x.ang)) + '</div><div class="kecil" style="font-size:14px;margin-bottom:10px">' + esc(x.art) + '</div>'
+    bukaLembar((W3 ? W3.puncak({ label: d[0], angkaHtml: x.v != null ? rp(x.v) + '<small>' + esc(x.sat) + '</small>' : esc(x.ang), teks: x.v == null, ketHtml: esc(x.art), gambar: { ritase: 'trukWhl', gps: 'lokasi', subcon: 'jalan', insiden: 'insiden', 'do': 'doSaya', solar: 'solar', gudang: 'gudang', kreatif: 'pengumuman' }[k] || 'grafik' }) : '<h3>' + d[1] + ' ' + esc(d[0]) + '</h3><div class="dt-angka" style="color:' + d[2] + '">' + (x.v != null ? rp(x.v) + esc(x.sat) : esc(x.ang)) + '</div><div class="kecil" style="font-size:14px;margin-bottom:10px">' + esc(x.art) + '</div>') /* w3d-topik */
       + x.mini.map(function (m) { return '<div class="dt-mini" style="background:' + d[3] + ';color:#1f2430">' + esc(m) + '</div>'; }).join('')
       + (TUJU[k] ? '<button type="button" class="app" data-web="' + esc(TUJU[k]) + '" style="margin-top:12px"><span class="ik" style="background:' + d[3] + '">' + d[1] + '</span><span class="tx"><b>Buka rinciannya</b><small>Halaman web, dibuka di dalam app</small></span><span class="chip web">Web</span></button>' : '')
       + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
@@ -1235,7 +1247,7 @@
     if (ok('pos') && (kartu.indexOf('pos') >= 0 || bolehUnit())) {
       var P = D.pos, H = hitungUnit(), perbaikan = (H.nunggu || 0) + (H.dikerjakan || 0), rfu = H.rfu != null ? H.rfu : Math.max(0, (P.total || 0) - perbaikan), A = P.armada || {};
       h += '<h2 class="bagW">Armada hari ini</h2><button type="button" class="uh" data-ke="tab:unit"><div class="uh-atas"><b>Unit hari ini</b><span>' + esc(P.tanggal ? 'hari tambang ' + P.tanggal : '') + contoh() + '</span></div>'
-        + '<div class="uh-tot"><b>' + naik(P.total) + '</b><span>unit total</span><em>' + (window.WHL_DASHAPP && window.WHL_DASHAPP.hanyaTronton() ? 'Tronton ' + rp((Number(A.trintin) || 0) + (Number(A.tronton) || 0)) : 'Trintin ' + rp(A.trintin) + ' · Tronton ' + rp(A.tronton)) /* dashboard-app-native-11des */ + '</em></div>'
+        + (W3 ? '<div class="w3-judulT">' + W3.gambar('trukWhl', '', 'truk') + '<div class="uh-tot" style="flex-wrap:wrap">' : '<div><div class="uh-tot">') /* w3a-armada */ + '<b>' + naik(P.total) + '</b><span>unit total</span><em' + (W3 ? ' style="margin:0;width:100%;text-align:left"' : '') + '>' + (window.WHL_DASHAPP && window.WHL_DASHAPP.hanyaTronton() ? 'Tronton ' + rp((Number(A.trintin) || 0) + (Number(A.tronton) || 0)) : 'Trintin ' + rp(A.trintin) + ' · Tronton ' + rp(A.tronton)) /* dashboard-app-native-11des */ + '</em></div></div>' /* w3a-armada2 */
         + '<div class="stack">' + ['siap', 'belum', 'standby', 'nunggu', 'dikerjakan'].map(function (k) { return H[k] ? '<i style="flex:' + H[k] + ';background:' + STATUS[k][1] + '"></i>' : ''; }).join('') + '</div>'
         + '<div class="uh-kotak lebar" style="--s:#16a34a"><b>' + naik(rfu) + '</b><span>RFU (siap jalan)</span><small>Total ' + rp(P.total) + ' unit – ' + perbaikan + ' unit perbaikan' + (H.standby ? ' · termasuk ' + H.standby + ' standby' : '') + '</small></div>'
         + '<div class="uh-grid"><div class="uh-kotak" style="--s:#16a34a"><b>' + naik(P.sudahMasuk != null ? P.sudahMasuk : (P.total || 0) - (H.belum || 0)) + '</b><span>Sudah masuk Pos Kontrol</span><small>Ada catatan Pos Kontrol sejak 06.00</small></div>'
@@ -1376,7 +1388,7 @@
     if (x.pd) { B.push(['Alasan pending', teksPendingT(x.pd)]); if (x.pd.sejak) B.push(['Pending sejak', jamPdT(x.pd.sejak)]); if (x.pd.mnt != null) B.push(['Lama pending', teksMenit(x.pd.mnt)]); if (x.pd.oleh) B.push(['Ditahan oleh', x.pd.oleh]); if ((x.pd.tag || []).length) B.push(['Keterangan', x.pd.tag.join(' · ')]); if (x.pd.ke) B.push(['Tanggung jawab tunggu', x.pd.ke]); } /* pending-alasan-baru-1des */ /* pending-pisah-gantung-1des */
     if (x.tp) B.push(['Peringatan', (TEKS_TP[x.tp] || x.tp) + (x.jamGrup ? ' (grup jam ' + String(x.jamGrup).replace(':', '.') + ')' : '')]);
     var form = x.q ? K.DASH + '?' + x.q : '', aksi = x.s === 'nunggu' ? 'Tunjuk mekanik' : x.s === 'dikerjakan' ? 'Update / selesaikan tiket' : 'Catat Unit Masuk';
-    bukaLembar('<h3>' + G[1] + ' ' + esc(x.l) + '</h3><div class="status" style="margin:6px 0 10px"><span class="chip ' + (x.merah ? 'merah' : 'kuning') + '">' + esc(G[2]) + '</span>' + (x.umur ? '<span class="chip">' + esc(x.umur) + '</span>' : '') + (x.a ? '<span class="chip">' + esc(x.a) + '</span>' : '') + '</div>'
+    bukaLembar((W3 ? W3.puncak({ label: G[2], angkaHtml: esc(x.l), ketHtml: [x.a, x.umur].filter(Boolean).map(esc).join(' · '), gambar: { storing: 'alarm', gantung: 'jam', tunjuk: 'trukWhl', grup: 'forum', pending: 'jam' }[x.grup] || 'trukWhl' }) : '<h3>' + G[1] + ' ' + esc(x.l) + '</h3><div class="status" style="margin:6px 0 10px"><span class="chip ' + (x.merah ? 'merah' : 'kuning') + '">' + esc(G[2]) + '</span>' + (x.umur ? '<span class="chip">' + esc(x.umur) + '</span>' : '') + (x.a ? '<span class="chip">' + esc(x.a) + '</span>' : '') + '</div>') /* w3d-tiket */
       + '<div class="rinci" style="max-width:none;margin-top:0">' + B.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>'
       + '<div class="kecil" style="margin:12px 2px 8px">' + (window.WHL_PK && window.WHL_PK.boleh(SESI) ? 'Tombol di bawah membuka <b>Pos Kontrol di app</b>, langsung ke tiket <b>' + esc(x.l) + '</b>.' : form ? 'Tombol di bawah membuka form Pos Kontrol dengan lambung <b>' + esc(x.l) + '</b> sudah terpilih (halaman web, di dalam app). Pilih tiketnya lalu ' + esc(aksi.toLowerCase()) + '.' : 'Tindakan dilakukan di form Pos Kontrol (halaman web, di dalam app). Cari lambung <b>' + esc(x.l) + '</b> di sana.') + '</div>'
       + (form ? kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Form Pos Kontrol · ' + x.l, u: form, ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l }) : kartuApp({ n: aksi, ic: '📋', d: 'pos', k: 'Menu Input: Pos Kontrol', u: K.DASH + '?mode=menu', ke: 'posKontrol', lb: x.l, kApp: 'Pos Kontrol di app · ' + x.l })) /* pk-4-jenis-petugas-26nov */
@@ -1448,7 +1460,7 @@
     if (!ok('pos')) return segmenAkt() + (D.galat ? R.kosong('Unit gagal dimuat', D.galat) : R.kerangka('daftar') + R.kerangka('daftar'));
     var U = D.pos.units || [], H = hitungUnit(), q = cariUnit.toLowerCase();
     var h = segmenAkt() + (bolehPimpinan() ? kartuProyeksi() : '') + bagianTindak(false) + bagianSkema();
-    h += '<h2 class="bagW">🚛 Semua unit <span>' + U.length + ' unit' + contoh() + '</span></h2><input id="cariUnit" class="isian" type="search" placeholder="Cari lambung..." value="' + esc(cariUnit) + '" autocomplete="off" style="margin-bottom:10px">';
+    h += '<h2 class="bagW">' + (W3 ? '' : '🚛 ') + 'Semua unit <span>'/* w3a-semuaunit */ + U.length + ' unit' + contoh() + '</span></h2><input id="cariUnit" class="isian" type="search" placeholder="Cari lambung..." value="' + esc(cariUnit) + '" autocomplete="off" style="margin-bottom:10px">';
     h += '<div class="saring"><button type="button" data-saring="semua" class="' + (saringUnit === 'semua' ? 'on' : '') + '">Semua ' + U.length + '</button>' + Object.keys(STATUS).map(function (st) { return '<button type="button" data-saring="' + st + '" class="' + (saringUnit === st ? 'on' : '') + '">' + STATUS[st][0] + ' ' + (H[st] || 0) + '</button>'; }).join('') + '</div>';
     var L = U.filter(function (x) { return (saringUnit === 'semua' || x.s === saringUnit) && (!q || String(x.l).toLowerCase().indexOf(q) >= 0); });
     h += L.length ? '<div class="unitGrid">' + L.map(function (x) { var S = STATUS[x.s] || STATUS.standby; return '<div class="unit" style="--st:' + S[1] + '"><b>' + esc(x.l) + (x.storing === true && x.s !== 'siap' ? ' <i class="tagT m">storing</i>' : '') + '</b><em>' + S[0] + '</em><small>' + esc(x.a || '') + (x.k ? ' · ' + esc(x.k) : '') + (x.mnt != null && x.s !== 'siap' ? ' · ' + esc(teksMenit(x.mnt)) : (x.u ? ' · ' + esc(x.u) : '')) + '</small>' + (x.mek ? '<small>🧑‍🔧 ' + esc(x.mek) + '</small>' : '') + (x.tp && TEKS_TP[x.tp] ? '<small style="color:#b91c1c;font-weight:800">⚠ ' + esc(TEKS_TP[x.tp]) + '</small>' : '') + '</div>'; }).join('') + '</div>' : R.kosong('Tidak ada unit di sini', 'Coba ganti saringan atau hapus kata pencarian.');
@@ -1469,7 +1481,7 @@
     document.head.appendChild(st);
   }
   function kartuHadir(ik, judul, sub, fitur, tombol, ekstra) {
-    return '<div class="kartu hdK' + (ekstra || '') + '"><div class="hdAtas"><span class="ik">' + ILUS(ik) + '</span><span class="tx"><b>' + judul + '</b><small>' + sub + '</small></span></div>'
+    return '<div class="kartu hdK' + (ekstra || '') + '"><div class="hdAtas"><span class="ik">' + (W3 ? W3.gambar({ dokumen: 'jadwal' }[ik] || ik, '', ik) : ILUS(ik)) /* w3a-hadir */ + '</span><span class="tx"><b>' + judul + '</b><small>' + sub + '</small></span></div>'
       + (fitur && fitur.length ? '<ul class="hdFitur">' + fitur.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' : '') + (tombol || '') + '</div>';
   }
   function gambarAbsen() {
@@ -1579,7 +1591,8 @@
       if (!info && bobot) B.push(['Bobot', bobot + '%' + (pakai != null && Math.round(pakai) !== Math.round(bobot) ? ' → dipakai ' + persenTeks(pakai) : '')]);
       if (d.n != null) B.push(['Jumlah data', String(d.n)]);
     }
-    var h = '<h3>Dari mana angka ini?</h3><div class="kecil" style="font-size:15px;font-weight:800;color:var(--teks);margin:2px 0 10px">' + esc(d.nm) + (d.jenis === 'tim' ? ' · nilai tim' : '') + '</div>'
+    var nW = d.nilai != null && isFinite(Number(d.nilai)) && d.nilai !== '' ? Number(d.nilai) : null; /* w3d-jelas */
+    var h = (W3 ? W3.puncak({ label: d.nm + (d.jenis === 'tim' ? ' · nilai tim' : ''), angkaHtml: nW != null ? esc(d.nilai) : d.aktual ? esc(d.aktual) : 'Belum ada nilai', teks: nW == null, ketHtml: 'Dari mana angka ini?', gambar: 'grafik' }) + (nW != null && nW >= 0 && nW <= 100 ? W3.meter({ persen: nW, kiri: 'Nilai', kanan: String(d.nilai) + ' dari 100' }) : '') : '<h3>Dari mana angka ini?</h3><div class="kecil" style="font-size:15px;font-weight:800;color:var(--teks);margin:2px 0 10px">' + esc(d.nm) + (d.jenis === 'tim' ? ' · nilai tim' : '') + '</div>')
       + '<div class="rinci" style="max-width:none;margin-top:0">' + B.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>';
     var P = [];
     if (d.sumber) P.push(['📂 Sumber data', d.sumber]);
@@ -1627,7 +1640,7 @@
   function gambarAkun() {
     var u = SESI.user, P = PROFIL && !PROFIL.galat ? PROFIL : null, h = '';
     var nama = (P && (P.namaLengkap || P.nama || P.driver)) || SESI.namaLengkap || u.nama, jab = (P && P.jabatan) || SESI.jabatan || '-';
-    h += '<div class="kartu"><div class="diri">' + fotoProfil(P, nama, 72) + '<div class="nama"><b style="white-space:normal">' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span></div></div>'
+    h += (W3 ? W3.panggung({ isiHtml: '<div class="w3-diri">' + fotoProfil(P, nama, 104) + '<b>' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span></div>' }) + '<div class="w3-ket">' : '<div class="kartu"><div class="diri">' + fotoProfil(P, nama, 72) + '<div class="nama"><b style="white-space:normal">' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span></div></div>') /* w3a-akun */
       + '<div class="status"><span class="chip biru">Versi ' + esc(K.VERSI) + (window.AndroidDownloader && window.AndroidDownloader.versiApk ? ' · APK ' + esc(window.AndroidDownloader.versiApk()) : '') + '</span><span class="chip asli">profil data asli</span>' + (P && P.sejak ? '<span class="chip">sejak ' + esc(tglPendek(P.sejak)) + '</span>' : '') + '</div></div>' + (window.WHL_BPJS ? window.WHL_BPJS.kartu(SESI) : ''); /* v3.86 bpjs-karyawan-1des: kartu BPJS di bawah kartu profil */
     if (!PROFIL) h += R.kerangka() + R.kerangka('daftar') + '<div class="kecil" style="text-align:center">Memuat profil, bisa ±30 detik...</div>';
     else if (PROFIL.galat) h += '<div class="kartu"><b>Profil belum bisa dimuat</b><div class="kecil">' + esc(PROFIL.galat) + '</div><button type="button" class="tKecil" data-aksi="kpiUlang" style="margin-top:10px">Coba lagi</button></div>' + kotakKpi();
@@ -1667,7 +1680,7 @@
   function tutupLembar() { if ($('tirai').classList.contains('buka')) R.bunyi('tutup'); $('tirai').classList.remove('buka'); $('lembar').innerHTML = ''; }
   function lembarLapor() {
     var L = (INPUT_PERAN[SESI.user.peran] || []).map(function (i) { return INPUT[i]; });
-    bukaLembar('<h3>➕ Input cepat</h3><div class="kecil" style="margin-bottom:12px">Form di bawah masih halaman web, dibuka di dalam app.</div>' + (L.length ? L.map(kartuApp).join('') : R.kosong('Belum ada form untuk peranmu', '')) + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
+    bukaLembar((W3 ? W3.puncak({ label: 'Form untuk peranmu', angkaHtml: 'Input cepat', teks: 1, ketHtml: 'Halaman web, dibuka di dalam app.', gambar: 'input' }) : '<h3>➕ Input cepat</h3><div class="kecil" style="margin-bottom:12px">Form di bawah masih halaman web, dibuka di dalam app.</div>') /* w3d-input */ + (L.length ? L.map(kartuApp).join('') : R.kosong('Belum ada form untuk peranmu', '')) + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
   }
   function aktifAbsen() {
     R.mintaPin({ judul: 'Aktifkan absen', ket: 'Isi PIN Pusat WHL sekali lagi untuk absen di HP ini.' }, function (pin) {

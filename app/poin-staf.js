@@ -6,12 +6,13 @@
  * 2) Layar "Nilai rekan kerja" (ke = 'nilaiRekan'): Nilai dari staf x (n penilai) & Nilai dari driver y (n penilai), TERPISAH.
  *    Hanya untuk orangnya sendiri (+ pimpinan, server yang menentukan isi `daftar`). Data: pusatKsnDriverHasil(token).
  * Penyetuju ACC (Reza, Fanza, Puput, Rike) tetap dapat poin tapi tidak tampil di papan staf (server: ikutPapan:false).
+ * gaya-a-poin-15des (Vanesa 15 Des; gaya A "Brankas biru"): kotak di Poin WHL dan layar Nilai rekan memakai pustaka whl3d.js. Panggilan server, aturan, dan angka TIDAK berubah.
  * Semua fitur tersembunyi kalau pusatPing belum memuat fungsinya. Tanpa alert/confirm. Bentuk data dibaca lewat norm*() supaya
  * perubahan nama field server cukup diubah di satu tempat.
  */
 (function () {
   'use strict';
-  var API = window.WHL_API, R = window.WHL_RASA;
+  var API = window.WHL_API, W = window.WHL_3D, R = window.WHL_RASA;
   var CTX = null, DATA = null, JALAN = null, NIL = null, NIL_JALAN = null, lapisEl = null;
   var FN = { poin: 'pusatPoinStaf', hasil: 'pusatKsnDriverHasil', kurang: 'pusatPoinKurangSaya' }; /* kurang = API-APP.md §1b (staf & driver) */
   var KUR = null, KUR_JALAN = null;
@@ -21,38 +22,32 @@
   function sesi() { return CTX && CTX.sesi ? CTX.sesi() : null; }
   function punya(fn) { return API.Pusat.asli() && API.Pusat.punya(fn); }
   function roti(t) { if (CTX && CTX.roti) CTX.roti(t); }
-  function ILUS(n) { return window.WHL_ILUS ? window.WHL_ILUS(n) : ''; }
   function panggil(fn, args, ms) { var S = sesi(); if (!S || !S.tokenPusat) return Promise.reject(new Error('Belum masuk.')); return API.Pusat.panggil(fn, [S.tokenPusat].concat(args || []), ms || 30000); }
   function habis(h) { if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return true; } return false; }
   function staf() { var S = sesi(); return !!(S && S.user && S.user.peran !== 'driver'); }
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   function tgl(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (!m) return esc(t || ''); var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return HARI[d.getUTCDay()] + ' ' + (+m[3]) + ' ' + BLN[+m[2] - 1] + (m[4] ? ' ' + m[4] + '.' + m[5] : ''); }
-  var IKON = { PGW_TUNJUK: '🛠️', PGW_P2H: '📋', PGW_GANTUNG0: '⏱️', HZ_CEK: '⚠️', MEK_STD: '🔧', MEK_AWET: '🧰', MEK_SOP: '✅', ADM_DO1: '📄', ADM_MEJA: '🗂️', ADM_ACC: '✔️', HR_IZIN: '📝', HR_ROSTER: '📅',
-    HSE_LAPAWAL: '🚨', HSE_DOK: '🪪', LOG_SELIP0: '📦', LOG_JELAS: '🔎', LOG_TRX: '🧾', FUEL_TANGKI: '⛽', FUEL_VS: '🎫', ABSEN: '⏰', HADIRPENUH: '🗓️', HAZARD: '⚠️', KSN_ISI: '📝', KSN_NILAI: '⭐', HADIR: '🗓️', TANTANGAN: '🏆', BULANAN: '🏅', PAPAN: '🥇' };
-  function ikon(k) { k = String(k || ''); return IKON[k] || IKON[k.replace(/^S_/, '')] || '⭐'; }
 
   function gaya() {
     if (document.getElementById('pstGaya')) return; var st = document.createElement('style'); st.id = 'pstGaya';
-    st.textContent = '.pstLapis .ksnIsi{padding-bottom:44px}#pstSlot:empty{display:none}'
-      + '.pstUji{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;background:#FFC530;color:#3b1d00;margin-left:6px;vertical-align:middle}'
-      + '.pstJd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.pstJd b{font-size:14.5px}.pstJd span{font-size:11.5px;color:var(--redup);font-weight:700;text-align:right}'
-      + '.pstKr{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--garis)}.pstKr:first-of-type{border-top:0}'
-      + '.pstKr .ik{width:36px;height:36px;flex:none;border-radius:12px;background:var(--tint);display:grid;place-items:center;font-size:18px}.pstKr .tx{flex:1;min-width:0}.pstKr .tx b{display:block;font-size:13.5px}.pstKr .tx small{display:block;color:var(--redup);font-size:12px}'
-      + '.pstBar{height:6px;border-radius:9px;background:var(--panel2);margin-top:6px;overflow:hidden}.pstBar i{display:block;height:100%;border-radius:9px;background:var(--utama)}.pstBar i.hijau{background:#16a34a}.pstBar i.kuning{background:#E99A00}'
-      + '.pstPn{font-family:Nunito,sans-serif;font-weight:900;font-size:14px;color:var(--utama);white-space:nowrap;flex:none}'
-      + '.pstTtg{background:linear-gradient(135deg,var(--tint),var(--panel))}.pstTtg .nm{font-size:16px;font-weight:900;margin:2px 0 4px}.pstHari{display:flex;gap:4px;margin-top:10px}.pstHari span{flex:1;min-width:0;text-align:center;font-size:11px;font-weight:800;padding:6px 0;border-radius:8px;background:var(--panel2);color:var(--redup)}'
-      + '.pstHari span.ok{background:rgba(22,163,74,.16);color:#15803d}.pstHari span.no{background:rgba(242,72,77,.14);color:var(--tMerah)}'
-      + '.pstKurang{border-radius:16px;padding:11px 13px;margin:12px 0;background:rgba(255,197,48,.18);color:var(--tKuning);font-size:13px;line-height:1.5;font-weight:600}.pstKurang b{color:var(--teks)}'
-      + '.pstNil2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pstNil2 > div{background:var(--panel2);border-radius:14px;padding:12px 8px;text-align:center;min-width:0}'
-      + '.pstNil2 .lb{font-size:12px;color:var(--redup);font-weight:800}.pstNil2 .an{font-family:Nunito,sans-serif;font-size:30px;font-weight:900;line-height:1.15}.pstNil2 .an small{font-size:13px;color:var(--redup);font-weight:800}'
-      + '.pstNil2 .bt{color:#E99A00;letter-spacing:1px;font-size:13px}.pstNil2 .np{font-size:11.5px;color:var(--redup);font-weight:700}.pstNil2 .blm{font-size:12px;color:var(--redup);font-weight:700;margin-top:8px;line-height:1.35}'
-      + '.pstButir{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:7px 0;border-top:1px dashed var(--garis)}.pstButir:first-of-type{border-top:0}.pstButir span:last-child{font-weight:900;flex:none}'
-      + '.pstTb{margin-top:10px;width:100%;min-height:44px;border-radius:12px;background:var(--panel2);color:var(--teks);font:inherit;font-weight:800;font-size:13.5px}'
-      + '.pstOrg{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--garis)}.pstOrg:first-of-type{border-top:0}.pstOrg .tx{flex:1;min-width:0}.pstOrg .tx b{display:block;font-size:13.5px}.pstOrg .tx small{display:block;color:var(--redup);font-size:11.5px}.pstOrg .nl{font-family:Nunito,sans-serif;font-weight:900;font-size:13px;text-align:right;flex:none;line-height:1.3}'
-      + '.pstCari{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--garis);background:var(--panel);color:var(--teks);padding:8px 12px;font:inherit;font-size:14px;box-sizing:border-box;margin-bottom:8px}'
-      + 'html[data-tema="gelap"] .pstHari span.ok{color:#4ade80}';
+    st.textContent = '#pstSlot:empty{display:none}.pstLapis h2,#pstSlot h2{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:24px 4px 12px;display:flex;align-items:baseline;gap:8px}.pstLapis h2 small{font-size:13px;font-weight:700;letter-spacing:0;color:var(--w3-rd)}.pstLapis .w3-ket{text-align:left;line-height:1.5;margin:4px 6px 12px!important}.pstLapis h3,#pstSlot h3{font-size:16px;font-weight:800;margin:0 0 4px}#pstSlot .w3-kotak>.w3-ket{margin:4px 0 8px!important}'
+      + '.pstLapis .w3-total>b{font-size:50px}.pstLapis .w3-total>b.teks{font-size:30px;letter-spacing:-.8px}.pstLapis .w3-total>b i{font-style:normal;font-size:18px;font-weight:700;letter-spacing:0;margin-left:7px;color:var(--w3-sub)}.pstLapis .w3-total p{margin-top:3px;line-height:1.4}.pstLapis .w3-pesan,#pstSlot .w3-pesan{margin-bottom:14px}'
+      /* kriteria: nama + angka, batang di bawahnya */
+      + '.pstKr{padding:14px 0;border-top:1px solid var(--w3-gr)}h3+.pstKr{border-top:0}.pstKr .at{display:flex;align-items:baseline;gap:12px}.pstKr .at .tx>b{font-size:15px}.pstKr .at .tx>small{margin-top:2px}.pstPn{flex:none;font-weight:800;font-size:18px;letter-spacing:-.4px;white-space:nowrap;color:var(--w3-tt)}.pstPn i{font-style:normal;font-size:13.5px;font-weight:700;color:var(--w3-rd)}.pstPn.batal{color:var(--w3-rd);text-decoration:line-through}.pstKr .w3-meter{margin:11px 0 0}.pstKr .w3-lenc{display:inline-block;margin-top:8px}'
+      /* tantangan minggu ini */
+      + '.pstTtg{position:relative;overflow:hidden;margin-bottom:14px;padding:18px;border-radius:26px;color:#fff;background:linear-gradient(150deg,var(--w3-u1),var(--w3-u3));box-shadow:0 1.5px 0 rgba(255,255,255,.4) inset,0 -3px 0 rgba(0,0,0,.2) inset,0 14px 22px -12px rgba(8,28,70,.7)}.pstTtg .dlm{position:relative;padding-right:104px;min-height:104px}.pstTtg .w3-gb{position:absolute;right:-6px;top:-4px;width:108px;filter:drop-shadow(0 10px 9px rgba(0,10,35,.45))}html.hemat .pstTtg .w3-gb{filter:none}.pstTtg small{display:block;font-size:13px;font-weight:700;color:var(--w3-sub)}.pstTtg b.nm{display:block;font-size:20px;line-height:1.2;margin:2px 0 6px}.pstTtg p{font-size:14px;line-height:1.45}'
+      + '.pstHari{display:flex;gap:5px;margin-top:14px}.pstHari span{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:800;padding:8px 0 7px;border-radius:12px;background:rgba(255,255,255,.14);box-shadow:0 1px 0 rgba(255,255,255,.25) inset}.pstHari .w3-ik{display:block;width:16px;height:16px;margin:3px auto 0;stroke-width:3.2}.pstHari em{display:block;height:16px;margin-top:3px}.pstHari span.ok{background:linear-gradient(180deg,#2bb56c,#0d7a3f)}.pstHari span.no{background:linear-gradient(180deg,#d94a45,#981a18)}'
+      /* dua nilai berdampingan */
+      + '.pstNil2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.pstNil2>div{border-radius:20px;padding:15px 10px;text-align:center;min-width:0;background:var(--w3-gr)}.pstNil2 .lb{font-size:13.5px;font-weight:700;color:var(--w3-rd)}.pstNil2 .an{font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:2px}.pstNil2 .an small{font-size:15px;letter-spacing:0;font-weight:700;color:var(--w3-rd)}.pstNil2 .w3-meter{margin:9px 4px 8px}.pstNil2 .np{font-size:13px;font-weight:700;color:var(--w3-rd);line-height:1.4}'
+      + '.pstLapis .w3-kedua.pstTb,#pstSlot .w3-kedua.pstTb{width:100%;min-height:52px;font-size:15px;margin-top:15px}'
+      /* butir & daftar orang */
+      + '.pstJml{margin-left:8px;font-size:13px;font-weight:700;color:var(--w3-rd)}.pstButir{padding:13px 0;border-top:1px solid var(--w3-gr)}h3+.pstButir{border-top:0}.pstButir>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:14.5px;line-height:1.4}.pstButir b{flex:none;font-size:19px;font-weight:800;letter-spacing:-.4px}.pstButir .w3-meter{margin:9px 0 0}'
+      + '.pstOrg{display:flex;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--w3-gr)}.pstOrg .tx>b{font-size:15px}.pstOrg .nl{display:flex;gap:8px;flex:none;text-align:center}.pstOrg .nl span{min-width:50px;padding:6px 5px;border-radius:13px;background:var(--w3-gr);font-size:12px;font-weight:700;color:var(--w3-rd);line-height:1.25}.pstOrg .nl b{display:block;font-size:18px;letter-spacing:-.4px;color:var(--w3-tk)}.pstCari{margin-bottom:6px}'
+      + '@media(min-width:900px){.pstLapis .w3-isi{max-width:900px}}@media(max-width:350px){.pstLapis .w3-total>b{font-size:40px}.pstLapis .w3-total>b.teks{font-size:26px}.pstNil2 .an{font-size:32px}.pstHari span{font-size:11.5px}.pstOrg .w3-foto{display:none}}';
     document.head.appendChild(st);
   }
+  function kotak(j, isi, kls) { return '<div class="w3-kotak ' + (kls || '') + '" data-w3u>' + (j ? '<h3>' + j + '</h3>' : '') + isi + '</div>'; }
+  function ket(t) { return '<p class="w3-ket">' + t + '</p>'; }
 
   /* ---------- normalisasi data server (satu tempat kalau nama field berubah) ---------- */
   function normPoin(h) {
@@ -131,10 +126,10 @@
     var h = '', d = DATA && DATA.d;
     if (!staf()) return KUR && KUR.d && KUR.d.aktif ? kurangHtml(KUR.d) : '';
     if (punya(FN.poin)) {
-      if (!d) h += '<div class="kartu"><div class="kecil"><span class="putar"></span> Memuat kriteria peranmu…</div></div>';
+      if (!d) h += W.memuat(1);
       else if (d.tolak) h += '';
-      else if (d.aktif === false) h += '<div class="kartu kecil" style="line-height:1.5"><b style="color:var(--teks)">Poin karyawan belum dibuka.</b> ' + esc(d.pesan || 'Sedang disiapkan.') + '</div>';
-      else if (d.ok === false) h += '<div class="kartu kecil">Kriteria peran belum bisa dimuat. ' + esc(d.pesan || '') + ' <button type="button" class="tKecil" data-pst="ulang">Coba lagi</button></div>';
+      else if (d.aktif === false) h += W.pesan('awas', 'Poin karyawan belum dibuka', esc(d.pesan || 'Sedang disiapkan.'));
+      else if (d.ok === false) h += W.pesan('salah', 'Kriteria peran belum bisa dimuat', esc(d.pesan || ''), '<button type="button" class="w3-kedua pstTb" data-pst="ulang">Coba lagi</button>');
       else h += kurangHtml(d) + kriteriaHtml(d) + tantanganHtml(d) + ujiHtml(d);
     }
     if (punya(FN.hasil)) h += nilaiRingkas();
@@ -142,104 +137,103 @@
   }
   function kriteriaHtml(d) {
     var K = d.kriteria, uji = d.uji;
-    var h = '<div class="kartu"><div class="pstJd"><b>Kriteria peranmu hari ini' + (uji ? '<span class="pstUji">MASA UJI</span>' : '') + '</b><span>' + esc([d.peran, d.tanggal ? tgl(d.tanggal) : '', d.shift].filter(String).join(' · ')) + '</span></div>';
-    h += '<div class="kecil" style="margin-bottom:4px;line-height:1.45">Hari ini <b style="color:var(--teks)">' + ang(d.hariIni, 0) + ' / ' + ang(d.batas, 0) + '</b> poin (batas harian staf)'
-      + (d.skor != null && d.ikutPapan ? ' · skor minggu ' + ang(d.skor, 0) + '%' + (d.urut ? ' · #' + ang(d.urut, 0) + ' Staf' : '') : '') + (d.ketHari ? '<br>' + esc(d.ketHari) : '') + '</div>';
-    if (!K.length) h += '<div class="kecil" style="padding:8px 0">Belum ada kriteria khusus untuk peranmu. Poin tetap dari absen tepat, hazard, dan bonus mingguan.</div>';
+    var h = ket(esc([d.peran, d.tanggal ? tgl(d.tanggal) : '', d.shift].filter(String).join(' · ')) + (uji ? ' ' + W.lencana('Masa uji', '') : '')
+      + '<br>Hari ini <b>' + ang(d.hariIni, 0) + ' / ' + ang(d.batas, 0) + '</b> poin (batas harian staf)' + (d.skor != null && d.ikutPapan ? ' · skor minggu <b>' + ang(d.skor, 0) + '%</b>' + (d.urut ? ' · nomor ' + ang(d.urut, 0) + ' di papan staf' : '') : '') + (d.ketHari ? '<br>' + esc(d.ketHari) : ''));
+    if (!K.length) h += ket('Belum ada kriteria khusus untuk peranmu. Poin tetap dari absen tepat, hazard, dan bonus mingguan.');
     h += K.map(function (x) {
       var p = x.dapat, mk = x.maks, pr = x.persen != null ? Number(x.persen) : (mk ? p / mk * 100 : 0), st = x.status;
-      var kls = st === 'tunggu' ? 'kuning' : st === 'dapat' || pr >= 100 ? 'hijau' : '';
-      return '<div class="pstKr"><span class="ik">' + (x.ikon || ikon(x.kode)) + '</span><div class="tx"><b>' + esc(x.label || x.kode) + '</b>' + (x.ket ? '<small>' + esc(x.ket) + '</small>' : '')
-        + '<div class="pstBar"><i class="' + kls + '" style="width:' + Math.max(0, Math.min(100, pr || 0)).toFixed(0) + '%"></i></div></div><span class="pstPn">+' + ang(p, 0) + (mk ? '/' + ang(mk, 0) : '') + (st === 'tunggu' ? '?' : '') + '</span></div>';
+      var wr = st === 'tunggu' ? '#e39b1d' : st === 'dapat' || pr >= 100 ? '#1f9d57' : '';
+      return '<div class="pstKr"><div class="at"><span class="tx"><b>' + esc(x.label || x.kode) + '</b>' + (x.ket ? '<small>' + esc(x.ket) + '</small>' : '') + '</span><span class="pstPn">+' + ang(p, 0) + (mk ? '<i> / ' + ang(mk, 0) + '</i>' : '') + '</span></div>'
+        + W.meter({ persen: Math.max(0, Math.min(100, pr || 0)), warna: wr }) + (st === 'tunggu' ? W.lencana('Menunggu dipastikan', '') : '') + '</div>';
     }).join('');
-    if (uji) h += '<div class="kecil" style="margin-top:8px;line-height:1.45">Masa uji: poin peran dihitung & tampil dulu, <b>belum masuk saldo</b> sampai angka dikalibrasi.</div>';
-    if (!d.ikutPapan) h += '<div class="kecil" style="margin-top:8px;line-height:1.45">Kamu tidak tampil di papan peringkat staf minggu ini (penyetuju ACC / pimpinan, atau hadir kurang dari 4 hari). Poinmu tetap masuk.</div>';
-    return h + '</div>';
+    if (uji) h += ket('Masa uji: poin peran dihitung dan tampil dulu, <b>belum masuk saldo</b> sampai angka dikalibrasi.');
+    if (!d.ikutPapan) h += ket('Kamu tidak tampil di papan peringkat staf minggu ini (penyetuju ACC / pimpinan, atau hadir kurang dari 4 hari). Poinmu tetap masuk.');
+    return kotak('Kriteria peranmu hari ini', h);
   }
-  var ST_T = { ok: ['ok', ' ✓'], tercapai: ['ok', ' ✓'], gagal: ['no', ' ✗'] };
+  var ST_T = { ok: ['ok', 'cek'], tercapai: ['ok', 'cek'], gagal: ['no', 'silang'] };
   function tantanganHtml(d) {
     var t = d.tantangan, b = d.berikut, h = '';
     if (t && t.nama && t.untukSaya !== false) {
       var H = Array.isArray(t.hari) ? t.hari : [];
-      h += '<div class="kartu pstTtg"><div class="pstJd"><b>🏆 Tantangan minggu ini</b><span>' + (t.sampai ? 's/d ' + tgl(t.sampai) + ' 06.00' : '') + '</span></div><div class="nm">' + esc(t.nama) + (t.status === 'tercapai' ? ' ✅' : t.status === 'gagal' ? ' ❌' : '') + '</div>'
-        + '<div class="kecil" style="line-height:1.45">' + esc(t.syarat || t.ket || '') + (t.poin ? ' Hadiah <b style="color:var(--teks)">+' + ang(t.poin, 0) + '</b> (hadir minimal 4 hari).' : '') + '</div>'
-        + (H.length ? '<div class="pstHari">' + H.map(function (x) { var k = ST_T[x.status] || ['', '']; return '<span class="' + k[0] + '">' + esc(x.label || x.lb || '') + k[1] + '</span>'; }).join('') + '</div>' : '') + '</div>';
-    } else if (b && b.nama) h += '<div class="kartu kecil" style="line-height:1.45">🏆 Tantangan peranmu: <b style="color:var(--teks)">' + esc(b.nama) + '</b> minggu depan.</div>';
+      h += '<div class="pstTtg" data-w3u><div class="dlm">' + W.gambar('hadiah', '', 'hadiah') + '<small>Tantangan minggu ini' + (t.sampai ? ', sampai ' + tgl(t.sampai) + ' 06.00' : '') + '</small><b class="nm">' + esc(t.nama) + '</b>' + (t.status === 'tercapai' ? W.lencana('Tercapai', 'hijau') : t.status === 'gagal' ? W.lencana('Tidak tercapai', 'merah') : '')
+        + '<p>' + esc(t.syarat || t.ket || '') + (t.poin ? ' Hadiah <b>+' + ang(t.poin, 0) + '</b> (hadir minimal 4 hari).' : '') + '</p></div>'
+        + (H.length ? '<div class="pstHari">' + H.map(function (x) { var k = ST_T[x.status] || ['', '']; return '<span class="' + k[0] + '">' + esc(x.label || x.lb || '') + (k[1] ? W.ikon(k[1]) : '<em></em>') + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    } else if (b && b.nama) h += kotak('Tantangan minggu depan', ket('Tantangan peranmu: <b>' + esc(b.nama) + '</b>.'));
     var B = (d.bulan || []).filter(function (x) { return x.untukSaya !== false && x.status !== 'bukan'; });
-    if (B.length) h += '<div class="kartu"><div class="pstJd"><b>🏅 Tantangan bulan ini</b></div>' + B.map(function (x) {
-      return '<div class="pstKr"><span class="ik">' + (x.status === 'tercapai' ? '✅' : x.status === 'gagal' ? '❌' : '⏳') + '</span><div class="tx"><b>' + esc(x.nama) + '</b><small>' + esc([x.syarat, x.ket].filter(Boolean).join(' · ')) + '</small></div><span class="pstPn"' + (x.status === 'gagal' ? ' style="color:var(--redup);text-decoration:line-through"' : '') + '>+' + ang(x.poin, 0) + '</span></div>';
-    }).join('') + '</div>';
+    if (B.length) h += kotak('Tantangan bulan ini', B.map(function (x) {
+      return '<div class="pstKr"><div class="at"><span class="tx"><b>' + esc(x.nama) + '</b><small>' + esc([x.syarat, x.ket].filter(Boolean).join(' · ')) + '</small>' + W.lencana(x.status === 'tercapai' ? 'Tercapai' : x.status === 'gagal' ? 'Tidak tercapai' : 'Berjalan', x.status === 'tercapai' ? 'hijau' : x.status === 'gagal' ? 'merah' : '') + '</span><span class="pstPn' + (x.status === 'gagal' ? ' batal' : '') + '">+' + ang(x.poin, 0) + '</span></div></div>';
+    }).join(''));
     return h;
   }
   /** Reza 17 Nov malam: pengurang NYALA untuk staf & driver -> selalu tampil kalau server mengirim akan[] (tidak digantung flag aktif) */
   function kurangHtml(d) {
     if (!d.kurang.length) return '';
-    return '<div class="pstKurang"><b>Akan dikurangi (masa sanggah 48 jam)</b>' + d.kurang.map(function (x) {
+    return kotak('Akan dikurangi', ket('Belum dipotong. Masa sanggah 48 jam.') + d.kurang.map(function (x) {
       if (x && x.jelas && x.jelas.judul && window.WHL_POIN_JELAS) return window.WHL_POIN_JELAS.akan(x); /* poin-pengurang-jelas-27nov */
-      return '<div style="margin-top:6px">' + tgl(x.hari || x.tgl) + ' · ' + esc(x.label || x.kode || '') + ' · <b style="color:var(--tMerah)">−' + ang(Math.abs(Number(x.poin) || 0), 0) + '</b>' + (x.alasan ? '<br><span style="color:var(--teks)">' + esc(x.alasan) + '</span>' : '')
-        + (x.sanggahSampai ? '<br>Bisa disanggah sampai <b>' + tgl(x.sanggahSampai) + '</b>' : '') + '</div>';
-    }).join('') + '<div style="margin-top:8px">' + esc(d.caraSanggah || 'Ada izin/alasan? Ajukan izin di Kehadiran atau hubungi admin sebelum batas sanggah. Izin yang disetujui membatalkan pengurang otomatis.') + '</div><button type="button" class="pstTb" data-ke="poinSanggah" style="background:var(--panel)">Sanggah ke admin ›</button></div>';
+      return '<div class="pwB"><span class="pwN min">−' + ang(Math.abs(Number(x.poin) || 0), 0) + '</span><span class="tx"><b>' + esc(x.label || x.kode || '') + '</b><small>' + tgl(x.hari || x.tgl) + (x.alasan ? ' · ' + esc(x.alasan) : '') + '</small>' + (x.sanggahSampai ? '<small>Bisa disanggah sampai ' + tgl(x.sanggahSampai) + '</small>' : '') + '</span></div>';
+    }).join('') + ket(esc(d.caraSanggah || 'Ada izin/alasan? Ajukan izin di Kehadiran atau hubungi admin sebelum batas sanggah. Izin yang disetujui membatalkan pengurang otomatis.')) + '<button type="button" class="w3-kedua pstTb" data-ke="poinSanggah">Sanggah ke admin</button>');
   }
   function ujiHtml(d) {
     if (!d.uji || !d.riwayatUji.length) return '';
-    return '<div class="kartu"><div class="pstJd"><b>Riwayat masa uji</b><span>belum masuk saldo</span></div>' + d.riwayatUji.slice(0, 30).map(function (x) {
+    return kotak('Riwayat masa uji', ket('Belum masuk saldo.') + d.riwayatUji.slice(0, 30).map(function (x) {
       var p = Number(x.poin) || 0;
-      return '<div class="pstKr"><span class="ik">' + ikon(x.sumber) + '</span><div class="tx"><b>' + esc(x.label || x.sumber) + '</b><small>' + esc([tgl(x.hari), x.catatan].filter(Boolean).join(' · ')) + '</small></div><span class="pstPn" style="color:' + (p < 0 ? 'var(--tMerah)' : 'var(--redup)') + '">' + (p > 0 ? '+' : p < 0 ? '−' : '') + ang(Math.abs(p), 0) + '</span></div>';
-    }).join('') + '</div>';
+      return '<div class="pwB"><span class="pwN ' + (p < 0 ? 'min' : '') + '">' + (p > 0 ? '+' : p < 0 ? '−' : '') + ang(Math.abs(p), 0) + '</span><span class="tx"><b>' + esc(x.label || x.sumber) + '</b><small>' + esc([tgl(x.hari), x.catatan].filter(Boolean).join(' · ')) + '</small></span></div>';
+    }).join(''));
   }
   function nilaiRingkas() {
-    var n = NIL && NIL.d;
-    var h = '<div class="kartu"><div class="pstJd"><b>Nilai rekan kerja</b><span>' + esc(n && n.periode ? n.periode : 'hanya kamu & pimpinan') + '</span></div>';
-    if (!n) h += '<div class="kecil"><span class="putar"></span> Memuat…</div>';
-    else if (n.aktif === false || n.ok === false) h += '<div class="kecil">' + esc(n.pesan || 'Belum ada hasil kuesioner.') + '</div>';
-    else h += duaNilai(n, true) + (n.catatan ? '<div class="kecil" style="margin-top:6px">' + esc(n.catatan) + '</div>' : '');
-    return h + '<button type="button" class="pstTb" data-ke="nilaiRekan">Lihat rincian nilai ›</button></div>';
+    var n = NIL && NIL.d, h = ket(esc(n && n.periode ? n.periode : 'Hanya kamu dan pimpinan yang bisa melihat'));
+    if (!n) h += ket('Memuat…');
+    else if (n.aktif === false || n.ok === false) h += ket(esc(n.pesan || 'Belum ada hasil kuesioner.'));
+    else h += duaNilai(n, true) + (n.catatan ? '<p class="w3-ket" style="margin-top:12px!important">' + esc(n.catatan) + '</p>' : '');
+    return kotak('Nilai rekan kerja', h + '<button type="button" class="w3-kedua pstTb" data-ke="nilaiRekan">Lihat rincian nilai</button>');
   }
-  function bintang(v) { var b = Math.round(Number(v) || 0); return '★★★★★'.slice(0, b) + '☆☆☆☆☆'.slice(0, 5 - b); }
   function satuNilai(lb, s, minDef) {
     var min = s.min || minDef;
-    if (s.nilai == null) return '<div><div class="lb">' + lb + '</div><div class="an">–</div><div class="blm">Belum cukup penilai<br>(' + ang(s.n, 0) + ' dari minimal ' + ang(min, 0) + ')</div></div>';
-    return '<div><div class="lb">' + lb + '</div><div class="an">' + ang(s.nilai, 1) + '<small> / 5</small></div><div class="bt">' + bintang(s.nilai) + '</div><div class="np">' + ang(s.n, 0) + ' penilai</div></div>';
+    if (s.nilai == null) return '<div><div class="lb">' + lb + '</div><div class="an">–</div><div class="np">Belum cukup penilai (' + ang(s.n, 0) + ' dari minimal ' + ang(min, 0) + ')</div></div>';
+    return '<div><div class="lb">' + lb + '</div><div class="an">' + ang(s.nilai, 1) + '<small> / 5</small></div>' + W.meter({ persen: s.nilai / 5 * 100, warna: '#e39b1d' }) + '<div class="np">' + ang(s.n, 0) + ' penilai</div></div>';
   }
   function duaNilai(n) { return '<div class="pstNil2">' + satuNilai('Nilai dari staf', n.staf, 5) + satuNilai('Nilai dari driver', n.driver, 10) + '</div>'; }
 
   /* ---------- 2. layar Nilai rekan kerja ---------- */
   function lapis(judul, sub, isi) {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
-    if (!lapisEl) {
-      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis pstLapis'; document.body.appendChild(lapisEl);
+    var baru = !lapisEl;
+    if (baru) {
+      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis pstLapis w3-layar'; document.body.appendChild(lapisEl);
       requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klik); lapisEl.addEventListener('input', saring);
     }
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-pst="tutup" aria-label="Kembali">‹</button><div class="nm">' + esc(sub) + '<b>' + esc(judul) + '</b></div></div><div class="ksnIsi">' + isi + '</div>';
+    var n = NIL && NIL.d, ada = n && n.aktif !== false && n.ok !== false;
+    lapisEl.innerHTML = '<div class="ksnKp" style="display:none"><button type="button" class="kb" data-pst="tutup" aria-label="Kembali"></button></div><div class="w3-gulir">'
+      + W.kepala({ judul: judul, kecil: 'Kuesioner', kembali: 'data-pst="tutup"', gambar: 'kuesioner', ikon: 'kuesioner', label: ada && n.periode ? 'Periode' : 'Hasil penilaian', angkaHtml: '<b class="teks">' + esc(ada && n.periode ? n.periode : 'Nilai kamu') + '</b>', ketHtml: esc(ada && n.tutup ? 'Ditutup ' + tgl(n.tutup) : sub) })
+      + '<main class="w3-isi' + (baru ? ' w3-naik' : '') + '">' + isi + '</main></div>'; W.paralaks(lapisEl);
   }
   function tutup() { if (!lapisEl) return false; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
   function bukaNilai(ctx) {
     CTX = ctx || CTX; gaya();
     if (!punya(FN.hasil)) { roti('Nilai rekan kerja belum tersedia di server.'); return; }
     gambarNilai();
-    muatNilai(true).then(function () { if (lapisEl) gambarNilai(); }, function (e) { if (lapisEl && !NIL) lapis('Nilai rekan kerja', 'Kuesioner', '<div class="kartu pnKosong">' + ILUS('kuesioner') + '<b>Belum bisa dimuat</b><small>' + esc(e.message) + '</small><button type="button" class="tKecil" data-pst="ulangNilai" style="margin-top:10px">Coba lagi</button></div>'); });
+    muatNilai(true).then(function () { if (lapisEl) gambarNilai(); }, function (e) { if (lapisEl && !NIL) lapis('Nilai rekan kerja', 'Hanya kamu dan pimpinan yang bisa melihat', W.gagal({ ket: e.message, tombol: { t: 'Coba lagi', attr: 'data-pst="ulangNilai"' } })); });
   }
   function gambarNilai() {
-    var n = NIL && NIL.d, sub = 'Hanya kamu & pimpinan yang bisa melihat';
-    if (!n) { lapis('Nilai rekan kerja', sub, R && R.kerangka ? R.kerangka('daftar') : '<span class="putar"></span>'); return; }
-    if (n.aktif === false || n.ok === false) { lapis('Nilai rekan kerja', sub, '<div class="kartu pnKosong">' + ILUS('kuesioner') + '<b>Belum ada hasil</b><small>' + esc(n.pesan || 'Hasil tampil sesudah periode kuesioner ditutup.') + '</small></div>'); return; }
-    var h = '<div class="kecil" style="margin:2px 4px 10px;line-height:1.5">' + (n.periode ? 'Periode <b style="color:var(--teks)">' + esc(n.periode) + '</b>' + (n.tutup ? ' · ditutup ' + esc(tgl(n.tutup)) : '') + '. ' : '') + 'Siapa yang menilai tidak pernah ditampilkan.</div>';
-    h += '<div class="kartu">' + duaNilai(n) + '</div>';
-    if (n.driver.butir.length) h += '<div class="kartu"><div class="pstJd"><b>Dari driver</b><span>' + n.driver.butir.length + ' butir</span></div>' + n.driver.butir.map(butir).join('') + '</div>';
-    if (n.staf.butir.length) h += '<div class="kartu"><div class="pstJd"><b>Dari staf</b><span>' + n.staf.butir.length + ' butir</span></div>' + n.staf.butir.map(butir).join('') + '</div>';
-    if (n.poin.length) h += '<div class="kartu"><div class="pstJd"><b>Poin dari kuesioner</b></div>' + n.poin.map(function (x) { return '<div class="pstButir"><span>' + esc(x.label || '') + '</span><span style="color:#16a34a">+' + ang(x.poin, 0) + '</span></div>'; }).join('') + '</div>';
+    var n = NIL && NIL.d, sub = 'Hanya kamu dan pimpinan yang bisa melihat';
+    if (!n) { lapis('Nilai rekan kerja', sub, W.memuat(3)); return; }
+    if (n.aktif === false || n.ok === false) { lapis('Nilai rekan kerja', sub, W.kosong({ gambar: 'jadwal', ikon: 'jadwal', judul: 'Belum ada hasil', ket: n.pesan || 'Hasil tampil sesudah periode kuesioner ditutup.' })); return; }
+    var h = kotak('Nilai kamu', duaNilai(n)) + ket('Siapa yang menilai tidak pernah ditampilkan. Halaman ini hanya bisa dilihat kamu dan pimpinan.');
+    if (n.driver.butir.length) h += kotak('Dari driver<small class="pstJml">' + n.driver.butir.length + ' butir</small>', n.driver.butir.map(butir).join(''));
+    if (n.staf.butir.length) h += kotak('Dari staf<small class="pstJml">' + n.staf.butir.length + ' butir</small>', n.staf.butir.map(butir).join(''));
+    if (n.poin.length) h += kotak('Poin dari kuesioner', n.poin.map(function (x) { return '<div class="pstKr"><div class="at"><span class="tx"><b>' + esc(x.label || '') + '</b></span><span class="pstPn">+' + ang(x.poin, 0) + '</span></div></div>'; }).join(''));
     if (n.daftar) {
-      h += '<h2 class="bagW">Semua staf <span>' + n.daftar.length + '</span></h2><div class="kartu"><input class="pstCari" type="search" placeholder="Cari nama / jabatan" aria-label="Cari staf" data-pst="cari">'
+      h += '<h2>Semua staf<small>' + n.daftar.length + ' orang</small></h2>' + kotak('', '<input class="w3-isian pstCari" type="search" placeholder="Cari nama atau jabatan" aria-label="Cari staf" data-pst="cari">'
         + '<div id="pstDaftar">' + n.daftar.map(function (x) {
-          var s = normSkor(x.dariStaf), d = normSkor(x.dariDriver);
-          return '<div class="pstOrg" data-cari="' + esc(String((x.nama || '') + ' ' + (x.jabatan || '')).toLowerCase()) + '"><div class="tx"><b>' + esc(x.nama || '') + '</b><small>' + esc(x.jabatan || '') + '</small></div><span class="nl">Staf ' + (s.nilai == null ? '–' : ang(s.nilai, 1)) + ' <small style="color:var(--redup)">(' + ang(s.n, 0) + ')</small><br>Driver ' + (d.nilai == null ? '–' : ang(d.nilai, 1)) + ' <small style="color:var(--redup)">(' + ang(d.n, 0) + ')</small></span></div>';
-        }).join('') + '</div></div>';
+          var s = normSkor(x.dariStaf), d = normSkor(x.dariDriver), nl = function (t, v) { return '<span><b>' + (v.nilai == null ? '–' : ang(v.nilai, 1)) + '</b>' + t + ' (' + ang(v.n, 0) + ')</span>'; };
+          return '<div class="pstOrg" data-cari="' + esc(String((x.nama || '') + ' ' + (x.jabatan || '')).toLowerCase()) + '">' + W.foto(x.nama) + '<div class="tx"><b>' + esc(x.nama || '') + '</b><small>' + esc(x.jabatan || '') + '</small></div><div class="nl">' + nl('staf', s) + nl('driver', d) + '</div></div>';
+        }).join('') + '</div>');
     }
-    h += '<div class="kecil" style="margin:12px 6px;text-align:center;line-height:1.5">Nilai di bawah 4,0 tidak mengurangi poin. Nilai staf tampil kalau minimal 5 penilai, nilai driver minimal 10 penilai.</div>';
+    h += ket('Nilai di bawah 4,0 tidak mengurangi poin. Nilai staf tampil kalau minimal 5 penilai, nilai driver minimal 10 penilai.');
     lapis('Nilai rekan kerja', sub, h);
   }
-  function butir(x) { var v = x.nilai != null ? x.nilai : x.rata; return '<div class="pstButir"><span>' + esc(x.nm || x.label || x.id || '') + '</span><span>' + (v == null ? '–' : ang(v, 1)) + '</span></div>'; }
+  function butir(x) { var v = x.nilai != null ? x.nilai : x.rata; return '<div class="pstButir"><div><span>' + esc(x.nm || x.label || x.id || '') + '</span><b>' + (v == null ? '–' : ang(v, 1)) + '</b></div>' + (v == null ? '' : W.meter({ persen: Number(v) / 5 * 100 })) + '</div>'; }
   function saring(ev) {
     var t = ev.target; if (!t || t.getAttribute('data-pst') !== 'cari') return; var q = String(t.value || '').toLowerCase().trim(); /* hanya membaca value, tidak mengubahnya */
     [].forEach.call(lapisEl.querySelectorAll('#pstDaftar .pstOrg'), function (el) { el.style.display = !q || el.getAttribute('data-cari').indexOf(q) >= 0 ? '' : 'none'; });

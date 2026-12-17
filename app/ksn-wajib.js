@@ -10,11 +10,12 @@
  * Cara kunci: lapis .ksnwGerbang di atas semua layar (di bawah layar Update wajib), #layarApp dibuat inert, tombol Back HP tidak membuka menu.
  * Layar kuesioner (.ksnStafLapis / .ksdLapis), keypad PIN, layar sukses, lembar tanya & roti dinaikkan di atas gerbang.
  * Tanpa sinyal: pakai status terakhir di HP ini (akun + periode sama). Belum pernah tahu statusnya (mis. perlu PIN kuesioner) = tidak dikunci.
+ * gaya-a-kuesioner-15des (Vanesa 15 Des; gaya A "Brankas biru"): gerbang memakai kepala bergambar whl3d.js; aturan kunci, z-index, dan sumber status TIDAK berubah.
  * Tanpa alert/confirm/prompt.
  */
 (function () {
   'use strict';
-  var K = window.WHL_KONFIG || {}, API = window.WHL_API || {};
+  var W = window.WHL_3D, K = window.WHL_KONFIG || {}, API = window.WHL_API || {};
   var O = null, el = null, INFO = null, cekTerakhir = 0, kembaliAsli = null, tekanKeluar = 0, pernahKunci = false, pasang = false;
   var SIMPAN = 'whlKsnwKunci', BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -38,37 +39,28 @@
   /* ---------- gaya ---------- */
   function gaya() {
     if (document.getElementById('ksnwGaya')) return; var st = document.createElement('style'); st.id = 'ksnwGaya';
-    st.textContent = '.ksnwGerbang{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg,#f4f7fb);color:var(--teks,#0f172a);padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}'
-      + '.ksnwIsi{width:100%;max-width:440px;text-align:center}.ksnwIkon{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;background:var(--tint,#e0f2fe);display:grid;place-items:center;font-size:38px}'
-      + '.ksnwIsi h2{font-size:20px;font-weight:900;margin:0 0 6px;letter-spacing:-.01em}.ksnwWajib{font-size:15.5px;font-weight:800;line-height:1.4;margin:0 auto 16px;padding:10px 12px;border-radius:14px;background:rgba(220,38,38,.10);color:var(--tMerah,#b91c1c);max-width:380px}'
-      + '.ksnwKartu{background:var(--panel,#fff);border:1px solid var(--garis,#e2e8f0);border-radius:18px;padding:14px 16px;text-align:left;margin-bottom:14px}.ksnwBaris{display:flex;align-items:baseline;gap:8px}.ksnwBaris b{flex:1;font-size:16px}.ksnwBaris span{font-size:12.5px;font-weight:800;color:var(--redup,#64748b)}'
-      + '.ksnwPalang{height:10px;border-radius:99px;background:var(--panel2,#eef2f7);margin:10px 0 8px;overflow:hidden}.ksnwPalang i{display:block;height:100%;border-radius:99px;background:var(--utama,#0284c7);transition:width .3s}'
-      + '.ksnwKartu small{display:block;color:var(--redup,#64748b);font-size:12.5px;line-height:1.45}.ksnwGerbang .tUtama{width:100%;min-height:52px;font-size:16px}.ksnwGerbang .tKecil{width:100%;min-height:46px;margin-top:10px}'
-      + '.ksnwCatat{font-size:12.5px;color:var(--redup,#64748b);line-height:1.5;margin:14px 4px 0}.ksnwGalat{font-size:13px;font-weight:700;color:var(--tMerah,#b91c1c);margin:0 0 10px}'
+    st.textContent = '.ksnwGerbang{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;overflow:hidden;background:var(--w3-bg);color:var(--w3-tk)}.ksnwGerbang .w3-kepala{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:58px}'
+      + '.ksnwGerbang .w3-total>b{font-size:30px;letter-spacing:-.8px;line-height:1.12}.ksnwGerbang .w3-total p{margin-top:8px;font-size:15px;line-height:1.45;color:#fff}.ksnwKt{display:flex;align-items:center;gap:18px}.ksnwKt .tx>b{font-size:19px}.ksnwKt .tx>small{margin-top:4px;font-size:14px;line-height:1.45}'
+      + '.ksnwGerbang .w3-isi{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.ksnwGerbang .w3-ket{text-align:left;line-height:1.5;margin:4px 6px 12px!important}@media(max-width:350px){.ksnwGerbang .w3-total>b{font-size:25px}.ksnwKt{gap:12px}}@media(min-width:900px){.ksnwGerbang .w3-kepala{padding-top:56px}}'
       + 'html.ksnw-aktif .ksnStafLapis,html.ksnw-aktif .ksdLapis{z-index:2147482100}'
-      + 'html.ksnw-aktif .pinLapis,html.ksnw-aktif .suksesLapis,html.ksnw-aktif .tirai.buka:not(#tirai),html.ksnw-aktif #roti,html.ksnw-aktif .konfeti{z-index:2147482200}';
+      + 'html.ksnw-aktif .pinLapis,html.ksnw-aktif .suksesLapis,html.ksnw-aktif .tirai.buka:not(#tirai),html.ksnw-aktif .w3-tirai,html.ksnw-aktif #roti,html.ksnw-aktif .konfeti{z-index:2147482200}';
     document.head.appendChild(st);
   }
 
   /* ---------- gambar gerbang ---------- */
   function gambar() {
-    var w = INFO || {}, drv = driver(), n = Number(w.jumlah) || 0, b = Math.min(n, Number(w.beres) || 0), sisa = Math.max(0, n - b), pct = n ? Math.round(b / n * 100) : 0;
+    var w = INFO || {}, drv = driver(), n = Number(w.jumlah) || 0, b = Math.min(n, Number(w.beres) || 0), sisa = Math.max(0, n - b);
     var siapa = drv ? 'staf' : 'rekan';
-    var h = '<div class="ksnwIsi"><div class="ksnwIkon" aria-hidden="true">📝</div><h2>' + (drv ? 'Kuesioner pelayanan staf' : 'Kuesioner rekan kerja') + '</h2>'
-      + '<p class="ksnwWajib">Isi kuesioner dulu untuk membuka App (absen &amp; menu lain)</p>'
-      + '<div class="ksnwKartu"><div class="ksnwBaris"><b>' + b + ' dari ' + n + ' ' + siapa + ' selesai</b><span>' + (sisa ? 'sisa ' + sisa : 'beres') + '</span></div>'
-      + '<div class="ksnwPalang" role="progressbar" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + b + '"><i style="width:' + pct + '%"></i></div>'
-      + '<small>Periode ' + esc(bulanTeks(w.periode || periodeKini())) + ' · anonim · boleh dicicil, yang sudah diisi tidak hilang.</small></div>'
-      + (w.simpanan ? '<div class="ksnwGalat">Belum bisa memuat kuesioner dari server (cek sinyal). Status di atas dari HP ini.</div>' : '')
-      + '<button type="button" class="tUtama" data-w="isi">' + (b ? 'Lanjutkan kuesioner' : 'Isi kuesioner sekarang') + '</button>'
-      + (w.simpanan ? '<button type="button" class="tKecil" data-w="ulang">Coba muat lagi</button>' : '')
-      + '<p class="ksnwCatat">🔒 Nama kamu tidak disimpan bersama nilai. Setiap ' + siapa + ' di daftar wajib diberi nilai. Semua menu terbuka otomatis begitu selesai.</p></div>';
-    el.innerHTML = h;
+    el.innerHTML = '<div class="w3-gulir"><header class="w3-kepala adaB"><i class="w3-kilau"></i><div class="w3-total"><small>' + (drv ? 'Kuesioner pelayanan staf' : 'Kuesioner rekan kerja') + '</small><b>Isi kuesioner dulu</b><p>Absen dan semua menu lain terbuka otomatis begitu selesai.</p></div>' + W.gambar('kuesioner', 'w3-benda', 'kuesioner') + '</header>'
+      + '<main class="w3-isi w3-naik"><div class="w3-kotak ksnwKt">' + W.cincin({ isi: b, dari: n, ket: 'selesai' }) + '<div class="tx"><b>' + (sisa ? 'Sisa ' + sisa + ' ' + siapa : 'Semua ' + siapa + ' beres') + '</b><small>Periode ' + esc(bulanTeks(w.periode || periodeKini())) + '. Boleh dicicil, yang sudah diisi tidak hilang.</small></div></div>'
+      + (w.simpanan ? W.pesan('awas', 'Belum bisa memuat dari server', 'Cek sinyal. Status di atas dari HP ini.') : '')
+      + W.pesan('baik', 'Anonim', 'Nama kamu tidak disimpan bersama nilai. Setiap ' + siapa + ' di daftar wajib diberi nilai.') + '</main></div>'
+      + W.bawah((w.simpanan ? [{ t: 'Coba muat lagi', jenis: 'kedua', attr: 'data-w="ulang"' }] : []).concat([{ t: b ? 'Lanjutkan kuesioner' : 'Isi kuesioner sekarang', attr: 'data-w="isi"' }]));
   }
   function kunci(w) {
     INFO = w; gaya();
     if (!el) {
-      el = document.createElement('div'); el.className = 'ksnwGerbang'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kuesioner wajib');
+      el = document.createElement('div'); el.className = 'ksnwGerbang w3-layar'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kuesioner wajib');
       el.addEventListener('click', klik); document.body.appendChild(el);
       document.documentElement.classList.add('ksnw-aktif');
       var la = document.getElementById('layarApp'); if (la) la.inert = true;
@@ -150,8 +142,8 @@
       if (!el) return kembaliAsli();
       try {
         if (window.WHL_RILIS && window.WHL_RILIS.wajib && window.WHL_RILIS.wajib()) return 'keluar';
-        if (document.querySelector('.tirai.buka:not(#tirai), .pinLapis.tampil, .suksesLapis.tampil')) return kembaliAsli(); /* tutup dialog di dalam kuesioner */
-        var kb = document.querySelector('.ksdLapis.tampil .ksnKp .kb, .ksnStafLapis.tampil .ksnKp .kb'); if (kb) { kb.click(); return 'ok'; }
+        if (document.querySelector('.tirai.buka:not(#tirai), .w3-tirai, .pinLapis.tampil, .suksesLapis.tampil')) return kembaliAsli(); /* tutup dialog di dalam kuesioner */
+        var kb = document.querySelector('.ksdLapis.tampil .ksnKp .kb, .ksnStafLapis.tampil .ksnKp .kb, .ksdLapis.tampil .w3-atas .kb, .ksnStafLapis.tampil .w3-atas .kb'); if (kb) { kb.click(); return 'ok'; }
         if (Date.now() - tekanKeluar < 2000) return 'keluar';
         tekanKeluar = Date.now(); roti('Selesaikan kuesioner dulu. Tekan sekali lagi untuk keluar.'); return 'ok';
       } catch (e) { return 'ok'; }

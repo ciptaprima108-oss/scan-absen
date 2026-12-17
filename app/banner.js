@@ -154,7 +154,7 @@
   function gambarDaftar() {
     var stat = STATUS ? '<div class="kecil" style="margin:0 2px 10px;color:#C62828">' + esc(STATUS) + ' <button type="button" class="tKecil" data-k="ulang" style="margin-left:6px">Coba lagi</button></div>' : '';
     var L = DARI.slice().sort(function (a, b) { return (a.urut || 0) - (b.urut || 0); }), h = hariIni();
-    lapis(stat + '<button type="button" class="tUtama" data-k="baru" style="margin-top:0">+ Banner baru</button>'
+    lapis((window.WHL_3D && WHL_3D.panggung ? WHL_3D.panggung({ label: 'Tampil di Beranda hari ini', angkaHtml: L.filter(aktif).length + '<small> dari ' + L.length + ' banner</small>', gambar: 'pengumuman' }) : '') /* w3d-bnrdaftar */ + stat + '<button type="button" class="tUtama" data-k="baru" style="margin-top:0">+ Banner baru</button>'
       + '<div class="kecil" style="margin:10px 2px">Tampil di Beranda semua staf, urut dari angka kecil. Banner bawaan (Selamat datang, Notifikasi, Kuesioner) selalu di belakang.</div>'
       + (L.length ? '<div class="bingkai">' + L.map(function (b) {
         var st = !aktif(b) ? (b.aktif === false ? 'nonaktif' : (b.sampai && b.sampai < h ? 'sudah lewat' : 'belum mulai')) : 'tampil';

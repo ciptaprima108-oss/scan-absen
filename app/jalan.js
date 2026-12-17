@@ -177,7 +177,7 @@
     var d = D;
     if (!d) { lapis('memuat…', galat ? gagalHtml(galat) : (R.kerangka ? R.kerangka('daftar') : '<span class="putar"></span>')); return; }
     var L = susunTempat(d), ada = L.filter(function (o) { return o.ada; }), kos = L.filter(function (o) { return !o.ada && o.k !== 'BA'; }), S = ringkasan(L, d), h = '';
-    h += '<div class="kartu jlRingkas ' + S.k + '" role="status"><span class="ik">' + S.ik + '</span><div><b>' + esc(S.t) + '</b>' + (S.s ? '<small>' + esc(S.s) + '</small>' : '') + '</div></div>';
+    h += window.WHL_3D && WHL_3D.panggung ? '<div role="status">' + WHL_3D.panggung({ label: 'Sekarang', angkaHtml: esc(S.t), teks: 1, ketHtml: esc(S.s || ''), gambar: 'jalan' }) + '</div>' /* w3d-jalan */ : '<div class="kartu jlRingkas ' + S.k + '" role="status"><span class="ik">' + S.ik + '</span><div><b>' + esc(S.t) + '</b>' + (S.s ? '<small>' + esc(S.s) + '</small>' : '') + '</div></div>';
     if (ada.length) h += '<div class="kartu" style="padding-top:2px;padding-bottom:2px">' + ada.map(kartuTempat).join('') + '</div>';
     if (kos.length) h += '<button type="button" class="jlKosong" data-j="rinci:kos">' + (rinci.kos ? kos.map(function (o) { return esc(o.nama) + (o.kosong ? ' (0 unit)' : ''); }).join(' · ') + ' — belum ada unit lewat / catatan 3 jam terakhir' : kos.length + ' tempat belum ada data' + ' ›') + '</button>';
     /* foto terbaru */

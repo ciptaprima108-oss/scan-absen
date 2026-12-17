@@ -80,7 +80,7 @@
     gaya(); tutupRinci(); var H = hitung(), L = LIST || [], lain = L.filter(function (x) { return !x.on; });
     lmb = document.createElement('div'); lmb.className = 'onLmb';
     lmb.innerHTML = '<div class="isi kartu onForum" role="dialog" aria-label="Siapa yang online"><span class="tutupL"></span>'
-      + '<h3>Online sekarang <span>' + H.on.length + ' orang</span></h3>' + (H.on.length ? H.on.map(baris).join('') : '<div class="kecil">Belum ada yang online selain kamu.</div>')
+      + (window.WHL_3D && WHL_3D.puncak ? WHL_3D.puncak({ label: 'Online sekarang', angkaHtml: H.on.length + '<small> orang</small>', ketHtml: lain.length + ' orang aktif 24 jam terakhir', gambar: 'akun' }) : '<h3>Online sekarang <span>' + H.on.length + ' orang</span></h3>') /* w3d-online */ + (H.on.length ? H.on.map(baris).join('') : '<div class="kecil">Belum ada yang online selain kamu.</div>')
       + '<h3 style="margin-top:14px">Aktif sebelumnya <span>24 jam terakhir</span></h3>' + (lain.length ? lain.map(baris).join('') : '<div class="kecil">Belum ada.</div>')
       + '<div class="kecil" style="margin-top:10px">Online = app dibuka dalam 5 menit terakhir. Sembunyikan status kamu di Akun.</div></div>';
     lmb.addEventListener('click', function (e) { if (e.target === lmb || e.target.closest('.tutupL')) tutupRinci(); });

@@ -90,7 +90,7 @@
     o = o || {};
     return new Promise(function (selesai) {
       var d = document.createElement('div'); d.className = 'tirai buka siteTirai'; d.style.zIndex = '2147483000';
-      d.innerHTML = '<div class="lembar"><div class="pegangan"></div><h3>' + esc(o.judul || 'Pilih site') + '</h3><div class="kecil" style="margin:4px 0 14px;font-size:14px">' + esc(o.ket || 'Mau buka site yang mana?') + '</div>'
+      d.innerHTML = '<div class="lembar"><div class="pegangan"></div>' + (window.WHL_3D && WHL_3D.puncak ? WHL_3D.puncak({ label: AKTIF ? 'Sedang di ' + AKTIF.nama : 'PT. Whale Holder Logistic', angkaHtml: esc(o.judul || 'Pilih site'), teks: 1, ketHtml: esc(o.ket || 'Mau buka site yang mana?'), gambar: 'lokasi' }) : '<h3>' + esc(o.judul || 'Pilih site') + '</h3><div class="kecil" style="margin:4px 0 14px;font-size:14px">' + esc(o.ket || 'Mau buka site yang mana?') + '</div>') /* w3d-site */
         + daftarHtml(true, o.saya) + (o.kelola ? '<button type="button" class="tKecil" data-site="__akses" style="width:100%;margin-top:10px">👥 Atur akses site karyawan</button>' : '') /* akses-site-11des */ + '<button type="button" class="tKecil" data-site="" style="width:100%;margin-top:6px">Batal</button></div>';
       document.body.appendChild(d);
       try { window.WHL_RASA.bunyi('sheet'); } catch (e) { /* */ }

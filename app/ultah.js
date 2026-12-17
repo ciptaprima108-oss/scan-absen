@@ -49,7 +49,7 @@
     }, 200);
   }
   function pilihUcapan(L) {
-    lapis('Kirim ucapan', 'Ulang tahun hari ini', '<div class="kartu">' + L.map(function (o, i) {
+    lapis('Kirim ucapan', 'Ulang tahun hari ini', (window.WHL_3D && WHL_3D.panggung ? WHL_3D.panggung({ label: 'Berulang tahun hari ini', angkaHtml: L.length + '<small> orang</small>', gambar: 'ultah' }) : '') /* w3d-ucap */ + '<div class="kartu">' + L.map(function (o, i) {
       return '<div class="kgOrang">' + foto(o, 'kecil') + '<div class="tx"><b>' + esc(KG().namaTampil(o.nama)) + ' 🎂</b><small>' + esc(o.peran === 'driver' ? 'Driver' : 'Staf') + (o.jabatan && !/^driver$/i.test(o.jabatan) ? ' · ' + esc(String(o.jabatan).toLowerCase().replace(/(^|\s)\S/g, function (m) { return m.toUpperCase(); }).replace(/\b(Hr|Hse|Ga|It|Do)\b/g, function (m) { return m.toUpperCase(); })) : '') + '</small></div><button type="button" class="tKecil" data-ku="kirim:' + i + '">💬 Ucapkan</button></div>';
     }).join('') + '</div><div class="kecil" style="margin:10px 4px;text-align:center">Ucapan dikirim ke Forum Umum dengan @nama, jadi dia dapat notifikasi.</div>', L);
   }
@@ -91,7 +91,7 @@
   }
   function bukaUcapan() {
     var L = UCAP || [];
-    lapis('Ucapan dari rekan', 'Forum Umum · hari ini', (L.length ? '<div class="kartu">' + L.map(barisUcapan).join('') + '</div>' : '<div class="kartu kosongKm"><b>Belum ada ucapan</b><small>Ucapan yang menyebut @namamu di Forum Umum hari ini muncul di sini.</small></div>')
+    lapis('Ucapan dari rekan', 'Forum Umum · hari ini', (L.length && window.WHL_3D && WHL_3D.panggung ? WHL_3D.panggung({ label: 'Ucapan untukmu', angkaHtml: String(L.length), gambar: 'hadiah' }) : '') /* w3d-ucapan */ + (L.length ? '<div class="kartu">' + L.map(barisUcapan).join('') + '</div>' : '<div class="kartu kosongKm"><b>Belum ada ucapan</b><small>Ucapan yang menyebut @namamu di Forum Umum hari ini muncul di sini.</small></div>')
       + '<button type="button" class="tUtama" data-ku="forum" style="margin-top:12px">Buka Forum Umum</button>');
     muatUcapan(true).then(function () { if (lapisEl && lapisEl.getAttribute('data-j') === 'ucapan' && (UCAP || []).length !== L.length) bukaUcapan(); });
     if (lapisEl) lapisEl.setAttribute('data-j', 'ucapan');

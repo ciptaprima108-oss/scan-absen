@@ -194,7 +194,8 @@
   function tanya(o) {
     return new Promise(function (selesai) {
       var d = document.createElement('div'); d.className = 'tirai buka';
-      d.innerHTML = '<div class="lembar"><div class="pegangan"></div><h3>' + esc(o.judul) + '</h3><div class="kecil" style="margin:4px 0 16px;font-size:14px">' + esc(o.ket || '') + '</div><div class="duaTombol"><button type="button" class="tKecil" data-j="0">' + esc(o.tidak || 'Batal') + '</button><button type="button" class="tUtama' + (o.bahaya ? ' tMerah' : '') + '" style="margin-top:0" data-j="1">' + esc(o.ya || 'Ya') + '</button></div></div>';
+      if (window.WHL_3D) d.classList.add('w3-tanya', o.bahaya ? 'bahaya' : 'biasa'); /* w3d-tanya */
+      d.innerHTML = '<div class="lembar"><div class="pegangan"></div>' + (window.WHL_3D ? WHL_3D.gambar(o.bahaya ? 'alarm' : 'centang', 'w3-tanyaG', 'alarm') : '') + '<h3>' + esc(o.judul) + '</h3><div class="kecil" style="margin:4px 0 16px;font-size:14px">' + esc(o.ket || '') + '</div><div class="duaTombol"><button type="button" class="tKecil" data-j="0">' + esc(o.tidak || 'Batal') + '</button><button type="button" class="tUtama' + (o.bahaya ? ' tMerah' : '') + '" style="margin-top:0" data-j="1">' + esc(o.ya || 'Ya') + '</button></div></div>';
       document.body.appendChild(d); bunyi('sheet');
       d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-j]'); if (!b && ev.target !== d) return; d.remove(); selesai(!!b && b.getAttribute('data-j') === '1'); });
     });

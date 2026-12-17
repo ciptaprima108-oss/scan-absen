@@ -4,11 +4,11 @@
  *   10 nilai sempurna tercepat bonus +5. Kunci & penjelasan muncul sesudah sesi ditutup. Driver tetap di kuis.js (1 soal).
  * Pengingat: 15 menit sebelum sesi (09.00 / 16.00) app yang sedang terbuka membunyikan suara perempuan "Saatnya kuis, We Ha El!"
  *   (suara/whl_kuis.mp3; cadangan speechSynthesis id-ID) sekali per sesi per HP. Notif push dengan data.pra juga lewat sini (app.js).
- * Lapis memakai kelas kuis.js / kegiatan.css yang sama (kgKuisKp, kgOpsi, kgHasil, ...). Tanpa alert/confirm/prompt.
+ * gaya-a-kuis-15des (Vanesa 15 Des; gaya A "Brankas biru"): potongan layar dari WHL_KUIS.bagian (kuis.js, dimuat lebih dulu). Tanpa alert/confirm/prompt.
  */
 (function () {
   'use strict';
-  var API = window.WHL_API, R = window.WHL_RASA;
+  var API = window.WHL_API, W = window.WHL_3D, R = window.WHL_RASA, B = window.WHL_KUIS.bagian;
   var CTX = null, lapisEl = null, SOAL = null, JAWAB = null, tik = null, sibuk = false, catatan = '';
   var PRA_MENIT = 15, PRA_KUNCI = 'whlKuisPra';
   function KG() { return window.WHL_KEGIATAN; }
@@ -31,25 +31,30 @@
   function koma(x) { return String(x).replace('.', ','); }
 
   /* ---------- lapis ---------- */
-  function lapis(isi, sub) {
-    if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
-    if (!lapisEl) {
-      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis kgLapis kgKuisLapis'; document.body.appendChild(lapisEl);
+  function lapis(isi, sub, kp, bawah) {
+    B.gaya(); if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
+    var baru = !lapisEl;
+    if (baru) {
+      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis kgLapis kgKuisLapis w3-layar'; document.body.appendChild(lapisEl);
       requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
       lapisEl.addEventListener('click', klik);
     }
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-ks="tutup" aria-label="Kembali">‹</button><div class="nm">' + esc(sub || 'Karyawan WHL') + '<b>Kuis safety</b></div></div><div class="ksnIsi">' + isi + '</div>';
+    lapisEl.innerHTML = '<div class="ksnKp" style="display:none"><button type="button" class="kb" data-ks="tutup" aria-label="Kembali"></button></div><div class="w3-gulir">'
+      + (kp || W.kepala({ judul: 'Kuis safety', kecil: sub || 'Karyawan WHL', kembali: 'data-ks="tutup"', gambar: 'kuis', ikon: 'kuesioner', label: 'Uji pengetahuan', angkaHtml: '<b class="teks">Kuis safety</b>' }))
+      + '<main class="w3-isi w3-naik">' + isi + '</main></div>' + (bawah || '');
+    if (!SOAL) W.paralaks(lapisEl);
   }
   function berhenti() { clearInterval(tik); tik = null; }
   function tutup() { berhenti(); if (!lapisEl) return false; var d = lapisEl; lapisEl = null; SOAL = null; JAWAB = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); try { if (CTX && CTX.perbarui) CTX.perbarui(); } catch (e) { /* */ } return true; }
-  function gagalHtml(p) { return '<div class="kartu kosongKm"><b>Belum bisa dimuat</b><small>' + esc(p) + '</small><button type="button" class="tKecil" data-ks="ulang" style="margin-top:10px">Coba lagi</button></div>'; }
-  function titik(n, isi, kini2) { var h = ''; for (var i = 1; i <= n; i++) h += '<i class="' + (i <= isi ? 'on' : '') + (i === kini2 ? ' saya' : '') + '">' + i + '</i>'; return '<div class="kgSlot">' + h + '</div>'; }
+  function gagalHtml(p) { return W.gagal({ ket: p, tombol: { t: 'Coba lagi', attr: 'data-ks="ulang"' } }); }
+  /** garis kecil kemajuan soal di kepala */
+  function titik(n, isi, kini2) { var h = ''; for (var i = 1; i <= n; i++) h += '<i class="' + (i <= isi ? 'on' : i === kini2 ? 'kini' : '') + '"></i>'; return '<div class="kqNo">' + h + '</div>'; }
 
   /* ---------- status ---------- */
   function buka(ctx) {
     if (ctx) CTX = ctx; if (!sesi()) return;
     SOAL = null; JAWAB = null; berhenti();
-    lapis(R && R.kerangka ? R.kerangka('daftar') : '<span class="putar"></span>');
+    lapis(W.memuat(2));
     panggil('pusatKuisStatus', []).then(function (h) {
       if (!lapisEl) return;
       if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return; }
@@ -59,66 +64,61 @@
     }, function (e) { if (lapisEl) lapis(gagalHtml((e && e.message) || 'Cek sinyal, lalu coba lagi.')); });
   }
   function aturanHtml(h) {
-    var T = h.bulan || [{ min: 40, poin: 50 }, { min: 20, poin: 30 }], a = T[T.length - 1], b = T[0];
-    return '<div class="kartu"><div class="hiBar"><b>Aturan poin karyawan</b><span>jam server</span></div><div class="kecil" style="line-height:1.6">'
-      + '⭐ +' + esc(h.poinPerBenar || 1) + ' poin tiap soal benar (' + esc(h.jumlahSoal || 5) + ' soal, ' + esc(h.batasDetik || 30) + ' detik per soal)<br>'
-      + '🏆 10 nilai sempurna tercepat bonus +' + esc(h.poin || 5) + ' poin<br>'
-      + '📅 Lulus (benar ≥ ' + esc(h.lulusStaf || 4) + ') ' + esc(a.min) + ' sesi sebulan +' + esc(a.poin) + ' poin, ' + esc(b.min) + ' sesi +' + esc(b.poin) + ' poin</div></div>';
+    var T = h.bulan || [{ min: 40, poin: 50 }, { min: 20, poin: 30 }], a = T[T.length - 1], b = T[0], br = function (n, t) { return '<div class="kqAt"><b>+' + esc(n) + '</b><span>' + t + '</span></div>'; };
+    return B.kotak('Cara dapat poin', 'jam server', br(h.poinPerBenar || 1, 'tiap soal benar (' + esc(h.jumlahSoal || 5) + ' soal, ' + esc(h.batasDetik || 30) + ' detik per soal)')
+      + br(h.poin || 5, 'bonus untuk 10 nilai sempurna tercepat') + br(a.poin, 'lulus (benar minimal ' + esc(h.lulusStaf || 4) + ') ' + esc(a.min) + ' sesi sebulan') + br(b.poin, 'lulus ' + esc(b.min) + ' sesi sebulan'));
   }
   function hasilHtml(s, tutupJam) {
     if (!s || !s.sudahJawab) return '';
-    var ik = s.sempurna ? '🎉' : s.skor >= (s.total || 5) - 1 ? '✅' : '📘';
-    return '<div class="kgHasil ' + (s.skor ? 'benar' : 'salah') + '"><span class="ik">' + ik + '</span><div><b>Skor ' + esc(s.skor) + '/' + esc(s.total) + (s.poin ? ' → +' + esc(s.poin) + ' poin' : '') + '</b><small>'
-      + (s.sempurna && s.urutan ? 'Nilai sempurna urutan ke-' + esc(s.urutan) + '. ' : '') + (s.detik != null ? 'Total ' + esc(koma(s.detik)) + ' detik. ' : '')
-      + (tutupJam ? 'Kunci & penjelasan muncul jam ' + esc(tutupJam) + '.' : '') + '</small></div></div>';
+    return B.hasil(s.skor ? 'benar' : 'salah', s.sempurna ? 'peringkat' : s.skor >= (s.total || 5) - 1 ? 'centang' : 'kuis', 'Skor ' + esc(s.skor) + '/' + esc(s.total) + (s.poin ? ', +' + esc(s.poin) + ' poin' : ''),
+      (s.sempurna && s.urutan ? 'Nilai sempurna urutan ke-' + esc(s.urutan) + '. ' : '') + (s.detik != null ? 'Total ' + esc(koma(s.detik)) + ' detik. ' : '') + (tutupJam ? 'Kunci dan penjelasan muncul jam ' + esc(tutupJam) + '.' : ''));
   }
   function gambarStatus(h) {
-    var s = h.sekarang, l = h.lalu, out = '';
+    var s = h.sekarang, l = h.lalu, out = '', bawah = '', k = { judul: 'Kuis safety', kecil: 'Karyawan WHL', kembali: 'data-ks="tutup"', gambar: 'kuis', ikon: 'kuesioner' };
     if (s && s.terbuka) {
       var tj = jamT(String(s.tutup || '').slice(11, 16)), n = s.jumlahSoal || h.jumlahSoal || 5, terisi = 10 - (Number(s.slotTersisa) >= 0 ? Number(s.slotTersisa) : 10), saya = s.saya || {};
-      out += '<div class="kgKuisKp"><div class="atas"><span>SESI ' + esc(jamT(s.jam)) + ' · ' + esc(tglPendek(s.mulai)) + '</span><span>tutup ' + esc(tj) + '</span></div>';
-      if (saya.sudahJawab) out += '<h3>Kamu sudah menyelesaikan sesi ini.</h3><p>' + esc(s.penjawab || 0) + ' karyawan sudah selesai.</p></div>' + hasilHtml(saya, tj);
-      else out += '<h3>Siap? ' + esc(n) + ' soal safety, ' + esc(h.batasDetik || 30) + ' detik per soal.</h3><p>Waktu tiap soal berjalan begitu soal tampil. Sekali pilih langsung terkirim, tidak bisa mundur. +' + esc(h.poinPerBenar || 1) + ' poin tiap benar, nilai sempurna tercepat bonus <b>+' + esc(h.poin || 5) + '</b>.</p>'
-        + (saya.sudahBuka ? titik(n, saya.dijawab || 0, (saya.dijawab || 0) + 1) : '')
-        + '<button type="button" class="kgMulai" data-ks="mulai:' + esc(s.id) + '">' + (saya.sudahBuka ? 'Lanjutkan soal ke-' + esc(saya.nomor || 1) : 'Mulai ' + esc(n) + ' soal') + '</button></div>';
-      out += '<div class="kartu"><div class="hiBar"><b>10 nilai sempurna tercepat</b><span>' + (Number(s.slotTersisa) > 0 ? esc(s.slotTersisa) + ' jatah lagi' : 'jatah habis') + '</span></div>' + titik(10, terisi, saya.sempurna ? saya.urutan : 0) + '</div>';
+      k.label = 'Sesi ' + jamT(s.jam) + ' · ' + tglPendek(s.mulai) + ' · tutup ' + tj;
+      if (saya.sudahJawab) { k.angkaHtml = '<b class="teks">Sudah kamu selesaikan</b>'; k.ketHtml = esc(s.penjawab || 0) + ' karyawan sudah selesai.'; out += hasilHtml(saya, tj); }
+      else {
+        k.angkaHtml = '<b class="teks">' + esc(n) + ' soal, ' + esc(h.batasDetik || 30) + ' detik per soal</b>'; k.ketHtml = '+' + esc(h.poinPerBenar || 1) + ' poin tiap benar, nilai sempurna tercepat bonus +' + esc(h.poin || 5) + '.';
+        if (saya.sudahBuka) k.isiHtml = titik(n, saya.dijawab || 0, (saya.dijawab || 0) + 1);
+        out += W.pesan('awas', 'Siap dulu, baru mulai', 'Waktu tiap soal langsung berjalan begitu soal tampil. Sekali pilih langsung terkirim, tidak bisa mundur.');
+        bawah = W.bawah([{ t: saya.sudahBuka ? 'Lanjutkan soal ke-' + (saya.nomor || 1) : 'Mulai ' + n + ' soal', attr: 'data-ks="mulai:' + esc(s.id) + '"' }]);
+      }
+      out += B.kotak('10 nilai sempurna tercepat', Number(s.slotTersisa) > 0 ? s.slotTersisa + ' jatah lagi' : 'jatah habis', B.slot(10, terisi, saya.sempurna ? saya.urutan : 0));
     } else if (h.berikut) {
-      out += '<div class="kgKuisKp tunggu"><div class="atas"><span>SESI BERIKUT</span><span>' + esc(tglPendek(h.berikut.mulai)) + '</span></div><h3>Kuis ' + esc(jamT(h.berikut.jam)) + ' dibuka ' + esc(lagi((h.berikut.mulaiMs || msWib(h.berikut.mulai)) - kini())) + '</h3><p>Jadwal tiap hari: ' + esc((h.jadwal || []).map(jamT).join(' & ')) + ' WIB. Pengingat "Saatnya Kuis WHL" 15 menit sebelumnya.</p></div>';
+      k.label = 'Sesi berikut · ' + tglPendek(h.berikut.mulai); k.angkaHtml = '<b>' + esc(jamT(h.berikut.jam)) + '</b>'; k.ketHtml = 'Dibuka ' + esc(lagi((h.berikut.mulaiMs || msWib(h.berikut.mulai)) - kini()));
+      out += B.kotak('Jadwal tiap hari', '', '<p style="font-size:14.5px;line-height:1.5">Jam ' + esc((h.jadwal || []).map(jamT).join(' dan ')) + ' WIB. Pengingat "Saatnya Kuis WHL" 15 menit sebelumnya.</p>');
     }
     out += aturanHtml(h);
     if (l && l.id && (!s || l.id !== s.id)) {
-      var sy = l.saya || {};
-      out += '<h2 class="bagW">Sesi ' + esc(jamT(l.jam)) + ' · ' + esc(tglPendek(l.mulai)) + '</h2><div class="kartu kgLalu">'
-        + (sy.sudahJawab ? hasilHtml(sy) : sy.sudahBuka ? '<div class="kecil">Sesi ini belum kamu selesaikan.</div>' : '<div class="kecil">Kamu tidak ikut sesi ini.</div>')
-        + (sy.rinci || []).map(function (r, i) {
-          if (!r) return '';
-          return '<div style="margin-top:12px"><div class="kgLaluSoal">' + (i + 1) + '. ' + esc(r.soal) + '</div>'
-            + '<div class="kgOpsi benar statis"><span class="h">✓</span><span>' + esc(r.kunciTeks) + '</span></div>'
-            + (r.benar ? '' : '<div class="kgOpsi salah statis"><span class="h">' + (r.habis ? '⏱' : '✗') + '</span><span>' + (r.habis ? 'Waktu habis' : 'Jawabanmu: ' + esc(r.jawabTeks)) + '</span></div>')
-            + (r.penjelasan ? '<div class="kgJelas"><b>Penjelasan</b>' + esc(r.penjelasan) + '</div>' : '') + '</div>';
-        }).join('')
-        + ((l.pemenang || []).length ? '<div class="hiBar" style="margin-top:12px"><b>10 nilai sempurna tercepat</b><span>' + esc(l.penjawab || 0) + ' selesai</span></div><div class="kgJuara">' + l.pemenang.map(function (p) { return '<div><span class="no">' + esc(p.urut) + '</span><b>' + esc(KG() ? KG().namaTampil(p.nama) : p.nama) + '</b><em>' + esc(koma(p.detik)) + ' dtk' + (p.poin ? ' · +' + esc(p.poin) : '') + '</em></div>'; }).join('') + '</div>' : '')
-        + '</div>';
+      var sy = l.saya || {}, rinci = (sy.rinci || []).map(function (r, i) {
+        if (!r) return '';
+        return '<div class="kqRinci"><p class="kqTy">' + (i + 1) + '. ' + esc(r.soal) + '</p>' + B.opsi(' benar', W.ikon('cek'), esc(r.kunciTeks)) + (r.benar ? '' : B.opsi(' salah', W.ikon(r.habis ? 'jam' : 'silang'), r.habis ? 'Waktu habis' : 'Jawabanmu: ' + esc(r.jawabTeks))) + B.jelas(r.penjelasan) + '</div>';
+      }).join('');
+      out += '<h2>Sesi ' + esc(jamT(l.jam)) + '<small>' + esc(tglPendek(l.mulai)) + '</small></h2>' + (sy.sudahJawab ? hasilHtml(sy) : B.ket(sy.sudahBuka ? 'Sesi ini belum kamu selesaikan.' : 'Kamu tidak ikut sesi ini.'))
+        + (rinci ? B.kotak('', '', rinci) : '') + ((l.pemenang || []).length ? B.kotak('10 nilai sempurna tercepat', (l.penjawab || 0) + ' selesai', B.juara(l.pemenang)) : '');
     }
-    out += '<div class="kecil" style="margin:12px 4px;text-align:center">Waktu dihitung server, bukan jam HP. Soal karyawan = K3 & SOP WHL, sebagian khusus peranmu.</div>';
-    lapis(out);
+    out += B.ket('Waktu dihitung server, bukan jam HP. Soal karyawan = K3 dan SOP WHL, sebagian khusus peranmu.');
+    if (!k.angkaHtml) { k.label = 'Uji pengetahuan'; k.angkaHtml = '<b class="teks">Kuis safety</b>'; }
+    lapis(out, '', W.kepala(k), bawah);
   }
 
   /* ---------- soal ---------- */
   var T0 = 0; /* kuis-kirim-aman-30nov #3: jam HP saat permintaan dikirim; separuh waktu perjalanan dipotong dari hitung mundur */
-  function terimaSoal(h) { var rt = T0 ? Math.min(5000, Math.round((Date.now() - T0) / 2)) : 0; T0 = 0; SOAL = h; SOAL.batas = Date.now() + Math.max(0, (Number(h.sisaMs) || 0) - rt); JAWAB = null; gambarSoal(); mulaiTik(); }
+  function terimaSoal(h) { var rt = T0 ? Math.min(5000, Math.round((Date.now() - T0) / 2)) : 0; T0 = 0; SOAL = h; SOAL.batas = Date.now() + Math.max(0, (Number(h.sisaMs) || 0) - rt); JAWAB = null; gambarSoal(true); mulaiTik(); }
   function selesaiLayar(h) {
     berhenti(); SOAL = null; JAWAB = null;
     if (h.poin) { R.bunyi('achievement'); R.getar('sukses'); if (R.konfeti) R.konfeti(); } else if (h.skor) { R.bunyi('sukses'); R.getar('sukses'); } else { R.bunyi('gagal'); R.getar('gagal'); }
     if (KG()) KG().muat(null, true);
     var tj = h.kunciMuncul ? jamT(String(h.kunciMuncul).slice(11, 16)) : '';
-    lapis('<div class="kgKuisKp"><div class="atas"><span>SELESAI</span><span>' + esc(h.total || 5) + ' soal</span></div><h3>Skor kamu ' + esc(h.skor) + '/' + esc(h.total) + '</h3><p>' + esc(h.pesan || '') + '</p></div>'
-      + hasilHtml({ sudahJawab: true, skor: h.skor, total: h.total, poin: h.poin, sempurna: h.sempurna, urutan: h.urutan, detik: h.detik }, tj)
-      + '<button type="button" class="tUtama" data-ks="selesai" style="margin-top:12px">Selesai</button>');
+    lapis(hasilHtml({ sudahJawab: true, skor: h.skor, total: h.total, poin: h.poin, sempurna: h.sempurna, urutan: h.urutan, detik: h.detik }, tj) + (h.pesan ? B.ket(esc(h.pesan)) : ''), '',
+      W.kepala({ judul: 'Kuis selesai', kecil: 'Karyawan WHL', kembali: 'data-ks="tutup"', gambar: h.sempurna ? 'peringkat' : 'centang', ikon: 'centang', label: 'Skor kamu', angkaHtml: '<b>' + esc(h.skor) + '<i>dari ' + esc(h.total) + '</i></b>', ketHtml: esc(h.total || 5) + ' soal' }),
+      W.bawah([{ t: 'Selesai', attr: 'data-ks="selesai"' }]));
   }
   function mulai(id) {
     if (sibuk) return; sibuk = true; R.getar('sedang');
-    var b = lapisEl && lapisEl.querySelector('.kgMulai'); if (b) { b.disabled = true; b.innerHTML = '<span class="putar"></span> Membuka soal…'; }
+    var b = lapisEl && lapisEl.querySelector('[data-ks^="mulai:"]'); if (b) { b.disabled = true; b.innerHTML = '<span>Membuka soal…</span>'; }
     T0 = Date.now(); panggil('pusatKuisBuka', [id], 25000).then(function (h) {
       sibuk = false; if (!lapisEl) return;
       if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return; }
@@ -129,17 +129,15 @@
       terimaSoal(h);
     }, function (e) { sibuk = false; if (lapisEl) { R.bunyi('gagal'); lapis(gagalHtml((e && e.message) || 'Cek sinyal, lalu coba lagi.')); } });
   }
-  function gambarSoal() {
-    var h = SOAL, sisa = Math.max(0, h.batas - Date.now()), habis = sisa <= 0 && !JAWAB, j = JAWAB || {}, n = h.total || 5;
+  function gambarSoal(pertama) {
+    var h = SOAL, sisa = Math.max(0, h.batas - Date.now()), habis = sisa <= 0 && !JAWAB, j = JAWAB || {}, n = h.total || 5, atasnya = '';
     var kls = function (i) { return j.dipilih === i ? ' dipilih' : (j.dipilih != null || habis ? ' redup' : ''); };
-    var out = '<div class="kgKuisKp soal' + (sisa <= 10000 && !JAWAB ? ' genting' : '') + '"><div class="atas"><span>SOAL ' + esc(h.nomor) + '/' + esc(n) + ' · ' + esc(String(h.topik || 'SAFETY').toUpperCase()) + '</span><span class="kgDetik">⏱ <b id="ksDetik">' + Math.ceil(sisa / 1000) + '</b> dtk</span></div>'
-      + '<h3>' + esc(h.soal) + '</h3><div class="kgWaktu"><i id="ksWaktuBar" style="width:' + (sisa / ((h.batasDetik || 30) * 10)).toFixed(1) + '%"></i></div>' + titik(n, h.nomor - 1, h.nomor) + '</div>'
-      + (h.pilihan || []).map(function (p, i) { return '<button type="button" class="kgOpsi' + kls(i) + '" data-ks="jawab:' + i + '"' + (j.dipilih != null || habis ? ' disabled' : '') + '><span class="h">' + 'ABCD'.charAt(i) + '</span><span>' + esc(p) + '</span></button>'; }).join('');
-    if (j.kirim) out += '<div class="kgHasil tunggu"><span class="putar"></span><div><b>Mengirim jawaban…</b><small>Jangan tutup layar ini.</small></div></div>';
-    else if (j.galat) out += '<div class="kgHasil salah"><span class="ik">!</span><div><b>Jawaban belum terkirim</b><small>' + esc(j.galat) + '</small><button type="button" class="tKecil" data-ks="kirimUlang" style="margin-top:8px">Kirim ulang jawaban</button></div></div>';
-    else if (habis) out += '<div class="kgHasil tunggu"><span class="putar"></span><div><b>Waktu habis</b><small>Lanjut ke soal berikutnya…</small></div></div>';
-    else out += '<div class="kecil" style="margin:10px 4px;text-align:center">' + (catatan ? esc(catatan) + ' ' : '') + 'Pilih satu jawaban. Sekali pilih langsung terkirim.</div>';
-    lapis(out, 'Karyawan · Sesi ' + jamT(String(h.sesiId || '').slice(12, 14)) + '.00');
+    if (j.kirim) atasnya = B.hasil('tunggu', '', 'Mengirim jawaban…', 'Jangan tutup layar ini.');
+    else if (j.galat) atasnya = B.hasil('salah', 'insiden', 'Jawaban belum terkirim', esc(j.galat), '<button type="button" data-ks="kirimUlang">Kirim ulang jawaban</button>');
+    else if (habis) atasnya = B.hasil('tunggu', 'jam', 'Waktu habis', 'Lanjut ke soal berikutnya…');
+    var out = atasnya + (h.pilihan || []).map(function (p, i) { return B.opsi(kls(i) + (pertama ? ' baru' : ''), 'ABCD'.charAt(i), esc(p), 'data-ks="jawab:' + i + '"', j.dipilih != null || habis); }).join('')
+      + (atasnya ? '' : B.ket((catatan ? esc(catatan) + ' ' : '') + 'Pilih satu jawaban. Sekali pilih langsung terkirim.'));
+    lapis(out, '', B.kepalaSoal({ sub: 'Sesi ' + jamT(String(h.sesiId || '').slice(12, 14)) + '.00 · soal ' + h.nomor + ' dari ' + n, topik: String(h.topik || 'Safety'), soal: h.soal, sisa: sisa, batas: h.batasDetik, idDetik: 'ksDetik', idBar: 'ksWaktuBar', genting: sisa <= 10000 && !JAWAB, tutup: 'data-ks="tutup"', isiHtml: titik(n, h.nomor - 1, h.nomor) }));
   }
   function mulaiTik() {
     berhenti();
@@ -147,7 +145,7 @@
       if (!lapisEl || !SOAL) { berhenti(); return; }
       var sisa = Math.max(0, SOAL.batas - Date.now()), el = document.getElementById('ksDetik'), bar = document.getElementById('ksWaktuBar');
       if (el) el.textContent = Math.ceil(sisa / 1000); if (bar) bar.style.width = (sisa / ((SOAL.batasDetik || 30) * 10)).toFixed(1) + '%';
-      var kp = lapisEl.querySelector('.kgKuisKp'); if (kp && !JAWAB) kp.classList.toggle('genting', sisa <= 10000);
+      var kp = lapisEl.querySelector('.kqKp'); if (kp && !JAWAB) kp.classList.toggle('genting', sisa <= 10000);
       if (sisa <= 0 && !JAWAB) { berhenti(); R.bunyi('gagal'); R.getar('gagal'); gambarSoal(); var id = SOAL.sesiId; setTimeout(function () { if (lapisEl && SOAL && SOAL.sesiId === id && !JAWAB) mulai(id); }, 3600); } /* > 3 dtk toleransi server -> server mencatat "T" & memberi soal berikut */
     }, 200);
   }
@@ -164,7 +162,7 @@
       if (!h || h.ok === false) { JAWAB.galat = (h && h.pesan) || 'Server menolak.'; R.bunyi('gagal'); gambarSoal(); return; }
       if (h.selesai) { selesaiLayar(h); return; }
       if (h.sudah) { buka(); return; }
-      if (h.lanjut || h.ulang) { R.bunyi('ketuk'); catatan = h.terlambatTadi ? 'Jawaban tadi lewat 30 detik (tidak dihitung).' : 'Jawaban soal ' + s0.nomor + ' tercatat ✓'; terimaSoal(h); return; }
+      if (h.lanjut || h.ulang) { R.bunyi('ketuk'); catatan = h.terlambatTadi ? 'Jawaban tadi lewat 30 detik (tidak dihitung).' : 'Jawaban soal ' + s0.nomor + ' tercatat.'; terimaSoal(h); return; }
       buka();
     }, function (e) { if (!JAWAB) return; JAWAB.kirim = false; JAWAB.galat = (e && e.message) || 'Sinyal putus.'; R.bunyi('gagal'); gambarSoal(); });
   }
