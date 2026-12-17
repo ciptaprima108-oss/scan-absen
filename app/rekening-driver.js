@@ -9,7 +9,7 @@
  */
 (function () {
   'use strict';
-  var API = window.WHL_API, R = window.WHL_RASA || {};
+  var API = window.WHL_API, R = window.WHL_RASA || {}, W = window.WHL_3D, SUK = null, KLIK = null, AT = 0;
   var CTX = null, el = null, layar = '', urut = 0, selesai = null;
   var D = null, memuat = false, galat = '', F = { tab: 'belum', cari: '' };
   var ISI = null;    /* {p, rek, atas, langkah, kirim, galat, setuju, perlu} */
@@ -32,35 +32,51 @@
 
   function gaya() {
     if (document.getElementById('rkdGaya')) return; var s = document.createElement('style'); s.id = 'rkdGaya';
-    s.textContent = '.rkdBrs{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--garis);border-radius:14px;padding:11px 12px;margin-bottom:8px;color:var(--teks);min-height:58px;box-sizing:border-box}'
-      + '.rkdBrs .i{flex:1;min-width:0}.rkdBrs .n{font-weight:900;font-size:14.5px;line-height:1.25;display:block}.rkdBrs .k{display:block;font-size:12px;color:var(--redup);font-weight:700;margin-top:2px;line-height:1.4}.rkdBrs .a{flex:none;font-size:13px;font-weight:900;color:var(--utama)}'
-      + '.rkdBrs .a.rd{color:var(--redup)}.rkdBrs input{width:24px;height:24px;flex:none}.rkdAng{font-size:30px;font-weight:900;letter-spacing:2px;text-align:center;margin:10px 0 4px;font-family:Consolas,"Roboto Mono",monospace}'
-      + '.rkdKtk{background:var(--panel);border:1px solid var(--garis);border-radius:16px;padding:14px;margin-bottom:10px;font-size:14px;line-height:1.5}.rkdKtk ol{margin:6px 0 0 20px;padding:0}.rkdKtk ol li{margin:3px 0}.rkdDua{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rkdDua button{min-height:50px;margin:0;font-size:15px}'
-      + '.rkdTmp{width:100%;box-sizing:border-box;min-height:150px;font-size:14px!important;font-family:Consolas,"Roboto Mono",monospace;white-space:pre;overflow:auto}.rkdSem{opacity:.6}';
+    s.textContent = '.rkdA{flex:none;display:flex;align-items:center;gap:2px;font-weight:800;font-size:14px;color:var(--w3-tt)}.rkdA .w3-ik{width:20px;height:20px}.rkdA.rd{color:var(--w3-rd);font-size:12.5px;max-width:92px;text-align:right}.rkdSem{opacity:.62}label.w3-baris{cursor:pointer}.rkdLapis .w3-baris .tx b,.rkdLapis .w3-baris .tx small{white-space:normal;overflow:visible;-webkit-line-clamp:none;overflow-wrap:anywhere}'
+      + '.rkdLapis input[type=checkbox]{width:26px;height:26px;flex:none;margin:0;accent-color:var(--w3-u2)}.rkdYa{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px}.rkdAng{font-size:31px;font-weight:800;letter-spacing:2px;text-align:center;margin:14px 0 4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.rkdTg{text-align:center;font-size:15px;margin-bottom:14px}'
+      + '.rkdJ{display:block;font-size:17px;font-weight:800;margin:0 0 8px}.rkdJ2{display:flex;justify-content:space-between;margin:20px 4px 10px;font-size:16px;font-weight:800}.rkdJ2 small{font-size:13px;color:var(--w3-rd)}.rkdKt{font-size:14px;line-height:1.5}.rkdKt ol{margin:6px 0 0 20px;padding:0}.rkdKt li{margin:4px 0}.rkdRd{color:var(--w3-rd);font-weight:600;font-size:13.5px;line-height:1.45}'
+      + '.rkdLapis .w3-isian.rkdTmp{min-height:190px;font-size:14px;font-family:Consolas,"Roboto Mono",monospace;white-space:pre;overflow:auto}.rkdLapis .w3-isian.rkdNo{font-size:24px;font-weight:800;letter-spacing:1.5px;font-variant-numeric:tabular-nums}.rkdLapis .kapital{text-transform:uppercase}.rkdCr{position:relative;margin-bottom:14px}.rkdCr .w3-isian{padding-left:48px;border-radius:20px}.rkdCr .w3-ik{position:absolute;left:15px;top:15px;width:22px;height:22px;color:var(--w3-rd);pointer-events:none}.rkdLapis .w3-kotak .w3-utama{width:100%;margin-top:14px}.rkdDua{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px}.rkdDua>*{margin:0!important;width:auto!important}.rkdSt{flex:none;max-width:118px;padding:0 10px!important;font-size:13px!important;line-height:1.25}';
     document.head.appendChild(s);
+  }
+  /** gambar ulang layar. nama sama = tempat gulir tetap; tingkat naik = gerak maju, turun = mundur; arahTab +1/-1 = putar isi tab */
+  function pasang(d, nama, tingkat, h, dari, arahTab) {
+    var g = d.querySelector('.w3-gulir'), y = g ? g.scrollTop : 0, L = d._lay, fn = function () { d.innerHTML = h; };
+    if (!L) fn(); else if (arahTab) W.pindahTab(d, fn, arahTab); else W.ganti(d, fn, { arah: L.n === nama || L.t === tingkat ? 'diam' : tingkat > L.t ? 'maju' : 'mundur', dari: dari });
+    g = d.querySelector('.w3-gulir'); if (g && L && L.n === nama) g.scrollTop = y; else if (g && L && L.t === 9) g.scrollTop = 0;
+    d._lay = { n: nama, t: tingkat }; W.paralaks(d);
   }
   function lapis() {
     if (el && !document.body.contains(el)) el = null;
     if (!el) {
-      gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis kryLapis rkdLapis'; document.body.appendChild(el);
+      gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis rkdLapis w3-layar'; document.body.appendChild(el);
       requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
       el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ubah); el.addEventListener('focusout', keluar, true);
     }
-    var g = el.querySelector('.ksnIsi'), y = g && el._l === layar ? g.scrollTop : 0; el._l = layar;
-    var J = { rek: ['Data karyawan', 'Rekening driver PT WHL'], isi: ['Rekening driver', ISI ? ISI.p.nama : ''], tempel: ['Rekening driver', 'Tempel dari Excel'], vendor: ['Khusus Reza · Fanza · Rike', 'Daftar vendor'] }[layar];
-    el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-r="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(J[0]) + '<b>' + esc(J[1]) + '</b></div></div><div class="ksnIsi">' + (layar === 'rek' ? hRek() : layar === 'isi' ? hIsi() : layar === 'tempel' ? hTempel() : hVendor()) + '</div>';
-    var g2 = el.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
+    var dari = KLIK, at = AT; KLIK = null; AT = 0;
+    if (layar === 'sukses') { if (el._lay && el._lay.n === 'sukses') return; pasang(el, 'sukses', 9, W.sukses(SUK)); W.rayakan(el); return; }
+    var o = { kembali: 'data-r="kembali" data-w3-kembali' }, isi, bawah = [], p;
+    if (layar === 'rek') {
+      p = D && D.aktif ? Math.round(100 * D.ada / D.aktif) : 0; o.kecil = 'Data karyawan'; o.judul = 'Rekening driver PT WHL'; o.label = 'Driver aktif yang sudah punya rekening'; o.angkaHtml = D ? '<b>' + D.ada + '<small> dari ' + D.aktif + '</small></b>' : '<b>-</b>'; if (D) o.ketHtml = p + '%, dipakai Input DO untuk bayar gaji'; o.gambar = 'kartuId'; o.ikon = 'kartuId'; isi = hRek(); if (D) bawah = [{ t: 'Tempel dari Excel', attr: 'data-r="tempel"' }];
+    } else if (layar === 'isi') {
+      o.kecil = 'Rekening driver'; o.judul = ISI.p.nama; o.pendek = 1; isi = hIsi(); bawah = ISI.langkah === 1 ? [{ t: 'Lanjut, cek ulang', attr: 'data-r="lanjut"' }] : [{ t: 'Ubah', jenis: 'kedua', attr: 'data-r="kembali"', mati: ISI.kirim }, { t: ISI.kirim ? 'Menyimpan' : 'Benar, simpan', attr: 'data-r="simpan"', mati: !!(ISI.kirim || (ISI.perlu && !ISI.setuju)) }];
+    } else if (layar === 'tempel') {
+      o.kecil = 'Rekening driver'; o.judul = 'Tempel dari Excel'; o.pendek = 1; isi = hTempel(); p = T.hasil ? jmlTempel() : 0;
+      bawah = !T.hasil ? [{ t: T.kirim ? 'Memeriksa' : 'Periksa (belum menyimpan)', attr: 'data-r="periksa"', mati: !!T.kirim }] : [{ t: T.beres ? 'Selesai' : T.kirim ? 'Menyimpan' : 'Simpan ' + p + ' rekening', attr: 'data-r="' + (T.beres ? 'kembali' : 'kirimTempel') + '"', mati: !!(T.kirim || (!T.beres && !p)) }];
+    } else { o.kecil = 'Khusus Reza · Fanza · Rike'; o.judul = 'Daftar vendor'; o.label = 'Muncul di form dan App'; o.angkaHtml = V ? '<b>' + V.aktif.length + '<small> vendor</small></b>' : '<b>-</b>'; o.gambar = 'katalog'; o.ikon = 'gudang'; isi = hVendor(); }
+    pasang(el, layar + (layar === 'isi' ? ISI.langkah : layar === 'tempel' && T.hasil ? 2 : ''), layar === 'rek' || layar === 'vendor' ? 0 : layar === 'isi' ? ISI.langkah : T.hasil ? 2 : 1, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (o.pendek ? '' : ' w3-naik') + '">' + isi + '</main></div>' + (bawah.length ? W.bawah(bawah) : ''), dari, at);
   }
+  function kotak(h) { return '<div class="w3-kotak" data-w3u>' + h + '</div>'; }
   function tutup() { if (!el) return; var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); D = null; ISI = null; T = null; V = null; VF = { nama: '', cek: null, kirim: false, galat: '', yakin: '' }; if (selesai) { var f = selesai; selesai = null; f(); } }
   function kembali() {
     if (!el) return false;
+    if (layar === 'sukses') { layar = 'rek'; lapis(); return true; }
     if (layar === 'isi') { if (ISI && ISI.langkah === 2 && !ISI.kirim) ISI.langkah = 1; else { ISI = null; layar = 'rek'; } lapis(); return true; }
     if (layar === 'tempel') { if (T && T.hasil && !T.beres && !T.kirim) { T.hasil = null; } else { T = null; layar = 'rek'; muat(); } lapis(); return true; }
     if (layar === 'vendor' && VF.cek && !VF.kirim) { VF.cek = null; lapis(); return true; }
     tutup(); return true;
   }
   function habis(h) { if (h && h.login === false && CTX && CTX.sesiHabis) CTX.sesiHabis(); }
-  function muatKosong(teks, aksi) { return memuat ? '<div class="kbKosong"><span class="putar"></span> Memuat…</div>' : '<div class="kbKosong">' + esc(galat || teks) + '<br><br><button type="button" class="tUtama" data-r="' + aksi + '">Coba lagi</button></div>'; }
+  function muatKosong(teks, aksi) { return memuat ? W.memuat(4) : W.gagal({ ket: galat || teks, tombol: { t: 'Coba lagi', attr: 'data-r="' + aksi + '"' } }); }
 
   /* ---------- 1. REKENING ---------- */
   function buka(ctx, sesudah) { CTX = ctx || CTX; selesai = sesudah || null; layar = 'rek'; F = { tab: 'belum', cari: '' }; lapis(); muat(); }
@@ -71,39 +87,33 @@
   }
   function hDaftar() {
     var q = F.cari.trim().toUpperCase(), L = D.orang.filter(function (p) { return (F.tab === 'belum' ? !p.rek : !!p.rek) && (!q || [p.nama, p.id, p.lambung].join(' ').toUpperCase().indexOf(q) >= 0); });
-    if (!L.length) return '<div class="kbKosong">' + (q ? 'Tidak ada yang cocok.' : F.tab === 'belum' ? 'Semua driver PT WHL sudah punya rekening.' : 'Belum ada rekening yang terisi.') + '</div>';
-    return L.map(function (p) { return '<button type="button" class="rkdBrs' + (p.non ? ' rkdSem' : '') + '" data-r="isi:' + esc(p.id) + '"><span class="i"><span class="n">' + esc(p.nama) + '</span><span class="k">' + esc(p.id + (p.lambung ? ' · ' + p.lambung : '') + (p.non ? ' · NONAKTIF' : '')) + (p.rek ? '<br>BCA ' + esc(p.rek) + (p.atas ? ' · a.n. ' + esc(p.atas) : '') : '') + '</span></span><span class="a">' + (p.rek ? 'Ganti' : 'Isi') + ' ›</span></button>'; }).join('');
+    if (!L.length) return W.kosong({ gambar: 'kartuId', ikon: 'kartuId', judul: q ? 'Tidak ada yang cocok' : F.tab === 'belum' ? 'Semua sudah punya rekening' : 'Belum ada yang terisi', ket: q ? 'Cek ejaan nama, ID, atau lambung.' : '' });
+    return '<div class="w3-kisi">' + L.map(function (p) { var b = W.baris({ attr: 'data-r="isi:' + esc(p.id) + '"', nama: p.nama, ket: p.id + (p.lambung ? ' · ' + p.lambung : '') + (p.non ? ' · NONAKTIF' : '') + (p.rek ? ' · BCA ' + p.rek + (p.atas ? ' a.n. ' + p.atas : '') : ''), kananHtml: '<span class="rkdA">' + (p.rek ? 'Ganti' : 'Isi') + W.ikon('kanan') + '</span>' }); return p.non ? b.replace('class="w3-baris"', 'class="w3-baris rkdSem"') : b; }).join('') + '</div>';
   }
   function hRek() {
     if (!D) return muatKosong('Belum termuat.', 'muat');
-    var b = D.orang.filter(function (p) { return !p.rek; }).length, persen = D.aktif ? Math.round(100 * D.ada / D.aktif) : 0;
-    return '<div class="kbProg"><small>Driver aktif yang sudah punya rekening</small><div><b class="ag">' + D.ada + '/' + D.aktif + '</b> <small>(' + persen + '%)</small></div><div class="bar"><i style="width:' + persen + '%"></i></div><div class="ket">Dipakai Input DO untuk bayar gaji. Driver vendor tidak ada di sini.</div></div>'
-      + '<button type="button" class="tUtama kbBaru" data-r="tempel">📋 Tempel dari Excel</button>'
-      + '<div class="kbSeg"><button type="button" data-r="tab:belum" class="' + (F.tab === 'belum' ? 'on' : '') + '">Belum ada rekening · ' + b + '</button><button type="button" data-r="tab:ada" class="' + (F.tab === 'ada' ? 'on' : '') + '">Sudah ada · ' + (D.orang.length - b) + '</button></div>'
-      + '<div class="kbCari"><input id="rkdCari" class="isian" type="search" placeholder="Cari nama, ID, lambung…" value="' + esc(F.cari) + '" autocomplete="off"></div><div id="rkdDaftar">' + hDaftar() + '</div>';
+    var b = D.orang.filter(function (p) { return !p.rek; }).length;
+    return W.tab([{ t: 'Belum ada', n: b || '', attr: 'data-r="tab:belum"' }, { t: 'Sudah ada', n: D.orang.length - b || '', attr: 'data-r="tab:ada"' }], F.tab === 'belum' ? 0 : 1)
+      + '<div class="rkdCr">' + W.ikon('cari') + '<input id="rkdCari" class="w3-isian" type="search" aria-label="Cari driver" placeholder="Cari nama, ID, lambung" value="' + esc(F.cari) + '" autocomplete="off"></div><div class="w3-kubus"><div id="rkdDaftar">' + hDaftar() + '</div></div><p class="rkdRd" style="margin:14px 4px">Driver vendor tidak ada di sini.</p>';
   }
   function hIsi() {
-    var p = ISI.p, n = ISI.rek.replace(/\D/g, ''), h = '<div class="kbF">';
+    var p = ISI.p, n = ISI.rek.replace(/\D/g, ''), h = W.langkah(ISI.langkah - 1, ['Isi rekening', 'Cek ulang']);
     if (ISI.langkah === 1) {
-      h += '<div class="kbIdBaru"><b>' + esc(p.nama) + '</b><br>' + esc(p.id + (p.lambung ? ' · ' + p.lambung : '')) + (p.rek ? '<br>Rekening sekarang: BCA ' + esc(p.rek) + (p.atas ? ' a.n. ' + esc(p.atas) : '') : '') + '</div>'
-        + '<label>Bank</label><input class="isian" type="text" value="BCA" disabled>'
-        + '<label for="rkdRek">No rekening BCA (10 angka) <span class="wajib">*</span></label><input id="rkdRek" class="isian" type="text" inputmode="numeric" maxlength="16" autocomplete="off" value="' + esc(ISI.rek) + '">'
-        + '<label for="rkdAtas">Nama pemilik rekening</label><input id="rkdAtas" class="isian kapital" type="text" maxlength="60" autocomplete="off" value="' + esc(ISI.atas) + '">'
-        + (ISI.galat ? '<div class="kbGalat">' + esc(ISI.galat) + '</div>' : '') + '<div class="kbSimpan"><button type="button" class="tUtama" data-r="lanjut" style="margin:0">Lanjut, cek ulang</button></div>';
+      h += W.baris({ nama: p.nama, ket: p.id + (p.lambung ? ' · ' + p.lambung : '') + (p.rek ? ' · rekening sekarang BCA ' + p.rek + (p.atas ? ' a.n. ' + p.atas : '') : '') })
+        + kotak('<label class="w3-label" for="rkdRek" style="margin-top:0">No rekening BCA (10 angka)</label><input id="rkdRek" class="w3-isian rkdNo' + (ISI.galat ? ' salah' : '') + '" type="text" inputmode="numeric" maxlength="16" autocomplete="off" value="' + esc(ISI.rek) + '">'
+        + '<label class="w3-label" for="rkdAtas">Nama pemilik rekening</label><input id="rkdAtas" class="w3-isian kapital" type="text" maxlength="60" autocomplete="off" value="' + esc(ISI.atas) + '"><p class="rkdRd" style="margin:12px 2px 0">Bank selalu BCA.</p>');
     } else {
-      h += '<div class="rkdKtk">Cocokkan dengan buku rekening / ATM:<div class="rkdAng">' + esc(pisah(n)) + '</div><div style="text-align:center">BCA a.n. <b>' + esc(ISI.atas) + '</b></div><div class="kbRow" style="margin-top:10px"><span>Driver</span><b>' + esc(p.nama) + ' · ' + esc(p.id) + '</b></div>' + (p.rek ? '<div class="kbRow"><span>Rekening lama</span><b>' + esc(p.rek) + '</b></div>' : '') + '</div>'
-        + (ISI.perlu ? '<div class="kbKurang">' + esc(ISI.perlu) + '</div><label class="kbCent"><input type="checkbox" id="rkdSetuju"' + (ISI.setuju ? ' checked' : '') + '> Ya, pakai rekening ini</label>' : '')
-        + (ISI.galat ? '<div class="kbGalat">' + esc(ISI.galat) + '</div>' : '')
-        + '<div class="rkdDua"><button type="button" class="kbBtn2" data-r="kembali"' + (ISI.kirim ? ' disabled' : '') + '>Ubah</button><button type="button" class="tUtama" data-r="simpan"' + (ISI.kirim || (ISI.perlu && !ISI.setuju) ? ' disabled' : '') + '>' + (ISI.kirim ? 'Menyimpan…' : 'Benar, simpan') + '</button></div>';
+      h += kotak('<b class="rkdJ" style="text-align:center">Cocokkan dengan buku rekening atau ATM</b><div class="rkdAng">' + esc(pisah(n)) + '</div><div class="rkdTg">BCA a.n. <b>' + esc(ISI.atas) + '</b></div>' + W.struk([['Driver', esc(p.nama)], ['ID', esc(p.id)]].concat(p.rek ? [['Rekening lama', esc(p.rek)]] : [])))
+        + (ISI.perlu ? W.pesan('awas', 'Perlu persetujuanmu', esc(ISI.perlu), '<label class="rkdYa"><input type="checkbox" id="rkdSetuju"' + (ISI.setuju ? ' checked' : '') + '> Ya, pakai rekening ini</label>') : '');
     }
-    return h + '</div>';
+    return h + (ISI.galat ? W.pesan('salah', ISI.galat) : '');
   }
   function cekNomor(t) { var n = String(t || '').replace(/[\s.\-]/g, ''); if (!n) return 'No rekening belum diisi.'; if (!/^\d+$/.test(n)) return 'No rekening cuma boleh angka.'; return n.length === 10 ? '' : 'No rekening BCA harus 10 angka (sekarang ' + n.length + '). Nol di depan ikut ditulis.'; }
   function simpan() {
     var I = ISI; if (!I || I.kirim) return; I.kirim = true; I.galat = ''; lapis();
     panggil('pusatRekening', 'simpan', { id: I.p.id, noRek: I.rek.replace(/\D/g, ''), namaRek: I.atas, setuju: !!I.setuju, lama: I.lama || '' }).then(function (h) {
       I.kirim = false;
-      if (h && h.ok) { if (R.bunyi) R.bunyi('sukses'); roti(h.pesan); ISI = null; layar = 'rek'; D.orang.forEach(function (p) { if (p.id === h.id) { if (!p.rek && !p.non) D.ada++; p.rek = h.rek; p.atas = h.atas; } }); if (el) lapis(); return; }
+      if (h && h.ok) { if (R.bunyi) R.bunyi('sukses'); SUK = { judul: 'Rekening tersimpan', nama: I.p.nama, ket: I.p.id + (I.p.lambung ? ' · ' + I.p.lambung : ''), rinci: [['Bank', 'BCA'], ['No rekening', esc(h.rek)], ['Atas nama', esc(h.atas)]], tombolHtml: h.pesan ? '<p class="rkdTg" style="position:relative;margin-top:14px">' + esc(h.pesan) + '</p>' : '', bawah: [{ t: 'Kembali ke daftar', attr: 'data-r="kembali" data-w3-kembali' }] }; ISI = null; layar = 'sukses'; D.orang.forEach(function (p) { if (p.id === h.id) { if (!p.rek && !p.non) D.ada++; p.rek = h.rek; p.atas = h.atas; } }); if (el) lapis(); return; }
       if (h && h.perluSetuju) { I.perlu = h.pesan; I.lama = h.lama; I.setuju = false; } else I.galat = (h && h.pesan) || 'Gagal simpan.'; habis(h); if (el && ISI === I) lapis();
     }).catch(function (e) { I.kirim = false; I.galat = ((e && e.message) || 'Sinyal putus.') + ' Belum pasti tersimpan, cek daftarnya dulu.'; if (el && ISI === I) lapis(); });
   }
@@ -133,21 +143,20 @@
   }
   var KEL = [['SIAP', 'Siap disimpan', ['BARU']], ['CENTANG', 'Perlu kamu centang', ['BEDA', 'CEK']], ['SALAH', 'Tidak bisa disimpan', ['NOMOR_SALAH', 'DOBEL', 'NIK_TIDAK_ADA', 'VENDOR', 'BUKAN_DRIVER']], ['JADI', 'Tersimpan', ['TERSIMPAN']], ['SAMA', 'Sudah ada, tidak diubah', ['SAMA']]];
   var CAP = { BARU: 'Cocok', BEDA: 'Sudah ada rekening berbeda', CEK: 'Perlu dicek', NOMOR_SALAH: 'Nomor tidak sah', DOBEL: 'Dobel di tempelan', NIK_TIDAK_ADA: 'NIK tidak ketemu', VENDOR: 'Driver vendor', BUKAN_DRIVER: 'Bukan driver', TERSIMPAN: 'Tersimpan', SAMA: 'Sama' };
+  function jmlTempel() { return T.hasil.filter(function (b) { return b.status === 'BARU'; }).length + Object.keys(T.setuju).length; }
   function hTempel() {
-    if (!T.hasil) return '<div class="rkdKtk"><b>Cara menempel</b><ol><li>Buka file Excel rekening, tab <b>SIAP TEMPEL</b>.</li><li>Blok semua barisnya termasuk judul kolom, lalu salin.</li><li>Tempel di kotak ini, tekan <b>Periksa</b>.</li></ol></div>'
-      + '<textarea id="rkdTeks" class="isian rkdTmp" placeholder="NIK   Nama   Bank   No Rekening   Nama Rekening" spellcheck="false" autocomplete="off">' + esc(T.teks) + '</textarea>'
-      + (T.galat ? '<div class="kbGalat">' + esc(T.galat) + '</div>' : '') + '<div class="kbSimpan"><button type="button" class="tUtama" data-r="periksa" style="margin:0"' + (T.kirim ? ' disabled' : '') + '>' + (T.kirim ? 'Memeriksa…' : 'Periksa (belum menyimpan)') + '</button></div>';
-    var n = { SIAP: 0, CENTANG: 0 }, h = '';
+    var g = T.galat ? W.pesan('salah', T.galat) : '';
+    if (!T.hasil) return kotak('<div class="rkdKt"><b class="rkdJ">Cara menempel</b><ol><li>Buka file Excel rekening, tab <b>SIAP TEMPEL</b>.</li><li>Blok semua barisnya termasuk judul kolom, lalu salin.</li><li>Tempel di kotak ini, tekan <b>Periksa</b>.</li></ol></div>')
+      + g + '<textarea id="rkdTeks" class="w3-isian rkdTmp" aria-label="Tempelan dari Excel" placeholder="NIK   Nama   Bank   No Rekening   Nama Rekening" spellcheck="false" autocomplete="off">' + esc(T.teks) + '</textarea>';
+    var h = '';
     KEL.forEach(function (k) {
-      var L = T.hasil.filter(function (b) { return k[2].indexOf(b.status) >= 0; }); n[k[0]] = L.length; if (!L.length) return;
-      h += '<div class="kbH2">' + k[1] + ' · ' + L.length + '</div>' + L.map(function (b) {
-        var isi = '<span class="i"><span class="n">' + esc(b.nama || '(tanpa nama)') + '</span><span class="k">' + esc(b.nik || 'tanpa NIK') + (b.baru ? ' · BCA ' + esc(b.baru) + (b.atas ? ' a.n. ' + esc(b.atas) : '') : '') + (b.status === 'BARU' || b.status === 'TERSIMPAN' ? '' : '<br>' + esc(b.pesan)) + '</span></span><span class="a rd">' + esc(CAP[b.status] || b.status) + '</span>';
-        return b.centang && !T.beres ? '<label class="rkdBrs"><input type="checkbox" data-c="' + esc(b.nik) + '"' + (b.nik in T.setuju ? ' checked' : '') + '>' + isi + '</label>' : '<div class="rkdBrs">' + isi + '</div>';
-      }).join('');
+      var L = T.hasil.filter(function (b) { return k[2].indexOf(b.status) >= 0; }); if (!L.length) return;
+      h += '<div class="rkdJ2"><span>' + k[1] + '</span><small>' + L.length + ' orang</small></div><div class="w3-kisi">' + L.map(function (b) {
+        var isi = '<span class="tx"><b>' + esc(b.nama || '(tanpa nama)') + '</b><small>' + esc(b.nik || 'tanpa NIK') + (b.baru ? ' · BCA ' + esc(b.baru) + (b.atas ? ' a.n. ' + esc(b.atas) : '') : '') + (b.status === 'BARU' || b.status === 'TERSIMPAN' ? '' : '<br>' + esc(b.pesan)) + '</small></span><span class="rkdA rd">' + esc(CAP[b.status] || b.status) + '</span>';
+        return b.centang && !T.beres ? '<label class="w3-baris" data-w3u><input type="checkbox" data-c="' + esc(b.nik) + '"' + (b.nik in T.setuju ? ' checked' : '') + '>' + isi + '</label>' : '<div class="w3-baris" data-w3u>' + W.foto(b.nama || '?') + isi + '</div>';
+      }).join('') + '</div>';
     });
-    var jml = n.SIAP + Object.keys(T.setuju).length;
-    return '<div class="rkdKtk">' + (T.beres ? '<b>' + esc(T.beres) + '</b>' : '<b>Belum ada yang disimpan.</b> Cek daftar di bawah. Yang sudah punya rekening berbeda tidak diganti kecuali kamu centang.') + '</div>' + h + (T.galat ? '<div class="kbGalat">' + esc(T.galat) + '</div>' : '')
-      + '<div class="kbSimpan"><button type="button" class="tUtama" data-r="' + (T.beres ? 'kembali' : 'kirimTempel') + '" style="margin:0"' + (T.kirim || (!T.beres && !jml) ? ' disabled' : '') + '>' + (T.beres ? 'Selesai' : T.kirim ? 'Menyimpan…' : 'Simpan ' + jml + ' rekening') + '</button></div>';
+    return (T.beres ? W.pesan('baik', T.beres) : W.pesan('awas', 'Belum ada yang disimpan', 'Cek daftar di bawah. Yang sudah punya rekening berbeda tidak diganti kecuali kamu centang.')) + h + g;
   }
   function kirimTempel(aksi) {
     var X = T; if (!X || X.kirim) return;
@@ -168,14 +177,14 @@
   }
   function hVendor() {
     if (!V) return muatKosong('Belum termuat.', 'muatVendor');
-    var h = V.basi ? '<div class="kbKurang">Sheet vendor sedang tidak terbaca. Ini daftar terakhir yang tersimpan.</div>' : '';
-    if (VF.cek) h += '<div class="rkdKtk">Tambah vendor ini?<div class="rkdAng" style="letter-spacing:0;font-family:inherit;font-size:24px">' + esc(VF.cek.nama) + '</div>' + (VF.cek.mirip.length ? '<div class="kbKurang" style="margin:8px 0 0">Mirip dengan yang sudah ada: <b>' + esc(VF.cek.mirip.join(', ')) + '</b>. Pastikan bukan salah ketik.</div>' : '') + '<div class="rkdDua"><button type="button" class="kbBtn2" data-r="vBatal"' + (VF.kirim ? ' disabled' : '') + '>Batal</button><button type="button" class="tUtama" data-r="vYa"' + (VF.kirim ? ' disabled' : '') + '>' + (VF.kirim ? 'Menyimpan…' : 'Ya, tambah') + '</button></div></div>';
-    else h += '<div class="rkdKtk kbF"><label for="rkdVendor" style="margin-top:0">Vendor baru (tanpa PT)</label><input id="rkdVendor" class="isian kapital" type="text" maxlength="40" autocomplete="off" value="' + esc(VF.nama) + '"><button type="button" class="tUtama" data-r="vTambah" style="min-height:50px;margin-top:10px"' + (VF.kirim ? ' disabled' : '') + '>' + (VF.kirim ? 'Memeriksa…' : 'Tambah') + '</button></div>';
-    if (VF.galat) h += '<div class="kbGalat" style="margin:0 0 10px">' + esc(VF.galat) + '</div>';
-    return h + '<div class="kbH2">Muncul di form & App · ' + V.aktif.length + '</div>' + V.vendor.slice().sort(function (a, b) { return a.sembunyi === b.sembunyi ? 0 : a.sembunyi ? 1 : -1; }).map(function (v) {
-      var y = VF.yakin === v.nama;
-      return '<div class="rkdBrs' + (v.sembunyi ? ' rkdSem' : '') + '"><span class="i"><span class="n">' + esc(v.nama) + '</span><span class="k">' + esc(v.sembunyi ? 'Disembunyikan' + (v.ubahOleh ? ' ' + v.ubahOleh + ' · ' + v.ubah : '') : v.oleh ? v.oleh + ' · ' + v.kapan : 'Bawaan form') + '</span></span><button type="button" class="kbBtn2" style="flex:none" data-r="' + (v.sembunyi ? 'vTampil:' : 'vSembunyi:') + esc(v.nama) + '"' + (VF.kirim ? ' disabled' : '') + '>' + (v.sembunyi ? 'Tampilkan' : y ? 'Yakin? Ketuk lagi' : 'Sembunyikan') + '</button></div>';
-    }).join('');
+    var h = V.basi ? W.pesan('awas', 'Sheet vendor sedang tidak terbaca', 'Ini daftar terakhir yang tersimpan.') : '';
+    if (VF.cek) h += kotak('<b class="rkdJ" style="text-align:center">Tambah vendor ini?</b><div class="rkdAng" style="letter-spacing:0;font-size:25px;margin-bottom:12px">' + esc(VF.cek.nama) + '</div>' + (VF.cek.mirip.length ? W.pesan('awas', 'Mirip dengan yang sudah ada', '<b>' + esc(VF.cek.mirip.join(', ')) + '</b>. Pastikan bukan salah ketik.') : '') + '<div class="rkdDua"><button type="button" class="w3-kedua" data-r="vBatal"' + (VF.kirim ? ' disabled' : '') + '>Batal</button><button type="button" class="w3-utama" data-r="vYa"' + (VF.kirim ? ' disabled' : '') + '>' + (VF.kirim ? 'Menyimpan' : 'Ya, tambah') + '</button></div>');
+    else h += kotak('<label class="w3-label" for="rkdVendor" style="margin-top:0">Vendor baru (tanpa PT)</label><input id="rkdVendor" class="w3-isian kapital" type="text" maxlength="40" autocomplete="off" value="' + esc(VF.nama) + '"><button type="button" class="w3-utama" data-r="vTambah"' + (VF.kirim ? ' disabled' : '') + '>' + (VF.kirim ? 'Memeriksa' : 'Tambah') + '</button>');
+    if (VF.galat) h += W.pesan('salah', VF.galat);
+    return h + '<div class="rkdJ2"><span>Semua vendor</span><small>' + V.vendor.length + ' nama</small></div><div class="w3-kisi">' + V.vendor.slice().sort(function (a, b) { return a.sembunyi === b.sembunyi ? 0 : a.sembunyi ? 1 : -1; }).map(function (v) {
+      var y = VF.yakin === v.nama, b = W.baris({ nama: v.nama, ket: v.sembunyi ? 'Disembunyikan' + (v.ubahOleh ? ' ' + v.ubahOleh + ' · ' + v.ubah : '') : v.oleh ? v.oleh + ' · ' + v.kapan : 'Bawaan form', kananHtml: '<button type="button" class="w3-kecilT rkdSt" data-r="' + (v.sembunyi ? 'vTampil:' : 'vSembunyi:') + esc(v.nama) + '"' + (VF.kirim ? ' disabled' : '') + '>' + (v.sembunyi ? 'Tampilkan' : y ? 'Yakin? Ketuk lagi' : 'Sembunyikan') + '</button>' });
+      return v.sembunyi ? b.replace('class="w3-baris"', 'class="w3-baris rkdSem"') : b;
+    }).join('') + '</div>';
   }
   function kirimVendor(aksi, data) {
     if (VF.kirim) return; VF.kirim = true; VF.galat = ''; VF.yakin = ''; lapis();
@@ -192,8 +201,8 @@
   function klik(ev) {
     var b = ev.target.closest('[data-r]'); if (!b || b.disabled) return; var a = b.getAttribute('data-r'), i = a.indexOf(':'), n = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
     if (n === 'kembali') kembali(); else if (n === 'muat') muat(); else if (n === 'muatVendor') muatVendor();
-    else if (n === 'tab') { F.tab = v; lapis(); }
-    else if (n === 'isi') { var p = D && D.orang.filter(function (x) { return x.id === v; })[0]; if (p) { ISI = { p: p, rek: '', atas: p.atas || p.nama, langkah: 1, galat: '' }; layar = 'isi'; lapis(); } }
+    else if (n === 'tab') { if (F.tab === v) return; AT = v === 'ada' ? 1 : -1; F.tab = v; lapis(); }
+    else if (n === 'isi') { var p = D && D.orang.filter(function (x) { return x.id === v; })[0]; if (p) { ISI = { p: p, rek: '', atas: p.atas || p.nama, langkah: 1, galat: '' }; layar = 'isi'; KLIK = b; lapis(); } }
     else if (n === 'lanjut') { ISI.atas = ISI.atas.trim().toUpperCase() || ISI.p.nama; ISI.galat = cekNomor(ISI.rek); ISI.perlu = ''; ISI.lama = ''; ISI.setuju = false; if (!ISI.galat) ISI.langkah = 2; lapis(); }
     else if (n === 'simpan') simpan();
     else if (n === 'tempel') { T = { teks: '', setuju: {}, galat: '' }; layar = 'tempel'; lapis(); }

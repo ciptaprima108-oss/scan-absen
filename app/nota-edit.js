@@ -7,7 +7,7 @@
  * Input huruf besar: CSS text-transform, nilai diubah saat focusout / kirim (bukan tiap ketikan). Tanpa alert/confirm. ===== */
 (function () {
   'use strict';
-  var R = window.WHL_RASA, API = window.WHL_API;
+  var R = window.WHL_RASA, API = window.WHL_API, W = window.WHL_3D, LB = null; /* gaya-a-nota-15des */
   var el = null, E = null, O = null, FOTO = {}, HARI = ['SELASA', 'JUMAT'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function IK(n) { return window.WHL_IKON ? window.WHL_IKON(n) : ''; }
@@ -20,36 +20,32 @@
   function roti(t) { try { O.ctx.roti(t); } catch (e) { /* */ } }
   var BISA_UBAH = ['DIAJUKAN', 'MENUNGGU TRANSFER'], BISA_REV = ['DI-ACC', 'DIBAYAR'];
 
-  /** tombol di kartu "Ajuan saya" (G = 1 grup ajuan, x = baris pertama) */
-  function tombol(G, x) {
-    if (!aktif() || !x) return '';
-    var st = String(x.status || '').toUpperCase(), h = '';
-    var rv = G.map(function (y) { return y.revisi; }).filter(Boolean).pop();
+  /** untuk layar rincian nota (nota.js): {status: lencana revisi, tombol: tulisan tombol atau ''}. G = 1 grup ajuan, x = baris pertama */
+  function bagian(G, x) {
+    if (!aktif() || !x) return { status: '', tombol: '' };
+    var st = String(x.status || '').toUpperCase(), h = '', rv = G.map(function (y) { return y.revisi; }).filter(Boolean).pop();
     if (rv) {
-      if (rv.status === 'DIAJUKAN') h += '<div class="notaRetur"><span class="notaSt kuning">✏️ Revisi menunggu ACC admin</span></div>';
-      else if (rv.status === 'DITOLAK') h += '<div class="notaRetur"><span class="notaSt merah">✏️ Revisi ditolak: ' + esc(rv.alasanTolak || '-') + '</span></div>';
-      else if (rv.status === 'DITERIMA') h += '<div class="notaRetur"><span class="notaSt hijau">✏️ Revisi diterima' + (rv.waktu ? ' · ' + esc(rv.waktu) : '') + '</span></div>';
-      else if (rv.status === 'LANGSUNG') h += '<div class="notaRetur"><span class="notaSt abu">✏️ Diubah ' + esc(rv.waktu || '') + (rv.sumber === 'ADMIN' ? ' (admin)' : '') + '</span></div>';
+      if (rv.status === 'DIAJUKAN') h = W.lencana('Revisi menunggu ACC admin', '');
+      else if (rv.status === 'DITOLAK') h = W.lencana('Revisi ditolak: ' + (rv.alasanTolak || '-'), 'merah');
+      else if (rv.status === 'DITERIMA') h = W.lencana('Revisi diterima' + (rv.waktu ? ' · ' + rv.waktu : ''), 'hijau');
+      else if (rv.status === 'LANGSUNG') h = W.lencana('Diubah ' + (rv.waktu || '') + (rv.sumber === 'ADMIN' ? ' (admin)' : ''), 'abu');
     }
-    if (BISA_UBAH.indexOf(st) >= 0) h += '<button type="button" class="tKecil notaEditT" data-n="edit:' + esc(x.id) + '">✏️ Edit ajuan</button>';
-    else if (BISA_REV.indexOf(st) >= 0 && x.kode) h += '<button type="button" class="tKecil notaEditT" data-n="edit:' + esc(x.id) + '">✏️ Ajukan revisi</button>';
-    return h;
+    return { status: h, tombol: BISA_UBAH.indexOf(st) >= 0 ? 'Edit ajuan' : BISA_REV.indexOf(st) >= 0 && x.kode ? 'Ajukan revisi' : '' };
   }
+  function tombol(G, x) { var b = bagian(G, x); return b.status + (b.tombol ? '<button type="button" class="w3-kecilT" data-n="edit:' + esc(x.id) + '">' + b.tombol + '</button>' : ''); }
   function gaya() {
+    if (window.WHL_PEMILIH && window.WHL_PEMILIH.gaya) window.WHL_PEMILIH.gaya(); /* gaya isian dan foto dari nota.js */
     if (document.getElementById('notaEditGaya')) return; var st = document.createElement('style'); st.id = 'notaEditGaya';
-    st.textContent = '.notaEditT{margin-top:10px;width:100%}.neKartu{margin-bottom:12px}.neUnit{border:1px solid var(--garis,rgba(255,255,255,.12));border-radius:14px;padding:10px;margin:8px 0}'
-      + '.neFoto{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.neFoto span{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:rgba(127,127,127,.15);display:flex;align-items:center;justify-content:center;font-size:11px}'
-      + '.neFoto img{width:100%;height:100%;object-fit:cover}.neFoto button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px}'
-      + '.neFoto .baru{outline:2px solid var(--tHijau,#34d399)}.neInfo{font-size:12.5px;padding:8px 10px;border-radius:12px;background:rgba(255,214,10,.12);margin-bottom:10px}.neRiw{font-size:12px;opacity:.85;margin:4px 0}'
-      + '.neKap{text-transform:uppercase}';
+    st.textContent = '.neKap{text-transform:uppercase}.neKap::placeholder{text-transform:none}.neUnit{padding-bottom:16px;margin-bottom:14px;border-bottom:1px solid var(--w3-gr)}.neUnit:last-child{padding:0;margin:0;border:0}'
+      + '.ntFoto .baru{outline:3px solid #1c9c58}.ntFoto .tunggu{display:grid;place-items:center;width:100%;height:100%;font-size:12.5px;font-weight:700;color:var(--w3-rd)}.neRiw{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--w3-gr);font-size:13.5px;line-height:1.45}.ntJ + .neRiw{border-top:0}.neRiw .w3-ik{width:20px;color:var(--w3-rd)}';
     document.head.appendChild(st);
   }
-  function tutup() { if (!el) return false; var d = el; el = null; E = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  function tutup() { if (!el) return false; if (LB) { LB.tutup(); return true; } var d = el; el = null; E = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
   /** o = { ctx, list, opsi, kompres(file)->Promise<dataUrl>, sesudah() } */
   function buka(id, o) {
-    O = o || O; if (!O) return; gaya(); tutup();
+    O = o || O; if (!O) return; gaya(); if (LB) LB.tutup(); tutup();
     E = { id: id, muat: true, pesan: '', kirim: false, cid: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) };
-    el = document.createElement('div'); el.className = 'lapis ksnLapis neLapis'; document.body.appendChild(el);
+    el = document.createElement('div'); el.className = 'lapis ksnLapis neLapis notaLapis w3-layar'; document.body.appendChild(el);
     requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
     el.addEventListener('click', klik); el.addEventListener('change', ubah); el.addEventListener('focusout', lepas);
     gambar(); bunyi('sheet');
@@ -68,43 +64,51 @@
     if (!E || !E.a) return; var aku = E;
     [].concat(E.a.foto, E.a.kerja, E.a.ba).forEach(function (fid) {
       if (FOTO[fid]) return;
-      API.Pusat.panggil('pusatNotaFotoLihat', [token(), E.a.id, fid], 30000).then(function (h) { if (h && h.ok && h.dataUrl) { FOTO[fid] = h.dataUrl; if (E === aku) { var im = el && el.querySelector('img[data-fid="' + fid + '"]'); if (im) im.src = h.dataUrl; } } }, function () { /* biarkan kotak kosong */ });
+      API.Pusat.panggil('pusatNotaFotoLihat', [token(), E.a.id, fid], 30000).then(function (h) { if (h && h.ok && h.dataUrl) { FOTO[fid] = h.dataUrl; if (E === aku) { var im = el && el.querySelector('img[data-fid="' + fid + '"]'); if (im) { im.src = h.dataUrl; im.hidden = false; var tg = im.parentNode.querySelector('.tunggu'); if (tg) tg.remove(); } } } }, function () { /* biarkan kotak kosong */ });
     });
   }
   function bagFoto(k, judul, wajib) {
-    var f = E.f, n = f.tetap[k].length + f.baru[k].length, maks = E.maks;
-    return '<label class="lb">' + judul + (wajib ? ' <i class="wajib">wajib</i>' : '') + ' <span class="kecil">(' + n + '/' + maks + ')</span></label><div class="neFoto">'
-      + f.tetap[k].map(function (fid, i) { return '<span>' + (FOTO[fid] ? '<img data-fid="' + esc(fid) + '" src="' + FOTO[fid] + '" alt="">' : '<img data-fid="' + esc(fid) + '" alt="memuat…">') + '<button type="button" data-e="buangT:' + k + ':' + i + '" aria-label="Buang foto">✕</button></span>'; }).join('')
-      + f.baru[k].map(function (d, i) { return '<span class="baru"><img src="' + d + '" alt=""><button type="button" data-e="buangB:' + k + ':' + i + '" aria-label="Buang foto">✕</button></span>'; }).join('')
-      + (n < maks ? '<label class="notaTambah notaKamera">' + IK('absen') + '<small>📷 Kamera</small><input type="file" accept="image/*" capture="environment" data-efoto="' + k + '" hidden></label><label class="notaTambah notaGaleri">' + IK('kotak') + '<small>🖼️ Galeri</small><input type="file" accept="image/*" multiple data-efoto="' + k + '" hidden></label>' : '')
+    var f = E.f, n = f.tetap[k].length + f.baru[k].length, maks = E.maks, hps = function (a) { return '<button type="button" class="hps" data-e="' + a + '" aria-label="Buang foto">' + W.ikon('silang') + '</button>'; };
+    return '<div class="w3-label">' + judul + (wajib ? ' <i class="wajib">wajib</i>' : '') + ' <span class="ntKecil">(' + n + '/' + maks + ')</span></div><div class="ntFoto' + (n ? '' : ' kosongF') + '">'
+      + f.tetap[k].map(function (fid, i) { return '<span><button type="button" class="lht" data-e="lihatT:' + k + ':' + i + '" aria-label="Lihat foto"><img data-fid="' + esc(fid) + '"' + (FOTO[fid] ? ' src="' + FOTO[fid] + '"' : ' hidden') + ' alt="">' + (FOTO[fid] ? '' : '<span class="tunggu">memuat</span>') + '</button>' + hps('buangT:' + k + ':' + i) + '</span>'; }).join('')
+      + f.baru[k].map(function (d, i) { return '<span class="baru"><button type="button" class="lht" data-e="lihatB:' + k + ':' + i + '" aria-label="Lihat foto baru"><img src="' + d + '" alt=""></button>' + hps('buangB:' + k + ':' + i) + '</span>'; }).join('')
+      + (n < maks ? '<label class="ntAmbil notaKamera">' + W.ikon('foto') + 'Kamera<input type="file" accept="image/*" capture="environment" data-efoto="' + k + '" hidden></label><label class="ntAmbil notaGaleri">' + W.ikon('gambar') + 'Galeri<input type="file" accept="image/*" multiple data-efoto="' + k + '" hidden></label>' : '')
       + '</div>';
+  }
+  function layar(isi, bawah) {
+    var a = E.a, f = E.f, g = el.querySelector('.w3-gulir'), y = g ? g.scrollTop : 0, o = { judul: E.bisa === 'revisi' ? 'Ajukan revisi' : 'Edit ajuan', kecil: (a && (a.kode || a.id)) || 'Nota bengkel', kembali: 'data-e="tutup" data-w3-kembali' };
+    if (f && E.bisa) { o.label = 'Total nota'; o.angkaHtml = '<b id="neTotal">' + rp(f.unit.reduce(function (s, u) { return s + Number(u.total || 0); }, 0)) + '</b>'; o.ketHtml = esc(a.toko || ''); o.gambar = 'notaBengkel'; o.ikon = 'dokumen'; } else o.pendek = 1;
+    el.innerHTML = '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (o.pendek ? '' : ' w3-naik') + '">' + isi + '</main></div>' + (bawah || '');
+    g = el.querySelector('.w3-gulir'); g.scrollTop = y; W.paralaks(el);
   }
   function gambar() {
     if (!el || !E) return;
-    var judul = E.bisa === 'revisi' ? '✏️ Ajukan revisi' : '✏️ Edit ajuan', h = '<div class="ksnKp"><button type="button" class="kb" data-e="tutup" aria-label="Kembali">‹</button><div class="nm">' + esc((E.a && (E.a.kode || E.a.id)) || 'Nota bengkel') + '<b>' + judul + '</b></div></div><div class="ksnIsi notaIsi">';
-    if (E.muat) { el.innerHTML = h + '<div class="kartu"><span class="putar"></span> Memuat ajuan…</div></div>'; return; }
-    if (!E.a) { el.innerHTML = h + '<div class="kartu">' + esc(E.pesan || 'Ajuan tidak terbaca.') + '</div></div>'; return; }
+    if (E.muat) { layar(W.memuat(3)); return; }
+    if (!E.a) { layar(W.gagal({ judul: 'Ajuan belum bisa dibuka', ket: E.pesan || 'Ajuan tidak terbaca.' })); return; }
     var a = E.a, f = E.f, mk = a.masukKe;
-    if (!E.bisa) { el.innerHTML = h + '<div class="kartu">Ajuan berstatus ' + esc(a.status) + ', tidak bisa diubah.</div></div>'; return; }
-    h += '<div class="neInfo">' + (E.bisa === 'revisi' ? 'Ajuan sudah ' + (a.status === 'DIBAYAR' ? 'dibayar' : 'di-ACC') + '. Perubahan dikirim sebagai <b>revisi</b>: admin cek dulu, nota & sheet admin baru berubah sesudah di-ACC.' : 'Ajuan belum diproses admin: perubahan <b>langsung tersimpan</b>.') + ' Lambung & jumlah unit tidak bisa diubah.</div>';
-    if (E.tunggu) h += '<div class="neInfo">Revisi sebelumnya masih menunggu ACC: ' + esc(E.tunggu.perubahan || '') + '. Kirim lagi = menggantikan revisi itu.</div>';
-    h += '<div class="kartu neKartu"><label class="lb" for="neTgl">Tanggal nota</label><input class="isian" type="date" id="neTgl" data-ef="tglNota" value="' + esc(f.tglNota) + '">';
+    if (!E.bisa) { layar(W.kosong({ gambar: 'notaBengkel', ikon: 'dokumen', judul: 'Tidak bisa diubah', ket: 'Ajuan berstatus ' + a.status + ', tidak bisa diubah.' })); return; }
+    var h = E.bisa === 'revisi' ? W.pesan('awas', 'Dikirim sebagai revisi', 'Ajuan sudah ' + (a.status === 'DIBAYAR' ? 'dibayar' : 'di-ACC') + '. Admin cek dulu, nota &amp; sheet admin baru berubah sesudah di-ACC. Lambung &amp; jumlah unit tidak bisa diubah.') : W.pesan('baik', 'Perubahan langsung tersimpan', 'Ajuan belum diproses admin. Lambung &amp; jumlah unit tidak bisa diubah.');
+    if (E.tunggu) h += W.pesan('awas', 'Revisi sebelumnya masih menunggu ACC', esc(E.tunggu.perubahan || '') + '. Kirim lagi = menggantikan revisi itu.');
+    h += '<div class="w3-kotak" data-w3u><b class="ntJ">Data nota</b><label class="w3-label" for="neTgl">Tanggal nota</label><input class="w3-isian" type="date" id="neTgl" data-ef="tglNota" value="' + esc(f.tglNota) + '">';
     var af = ((O.opsi && O.opsi.bengkelAf) || []).map(besar);
-    if (mk === 'BENGKEL TETAP' && af.length) h += '<label class="lb" for="neToko">Bengkel terafiliasi</label><select class="isian" id="neToko" data-ef="toko">' + af.map(function (b) { return '<option' + (b === besar(f.toko) ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + (af.indexOf(besar(f.toko)) < 0 ? '<option selected>' + esc(f.toko) + '</option>' : '') + '</select>';
-    else h += '<label class="lb" for="neToko">Bengkel / vendor</label><input class="isian neKap" id="neToko" data-ef="toko" autocomplete="off" value="' + esc(f.toko) + '">';
-    h += '<label class="lb" for="neRek">Rekening <span class="kecil">(bank nomor A.N nama)</span></label><input class="isian neKap" id="neRek" data-ef="rekening" autocomplete="off" value="' + esc(f.rekening) + '">';
-    if (mk === 'BENGKEL TETAP') h += '<label class="lb" for="neHari">Hari bayar</label><select class="isian" id="neHari" data-ef="hariBayar"><option value="">-</option>' + HARI.map(function (x) { return '<option' + (besar(f.hariBayar) === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>';
-    h += '<label class="lb" for="neKep">Keperluan / keterangan' + (mk === 'PENGAJUAN > 3 JT' ? ' <i class="wajib">wajib</i>' : '') + '</label><textarea class="isian neKap" id="neKep" data-ef="keperluan" maxlength="300">' + esc(f.keperluan) + '</textarea></div>';
-    var tot = f.unit.reduce(function (s, u) { return s + Number(u.total || 0); }, 0);
-    h += '<div class="kartu neKartu">' + f.unit.map(function (u, i) {
-      return '<div class="neUnit"><b>' + esc(u.lambung || '-') + '</b>' + (u.unit ? ' · ' + esc(u.unit) : '') + '<label class="lb" for="neUr' + i + '">Uraian pekerjaan / barang</label><textarea class="isian neKap" id="neUr' + i + '" data-eu="' + i + ':uraian" maxlength="500">' + esc(u.uraian) + '</textarea>'
-        + '<label class="lb" for="neTot' + i + '">Total (Rp)</label><input class="isian" id="neTot' + i + '" inputmode="numeric" data-eu="' + i + ':total" value="' + (u.total ? rp(u.total) : '') + '"></div>';
-    }).join('') + '<div class="notaTotal">' + rp(tot) + '<small>total nota</small></div></div>';
-    h += '<div class="kartu neKartu">' + bagFoto('foto', 'Foto nota', mk !== 'BENGKEL TETAP') + (mk === 'BAYAR LANGSUNG' || f.tetap.kerja.length ? bagFoto('kerja', 'Foto bukti pengerjaan', mk === 'BAYAR LANGSUNG') : '') + (mk === 'PENGAJUAN > 3 JT' || f.tetap.ba.length ? bagFoto('ba', 'Berita Acara', mk === 'PENGAJUAN > 3 JT') : '') + '</div>';
-    if (E.bisa === 'revisi') h += '<div class="kartu neKartu"><label class="lb" for="neAlasan">Alasan revisi <i class="wajib">wajib</i></label><textarea class="isian neKap" id="neAlasan" data-ef="alasan" maxlength="300" placeholder="MIS. SALAH KETIK TOTAL, NOTA ASLI RP 450.000">' + esc(f.alasan) + '</textarea></div>';
-    h += '<div class="pesan" id="nePesan">' + esc(E.pesan) + '</div><button type="button" class="tUtama" data-e="kirim"' + (E.kirim ? ' disabled' : '') + '>' + (E.kirim ? '<span class="putar"></span> Mengirim...' : (E.bisa === 'revisi' ? 'Kirim revisi ke admin' : 'Simpan perubahan')) + '</button>';
-    if (E.riwayat && E.riwayat.length) h += '<h2 class="bagW">Riwayat edit</h2><div class="kartu">' + E.riwayat.map(function (r) { return '<div class="neRiw"><b>' + esc(r.status) + '</b> · ' + esc(r.waktu) + ' · ' + esc(r.nama || r.sumber) + '<br>' + esc(r.perubahan || '-') + (r.alasanTolak ? '<br>Ditolak: ' + esc(r.alasanTolak) : '') + '</div>'; }).join('') + '</div>';
-    el.innerHTML = h + '</div>';
+    if (mk === 'BENGKEL TETAP' && af.length) h += '<label class="w3-label" for="neToko">Bengkel terafiliasi</label><select class="w3-isian" id="neToko" data-ef="toko">' + af.map(function (b) { return '<option' + (b === besar(f.toko) ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + (af.indexOf(besar(f.toko)) < 0 ? '<option selected>' + esc(f.toko) + '</option>' : '') + '</select>';
+    else h += '<label class="w3-label" for="neToko">Bengkel / vendor</label><input class="w3-isian neKap" id="neToko" data-ef="toko" autocomplete="off" value="' + esc(f.toko) + '">';
+    h += '<label class="w3-label" for="neRek">Rekening <span class="ntKecil">(bank nomor A.N nama)</span></label><input class="w3-isian neKap" id="neRek" data-ef="rekening" autocomplete="off" value="' + esc(f.rekening) + '">';
+    if (mk === 'BENGKEL TETAP') h += '<label class="w3-label" for="neHari">Hari bayar</label><select class="w3-isian" id="neHari" data-ef="hariBayar"><option value="">-</option>' + HARI.map(function (x) { return '<option' + (besar(f.hariBayar) === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>';
+    h += '<label class="w3-label" for="neKep">Keperluan / keterangan' + (mk === 'PENGAJUAN > 3 JT' ? ' <i class="wajib">wajib</i>' : '') + '</label><textarea class="w3-isian neKap" id="neKep" data-ef="keperluan" rows="2" maxlength="300">' + esc(f.keperluan) + '</textarea></div>';
+    h += '<div class="w3-kotak" data-w3u>' + f.unit.map(function (u, i) {
+      return '<div class="neUnit"><b class="ntJ">' + esc(u.lambung || '-') + (u.unit ? ' · ' + esc(u.unit) : '') + '</b><label class="w3-label" for="neUr' + i + '">Uraian pekerjaan / barang</label><textarea class="w3-isian neKap" id="neUr' + i + '" data-eu="' + i + ':uraian" rows="2" maxlength="500">' + esc(u.uraian) + '</textarea>'
+        + '<label class="w3-label" for="neTot' + i + '">Total (Rp)</label><input class="w3-isian notaRp" id="neTot' + i + '" inputmode="numeric" data-eu="' + i + ':total" value="' + (u.total ? rp(u.total) : '') + '"></div>';
+    }).join('') + '</div>';
+    h += '<div class="w3-kotak" data-w3u><b class="ntJ">Bukti</b>' + bagFoto('foto', 'Foto nota', mk !== 'BENGKEL TETAP') + (mk === 'BAYAR LANGSUNG' || f.tetap.kerja.length ? bagFoto('kerja', 'Foto bukti pengerjaan', mk === 'BAYAR LANGSUNG') : '') + (mk === 'PENGAJUAN > 3 JT' || f.tetap.ba.length ? bagFoto('ba', 'Berita Acara', mk === 'PENGAJUAN > 3 JT') : '') + '</div>';
+    if (E.bisa === 'revisi') h += '<div class="w3-kotak" data-w3u><label class="w3-label" for="neAlasan">Alasan revisi <i class="wajib">wajib</i></label><textarea class="w3-isian neKap" id="neAlasan" data-ef="alasan" rows="3" maxlength="300" placeholder="Mis. salah ketik total, nota asli Rp 450.000">' + esc(f.alasan) + '</textarea></div>';
+    if (E.riwayat && E.riwayat.length) h += '<div class="w3-kotak" data-w3u><b class="ntJ">Riwayat edit</b>' + E.riwayat.map(function (r) { return '<div class="neRiw">' + W.ikon('jam') + '<span><b>' + esc(r.status) + '</b> · ' + esc(r.waktu) + ' · ' + esc(r.nama || r.sumber) + '<br>' + esc(r.perubahan || '-') + (r.alasanTolak ? '<br>Ditolak: ' + esc(r.alasanTolak) : '') + '</span></div>'; }).join('') + '</div>';
+    layar(h, '<div class="w3-dasar ntDasar"><div class="ntPesan" id="nePesan" role="alert">' + esc(E.pesan) + '</div><button type="button" class="w3-utama" data-e="kirim"' + (E.kirim ? ' disabled' : '') + '>' + (E.kirim ? '<span class="putar"></span><span>Mengirim...</span>' : '<span>' + (E.bisa === 'revisi' ? 'Kirim revisi ke admin' : 'Simpan perubahan') + '</span>') + '</button></div>');
+  }
+  function lihatGambar(src) {
+    if (!src) return; if (LB) LB.tutup();
+    LB = W.lembar('<h3>Foto</h3><div class="ntLihat"><img src="' + esc(src) + '" alt="Foto"></div><div class="w3-duaB"><button type="button" class="w3-kedua" data-lb="tutup">Tutup</button></div>', { tutup: function () { LB = null; } });
+    LB.el.addEventListener('click', function (e) { if (e.target.closest('[data-lb]') && LB) LB.tutup(); });
   }
   function baca() {
     if (!el || !E || !E.f) return; var f = E.f;
@@ -113,7 +117,7 @@
   }
   function lepas(ev) { /* huruf besar & format rupiah saat keluar isian (bukan tiap ketikan) */
     var x = ev.target; if (!x.getAttribute || !E || !E.f) return;
-    if (x.getAttribute('data-eu') && /:total$/.test(x.getAttribute('data-eu'))) { var n = angka(x.value); x.value = n ? rp(n) : ''; baca(); var t = el.querySelector('.notaTotal'); if (t) t.firstChild.nodeValue = rp(E.f.unit.reduce(function (s, u) { return s + Number(u.total || 0); }, 0)); return; }
+    if (x.getAttribute('data-eu') && /:total$/.test(x.getAttribute('data-eu'))) { var n = angka(x.value); x.value = n ? rp(n) : ''; baca(); var t = el.querySelector('#neTotal'); if (t) t.textContent = rp(E.f.unit.reduce(function (s, u) { return s + Number(u.total || 0); }, 0)); return; }
     if (x.classList && x.classList.contains('neKap')) x.value = besar(x.value);
   }
   function pesan(t) { if (!E) return; E.pesan = t; var p = document.getElementById('nePesan'); if (p) p.textContent = t; }
@@ -125,7 +129,8 @@
   }
   function klik(ev) {
     var b = ev.target.closest('[data-e]'); if (!b || !E) return; var n = b.getAttribute('data-e');
-    if (n === 'tutup') { bunyi('tutup'); tutup(); return; }
+    if (n === 'tutup') { tutup(); return; }
+    if (n.indexOf('lihatT:') === 0 || n.indexOf('lihatB:') === 0) { var pl = n.split(':'), v = E.f[pl[0] === 'lihatT' ? 'tetap' : 'baru'][pl[1]][+pl[2]]; lihatGambar(pl[0] === 'lihatT' ? FOTO[v] : v); return; }
     if (n.indexOf('buangT:') === 0 || n.indexOf('buangB:') === 0) { baca(); var p = n.split(':'); E.f[n.indexOf('buangT') === 0 ? 'tetap' : 'baru'][p[1]].splice(+p[2], 1); gambar(); return; }
     if (n === 'kirim' && !E.kirim) kirim();
   }
@@ -147,5 +152,5 @@
       gambar(); pesan(h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Ditolak server.')); bunyi('gagal');
     }, function () { if (E !== aku) return; E.kirim = false; gambar(); pesan('Koneksi putus. Ketuk kirim lagi (tidak akan tercatat dobel).'); bunyi('gagal'); });
   }
-  window.WHL_NOTA_EDIT = { tombol: tombol, buka: buka, tutup: tutup, aktif: aktif };
+  window.WHL_NOTA_EDIT = { bagian: bagian, tombol: tombol, buka: buka, tutup: tutup, aktif: aktif };
 })();

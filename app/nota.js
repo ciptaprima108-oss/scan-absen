@@ -17,7 +17,9 @@
  */
 (function () {
   'use strict';
-  var R = window.WHL_RASA, API = window.WHL_API, Simpan = API.Simpan;
+  var R = window.WHL_RASA, API = window.WHL_API, Simpan = API.Simpan, W = window.WHL_3D; /* gaya-a-nota-15des */
+  var KMB = 'data-n="kembali" data-w3-kembali'; /* data-w3-kembali = tombol yang diketuk Back HP (WHL_KEMBALI di app.js) */
+  var LAYAR = '', RINCI = null, SUK = null, SARING = '', AKHIR = { A: [], galat: '' }, LB = null;
   var CTX = null, OPSI = null, LIST = null, LIST_AKUN = '', lapisEl = null, /* v3.43 (audit 20 Nov #4): LIST milik akun LIST_AKUN saja */ F = null, mengirim = false, tab = 'daftar', mode = 'satu';
   var BENGKEL = 'BENGKEL TETAP', AJU = 'PENGAJUAN > 3 JT', LANGSUNG = 'BAYAR LANGSUNG', MAKS_B64 = 200000, OPSI_T = 0;
   function tanpaAf() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } /* nota-bayung-tanpa-afiliasi-12des */ /* Reza: site Bayung tanpa bengkel terafiliasi */
@@ -51,13 +53,13 @@
   function isiRek(o) { if (!o) return; if (o.bank || o.nomor) { var bk = bankList().indexOf(o.bank) >= 0 ? o.bank : (o.bank ? 'LAINNYA' : ''); F.rekBank = bk; F.rekBankLain = bk === 'LAINNYA' ? o.bank : ''; F.rekNo = o.nomor; F.rekNama = o.nama; F.rekening = ''; } else { F.rekBank = ''; F.rekNo = ''; F.rekNama = ''; F.rekening = o.teks; } }
   function rekeningHtml(judul) {
     var R = riwayatRek(F.toko), lain = F.rekBank === 'LAINNYA';
-    return '<div class="ntGrup"><label class="lb">' + judul + '</label>'
-      + (R.length ? '<select class="isian ntPilihRek" data-rekpil="1"><option value="">Pakai rekening sebelumnya (' + R.length + ')</option>' + R.map(function (r, i) { return '<option value="' + i + '">' + esc(r.teks) + '</option>'; }).join('') + '</select>' : '')
+    return '<div class="ntGrup"><div class="w3-label">' + judul + '</div>'
+      + (R.length ? '<select class="w3-isian ntPilihRek" data-rekpil="1"><option value="">Pakai rekening sebelumnya (' + R.length + ')</option>' + R.map(function (r, i) { return '<option value="' + i + '">' + esc(r.teks) + '</option>'; }).join('') + '</select>' : '')
       + '<div class="ntRek">' + tombolPilih('ntBank', 'bank', F.rekBank === 'LAINNYA' ? 'Lainnya' : F.rekBank, 'Bank')
-      + '<input class="isian" id="ntNoRek" data-f="rekNo" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nomor rekening" value="' + esc(F.rekNo) + '"></div>'
-      + (lain ? '<input class="isian kapital" id="ntBankLain" data-f="rekBankLain" placeholder="Nama bank" value="' + esc(F.rekBankLain) + '">' : '')
-      + '<input class="isian kapital" id="ntAtasNama" data-f="rekNama" placeholder="Atas nama" value="' + esc(F.rekNama) + '">'
-      + (F.rekening && !F.rekNo ? '<div class="kecil">Tersimpan: ' + esc(F.rekening) + '</div>' : '') + '</div>';
+      + '<input class="w3-isian" id="ntNoRek" data-f="rekNo" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nomor rekening" value="' + esc(F.rekNo) + '"></div>'
+      + (lain ? '<input class="w3-isian kapital" id="ntBankLain" data-f="rekBankLain" placeholder="Nama bank" value="' + esc(F.rekBankLain) + '">' : '')
+      + '<input class="w3-isian kapital" id="ntAtasNama" data-f="rekNama" placeholder="Atas nama" value="' + esc(F.rekNama) + '">'
+      + (F.rekening && !F.rekNo ? '<div class="ntKecil">Tersimpan: ' + esc(F.rekening) + '</div>' : '') + '</div>';
   }
   /* v3.23 (Reza 16 Nov 10.40): bengkel = DROPDOWN asli dari daftar server + "➕ Bengkel baru…" (baru muncul kotak ketik); kategori = dropdown SAJA. */
   var BUKAN_BENGKEL = /KWITANSI|\bNOTA\b|PEMBAYARAN|^[^A-Z0-9]*$/; /* entri daftar server yang jelas bukan nama bengkel / toko disembunyikan */
@@ -65,13 +67,13 @@
   function pilihanBengkel(mode2) { /* mode2: 'langsung' (tanpa af) | 'semua' */ var lihat = {}; return daftarBengkel().filter(function (b) { if (mode2 === 'langsung' && b.af && !tanpaAf()) return false; if (BUKAN_BENGKEL.test(b.nama) || lihat[b.nama]) return false; lihat[b.nama] = 1; return true; }).map(function (b) { return b.nama; }); }
   function tokoHtml(judul, mode2, ph) {
     var D = mode2 === 'af' ? afList() : pilihanBengkel(mode2), ada = D.indexOf(hurufBesar(F.toko)) >= 0, baru = mode2 !== 'af' && (!D.length || F.tokoBaru || (F.toko && !ada));
-    if (baru) return '<label class="lb" for="ntToko">' + judul + '</label><input class="isian kapital" id="ntToko" data-f="toko" autocomplete="off" placeholder="' + esc(ph) + '" value="' + esc(F.toko) + '">'
-      + (D.length ? '<button type="button" class="tKecil" data-n="tokoDaftar" style="margin-top:6px;min-height:38px">Pilih dari daftar (' + D.length + ')</button>' : '');
-    return '<label class="lb" for="ntToko">' + judul + '</label>' + tombolPilih('ntToko', 'toko:' + mode2, F.toko, mode2 === 'af' ? 'Pilih bengkel terafiliasi' : 'Pilih bengkel / toko (' + D.length + ')')
-      + (mode2 === 'af' && bisaTambahAf() ? '<button type="button" class="tKecil" data-n="tambahAf" style="margin-top:6px;min-height:38px">➕ Tambah bengkel</button>' : ''); /* tambah-bengkel-nota-5des */
+    if (baru) return '<label class="w3-label" for="ntToko">' + judul + '</label><input class="w3-isian kapital" id="ntToko" data-f="toko" autocomplete="off" placeholder="' + esc(ph) + '" value="' + esc(F.toko) + '">'
+      + (D.length ? '<button type="button" class="w3-kecilT ntBawahT" data-n="tokoDaftar">Pilih dari daftar (' + D.length + ')</button>' : '');
+    return '<label class="w3-label" for="ntToko">' + judul + '</label>' + tombolPilih('ntToko', 'toko:' + mode2, F.toko, mode2 === 'af' ? 'Pilih bengkel terafiliasi' : 'Pilih bengkel / toko (' + D.length + ')')
+      + (mode2 === 'af' && bisaTambahAf() ? '<button type="button" class="w3-kecilT ntBawahT" data-n="tambahAf">' + W.ikon('tambah') + 'Tambah bengkel</button>' : ''); /* tambah-bengkel-nota-5des */
   }
   function daftarKat() { var D = daftarKategori(); if (!D.length) D = KATEGORI0[F.jenisNota === 'KAS' ? 'KAS' : 'JASA'].slice(); var k = hurufBesar(F.kategori); if (k && D.indexOf(k) < 0) D.push(k); return D; }
-  function kategoriHtml() { return '<label class="lb" for="ntKat">Kategori <span class="kecil">(opsional)</span></label>' + tombolPilih('ntKat', 'kat', F.kategori, 'Pilih kategori'); }
+  function kategoriHtml() { return '<label class="w3-label" for="ntKat">Kategori <span class="ntKecil">(opsional)</span></label>' + tombolPilih('ntKat', 'kat', F.kategori, 'Pilih kategori'); }
   /* tambah-bengkel-nota-5des (Reza 5 Des: "sama tambahin fitur tambah bengkel di ajuan nota bengkel terafiliasi"): tombol "➕ Tambah bengkel"
      di jenis Bengkel terafiliasi (di bawah pemilih + di dalam daftar pilihan) -> lembar isian (nama wajib, alamat & no HP opsional) -> kotak
      "Periksa dulu" -> "Ya, tambahkan" -> server pusatNotaBengkelTambah menyimpan ke daftar bengkel terafiliasi (dicatat siapa & kapan) -> langsung
@@ -83,17 +85,15 @@
   var TA = null;
   function gayaTambahAf() {
     if (document.getElementById('ntGayaTA')) return; var st = document.createElement('style'); st.id = 'ntGayaTA';
-    st.textContent = '.ntTAIsi{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}'
-      + '.ntTAIsi .isian{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:50px}.ntTAIsi .lb{display:block;margin:14px 0 6px}'
-      + '.ntTAKet{margin:14px 2px 6px;color:var(--redup);font-size:13px;line-height:1.45}.ntTAPesan{min-height:18px;margin:8px 2px;color:#d33;font-weight:700;font-size:13.5px}'
-      + '.ntTACek{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;padding:14px;margin-top:4px}.ntTACek b{grid-column:1/-1;font-size:15px}.ntTACek span{color:var(--redup);font-size:13px}.ntTACek strong{font-size:14.5px;word-break:break-word}'
-      + '.ntTATombol{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}.ntTATombol button{min-height:52px;margin:0}';
+    st.textContent = '.ntTAIsi{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;padding:12px 16px calc(24px + env(safe-area-inset-bottom))}'
+      + '.ntTAKet{margin:14px 2px 8px;color:var(--w3-rd);font-size:13.5px;line-height:1.45}.ntTAPesan{margin:8px 2px 12px;color:#b01c1c;font-weight:700;font-size:14px}.ntTAPesan:empty{display:none}html[data-tema="gelap"] .ntTAPesan{color:#ff9d92}.ntTAIsi>.w3-utama{width:100%}'
+      + '.ntTATombol{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px}';
     document.head.appendChild(st);
   }
   function bukaTambahAf(awal) {
     tutupPemilih(); gayaNota(); gayaTambahAf();
     TA = { nama: hurufBesar(awal), alamat: '', hp: '', tahap: 1, kirim: false, pesan: '' };
-    var d = document.createElement('div'); d.className = 'ntLembar ntTA'; lembarPil = d;
+    var d = document.createElement('div'); d.className = 'ntLembar ntTA w3-layar'; lembarPil = d;
     d.addEventListener('click', klikTambahAf);
     document.body.appendChild(d);
     if (window.visualViewport) { d._vv = function () { d.style.height = window.visualViewport.height + 'px'; d.style.top = window.visualViewport.offsetTop + 'px'; }; window.visualViewport.addEventListener('resize', d._vv); d._vv(); }
@@ -103,20 +103,19 @@
   function bacaTA() { if (!TA || !lembarPil) return; ['nama', 'alamat', 'hp'].forEach(function (k) { var el = lembarPil.querySelector('[data-ta="' + k + '"]'); if (el) TA[k] = el.value; }); }
   function gambarTambahAf() {
     var d = lembarPil; if (!d || !TA) return;
-    var h = '<div class="ntLKp"><b>➕ Tambah bengkel terafiliasi</b><button type="button" data-ta-n="tutup">Tutup</button></div><div class="ntTAIsi">';
+    var h = '<div class="ntLKp"><b>Tambah bengkel terafiliasi</b><button type="button" data-ta-n="tutup">Tutup</button></div><div class="ntTAIsi">';
     if (TA.tahap === 1) {
-      h += '<label class="lb" for="ntTANama">Nama bengkel <i class="wajib">wajib</i></label><input class="isian kapital" id="ntTANama" data-ta="nama" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="mis. BENGKEL LAS SUMBER JAYA" value="' + esc(TA.nama) + '">'
-        + '<label class="lb" for="ntTAAlamat">Alamat <span class="kecil">(opsional)</span></label><input class="isian kapital" id="ntTAAlamat" data-ta="alamat" maxlength="150" autocomplete="off" autocapitalize="characters" placeholder="mis. JL. LINTAS PRABUMULIH KM 12" value="' + esc(TA.alamat) + '">'
-        + '<label class="lb" for="ntTAHp">No HP <span class="kecil">(opsional)</span></label><input class="isian" id="ntTAHp" data-ta="hp" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="0812xxxxxxxx" value="' + esc(TA.hp) + '">'
+      h += '<label class="w3-label" for="ntTANama">Nama bengkel <i class="wajib">wajib</i></label><input class="w3-isian kapital" id="ntTANama" data-ta="nama" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="mis. BENGKEL LAS SUMBER JAYA" value="' + esc(TA.nama) + '">'
+        + '<label class="w3-label" for="ntTAAlamat">Alamat <span class="ntKecil">(opsional)</span></label><input class="w3-isian kapital" id="ntTAAlamat" data-ta="alamat" maxlength="150" autocomplete="off" autocapitalize="characters" placeholder="mis. JL. LINTAS PRABUMULIH KM 12" value="' + esc(TA.alamat) + '">'
+        + '<label class="w3-label" for="ntTAHp">No HP <span class="ntKecil">(opsional)</span></label><input class="w3-isian" id="ntTAHp" data-ta="hp" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="0812xxxxxxxx" value="' + esc(TA.hp) + '">'
         + '<div class="ntTAKet">Bengkel terafiliasi = bengkel tetap, dibayar hari Selasa / Jumat. Bengkel yang ditambah muncul di daftar untuk semua pengawas.</div>'
         + '<div class="ntTAPesan">' + esc(TA.pesan) + '</div>'
-        + '<button type="button" class="tUtama" data-ta-n="lanjut">Lanjut</button>';
+        + '<button type="button" class="w3-utama" data-ta-n="lanjut">Lanjut</button>';
     } else {
-      h += '<div class="kartu ntTACek"><b>Periksa dulu</b><span>Nama bengkel</span><strong>' + esc(TA.namaR) + '</strong>'
-        + (TA.alamatR ? '<span>Alamat</span><strong>' + esc(TA.alamatR) + '</strong>' : '') + (TA.hpR ? '<span>No HP</span><strong>' + esc(TA.hpR) + '</strong>' : '') + '</div>'
+      h += '<div class="w3-kotak"><b class="ntJ">Periksa dulu</b>' + W.struk([['Nama bengkel', esc(TA.namaR)]].concat(TA.alamatR ? [['Alamat', esc(TA.alamatR)]] : [], TA.hpR ? [['No HP', esc(TA.hpR)]] : [])) + '</div>'
         + '<div class="ntTAKet">Sesudah ditambah: masuk daftar bengkel terafiliasi (bayar Selasa / Jumat), tidak bisa dipakai lewat Pengajuan langsung, dan namamu dicatat sebagai yang menambah.</div>'
         + '<div class="ntTAPesan">' + esc(TA.pesan) + '</div>'
-        + '<div class="ntTATombol"><button type="button" class="tKecil" data-ta-n="ubah"' + (TA.kirim ? ' disabled' : '') + '>‹ Ubah</button><button type="button" class="tUtama" data-ta-n="simpan"' + (TA.kirim ? ' disabled' : '') + '>' + (TA.kirim ? '<span class="putar"></span> Menyimpan...' : 'Ya, tambahkan') + '</button></div>';
+        + '<div class="ntTATombol"><button type="button" class="w3-kedua" data-ta-n="ubah"' + (TA.kirim ? ' disabled' : '') + '>Ubah</button><button type="button" class="w3-utama" data-ta-n="simpan"' + (TA.kirim ? ' disabled' : '') + '>' + (TA.kirim ? '<span class="putar"></span> Menyimpan...' : 'Ya, tambahkan') + '</button></div>';
     }
     d.innerHTML = h + '</div>';
   }
@@ -157,28 +156,28 @@
   function afList() { var af = ((OPSI && OPSI.bengkelAf) || []).map(hurufBesar); daftarBengkel().forEach(function (x) { if (x.af && af.indexOf(x.nama) < 0) af.push(x.nama); }); return af; }
   function daftarLambung() { var A = (OPSI && (OPSI.lambung || OPSI.unit || OPSI.armada)) || [], lihat = {}; return A.map(function (x) { return hurufBesar(typeof x === 'string' ? x : (x.lambung || x.nama)); }).filter(function (x) { if (!x || lihat[x]) return false; lihat[x] = 1; return true; }); }
   /* v3.24 (Reza 10.51): PEMILIH SENDIRI (lembar penuh + kotak cari) untuk Bengkel / Lambung / Bank / Kategori; "➕ Tambah baru…" untuk bengkel & lambung */
-  function tombolPilih(id, kunci, nilai, ph) { return '<button type="button" class="isian ntPilih" id="' + id + '" data-pilih="' + esc(kunci) + '"><span class="' + (nilai ? 'v' : 'ph') + '">' + esc(nilai || ph) + '</span><i>▾</i></button>'; }
+  function tombolPilih(id, kunci, nilai, ph) { return '<button type="button" class="w3-isian ntPilih" id="' + id + '" data-pilih="' + esc(kunci) + '"><span class="' + (nilai ? 'v' : 'ph') + '">' + esc(nilai || ph) + '</span>' + W.ikon('bawah') + '</button>'; }
   function lambungHtml(key, id, nilai, judul) {
     var D = daftarLambung(), v = hurufBesar(nilai), baru = !D.length || (F.lbBaru && F.lbBaru[key]) || (v && D.indexOf(v) < 0);
-    if (baru) return '<label class="lb" for="' + id + '">' + judul + '</label><input class="isian kapital" id="' + id + '" data-f="' + key + '" placeholder="Ketik lambung baru, mis. WHL 1012" autocomplete="off" value="' + esc(nilai) + '">'
-      + (D.length ? '<button type="button" class="tKecil" data-n="lbDaftar:' + esc(key) + '" style="margin-top:6px;min-height:38px">Pilih dari daftar (' + D.length + ')</button>' : '');
-    return '<label class="lb" for="' + id + '">' + judul + '</label>' + tombolPilih(id, 'lb:' + key, v, 'Pilih lambung (' + D.length + ')');
+    if (baru) return '<label class="w3-label" for="' + id + '">' + judul + '</label><input class="w3-isian kapital" id="' + id + '" data-f="' + key + '" placeholder="Ketik lambung baru, mis. WHL 1012" autocomplete="off" value="' + esc(nilai) + '">'
+      + (D.length ? '<button type="button" class="w3-kecilT ntBawahT" data-n="lbDaftar:' + esc(key) + '">Pilih dari daftar (' + D.length + ')</button>' : '');
+    return '<label class="w3-label" for="' + id + '">' + judul + '</label>' + tombolPilih(id, 'lb:' + key, v, 'Pilih (' + D.length + ')');
   }
   var lembarPil = null;
   function tutupPemilih() { if (!lembarPil) return false; var l = lembarPil; lembarPil = null; if (l._vv) window.visualViewport.removeEventListener('resize', l._vv); l.remove(); return true; }
   /** o = {judul, daftar[], nilai, baru:'label tambah' | '', pilih(v), tambah()} */
   function pemilih(o) {
     tutupPemilih(); gayaNota();
-    var d = document.createElement('div'); d.className = 'ntLembar'; lembarPil = d;
+    var d = document.createElement('div'); d.className = 'ntLembar w3-layar'; lembarPil = d;
     d.innerHTML = '<div class="ntLKp"><b>' + esc(o.judul) + '</b><button type="button" data-l="tutup">Tutup</button></div>'
       + '<div class="ntLCari"><input type="search" placeholder="Cari…" autocomplete="off" autocapitalize="characters" enterkeyhint="done"></div><div class="ntLDaftar"></div>';
     var cari = d.querySelector('input'), daf = d.querySelector('.ntLDaftar');
     var gambar = function () {
       var q = String(cari.value || '').toLowerCase().split(/\s+/).filter(Boolean);
       var D = o.daftar.filter(function (x) { var t = String(x).toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); });
-      daf.innerHTML = D.map(function (x) { return '<button type="button" class="ntLB' + (x === o.nilai ? ' on' : '') + '" data-v="' + esc(x) + '">' + esc(x === 'LAINNYA' && o.lainLabel ? o.lainLabel : x) + (x === o.nilai ? ' <i>✓</i>' : '') + '</button>'; }).join('')
+      daf.innerHTML = D.map(function (x) { return '<button type="button" class="ntLB' + (x === o.nilai ? ' on' : '') + '" data-v="' + esc(x) + '">' + esc(x === 'LAINNYA' && o.lainLabel ? o.lainLabel : x) + (x === o.nilai ? W.ikon('cek') : '') + '</button>'; }).join('')
         + (!D.length ? '<div class="ntLKosong">Tidak ada yang cocok' + (o.baru ? '. Pakai tombol di bawah untuk menambah.' : '.') + '</div>' : '')
-        + (o.baru ? '<button type="button" class="ntLB baru" data-baru="1">' + esc(o.baru) + '</button>' : '')
+        + (o.baru ? '<button type="button" class="ntLB baru" data-baru="1">' + W.ikon('tambah') + esc(String(o.baru).replace(/^➕\s*/, '')) + '</button>' : '')
         + (o.ket ? '<div class="ntLKet">' + esc(o.ket) + '</div>' : '');
     };
     gambar();
@@ -215,18 +214,26 @@
 
   function gayaNota() {
     if (document.getElementById('ntGaya322')) return; var st = document.createElement('style'); st.id = 'ntGaya322';
-    st.textContent = '.notaForm .isian{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}'
-      + '.notaForm input[type=date].isian{-webkit-appearance:none;appearance:none;min-height:52px;line-height:1.2;text-align:left}'
-      + '.notaForm input[type=date]::-webkit-date-and-time-value{text-align:left}'
-      + '.notaForm .lb{margin-top:14px;margin-bottom:6px}.notaForm .ntGrup .isian + .isian,.notaForm .ntGrup .ntRek + .isian,.notaForm .ntGrup .isian + .ntRek{margin-top:8px}'
-      + '.notaForm .ntRek{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.4fr);gap:8px}.notaForm .ntRek .isian{margin:0;height:100%;min-height:52px}.notaForm .ntRek{align-items:stretch}.notaForm .ntPilihRek{font-size:14px;margin-bottom:8px}'
-      + 'button.isian.ntPilih{display:flex!important}.ntPilih{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:52px;cursor:pointer;width:100%;max-width:100%;box-sizing:border-box}.ntPilih .ph{color:var(--redup);font-weight:600}.ntPilih .v,.ntPilih .ph{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ntPilih i{font-style:normal;color:var(--redup);flex:none}'
-      + '.ntLembar{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:10002;background:var(--latar,#f4f7fb);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}'
-      + '.ntLKp{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0f1a2e;color:#fff}.ntLKp b{flex:1;font-size:16px}.ntLKp button{min-height:44px;min-width:80px;border-radius:12px;border:0;background:#fff;color:#0b1a3a;font-weight:800}'
-      + '.ntLCari{padding:10px 12px;background:var(--panel,#fff);border-bottom:1px solid var(--garis)}.ntLCari input{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1.5px solid var(--garis);padding:0 14px;font-size:16px;font-weight:700;background:var(--lembut2,#fff);color:var(--teks);text-transform:uppercase}'
-      + '.ntLDaftar{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px calc(16px + env(safe-area-inset-bottom))}'
-      + '.ntLB{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;min-height:50px;padding:0 12px;margin:0 0 6px;border-radius:12px;border:1px solid var(--garis);background:var(--panel,#fff);color:var(--teks);font-size:15px;font-weight:700}.ntLB.on{border-color:var(--utama);color:var(--utama)}.ntLB i{font-style:normal}'
-      + '.ntLB.baru{border-style:dashed;color:var(--utama);justify-content:center}.ntLKosong{padding:16px;text-align:center;color:var(--redup);font-size:13.5px}.ntLKet{padding:6px 4px 10px;color:var(--redup);font-size:12.5px;text-align:center}';
+    st.textContent = '.w3-isian.ntPilih{display:flex!important;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:12px 14px 12px 16px!important;border:1.5px solid var(--w3-tp)!important;background:var(--w3-kr)!important}.ntPilih .ph{color:var(--w3-rd)}.ntPilih .v,.ntPilih .ph{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ntPilih .w3-ik{color:var(--w3-rd)}'
+      + '.notaLapis input[type=date].w3-isian{-webkit-appearance:none;appearance:none;line-height:1.5;text-align:left}.notaLapis input[type=date]::-webkit-date-and-time-value{text-align:left}'
+      + '.w3-isian.notaRp{font-size:22px;font-weight:800}.ntJ{display:block;font-size:17px;margin-bottom:4px}.ntJB{display:flex;align-items:center;justify-content:space-between;gap:10px}.ntJB .ntJ{margin:0}.ntKecil{font-size:13px;line-height:1.45;color:var(--w3-rd);font-weight:600}'
+      + '.ntGrup .w3-isian + .w3-isian,.ntGrup .ntRek + .w3-isian,.ntGrup .w3-isian + .ntRek{margin-top:8px}.ntRek{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:8px}.ntLU{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}@media(max-width:360px){.ntRek{grid-template-columns:1fr}}.notaLapis .wajib{font-size:12px;padding:1px 8px}.notaLapis .w3-tahap{font-size:12px}'
+      + '.notaLapis .ntBawahT,.ntLembar .ntBawahT{display:inline-flex;align-items:center;gap:6px;margin-top:8px}.ntBawahT .w3-ik,.ntAmbil .w3-ik{width:20px;height:20px}.notaLapis .notaKurang{box-shadow:0 0 0 2.5px #d13b3b,var(--w3-timbul)}.ntMerah{color:#b01c1c;font-weight:700;margin-top:8px}html[data-tema="gelap"] .ntMerah{color:#ff9d92}.ntKuning{color:#8a5200}html[data-tema="gelap"] .ntKuning{color:#ffd873}'
+      + '.ntFoto{display:flex;flex-wrap:wrap;gap:10px}.ntFoto>span{position:relative;width:88px;height:88px;border-radius:18px;overflow:hidden;box-shadow:var(--w3-timbul);background:var(--w3-gr)}.ntFoto .lht{display:block;width:100%;height:100%}.ntFoto img{width:100%;height:100%;object-fit:cover;display:block}.ntFoto .hps{position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:start end;padding:5px!important;color:#fff}.ntFoto .hps .w3-ik{width:26px;height:26px;padding:5px;box-sizing:border-box;border-radius:50%;background:rgba(5,20,45,.78);stroke-width:3}'
+      + '.ntAmbil{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:88px;height:88px;box-sizing:border-box;border-radius:18px;border:2px dashed var(--w3-tp);background:var(--w3-kr);color:var(--w3-tt);font-weight:700;font-size:13px;cursor:pointer}.ntFoto.kosongF .ntAmbil{flex:1;width:auto}.ntAmbil.lebar{flex-direction:row;width:auto;flex:1;height:52px}.ntAmbil:active{transform:translateY(2px)}'
+      + '.ntVid{display:flex;flex-direction:column;gap:10px}.ntVidK{display:flex;align-items:center;gap:12px;border-radius:18px;padding:10px;background:var(--w3-bg)}.ntVidK video{width:72px;height:72px;object-fit:cover;border-radius:12px;background:#000;flex:none}.ntVidT{display:flex;gap:10px}'
+      + '.ntTambahB{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-bottom:14px;border:2px dashed var(--w3-tp)!important;border-radius:22px;font-weight:800;font-size:15px;color:var(--w3-tt)!important;background:var(--w3-kr)!important}'
+      + '.ntDasar{flex-wrap:wrap}.ntPesan{flex:1 0 100%;border-radius:16px;padding:10px 14px;background:#ffdede;color:#8c1212;font-weight:700;font-size:14px;line-height:1.35;box-sizing:border-box}.ntPesan:empty{display:none}'
+      + '.ntBag{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin:4px 4px 10px!important}.ntBag em{font-style:normal;font-size:13px;background:var(--w3-gr);border-radius:99px;padding:2px 9px}.ntAls{display:block;color:#a35f00;font-weight:700;white-space:normal;margin-top:4px}.ntAls:empty{display:none}html[data-tema="gelap"] .ntAls{color:#ffc36b}.ntAntreT{display:flex;gap:8px;width:100%}.ntAntreT>*{flex:1}.ntAntre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ntAntre .tx{flex:1 1 100%}.ntAntre .w3-lenc{align-self:center;margin-right:auto}'
+      + '.ntSegarT:empty{display:none}.ntSegarT{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 0 10px;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--w3-kr);color:var(--w3-rd);box-shadow:var(--w3-timbul)}'
+      + '.ntKodeB{display:block;font-size:28px;letter-spacing:-.5px;line-height:1.2;overflow-wrap:anywhere}.ntUnitR{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--w3-gr)}.ntJ + .ntUnitR{border-top:0}.notaLapis .ntStatus{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.ntStatus .w3-lenc{white-space:normal;font-size:13px;line-height:1.35;border-radius:14px;padding:7px 12px}'
+      + '.ntTengah{text-align:center}.ntTengah .w3-lenc{display:inline-block;margin-top:6px}.ntLihat img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:18px;background:#0a1428}.rtAlasan{text-transform:uppercase}.rtAlasan::placeholder{text-transform:none}.ntSuk{position:relative;max-width:330px;text-align:center;font-size:14px;line-height:1.45;margin-top:14px!important}.w3-kertas .ntKecil{color:#516079}.ntSela{height:14px}.notaLapis .notaProg{height:20px;margin-top:6px}.notaLapis .notaProg em{font-size:12px;line-height:20px}'
+      + '.ntLembar{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:10002;background:var(--w3-bg);color:var(--w3-tk);display:flex;flex-direction:column}'
+      + '.ntLKp{position:relative;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;color:#fff;background:radial-gradient(120% 130% at 92% 0,var(--w3-c) 0,rgba(0,0,0,0) 55%),linear-gradient(160deg,var(--w3-a),var(--w3-b))}.ntLKp b{flex:1;font-size:19px;font-weight:800;min-width:0}.ntLKp button{min-height:44px;padding:0 18px!important;border-radius:99px;font-weight:800;font-size:14px;color:#fff!important;background:rgba(0,12,40,.3)!important;box-shadow:0 1px 0 rgba(255,255,255,.35) inset}'
+      + '.ntLCari{width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;padding:14px 14px 8px}.ntLCari input{width:100%;box-sizing:border-box;min-height:54px;border-radius:18px;border:1.5px solid var(--w3-tp);padding:0 18px;font:700 16px "Plus Jakarta Sans",Nunito,sans-serif;background:var(--w3-kr);color:var(--w3-tk);text-transform:uppercase}.ntLCari input::placeholder{text-transform:none}'
+      + '.ntLDaftar{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;padding:6px 14px calc(20px + env(safe-area-inset-bottom))}'
+      + '.ntLDaftar .ntLB{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;min-height:54px;padding:8px 16px!important;margin:0 0 9px;border-radius:18px;background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2))!important;box-shadow:var(--w3-timbul);color:var(--w3-tk);font-size:15px;font-weight:700}.ntLDaftar .ntLB.on{color:#fff!important;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2))!important}'
+      + '.ntLDaftar .ntLB.baru{border:2px dashed var(--w3-tp)!important;color:var(--w3-tt)!important;justify-content:center;box-shadow:none}.ntLKosong{padding:22px 16px;text-align:center;color:var(--w3-rd);font-size:14px}.ntLKet{padding:6px 4px 10px;color:var(--w3-rd);font-size:13px;text-align:center}';
     document.head.appendChild(st);
   }
   function maksUnit() { return (OPSI && Number(OPSI.maksUnit)) || 10; }
@@ -345,22 +352,29 @@
   }
 
   /* ---------- lapis ---------- */
-  function lapis(h) {
+  function namaSite() { return tanpaAf() ? 'SITE MURATARA' : 'SITE SERVO'; }
+  function kepala(o) { o.kembali = KMB; o.kecil = o.kecil || namaSite(); return W.kepala(o); }
+  var TINGKAT = { daftar: 0, rinci: 1, baru: 1, sukses: 2 };
+  /** lay = daftar | rinci | baru | sukses. Layar yang sama digambar ulang = tempat gulir tetap; pindah layar = gerak maju / mundur */
+  function lapis(lay, h, dari) {
     if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null;
-    if (!lapisEl) {
-      lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis notaLapis'; document.body.appendChild(lapisEl);
-      requestAnimationFrame(function () { lapisEl.classList.add('tampil'); });
+    var baruB = !lapisEl; gayaNota();
+    if (baruB) {
+      LAYAR = ''; lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis notaLapis w3-layar';
       lapisEl.addEventListener('click', klik); lapisEl.addEventListener('change', ubah); lapisEl.addEventListener('input', ketik); lapisEl.addEventListener('focusout', lepasFokus);
     }
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-n="kembali" aria-label="Kembali">‹</button><div class="nm">Pengawas<b>Nota bengkel</b></div></div>'
-      + '<div class="ksnIsi notaIsi"><div class="segmen notaSeg"><button type="button" data-n="tab:daftar" class="' + (tab === 'daftar' ? 'on' : '') + '">' + IK('kotak') + 'Ajuan saya</button><button type="button" data-n="tab:baru" class="' + (tab === 'baru' ? 'on' : '') + '">' + IK('input') + 'Ajukan nota</button></div>' + h + '</div>';
-    segarProgres();
+    var lama = LAYAR, g = lapisEl.querySelector('.w3-gulir'), y = g ? g.scrollTop : 0, a = TINGKAT[lay] - TINGKAT[lama]; LAYAR = lay;
+    if (baruB) { lapisEl.innerHTML = h; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); }); }
+    else W.ganti(lapisEl, function () { lapisEl.innerHTML = h; }, { arah: !a ? 'diam' : a > 0 ? 'maju' : 'mundur', dari: dari });
+    g = lapisEl.querySelector('.w3-gulir'); if (g && lama === lay) g.scrollTop = y; else if (g && lama === 'sukses') g.scrollTop = 0;
+    W.paralaks(lapisEl); segarProgres();
   }
-  function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
+  function layarTunggu(lay) { lapis(lay, '<div class="w3-gulir">' + (lay === 'baru' ? kepala({ judul: 'Ajukan nota', pendek: 1 }) + '<main class="w3-isi">' : kepala({ judul: 'Nota bengkel', gambar: 'notaBengkel', ikon: 'dokumen', label: 'Menunggu admin', angkaHtml: '<b>-</b>' }) + '<main class="w3-isi w3-naik">') + W.memuat(3) + '</main></div>'); }
+  function tutup() { if (LB) LB.tutup(); RINCI = null; SUK = null; LAYAR = ''; if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
 
   function buka(ctx, keTab, keMode) {
     CTX = ctx || CTX; if (!boleh()) { CTX.roti('Nota bengkel khusus pengawas.'); return; }
-    tab = keTab || 'daftar'; mode = keMode || 'satu'; F = null; lapis('<div class="kecil" style="text-align:center;padding:24px"><span class="putar"></span> Memuat...</div>');
+    tab = keTab || 'daftar'; mode = keMode || 'satu'; F = null; RINCI = null; SUK = null; SARING = ''; layarTunggu(tab === 'baru' ? 'baru' : 'daftar');
     if (tab === 'daftar') { daftar(); kirimAntrean(); opsiLatar(); return; } /* percepat-app-16nov A3: dulu notaOpsi lalu notaSaya BERURUTAN (5-15 dtk) */
     var siapOpsi = OPSI && (Date.now() - OPSI_T < 5 * 60000 || opsiLatar()) ? Promise.resolve(OPSI) : API.Pusat.notaOpsi(sesi()).then(function (o) {
       if (o && o.login === false) throw new Error('Sesi habis, masuk lagi.');
@@ -368,7 +382,7 @@
       OPSI = o; OPSI_T = Date.now(); Simpan.taruh('whlNotaOpsi', JSON.stringify(o)); return o;
     }).catch(function (e) { return Simpan.ambil('whlNotaOpsi').then(function (v) { var c = null; try { c = JSON.parse(v || 'null'); } catch (x) { c = null; } if (OPSI) return OPSI; if (c) { OPSI = c; return c; } throw e; }); });
     siapOpsi.then(function () { if (tab === 'baru') { if (F) { simpanIsian(); gambarForm(); } else formBaru(); } else daftar(); kirimAntrean(); }, function (e) {
-      lapis('<div class="kartu kosongKm">' + IK('alarm', 'besar') + '<b>Menu nota belum bisa dibuka</b><small>' + esc(e.message) + '</small><button type="button" class="tKecil" data-n="ulangBuka" style="margin-top:10px">Coba lagi</button></div>');
+      lapis(tab === 'baru' ? 'baru' : 'daftar', '<div class="w3-gulir">' + kepala({ judul: 'Nota bengkel', pendek: 1 }) + '<main class="w3-isi">' + W.gagal({ judul: 'Menu nota belum bisa dibuka', ket: e.message, tombol: { t: 'Coba lagi', attr: 'data-n="ulangBuka"' } }) + '</main></div>');
     });
   }
 
@@ -392,13 +406,13 @@
   }
   /* v3.43 (audit 20 Nov #4): HP dipakai bergantian -> daftar "Ajuan saya" akun lain tidak boleh terbawa */
   function cekAkun() { var a = akun(); if (LIST_AKUN !== a) { LIST = null; LIST_AKUN = a; } }
-  function lupakan() { LIST = null; LIST_AKUN = ''; OPSI = null; OPSI_T = 0; F = null; mengirim = false; tutupPemilih(); tutupRetur(); if (window.WHL_NOTA_EDIT) window.WHL_NOTA_EDIT.tutup(); tutup(); Simpan.taruh('whlNotaOpsi', null); }
+  function lupakan() { LIST = null; LIST_AKUN = ''; OPSI = null; OPSI_T = 0; F = null; AKHIR = { A: [], galat: '' }; mengirim = false; tutupPemilih(); tutupRetur(); if (window.WHL_NOTA_EDIT) window.WHL_NOTA_EDIT.tutup(); tutup(); Simpan.taruh('whlNotaOpsi', null); }
   var daftarUrut = 0;
-  function pitaSegar() { var el = lapisEl && lapisEl.querySelector('.notaIsi'); if (el && !el.querySelector('.ntSegar')) el.insertAdjacentHTML('afterbegin', '<div class="pitaData ntSegar" style="display:flex;gap:8px;align-items:center"><span class="putar"></span><span>Menyegarkan dari server…</span></div>'); }
+  function pitaSegar() { var el = lapisEl && lapisEl.querySelector('.ntSegarT'); if (el) el.innerHTML = '<span class="putar"></span><span>Menyegarkan dari server</span>'; }
   function daftar() {
     tab = 'daftar';
     cekAkun(); var ak = LIST_AKUN, urutD = ++daftarUrut, beres = false; /* v3.43: jawaban untuk akun lain (permintaan lama) dibuang */
-    lapis('<div class="kecil" style="text-align:center;padding:20px"><span class="putar"></span> Memuat ajuan...</div>');
+    if (!SUK) { if (LIST) { gambarDaftar(AKHIR.A, ''); pitaSegar(); } else layarTunggu('daftar'); }
     /* percepat-app-16nov A3: daftar terakhir (memori / HP) tampil langsung, lalu diganti hasil server */
     Promise.all([antre(), LIST ? Promise.resolve() : Simpan.ambil('whlNotaSaya_' + ak).then(function (v) { try { var c = JSON.parse(v || 'null'); if (Array.isArray(c) && !LIST && LIST_AKUN === ak) LIST = c; } catch (x) { /* */ } })]).then(function (r0) {
       if (beres || urutD !== daftarUrut || tab !== 'daftar' || !lapisEl || !LIST || LIST_AKUN !== ak) return;
@@ -418,35 +432,60 @@
   function alasanTeks(cid) { var a = ALASAN[cid]; if (!a) return ''; return a.gagal ? 'Belum terkirim (' + jamAls(a.w) + '): ' + a.gagal + '. Dicoba lagi otomatis.' : a.tahap ? a.tahap + '… (' + jamAls(a.w) + ')' : ''; }
   function catat(item, tahap, gagal) { sedangAntreT = Date.now(); ALASAN[item.cid] = { tahap: tahap || '', gagal: String(gagal || '').slice(0, 220), w: Date.now() }; if (!lapisEl) return; var L = lapisEl.querySelectorAll('[data-als]'); for (var i = 0; i < L.length; i++) if (L[i].getAttribute('data-als') === item.cid) L[i].textContent = alasanTeks(item.cid); }
   function segarVideo(A) { (A || []).forEach(function (x) { (x.d.nota || [x.d]).forEach(function (n) { (n.videoVid || []).forEach(function (v) { vInfo(v.vid).then(function (st) { if (st && st.fileId) PROGRES[v.vid] = 1; else if (st && PROGRES[v.vid] == null) PROGRES[v.vid] = st.total ? Math.min(0.99, (st.ke || 0) / st.total) : 0; segarProgres(); }, function () { }); }); }); }); }
-  function gambarDaftar(A, galat) {
+  var WL = { kuning: '', hijau: 'hijau', merah: 'merah', abu: 'abu' };
+  function jmlG(G) { return G.reduce(function (s, y) { return s + Number(y.total || 0); }, 0); }
+  function golongan(x) { return x.status === 'DIAJUKAN' || x.status === 'MENUNGGU TRANSFER' ? 'tunggu' : x.status === 'DI-ACC' ? 'acc' : x.status === 'DIBAYAR' ? 'lunas' : x.status === 'DITOLAK' || x.status === 'DIBATALKAN' ? 'tolak' : 'lain'; }
+  function berkode(x) { return !!x.kode && /^(DI-ACC|MENUNGGU TRANSFER|DIBAYAR)$/.test(x.status); }
+  function tahapNota(x) {
+    if (x.status === 'DITOLAK' || x.status === 'DIBATALKAN') return W.tahap(['Diajukan', x.status === 'DITOLAK' ? 'Ditolak' : 'Dibatalkan'], 1, { gagal: true });
+    if (x.masukKe === LANGSUNG || x.status === 'MENUNGGU TRANSFER') return W.tahap(['Diajukan', 'Transfer admin', 'Lunas'], x.status === 'DIBAYAR' ? 3 : 1);
+    if (x.status === 'DIBAYAR') return W.tahap(['Diajukan', 'ACC admin', 'Lunas'], 3);
+    return WARNA[x.status] ? W.tahap(['Diajukan', 'ACC admin'], x.status === 'DI-ACC' ? 2 : 1) : '';
+  }
+  function gambarDaftar(A, galat, dari) {
     setTimeout(function () { segarVideo(A); }, 0);
-    var h = !fiturBaru() ? '' : '<div class="baris" style="gap:8px;margin-bottom:12px"><button type="button" class="tUtama" data-n="baru:satu" style="margin:0;flex:1">' + IK('input') + ' 1 nota</button><button type="button" class="tUtama notaBanyakT" data-n="baru:banyak" style="margin:0;flex:1">📚 Banyak nota</button></div>';
-    if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : '') + '</span><button type="button" data-n="tab:daftar">Coba lagi</button></div>';
-    if (A.length) h += '<h2 class="bagW">Belum terkirim <span>' + A.length + '</span></h2><div class="kartu daftarKm">' + A.map(function (x, i) {
-      var nv = jumlahVideo(x), st = x.salah ? '<em class="notaSt merah">Perlu diperbaiki</em>' : '<em class="notaSt kuning">Belum terkirim</em>';
-      return '<div class="notaBaris"><div class="tx"><b>' + esc(ringkasAntre(x)) + (nv ? ' · 🎥 ' + nv : '') + '</b><small>' + esc(x.d.masukKe) + (x.salah ? ' · ' + esc(x.salah) : ' · dikirim otomatis saat sinyal ada') + '</small><small data-als="' + esc(x.cid) + '" style="display:block;color:#f59e0b;white-space:normal">' + esc(x.salah ? '' : alasanTeks(x.cid) || (drafLama(x) ? 'Draf lama (' + tglDraf(x.waktu) + '), tidak dikirim otomatis. Ketuk Kirim kalau masih perlu, atau Hapus draf kalau sudah diinput admin.' : '')) + '</small>'
-        + '<button type="button" class="tKecil" data-n="hapusAntre:' + i + '" style="margin-top:8px">' + (YAKIN_HAPUS === x.cid ? 'Yakin hapus? Ketuk lagi' : 'Hapus draf') + '</button>'
-        + (x.d.nota || [x.d]).map(function (n) { return (n.videoVid || []).map(function (vid) { return '<span class="notaProg" data-prog="' + esc(vid.vid) + '"><i></i><em>menunggu</em></span>'; }) /* fix-nota-macet-16des: dulu objeknya yang tertulis, batang tidak pernah bergerak */.join(''); }).join('') + '</div>' + st
-        + (x.salah ? '<button type="button" class="tKecil" data-n="ubahAntre:' + i + '">Perbaiki</button>' : '<button type="button" class="tKecil" data-n="kirimSekarang">Kirim</button>') + '</div>';
-    }).join('') + '</div>';
-    var L = kelompok(LIST || []);
-    h += '<h2 class="bagW">Ajuan saya <span>' + L.length + '</span></h2>';
-    h += L.length ? '<div class="kartu notaDaftar">' + L.map(function (G) {
-      var x = G[0], w = WARNA[x.status] || ['abu', x.status], vid = G.reduce(function (s, y) { return s + (Array.isArray(y.video) ? y.video.length : Number(y.video) || 0); }, 0), tot = G.reduce(function (s, y) { return s + Number(y.total || 0); }, 0);
-      return '<div class="notaKartu ' + w[0] + '"><div class="notaAtas"><b>' + esc(x.toko) + (vid ? ' <span class="notaVidT" title="ada video perbaikan">🎥' + (vid > 1 ? ' ' + vid : '') + '</span>' : '') + '</b><em class="notaSt ' + w[0] + '">' + esc(w[1]) + '</em></div>'
-        + (G.length > 1 ? '<div class="notaRinci">' + esc(namaMasuk(x.masukKe)) + ' · <b>' + G.length + ' unit</b> (1 bukti nota)</div>' + G.map(function (y) { return '<div class="kecil notaUraian"><b>' + esc(y.lambung || '-') + '</b>' + (y.uraian ? ' · ' + esc(y.uraian) : '') + ' · ' + rp(y.total) + '</div>'; }).join('')
-          : '<div class="notaRinci">' + esc(x.lambung) + (x.unit ? ' · ' + esc(x.unit) : '') + ' · ' + esc(namaMasuk(x.masukKe)) + '</div>')
-        + '<div class="notaTotal">' + rp(tot) + '<small>' + esc(x.waktu || '') + ' · ' + esc(G.map(function (y) { return y.id; }).join(', ')) + '</small></div>'
-        + (G.length === 1 && x.uraian ? '<div class="kecil notaUraian">' + esc(x.uraian) + '</div>' : '')
-        + ((x.status === 'DI-ACC' || x.status === 'MENUNGGU TRANSFER' || x.status === 'DIBAYAR') && x.kode ? '<div class="notaKode">' + IK('centang') + 'Kode nota <b>' + esc(x.kode) + '</b></div>' : '')
-        + (x.status === 'MENUNGGU TRANSFER' ? '<div class="kecil" style="margin-top:4px">Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.</div>' : '')
-        + (x.status === 'DIBAYAR' ? '<div class="kecil" style="margin-top:4px;color:var(--tHijau);font-weight:700">Lunas' + (x.noRef ? ' · ref ' + esc(x.noRef) : '') + (x.dibayarWaktu ? ' · ' + esc(x.dibayarWaktu) : '') + '</div>' : '')
-        + returHtml(G, x, tot) + (window.WHL_NOTA_EDIT ? window.WHL_NOTA_EDIT.tombol(G, x) : '') /* nota-edit-ajuan-17nov */
-        + (x.status === 'DITOLAK' ? '<div class="notaTolak">' + IK('alarm') + '<span>Alasan: ' + esc(x.alasan || '-') + '</span></div><button type="button" class="tUtama notaUlang" data-n="ulang:' + esc(x.id) + '">' + (x.masukKe === LANGSUNG ? 'Ajukan lagi (kode baru)' : 'Perbaiki &amp; ajukan ulang') + '</button>' : '')
-        + (x.status === 'DIBATALKAN' ? '<div class="notaTolak notaBatal">' + IK('alarm') + '<span>' + esc(x.alasan || 'Dibatalkan admin') + '</span></div>' : '')
-        + '</div>';
-    }).join('') + '</div>' : (R.kosong ? R.kosong('Belum ada ajuan', 'Nota yang kamu ajukan tampil di sini beserta status dari admin.') : '');
-    lapis(h);
+    AKHIR = { A: A, galat: galat }; if (SUK) return; if (RINCI && gambarRinci(dari)) return; RINCI = null;
+    var L = kelompok(LIST || []), N = { tunggu: 0, acc: 0, lunas: 0, tolak: 0, lain: 0 }, rpT = 0; L.forEach(function (G) { var g = golongan(G[0]); N[g]++; if (g === 'tunggu') rpT += jmlG(G); });
+    if (SARING && !N[SARING]) SARING = '';
+    var h = '<div class="ntSegarT"></div>';
+    if (galat) h += W.pesan('awas', 'Daftar belum segar', esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : ''), '<button type="button" class="w3-kecilT ntBawahT" data-n="tab:daftar">' + W.ikon('segar') + 'Coba lagi</button>');
+    if (A.length) h += '<h2 class="ntBag">Belum terkirim <em>' + A.length + '</em></h2>' + A.map(function (x, i) {
+      var nv = jumlahVideo(x);
+      return '<div class="w3-kotak" data-w3u><div class="ntAntre"><div class="tx"><b>' + esc(ringkasAntre(x)) + (nv ? ' · ' + nv + ' video' : '') + '</b><small>' + esc(namaMasuk(x.d.masukKe)) + (x.salah ? ' · ' + esc(x.salah) : ' · dikirim otomatis saat sinyal ada') + '</small>'
+        + '<small class="ntAls" data-als="' + esc(x.cid) + '">' + esc(x.salah ? '' : alasanTeks(x.cid) || (drafLama(x) ? 'Draf lama (' + tglDraf(x.waktu) + '), tidak dikirim otomatis. Ketuk Kirim kalau masih perlu, atau Hapus draf kalau sudah diinput admin.' : '')) + '</small>'
+        + (x.d.nota || [x.d]).map(function (n) { return (n.videoVid || []).map(function (vid) { return '<span class="notaProg" data-prog="' + esc(vid.vid) + '"><i></i><em>menunggu</em></span>'; }) /* fix-nota-macet-16des: dulu objeknya yang tertulis, batang tidak pernah bergerak */.join(''); }).join('') + '</div>'
+        + (x.salah ? W.lencana('Perlu diperbaiki', 'merah') : W.lencana('Belum terkirim', ''))
+        + '<div class="ntAntreT"><button type="button" class="w3-kecilT" data-n="hapusAntre:' + i + '">' + (YAKIN_HAPUS === x.cid ? 'Yakin hapus? Ketuk lagi' : 'Hapus draf') + '</button>'
+        + (x.salah ? '<button type="button" class="w3-kecilT" data-n="ubahAntre:' + i + '">Perbaiki</button>' : '<button type="button" class="w3-kecilT" data-n="kirimSekarang">Kirim</button>') + '</div></div></div>';
+    }).join('');
+    if (L.length) {
+      h += W.chip([['', 'Semua', L.length], ['tunggu', 'Menunggu', N.tunggu], ['acc', 'Di-ACC', N.acc], ['lunas', 'Lunas', N.lunas], ['tolak', 'Ditolak', N.tolak]].filter(function (c) { return !c[0] || c[2]; }).map(function (c) { return { t: c[1], n: c[2], on: SARING === c[0], attr: 'data-n="saring:' + c[0] + '"' }; }));
+      h += '<div class="w3-kisi">' + L.filter(function (G) { return !SARING || golongan(G[0]) === SARING; }).map(function (G) {
+        var x = G[0], w = WARNA[x.status] || ['abu', x.status];
+        return W.kartu({ attr: 'data-n="rinci:' + esc(x.id) + '"', nama: x.toko, ket: (G.length > 1 ? G.length + ' unit, 1 bukti nota' : [x.lambung, x.unit].filter(Boolean).join(' · ')) + ' · ' + namaMasuk(x.masukKe) + (berkode(x) ? ' · kode ' + x.kode : ''), angkaHtml: W.rupiah(jmlG(G)), lencana: [w[1], WL[w[0]]], isiHtml: tahapNota(x) });
+      }).join('') + '</div>';
+    } else if (LIST) h += W.kosong({ gambar: 'notaBengkel', ikon: 'dokumen', judul: 'Belum ada ajuan', ket: 'Nota yang kamu ajukan tampil di sini beserta status dari admin.' });
+    lapis('daftar', '<div class="w3-gulir">' + kepala({ judul: 'Nota bengkel', gambar: 'notaBengkel', ikon: 'dokumen', label: 'Menunggu admin', angkaHtml: LIST ? W.rupiah(rpT) : '<b>-</b>', ketHtml: !LIST ? '' : N.tunggu ? N.tunggu + ' nota belum selesai' : 'Tidak ada nota yang menunggu' })
+      + '<main class="w3-isi w3-naik">' + h + '</main></div>' + W.bawah(fiturBaru() ? [{ t: 'Banyak nota', jenis: 'kedua', attr: 'data-n="baru:banyak"' }, { t: 'Ajukan 1 nota', attr: 'data-n="baru:satu"' }] : [{ t: 'Ajukan nota', attr: 'data-n="baru:satu"', gambar: 'notaBengkel' }]), dari);
+  }
+  /** rincian 1 ajuan (1 grup = 1 bukti nota). false = ajuannya sudah tidak ada di daftar */
+  function gambarRinci(dari) {
+    var G = kelompok(LIST || []).filter(function (g) { return g.some(function (y) { return y.id === RINCI; }); })[0]; if (!G) return false;
+    var x = G[0], w = WARNA[x.status] || ['abu', x.status], tot = jmlG(G), vid = G.reduce(function (s, y) { return s + (Array.isArray(y.video) ? y.video.length : Number(y.video) || 0); }, 0), T = [];
+    var E = window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.bagian ? window.WHL_NOTA_EDIT.bagian(G, x) : { status: '', tombol: '' }, st = returHtml(G, x, tot) + E.status;
+    if (returAktif() && x.status === 'DIBAYAR' && x.kode && returSisa(G, tot) > 0) T.push({ t: 'Retur', jenis: 'kedua', attr: 'data-n="retur:' + esc(x.id) + '"' });
+    if (E.tombol) T.push({ t: E.tombol, attr: 'data-n="edit:' + esc(x.id) + '"' });
+    if (x.status === 'DITOLAK') T.push({ t: x.masukKe === LANGSUNG ? 'Ajukan lagi (kode baru)' : 'Perbaiki & ajukan ulang', attr: 'data-n="ulang:' + esc(x.id) + '"' });
+    var wkt = [x.waktu ? 'Diajukan ' + esc(x.waktu) : '', x.status === 'DIBAYAR' ? 'Lunas' + (x.dibayarWaktu ? ' ' + esc(x.dibayarWaktu) : '') + (x.noRef ? ' · ref ' + esc(x.noRef) : '') : ''].filter(Boolean).join('<br>');
+    lapis('rinci', '<div class="w3-gulir">' + kepala({ judul: 'Rincian nota', kecil: namaMasuk(x.masukKe), isiHtml: '<div class="w3-siapa">' + W.foto(x.toko, { besar: 1 }) + '<b>' + esc(x.toko) + '</b><small>' + esc(G.map(function (y) { return y.id; }).join(', ')) + '</small></div>' })
+      + '<main class="w3-isi w3-naik"><div class="w3-kotak w3-nominal" data-w3u><small>Total nota</small>' + W.rupiah(tot) + '<div class="ntTengah">' + W.lencana(w[1], WL[w[0]]) + '</div></div>'
+      + (x.status === 'DITOLAK' ? W.pesan('salah', 'Ditolak admin', 'Alasan: ' + esc(x.alasan || '-')) : x.status === 'DIBATALKAN' ? W.pesan('salah', 'Dibatalkan', esc(x.alasan || 'Dibatalkan admin')) : '')
+      + (berkode(x) ? '<div class="w3-kotak w3-nominal" data-w3u><small>Kode nota</small><b class="ntKodeB">' + esc(x.kode) + '</b>' + (x.status === 'MENUNGGU TRANSFER' ? '<p class="ntKecil">Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.</p>' : '') + '</div>' : '')
+      + '<div class="w3-kotak" data-w3u>' + tahapNota(x) + (wkt ? '<p class="w3-ket">' + wkt + '</p>' : '') + '</div>'
+      + (st ? '<div class="w3-kotak ntStatus" data-w3u>' + st + '</div>' : '')
+      + '<div class="w3-kotak" data-w3u><b class="ntJ">' + (G.length > 1 ? G.length + ' unit, 1 bukti nota' : 'Unit dan pekerjaan') + '</b>' + G.map(function (y) { return '<div class="ntUnitR"><span class="tx"><b>' + esc([y.lambung || '-', y.unit].filter(Boolean).join(' · ')) + '</b><small>' + esc(y.uraian || 'Tanpa uraian') + '</small></span>' + W.rupiah(y.total) + '</div>'; }).join('') + (vid ? '<p class="w3-ket">' + vid + ' video perbaikan terlampir</p>' : '') + '</div>'
+      + '</main></div>' + (T.length ? W.bawah(T) : ''), dari);
+    return true;
   }
 
   /* ---------- nota-retur-16nov: RETUR nota Lunas (spesifikasi Upgrade\nota-retur-16nov\app\SPESIFIKASI-APP.txt; server DASHBOARD pusatNotaRetur, ACC admin di Input DO V310).
@@ -456,30 +495,22 @@
   function returSisa(G, tot) { return Math.max(0, tot - returDari(G).filter(function (r) { return r.status === 'DIAJUKAN' || r.status === 'DITERIMA'; }).reduce(function (s, r) { return s + (Number(r.jumlah) || 0); }, 0)); }
   function returHtml(G, x, tot) {
     var L = returDari(G), terima = L.filter(function (r) { return r.status === 'DITERIMA'; }).reduce(function (s, r) { return s + (Number(r.jumlah) || 0); }, 0), h = '';
-    if (L.length) h += '<div class="notaRetur">' + L.map(function (r) {
-      if (r.status === 'DITERIMA') return '<span class="notaSt hijau">↩ Retur diterima ' + rp(r.jumlah) + (r.tglRetur ? ' · ' + esc(r.tglRetur) : '') + '</span>';
-      if (r.status === 'DITOLAK') return '<span class="notaSt merah">↩ Retur ditolak: ' + esc(r.alasanTolak || '-') + '</span>';
-      return '<span class="notaSt kuning">↩ Retur diajukan ' + rp(r.jumlah) + '</span>';
-    }).join('') + (terima ? '<div class="kecil notaBersih">Nilai bersih <b>' + rp(tot - terima) + '</b></div>' : '') + '</div>';
-    if (returAktif() && x.status === 'DIBAYAR' && x.kode && returSisa(G, tot) > 0) h += '<button type="button" class="tKecil notaReturT" data-n="retur:' + esc(x.id) + '">↩ Retur</button>';
+    if (L.length) h += L.map(function (r) {
+      if (r.status === 'DITERIMA') return '<span class="w3-lenc hijau">Retur diterima ' + rp(r.jumlah) + (r.tglRetur ? ' · ' + esc(r.tglRetur) : '') + '</span>';
+      if (r.status === 'DITOLAK') return '<span class="w3-lenc merah">Retur ditolak: ' + esc(r.alasanTolak || '-') + '</span>';
+      return '<span class="w3-lenc">Retur diajukan ' + rp(r.jumlah) + '</span>';
+    }).join('') + (terima ? '<div class="ntKecil">Nilai bersih <b>' + rp(tot - terima) + '</b></div>' : '');
     return h;
   }
   var RT = null, rtEl = null;
-  function gayaRetur() {
-    if (document.getElementById('notaReturGaya')) return; var st = document.createElement('style'); st.id = 'notaReturGaya';
-    st.textContent = '.notaRetur{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.notaRetur .notaSt{white-space:normal;text-align:left}.notaBersih{flex-basis:100%;margin-top:2px}.notaReturT{margin-top:10px;width:100%}'
-      + '.rtLapis .ksnIsi{padding-bottom:40px}.rtInfo{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}.rtInfo span{color:var(--redup)}.rtInfo b{text-align:right}'
-      + '.rtAlasan{text-transform:uppercase;min-height:80px;resize:vertical}.rtFoto{display:flex;gap:8px;margin-top:6px}.rtFoto .notaTambah{flex:1}.rtPra{position:relative;margin-top:8px}.rtPra img{width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--panel2)}.rtPra button{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff}';
-    document.head.appendChild(st);
-  }
   function tutupRetur() { if (!rtEl) return false; var d = rtEl; rtEl = null; RT = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
   function bukaRetur(id) {
     var x = (LIST || []).filter(function (y) { return y.id === id; })[0]; if (!x) return;
     var G = (LIST || []).filter(function (y) { return x.grup ? y.grup === x.grup : y.id === x.id; }), tot = G.reduce(function (s, y) { return s + Number(y.total || 0); }, 0), sisa = returSisa(G, tot);
     if (sisa <= 0) { CTX.roti('Nilai nota ini sudah habis diretur.'); return; }
-    gayaRetur(); tutupRetur();
+    gayaNota(); tutupRetur();
     RT = { id: G[0].id, x: x, tot: tot, sisa: sisa, jumlah: sisa, alasan: '', foto: '', cid: 'r' + idAcak(), kirim: false, pesan: '' };
-    rtEl = document.createElement('div'); rtEl.className = 'lapis ksnLapis rtLapis'; document.body.appendChild(rtEl);
+    rtEl = document.createElement('div'); rtEl.className = 'lapis ksnLapis rtLapis notaLapis w3-layar'; document.body.appendChild(rtEl);
     requestAnimationFrame(function () { if (rtEl) rtEl.classList.add('tampil'); });
     rtEl.addEventListener('click', klikRetur); rtEl.addEventListener('change', ubahRetur);
     rtEl.addEventListener('focusout', function (ev) { var e = ev.target; if (!RT) return; if (e.id === 'rtJumlah') { RT.jumlah = angka(e.value); e.value = RT.jumlah ? rp(RT.jumlah) : ''; } if (e.id === 'rtAlasan') { RT.alasan = e.value.toUpperCase().replace(/\s+/g, ' ').trim(); e.value = RT.alasan; } });
@@ -487,15 +518,16 @@
   }
   function gambarRetur() {
     if (!rtEl || !RT) return; var x = RT.x;
-    rtEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-r="tutup" aria-label="Kembali">‹</button><div class="nm">' + esc(x.kode || 'Nota bengkel') + '<b>↩ Retur nota</b></div></div>'
-      + '<div class="ksnIsi notaIsi"><div class="kartu rtInfo"><span>Bengkel</span><b>' + esc(x.toko || '-') + '</b><span>Nilai nota</span><b>' + rp(RT.tot) + '</b><span>Bisa diretur</span><b>' + rp(RT.sisa) + '</b></div>'
-      + '<label class="lb" for="rtJumlah">Jumlah retur (Rp) <i class="wajib">wajib</i></label><input class="isian" id="rtJumlah" inputmode="numeric" value="' + (RT.jumlah ? rp(RT.jumlah) : '') + '">'
-      + '<label class="lb" for="rtAlasan">Alasan retur <i class="wajib">wajib</i></label><textarea class="isian rtAlasan" id="rtAlasan" maxlength="300" placeholder="MIS. BARANG TIDAK SESUAI, DIKEMBALIKAN KE TOKO">' + esc(RT.alasan) + '</textarea>'
-      + '<label class="lb">Foto bukti retur <i class="wajib">wajib</i></label>'
-      + (RT.foto ? '<div class="rtPra"><img src="' + RT.foto + '" alt="Foto bukti retur"><button type="button" data-r="hapusFoto" aria-label="Hapus foto">✕</button></div>'
-        : '<div class="rtFoto"><label class="notaTambah notaKamera">' + IK('absen') + '<small>📷 Kamera</small><input type="file" accept="image/*" capture="environment" data-rtfoto="1" hidden></label><label class="notaTambah notaGaleri">' + IK('kotak') + '<small>🖼️ Galeri</small><input type="file" accept="image/*" data-rtfoto="1" hidden></label></div>')
-      + '<div class="pesan" id="rtPesan">' + esc(RT.pesan) + '</div><button type="button" class="tUtama" data-r="kirim"' + (RT.kirim ? ' disabled' : '') + '>' + (RT.kirim ? '<span class="putar"></span> Mengirim...' : 'Kirim retur') + '</button>'
-      + '<div class="kecil" style="margin-top:10px;text-align:center">Retur dicek & di-ACC admin. Kalau diterima, nilai nota berkurang.</div></div>';
+    var g = rtEl.querySelector('.w3-gulir'), y = g ? g.scrollTop : 0;
+    rtEl.innerHTML = '<div class="w3-gulir">' + W.kepala({ judul: 'Retur nota', kecil: x.kode || 'Nota bengkel', kembali: 'data-r="tutup" data-w3-kembali', label: 'Bisa diretur', angkaHtml: W.rupiah(RT.sisa), ketHtml: esc(x.toko || '-') + '<br>Nilai nota ' + rp(RT.tot), gambar: 'notaBengkel', ikon: 'dokumen' })
+      + '<main class="w3-isi w3-naik"><div class="w3-kotak" data-w3u><label class="w3-label" for="rtJumlah">Jumlah retur (Rp) <i class="wajib">wajib</i></label><input class="w3-isian notaRp" id="rtJumlah" inputmode="numeric" value="' + (RT.jumlah ? rp(RT.jumlah) : '') + '">'
+      + '<label class="w3-label" for="rtAlasan">Alasan retur <i class="wajib">wajib</i></label><textarea class="w3-isian rtAlasan" id="rtAlasan" rows="3" maxlength="300" placeholder="Mis. barang tidak sesuai, dikembalikan ke toko">' + esc(RT.alasan) + '</textarea></div>'
+      + '<div class="w3-kotak" data-w3u><div class="w3-label">Foto bukti retur <i class="wajib">wajib</i></div>'
+      + (RT.foto ? '<div class="ntFoto"><span><button type="button" class="lht" data-r="lihat" aria-label="Lihat foto"><img src="' + RT.foto + '" alt="Foto bukti retur"></button><button type="button" class="hps" data-r="hapusFoto" aria-label="Hapus foto">' + W.ikon('silang') + '</button></span></div>'
+        : '<div class="ntFoto kosongF"><label class="ntAmbil notaKamera">' + W.ikon('foto') + 'Kamera<input type="file" accept="image/*" capture="environment" data-rtfoto="1" hidden></label><label class="ntAmbil notaGaleri">' + W.ikon('gambar') + 'Galeri<input type="file" accept="image/*" data-rtfoto="1" hidden></label></div>')
+      + '</div><p class="w3-ket">Retur dicek dan di-ACC admin. Kalau diterima, nilai nota berkurang.</p></main></div>'
+      + '<div class="w3-dasar ntDasar"><div class="ntPesan" id="rtPesan" role="alert">' + esc(RT.pesan) + '</div><button type="button" class="w3-utama" data-r="kirim"' + (RT.kirim ? ' disabled' : '') + '>' + (RT.kirim ? '<span class="putar"></span><span>Mengirim...</span>' : '<span>Kirim retur</span>') + '</button></div>';
+    g = rtEl.querySelector('.w3-gulir'); g.scrollTop = y; W.paralaks(rtEl);
   }
   function bacaIsianRetur() { if (!rtEl || !RT) return; var j = document.getElementById('rtJumlah'), a = document.getElementById('rtAlasan'); if (j) RT.jumlah = angka(j.value); if (a) RT.alasan = a.value.toUpperCase().replace(/\s+/g, ' ').trim(); }
   function pesanRetur(t) { if (!RT) return; RT.pesan = t; var p = document.getElementById('rtPesan'); if (p) p.textContent = t; }
@@ -533,7 +565,7 @@
   }
   function klikRetur(ev) {
     var b = ev.target.closest('[data-r]'); if (!b || !RT) return; var n = b.getAttribute('data-r');
-    if (n === 'tutup') { R.bunyi('tutup'); tutupRetur(); } else if (n === 'hapusFoto') { bacaIsianRetur(); RT.foto = ''; gambarRetur(); } else if (n === 'kirim' && !RT.kirim) kirimRetur();
+    if (n === 'tutup') { if (LB) { LB.tutup(); return; } tutupRetur(); } else if (n === 'lihat') { bacaIsianRetur(); lihatGambar(RT.foto, 'Foto bukti retur'); } else if (n === 'hapusFoto') { bacaIsianRetur(); RT.foto = ''; gambarRetur(); } else if (n === 'kirim' && !RT.kirim) kirimRetur();
   }
 
   /** ajuan dengan grup sama (1 bukti nota beberapa unit) dijadikan 1 kartu; urutan dipertahankan */
@@ -545,106 +577,112 @@
   /* nota-banyak-bukti-18nov: tiap nota di mode Banyak punya "Bukti pengerjaan / barang" sendiri (wajib), hanya kalau server sudah mendukung (pusatNotaOpsi.buktiPerNota) */
   function buktiNota() { return !!(OPSI && OPSI.buktiPerNota); }
   function formBaru(isi, keMode) {
-    tab = 'baru'; if (keMode) mode = keMode;
+    tab = 'baru'; RINCI = null; if (keMode) mode = keMode;
     F = Object.assign({ masukKe: adaLangsung() ? LANGSUNG : BENGKEL, kategori: '', kerja: [], unitR: [unitKosong()], rekBank: '', rekBankLain: '', rekNo: '', rekNama: '', jenisNota: 'JASA', tglNota: hariIni(), lambung: '', unit: '', toko: '', rekening: '', hariBayar: '', uraian: '', total: 0, keperluan: '', foto: [], wa: [], ba: [], video: [], baris: [barisKosong()] }, isi || {});
     if (F.masukKe === LANGSUNG && !adaLangsung()) F.masukKe = BENGKEL;
     if (F.masukKe === BENGKEL && tanpaAf()) F.masukKe = LANGSUNG; /* nota-bayung-tanpa-afiliasi-12des */
     if (!Array.isArray(F.unitR) || !F.unitR.length) F.unitR = [unitKosong()];
     gambarForm();
   }
-  function pilih(nama, nilai, label) { return '<button type="button" class="' + (F[nama] === nilai ? 'on' : '') + '" data-n="set:' + nama + ':' + nilai + '">' + label + '</button>'; }
+  function opsiP(nama, nilai, label, ket, ikon) { return { t: label, k: ket, ikon: ikon, on: F[nama] === nilai, attr: 'data-n="set:' + nama + ':' + nilai + '"' }; }
+  function kotak(judul, isi, kelas) { return '<div class="w3-kotak notaForm' + (kelas || '') + '">' + (judul ? '<b class="ntJ">' + judul + '</b>' : '') + isi + '</div>'; }
+  function lihatGambar(src, judul) {
+    if (!src) return; if (LB) LB.tutup();
+    LB = W.lembar('<h3>' + esc(judul) + '</h3><div class="ntLihat"><img src="' + esc(src) + '" alt="' + esc(judul) + '"></div><div class="w3-duaB"><button type="button" class="w3-kedua" data-lb="tutup">Tutup</button></div>', { tutup: function () { LB = null; } });
+    LB.el.addEventListener('click', function (e) { if (e.target.closest('[data-lb]') && LB) LB.tutup(); });
+  }
   /* lampiran foto: tempat = 'foto' | 'wa' | 'ba' | 'b3:foto' (baris 3) */
   function ambilTempat(t) { if (t.indexOf('b') === 0 && t.indexOf(':') > 0) { var p = t.split(':'); return F.baris[+p[0].slice(1)][p[1]]; } return F[t]; }
   function taruhTempat(t, v) { if (t === 'kerja') { F.kerja = v; return; } if (t.indexOf('b') === 0 && t.indexOf(':') > 0) { var p = t.split(':'); F.baris[+p[0].slice(1)][p[1]] = v; } else F[t] = v; }
   function lampiran(tempat, judul, wajib) {
     var L = ambilTempat(tempat) || [], maks = (OPSI && OPSI.maksFoto) || 3;
-    return '<label class="lb">' + judul + (wajib ? ' <i class="wajib">wajib</i>' : '') + ' <span class="kecil">(' + L.length + '/' + maks + ')</span></label><div class="notaFoto">'
-      + L.map(function (d, i) { return '<span><img src="' + d + '" alt=""><button type="button" data-n="hapusFoto:' + tempat + ':' + i + '" aria-label="Hapus foto">✕</button></span>'; }).join('')
-      + (L.length < maks ? '<label class="notaTambah notaKamera">' + IK('absen') + '<small>📷 Kamera</small><input type="file" accept="image/*" capture="environment" data-foto="' + tempat + '" hidden></label>'
-        + '<label class="notaTambah notaGaleri">' + IK('kotak') + '<small>🖼️ Galeri</small><input type="file" accept="image/*" multiple data-foto="' + tempat + '" hidden></label>' : '') + '</div>';
+    return '<div class="w3-label">' + judul + (wajib ? ' <i class="wajib">wajib</i>' : '') + ' <span class="ntKecil">(' + L.length + '/' + maks + ')</span></div><div class="ntFoto' + (L.length ? '' : ' kosongF') + '">'
+      + L.map(function (d, i) { return '<span><button type="button" class="lht" data-n="lihatFoto:' + tempat + ':' + i + '" aria-label="Lihat foto"><img src="' + d + '" alt=""></button><button type="button" class="hps" data-n="hapusFoto:' + tempat + ':' + i + '" aria-label="Hapus foto">' + W.ikon('silang') + '</button></span>'; }).join('')
+      + (L.length < maks ? '<label class="ntAmbil notaKamera">' + W.ikon('foto') + 'Kamera<input type="file" accept="image/*" capture="environment" data-foto="' + tempat + '" hidden></label>'
+        + '<label class="ntAmbil notaGaleri">' + W.ikon('gambar') + 'Galeri<input type="file" accept="image/*" multiple data-foto="' + tempat + '" hidden></label>' : '') + '</div>';
   }
   function bagianVideo(tempat) {
     var L = ambilTempat(tempat) || [];
-    return '<label class="lb">Video perbaikan <span class="kecil">(' + L.length + '/' + MAKS_VIDEO_NOTA + ', maks 50 MB / ±2 menit)</span></label><div class="notaVid">'
-      + L.map(function (v, i) { return '<div class="notaVidK"><video src="' + (VURL[v.vid] || '') + '" muted playsinline preload="metadata"></video><div class="tx"><b>🎥 ' + esc(v.nama) + '</b><small>' + mb(v.ukuran) + (v.dur ? ' · ' + Math.round(v.dur) + ' dtk' : '') + '</small><span class="notaProg" data-prog="' + v.vid + '"><i></i><em>belum diunggah</em></span></div><button type="button" class="tKecil" data-n="hapusVideo:' + tempat + ':' + i + '" aria-label="Hapus video">✕</button></div>'; }).join('')
-      + (L.length < MAKS_VIDEO_NOTA ? '<div class="notaVidTombol"><label class="tKecil">' + IK('absen') + ' Rekam video<input type="file" accept="video/*" capture="environment" data-video="' + tempat + '" hidden></label><label class="tKecil">' + IK('kotak') + ' Dari galeri<input type="file" accept="video/*" data-video="' + tempat + '" hidden></label></div>' : '')
+    return '<div class="w3-label">Video perbaikan <span class="ntKecil">(' + L.length + '/' + MAKS_VIDEO_NOTA + ', maks 50 MB / ±2 menit)</span></div><div class="ntVid">'
+      + L.map(function (v, i) { return '<div class="ntVidK"><video src="' + (VURL[v.vid] || '') + '" muted playsinline preload="metadata"></video><div class="tx"><b>' + esc(v.nama) + '</b><small>' + mb(v.ukuran) + (v.dur ? ' · ' + Math.round(v.dur) + ' dtk' : '') + '</small><span class="notaProg" data-prog="' + v.vid + '"><i></i><em>belum diunggah</em></span></div><button type="button" class="w3-kecilT" data-n="hapusVideo:' + tempat + ':' + i + '" aria-label="Hapus video">Hapus</button></div>'; }).join('')
+      + (L.length < MAKS_VIDEO_NOTA ? '<div class="ntVidT"><label class="ntAmbil lebar">' + W.ikon('foto') + 'Rekam<input type="file" accept="video/*" capture="environment" data-video="' + tempat + '" hidden></label><label class="ntAmbil lebar">' + W.ikon('gambar') + 'Galeri<input type="file" accept="video/*" data-video="' + tempat + '" hidden></label></div>' : '')
       + '</div>';
   }
-  function bersama(b, af) {
-    return '<div class="segmen notaJenis"' + (adaLangsung() && !tanpaAf() ? ' style="grid-template-columns:repeat(3,1fr)"' : '') + '>' + (adaLangsung() ? pilih('masukKe', LANGSUNG, '💸 Langsung') : '') + (tanpaAf() ? '' : pilih('masukKe', BENGKEL, IK('monitor') + (adaLangsung() ? 'Terafiliasi' : 'Bengkel terafiliasi'))) + pilih('masukKe', AJU, IK('dokumen') + 'Pengajuan &gt; 3 jt') + '</div>'
-      + (F.masukKe === LANGSUNG ? '' : '<div class="kecil" style="margin:-4px 2px 6px">' + (b ? 'Bengkel tetap, dibayar hari Selasa / Jumat.' : 'Nota di atas Rp 3 juta: wajib keperluan, berita acara (BA), dan foto nota.') + '</div>'
-      + '<label class="lb">Jenis nota</label><div class="segmen kecilSeg">' + pilih('jenisNota', 'JASA', 'Jasa') + pilih('jenisNota', 'KAS', 'Kas') + '</div>'
+  function jenisMasuk() {
+    return W.pilihan([].concat(adaLangsung() ? [opsiP('masukKe', LANGSUNG, 'Langsung', 'Bengkel luar, kode nota langsung jadi', 'input')] : [], tanpaAf() ? [] : [opsiP('masukKe', BENGKEL, 'Bengkel terafiliasi', 'Dibayar hari Selasa / Jumat', 'gudang')], [opsiP('masukKe', AJU, 'Pengajuan > 3 jt', 'Wajib keperluan, BA, dan foto nota', 'dokumen')]), 1);
+  }
+  function jenisNota() { return '<div class="w3-label">Jenis nota</div>' + W.pilihan([opsiP('jenisNota', 'JASA', 'Jasa'), opsiP('jenisNota', 'KAS', 'Kas')], 2); }
+  function bersama(b) {
+    return jenisNota()
       + (b ? tokoHtml('Bengkel <i class="wajib">wajib</i>', 'af', '')
-        + rekeningHtml('Rekening <span class="kecil">(opsional)</span>')
-        + '<label class="lb">Hari bayar <i class="wajib">wajib</i></label><div class="segmen kecilSeg">' + pilih('hariBayar', 'SELASA', 'Selasa') + pilih('hariBayar', 'JUMAT', 'Jumat') + '</div>'
+        + rekeningHtml('Rekening <span class="ntKecil">(opsional)</span>')
+        + '<div class="w3-label">Hari bayar <i class="wajib">wajib</i></div>' + W.pilihan([opsiP('hariBayar', 'SELASA', 'Selasa'), opsiP('hariBayar', 'JUMAT', 'Jumat')], 2)
         : tokoHtml('Vendor <i class="wajib">wajib</i>', 'semua', 'Ketik nama vendor / toko baru')
-        + '<label class="lb" for="ntKep">Keperluan / alasan <i class="wajib">wajib</i></label><textarea class="isian bnrTA" id="ntKep" data-f="keperluan" rows="3" placeholder="Kenapa perlu pengajuan ini">' + esc(F.keperluan) + '</textarea>'));
+        + '<label class="w3-label" for="ntKep">Keperluan / alasan <i class="wajib">wajib</i></label><textarea class="w3-isian bnrTA" id="ntKep" data-f="keperluan" rows="3" placeholder="Kenapa perlu pengajuan ini">' + esc(F.keperluan) + '</textarea>');
+  }
+  /** layar form: kepala dengan jumlah berjalan; tombol kirim + pesan salah menempel di bawah (selalu terlihat) */
+  function layarForm(judul, total, ket, isi, tombol) {
+    lapis('baru', '<div class="w3-gulir">' + kepala({ judul: judul, label: 'Total', angkaHtml: '<b id="ntSub">' + rp(total) + '</b>', ketHtml: ket, gambar: 'notaBengkel', ikon: 'dokumen' }) + '<main class="w3-isi w3-naik">' + isi + '</main></div>'
+      + '<div class="w3-dasar ntDasar"><div class="ntPesan" id="ntPesan" role="alert"></div><button type="button" class="w3-utama" data-n="kirim"' + (mengirim ? ' disabled' : '') + '>' + (mengirim ? '<span class="putar"></span><span>Mengirim...</span>' : '<span>' + tombol + '</span>') + '</button></div>');
   }
   function lbUnit(idL, idU, fL, fU, vL, vU) {
-    return '<div class="baris"><div style="flex:1.2;min-width:0">' + lambungHtml(fL, idL, vL, 'Lambung') + '</div>'
-      + '<div style="flex:1;min-width:0"><label class="lb" for="' + idU + '">Unit</label><input class="isian kapital" id="' + idU + '" data-f="' + fU + '" placeholder="otomatis" value="' + esc(vU) + '"></div></div>';
+    return '<div class="ntLU"><div>' + lambungHtml(fL, idL, vL, 'Lambung') + '</div><div><label class="w3-label" for="' + idU + '">Unit</label><input class="w3-isian kapital" id="' + idU + '" data-f="' + fU + '" placeholder="otomatis" value="' + esc(vU) + '"></div></div>';
   }
 
   function formLangsung(dl) {
     var lab = (OPSI && OPSI.labelMasuk && OPSI.labelMasuk[LANGSUNG]) || 'Pengajuan langsung (bayar langsung / bengkel luar)', sub = F.unitR.reduce(function (s, u) { return s + Number(u.total || 0); }, 0), mx = maksUnit(), kas = F.jenisNota === 'KAS';
-    var h = '<div class="kartu notaForm">' + bersama(false, [])
-      + '<div class="kecil" style="margin:-4px 2px 6px">' + esc(lab) + '. Kode nota langsung dibuat server saat dikirim; admin tinggal transfer + unggah bukti.</div>'
-      + '<label class="lb">Jenis nota</label><div class="segmen kecilSeg">' + pilih('jenisNota', 'JASA', 'Jasa') + pilih('jenisNota', 'KAS', 'Kas') + '</div>'
-      + '<label class="lb" for="ntTgl">Tanggal nota</label><input class="isian" type="date" id="ntTgl" data-f="tglNota" value="' + esc(F.tglNota) + '">'
+    layarForm('Ajukan nota', sub, F.unitR.length + ' unit · 1 bukti nota', jenisMasuk()
+      + kotak('Nota dari mana', '<div class="ntKecil">' + esc(lab) + '. Kode nota langsung dibuat server saat dikirim; admin tinggal transfer + unggah bukti.</div>' + jenisNota()
+      + '<label class="w3-label" for="ntTgl">Tanggal nota</label><input class="w3-isian" type="date" id="ntTgl" data-f="tglNota" value="' + esc(F.tglNota) + '">'
       + tokoHtml('Bengkel / toko <i class="wajib">wajib</i>', 'langsung', 'Ketik nama bengkel / toko baru')
-      + rekeningHtml('Rekening <span class="kecil">(opsional, untuk admin transfer)</span>')
-      + kategoriHtml()
-      + '</div>' + dl
+      + rekeningHtml('Rekening <span class="ntKecil">(opsional, untuk admin transfer)</span>')
+      + kategoriHtml()) + dl
       + F.unitR.map(function (u, i) {
-        return '<div class="kartu notaForm notaUnitK"><div class="notaAtas"><b>Unit ' + (i + 1) + '</b>' + (F.unitR.length > 1 ? '<button type="button" class="tKecil notaHapusB" data-n="hapusUnit:' + i + '">Hapus</button>' : '') + '</div>'
-          + lambungHtml('u' + i + ':lambung', 'ntUL' + i, u.lambung, 'Lambung' + (kas ? ' <span class="kecil">(boleh kosong untuk nota kas)</span>' : ' <i class="wajib">wajib</i>'))
-          + '<label class="lb" for="ntUU' + i + '">Uraian <i class="wajib">wajib</i></label><textarea class="isian bnrTA kapital" id="ntUU' + i + '" data-f="u' + i + ':uraian" rows="2" placeholder="Pekerjaan, pisah koma. mis. TAMBAL BAN DALAM, BONGKAR PASANG">' + esc(u.uraian) + '</textarea>'
-          + '<label class="lb" for="ntUT' + i + '">Total <i class="wajib">wajib</i></label><input class="isian notaRp" id="ntUT' + i + '" data-f="u' + i + ':total" inputmode="numeric" placeholder="Rp 0" value="' + (u.total ? rp(u.total) : '') + '"></div>';
+        return kotak('', '<div class="ntJB"><b class="ntJ">Unit ' + (i + 1) + '</b>' + (F.unitR.length > 1 ? '<button type="button" class="w3-kecilT" data-n="hapusUnit:' + i + '">Hapus</button>' : '') + '</div>'
+          + lambungHtml('u' + i + ':lambung', 'ntUL' + i, u.lambung, 'Lambung' + (kas ? ' <span class="ntKecil">(boleh kosong untuk nota kas)</span>' : ' <i class="wajib">wajib</i>'))
+          + '<label class="w3-label" for="ntUU' + i + '">Uraian <i class="wajib">wajib</i></label><textarea class="w3-isian bnrTA kapital" id="ntUU' + i + '" data-f="u' + i + ':uraian" rows="2" placeholder="Pekerjaan, pisah koma. Mis. tambal ban dalam, bongkar pasang">' + esc(u.uraian) + '</textarea>'
+          + '<label class="w3-label" for="ntUT' + i + '">Total <i class="wajib">wajib</i></label><input class="w3-isian notaRp" id="ntUT' + i + '" data-f="u' + i + ':total" inputmode="numeric" placeholder="Rp 0" value="' + (u.total ? rp(u.total) : '') + '">', ' notaUnitK');
       }).join('')
-      + (F.unitR.length < mx ? '<button type="button" class="tKecil notaTambahB" data-n="tambahUnit">➕ Unit lain di nota yang sama</button>' : '')
-      + '<div class="kartu notaSub"><span>' + F.unitR.length + ' unit · 1 bukti nota</span><b id="ntSub">' + rp(sub) + '</b></div>'
-      + '<div class="kartu notaForm">' + lampiran('foto', 'Foto nota', true) + lampiran('kerja', 'Foto bukti pengerjaan', true) + (fiturBaru() ? bagianVideo('video') : '')
-      + '<label class="lb" for="ntKep">Catatan <span class="kecil">(opsional)</span></label><textarea class="isian bnrTA" id="ntKep" data-f="keperluan" rows="2" placeholder="Catatan untuk admin">' + esc(F.keperluan) + '</textarea>'
-      + '<div class="pesan" id="ntPesan"></div><button type="button" class="tUtama" data-n="kirim"' + (mengirim ? ' disabled' : '') + '>' + (mengirim ? '<span class="putar"></span> Mengirim...' : 'Kirim & buat kode nota') + '</button>'
-      + '<div class="kecil" style="text-align:center;margin-top:8px">1 nota = 1 uraian + 1 total per unit (tanpa rincian barang). Kalau sinyal putus, ajuan disimpan di HP dan dikirim otomatis (kode nota muncul di Ajuan saya).</div></div>';
-    return h;
+      + (F.unitR.length < mx ? '<button type="button" class="ntTambahB" data-n="tambahUnit">' + W.ikon('tambah') + 'Unit lain di nota yang sama</button>' : '')
+      + kotak('Bukti', lampiran('foto', 'Foto nota', true) + lampiran('kerja', 'Foto bukti pengerjaan', true) + (fiturBaru() ? bagianVideo('video') : '')
+      + '<label class="w3-label" for="ntKep">Catatan <span class="ntKecil">(opsional)</span></label><textarea class="w3-isian bnrTA" id="ntKep" data-f="keperluan" rows="2" placeholder="Catatan untuk admin">' + esc(F.keperluan) + '</textarea>')
+      + '<p class="w3-ket">1 nota = 1 uraian + 1 total per unit (tanpa rincian barang). Kalau sinyal putus, ajuan disimpan di HP dan dikirim otomatis (kode nota muncul di daftar ajuan).</p>', 'Kirim & buat kode nota');
   }
+
   function gambarForm() {
-    gayaNota(); var b = F.masukKe === BENGKEL, af = ((OPSI && OPSI.bengkelAf) || []).map(hurufBesar); daftarBengkel().forEach(function (x) { if (x.af && af.indexOf(x.nama) < 0) af.push(x.nama); }); /* REVISI: bengkel af:true ikut */
-    if (F.masukKe === LANGSUNG && adaLangsung()) { mode = 'satu'; lapis(formLangsung('<datalist id="ntLbDaftar">' + ((OPSI && OPSI.lambung) || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>')); return; }
+    var b = F.masukKe === BENGKEL;
     var dl = '<datalist id="ntLbDaftar">' + ((OPSI && OPSI.lambung) || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
+    if (F.masukKe === LANGSUNG && adaLangsung()) { mode = 'satu'; formLangsung(dl); return; }
     if (!fiturBaru()) mode = 'satu';
-    var h = !fiturBaru() ? '' : '<div class="segmen notaMode"><button type="button" class="' + (mode === 'satu' ? 'on' : '') + '" data-n="mode:satu">1 nota</button><button type="button" class="' + (mode === 'banyak' ? 'on' : '') + '" data-n="mode:banyak">📚 Banyak nota</button></div>';
+    var h = !fiturBaru() ? '' : W.tab([{ t: '1 nota', attr: 'data-n="mode:satu"' }, { t: 'Banyak nota', attr: 'data-n="mode:banyak"' }], mode === 'banyak' ? 1 : 0) + '<div class="ntSela"></div>';
+    h += jenisMasuk();
     if (mode === 'banyak') {
       var sub = F.baris.reduce(function (s, n) { return s + Number(n.total || 0); }, 0);
-      h += '<div class="kartu notaForm"><b class="notaJudulB">Isian bersama</b>' + bersama(b, af) + (b ? '' : lampiran('ba', 'Berita acara (BA)', true)) + '</div>' + dl
+      h += kotak('Isian bersama', bersama(b) + (b ? '' : lampiran('ba', 'Berita acara (BA)', true))) + dl
         + F.baris.map(function (n, i) {
           var kurangB = buktiNota() && F.cekBukti && !(n.wa || []).length; /* nota-banyak-bukti-18nov */
-          return '<div class="kartu notaForm notaBarisK' + (kurangB ? ' notaKurang" style="box-shadow:0 0 0 2px var(--tMerah)' : '') + '"><div class="notaAtas"><b>Nota ' + (i + 1) + '</b>' + (F.baris.length > 1 ? '<button type="button" class="tKecil notaHapusB" data-n="hapusBaris:' + i + '">Hapus</button>' : '') + '</div>'
-            + '<label class="lb">Tanggal nota</label><input class="isian" type="date" data-f="b' + i + ':tglNota" value="' + esc(n.tglNota) + '">'
+          return kotak('', '<div class="ntJB"><b class="ntJ">Nota ' + (i + 1) + '</b>' + (F.baris.length > 1 ? '<button type="button" class="w3-kecilT" data-n="hapusBaris:' + i + '">Hapus</button>' : '') + '</div>'
+            + '<label class="w3-label" for="ntTg' + i + '">Tanggal nota</label><input class="w3-isian" type="date" id="ntTg' + i + '" data-f="b' + i + ':tglNota" value="' + esc(n.tglNota) + '">'
             + lbUnit('ntLb' + i, 'ntUnit' + i, 'b' + i + ':lambung', 'b' + i + ':unit', n.lambung, n.unit)
-            + '<label class="lb">Uraian</label><textarea class="isian bnrTA" data-f="b' + i + ':uraian" rows="2" placeholder="Barang / pekerjaan">' + esc(n.uraian) + '</textarea>'
-            + '<label class="lb">Total <i class="wajib">wajib</i></label><input class="isian notaRp" data-f="b' + i + ':total" inputmode="numeric" placeholder="Rp 0" value="' + (n.total ? rp(n.total) : '') + '">'
+            + '<label class="w3-label" for="ntUr' + i + '">Uraian</label><textarea class="w3-isian bnrTA" id="ntUr' + i + '" data-f="b' + i + ':uraian" rows="2" placeholder="Barang / pekerjaan">' + esc(n.uraian) + '</textarea>'
+            + '<label class="w3-label" for="ntTt' + i + '">Total <i class="wajib">wajib</i></label><input class="w3-isian notaRp" id="ntTt' + i + '" data-f="b' + i + ':total" inputmode="numeric" placeholder="Rp 0" value="' + (n.total ? rp(n.total) : '') + '">'
             + lampiran('b' + i + ':foto', 'Foto nota', !b)
-            + (buktiNota() ? lampiran('b' + i + ':wa', 'Bukti pengerjaan / barang', true) + (kurangB ? '<div class="kecil notaKurangB" style="color:var(--tMerah);font-weight:700;margin:-2px 2px 6px">Nota ' + (i + 1) + ' belum ada bukti pengerjaan / barang.</div>' : '') : '') /* nota-banyak-bukti-18nov */
-            + bagianVideo('b' + i + ':video') + '</div>';
+            + (buktiNota() ? lampiran('b' + i + ':wa', 'Bukti pengerjaan / barang', true) + (kurangB ? '<div class="ntKecil ntMerah">Nota ' + (i + 1) + ' belum ada bukti pengerjaan / barang.</div>' : '') : '') /* nota-banyak-bukti-18nov */
+            + bagianVideo('b' + i + ':video'), ' notaBarisK' + (kurangB ? ' notaKurang' : ''));
         }).join('')
-        + '<button type="button" class="tKecil notaTambahB" data-n="tambahBaris">+ Nota berikutnya</button>'
-        + '<div class="kartu notaSub"><span>' + F.baris.length + ' nota</span><b id="ntSub">' + rp(sub) + '</b></div>'
-        + '<div class="pesan" id="ntPesan"></div><button type="button" class="tUtama" data-n="kirim"' + (mengirim ? ' disabled' : '') + '>' + (mengirim ? '<span class="putar"></span> Mengirim...' : 'Kirim ' + F.baris.length + ' nota ke admin') + '</button>'
-        + '<div class="kecil" style="text-align:center;margin:8px 0 20px">Video diunggah dulu (bisa lanjut kalau sinyal putus), lalu semua nota dikirim. Kiriman besar dipecah otomatis.</div>';
-      lapis(h); return;
+        + '<button type="button" class="ntTambahB" data-n="tambahBaris">' + W.ikon('tambah') + 'Nota berikutnya</button>'
+        + '<p class="w3-ket">Video diunggah dulu (bisa lanjut kalau sinyal putus), lalu semua nota dikirim. Kiriman besar dipecah otomatis.</p>';
+      layarForm('Ajukan banyak nota', sub, F.baris.length + ' nota', h, 'Kirim ' + F.baris.length + ' nota ke admin'); return;
     }
-    h += (F.idUlang ? '<div class="pitaData">' + IK('alarm') + '<span>Memperbaiki ajuan ' + esc(F.idUlang) + '. Lampirkan ulang foto, lalu kirim.</span></div>' : '')
-      + '<div class="kartu notaForm">' + bersama(b, af)
-      + '<label class="lb" for="ntTgl">Tanggal nota</label><input class="isian" type="date" id="ntTgl" data-f="tglNota" value="' + esc(F.tglNota) + '">'
+    h += (F.idUlang ? W.pesan('awas', 'Memperbaiki ajuan ' + F.idUlang, 'Lampirkan ulang foto, lalu kirim.') : '')
+      + kotak(b ? 'Bengkel dan rekening' : 'Vendor dan keperluan', bersama(b))
+      + kotak('Isi nota', '<label class="w3-label" for="ntTgl">Tanggal nota</label><input class="w3-isian" type="date" id="ntTgl" data-f="tglNota" value="' + esc(F.tglNota) + '">'
       + lbUnit('ntLb', 'ntUnit', 'lambung', 'unit', F.lambung, F.unit) + dl
-      + '<label class="lb" for="ntUraian">Uraian</label><textarea class="isian bnrTA" id="ntUraian" data-f="uraian" rows="3" placeholder="Barang / pekerjaan">' + esc(F.uraian) + '</textarea>'
-      + '<label class="lb" for="ntTotal">Total <i class="wajib">wajib</i></label><input class="isian notaRp" id="ntTotal" data-f="total" inputmode="numeric" placeholder="Rp 0" value="' + (F.total ? rp(F.total) : '') + '"><div class="kecil" id="ntTerbilang">' + (F.total > 3000000 && b ? '<b style="color:var(--tKuning)">Total di atas Rp 3 juta: biasanya lewat Pengajuan &gt; 3 jt.</b>' : '') + '</div>'
-      + lampiran('foto', 'Foto nota', !b) + lampiran('wa', 'Bukti pengerjaan / barang', false) + (b ? '' : lampiran('ba', 'Berita acara (BA)', true)) + (fiturBaru() ? bagianVideo('video') : '')
-      + '<div class="pesan" id="ntPesan"></div><button type="button" class="tUtama" data-n="kirim"' + (mengirim ? ' disabled' : '') + '>' + (mengirim ? '<span class="putar"></span> Mengirim...' : 'Kirim ke admin') + '</button>'
-      + '<div class="kecil" style="text-align:center;margin-top:8px">Admin di Input DO memberi kode nota (ACC) atau menolak dengan alasan. Kalau sinyal putus, ajuan disimpan di HP dan dikirim otomatis.</div></div>';
-    lapis(h);
+      + '<label class="w3-label" for="ntUraian">Uraian</label><textarea class="w3-isian bnrTA" id="ntUraian" data-f="uraian" rows="3" placeholder="Barang / pekerjaan">' + esc(F.uraian) + '</textarea>'
+      + '<label class="w3-label" for="ntTotal">Total <i class="wajib">wajib</i></label><input class="w3-isian notaRp" id="ntTotal" data-f="total" inputmode="numeric" placeholder="Rp 0" value="' + (F.total ? rp(F.total) : '') + '"><div class="ntKecil" id="ntTerbilang">' + (F.total > 3000000 && b ? '<b class="ntKuning">Total di atas Rp 3 juta: biasanya lewat Pengajuan &gt; 3 jt.</b>' : '') + '</div>')
+      + kotak('Bukti', lampiran('foto', 'Foto nota', !b) + lampiran('wa', 'Bukti pengerjaan / barang', false) + (b ? '' : lampiran('ba', 'Berita acara (BA)', true)) + (fiturBaru() ? bagianVideo('video') : ''))
+      + '<p class="w3-ket">Admin di Input DO memberi kode nota (ACC) atau menolak dengan alasan. Kalau sinyal putus, ajuan disimpan di HP dan dikirim otomatis.</p>';
+    layarForm(F.idUlang ? 'Perbaiki nota' : 'Ajukan nota', F.total, '', h, 'Kirim ke admin');
   }
   function setNilai(k, v) { if (/^u\d+:/.test(k)) { var pu = k.split(':'), uu = F.unitR[+pu[0].slice(1)]; if (uu) uu[pu[1]] = pu[1] === 'total' ? angka(v) : v; return; } if (k.indexOf('b') === 0 && k.indexOf(':') > 0) { var p = k.split(':'), n = F.baris[+p[0].slice(1)]; if (n) n[p[1]] = p[1] === 'total' ? angka(v) : v; } else F[k] = k === 'total' ? angka(v) : v; }
   function simpanIsian() { if (!lapisEl || !F) return; Array.prototype.forEach.call(lapisEl.querySelectorAll('[data-f]'), function (e) { setNilai(e.getAttribute('data-f'), e.value); }); }
@@ -659,7 +697,7 @@
     if (/total$/.test(k)) {
       if (F.masukKe === LANGSUNG) { var su = document.getElementById('ntSub'); if (su) su.textContent = rp(F.unitR.reduce(function (a, u) { return a + Number(u.total || 0); }, 0)); return; }
       if (mode === 'banyak') { var s = document.getElementById('ntSub'); if (s) s.textContent = rp(F.baris.reduce(function (a, n) { return a + Number(n.total || 0); }, 0)); }
-      else { var t = document.getElementById('ntTerbilang'); if (t) t.innerHTML = F.total ? rp(F.total) + (F.total > 3000000 && F.masukKe === BENGKEL ? ' · <b style="color:var(--tKuning)">di atas Rp 3 juta: biasanya lewat Pengajuan &gt; 3 jt</b>' : '') : ''; }
+      else { var su1 = document.getElementById('ntSub'); if (su1) su1.textContent = rp(F.total); var t = document.getElementById('ntTerbilang'); if (t) t.innerHTML = F.total ? rp(F.total) + (F.total > 3000000 && F.masukKe === BENGKEL ? ' · <b class="ntKuning">di atas Rp 3 juta: biasanya lewat Pengajuan &gt; 3 jt</b>' : '') : ''; }
       return;
     }
     if (/lambung$/.test(k) && !/^u\d+:/.test(k)) isiUnit(k, e.value);
@@ -769,6 +807,10 @@
     if (kini.length) kel.push(kini);
     return kel.map(function (rows, g) { var c = cid + '-' + (g + 1); return { cid: c, jenis: 'banyak', waktu: Date.now(), kelompok: (g + 1) + '/' + kel.length, d: Object.assign({}, dasar, { nota: rows, cid: c }) }; });
   }
+  function sukses(o) {
+    SUK = o; RINCI = null; tab = 'daftar'; o.tombolHtml = '<p class="ntSuk">' + esc(o.pesan) + '</p>'; o.bawah = [{ t: 'Selesai', attr: 'data-n="selesai" data-w3-kembali' }];
+    lapis('sukses', W.sukses(o)); W.rayakan(lapisEl);
+  }
   function kirim() {
     var salah = periksa(), p = document.getElementById('ntPesan');
     if (salah) { if (mode === 'banyak' && F.cekBukti && F.masukKe !== LANGSUNG) { gambarForm(); p = document.getElementById('ntPesan'); var kb = /^Lampirkan bukti pengerjaan/.test(salah) && lapisEl && lapisEl.querySelector('.notaKurang'); if (kb) kb.scrollIntoView({ block: 'start', behavior: 'smooth' }); } /* nota-banyak-bukti-18nov */
@@ -781,8 +823,8 @@
       var ok = hasil.filter(function (x) { return x.h.ok; }), tolak2 = hasil.filter(function (x) { return x.h.ditolak; }), tunda = hasil.filter(function (x) { return x.h.tunda; });
       var ids = [].concat.apply([], ok.map(function (x) { return [].concat(x.h.id); }));
       var kodeL = ok.length && ok[0].it.d.masukKe === LANGSUNG ? ok[0].h.kode : '';
-      if (!tolak2.length && !tunda.length && items[0].d.masukKe === LANGSUNG) { R.sukses({ judul: 'Kode nota: ' + (kodeL || '(lihat Ajuan saya)'), sub: 'Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.', rinci: [['Kode nota', kodeL || '-'], ['No. ajuan', ids.join(', ')], ['Bengkel', items[0].d.toko], ['Total', rp(items[0].d.unitRinci.reduce(function (s, u) { return s + u.total; }, 0))]], konfeti: false }); F = null; daftar(); return; }
-      if (!tolak2.length && !tunda.length) { R.sukses({ judul: ids.length > 1 ? ids.length + ' nota terkirim' : 'Nota terkirim', sub: 'Menunggu admin memberi kode nota (ACC) atau menolak.', rinci: [['No. ajuan', ids.join(', ')], ['Toko', items[0].d.toko]], konfeti: false }); F = null; daftar(); return; }
+      if (!tolak2.length && !tunda.length && items[0].d.masukKe === LANGSUNG) { F = null; sukses({ judul: 'Nota terkirim', nama: items[0].d.toko, ket: 'No. ajuan ' + ids.join(', '), angkaHtml: '<span class="ntKecil">Kode nota</span><b class="ntKodeB">' + esc(kodeL || 'lihat di daftar ajuan') + '</b>', rinci: [['Total', rp(items[0].d.unitRinci.reduce(function (s, u) { return s + u.total; }, 0))], ['Unit', String(items[0].d.unitRinci.length)]], pesan: 'Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.' }); daftar(); return; }
+      if (!tolak2.length && !tunda.length) { F = null; sukses({ judul: ids.length > 1 ? ids.length + ' nota terkirim' : 'Nota terkirim', nama: items[0].d.toko, angkaHtml: W.rupiah(items.reduce(function (s, it) { return s + (it.d.nota || [it.d]).reduce(function (a, n) { return a + Number(n.total || 0); }, 0); }, 0)), rinci: [['No. ajuan', esc(ids.join(', '))]], pesan: 'Menunggu admin memberi kode nota (ACC) atau menolak.' }); daftar(); return; }
       if (tolak2.length && !ok.length && !tunda.length && items.length === 1) { hapusAntre(items[0].cid); gambarForm(); var q = document.getElementById('ntPesan'); if (q) q.textContent = 'Server menolak: ' + tolak2[0].h.pesan; R.bunyi('gagal'); return; }
       CTX.roti((ids.length ? ids.length + ' nota terkirim. ' : '') + (tunda.length ? tunda.length + ' kiriman menunggu sinyal / unggah video (otomatis). ' : '') + (tolak2.length ? tolak2.length + ' kiriman ditolak server, cek "Belum terkirim".' : ''));
       F = null; daftar();
@@ -833,7 +875,10 @@
     var pp = ev.target.closest('[data-pilih]'); if (pp && lapisEl && lapisEl.contains(pp)) { bukaPilih(pp.getAttribute('data-pilih')); return; }
     var b = ev.target.closest('[data-n]'); if (!b) return; var n = b.getAttribute('data-n');
     if (n.indexOf('lbDaftar:') === 0) { simpanIsian(); var kl = n.slice(9); if (F.lbBaru) delete F.lbBaru[kl]; setNilai(kl, ''); gambarForm(); return; }
-    if (n === 'kembali') { if (tab === 'baru' && F) { simpanIsian(); daftar(); } else tutup(); return; }
+    if (n === 'kembali' || n === 'selesai') { mundur(); return; }
+    if (n.indexOf('saring:') === 0) { SARING = n.slice(7); R.bunyi('ketuk'); gambarDaftar(AKHIR.A, AKHIR.galat); return; }
+    if (n.indexOf('rinci:') === 0) { RINCI = n.slice(6); gambarRinci(b.closest('.w3-kartu') || b); return; }
+    if (n.indexOf('lihatFoto:') === 0) { simpanIsian(); var ql = n.slice(10), il = ql.lastIndexOf(':'); lihatGambar((ambilTempat(ql.slice(0, il)) || [])[+ql.slice(il + 1)], 'Foto'); return; }
     if (n === 'ulangBuka') { buka(CTX, tab, mode); return; }
     if (n.indexOf('tab:') === 0) { var t = n.slice(4); if (t === 'baru') formBaru(); else daftar(); return; }
     if (n.indexOf('baru:') === 0) { formBaru(null, n.slice(5)); return; }
@@ -880,7 +925,14 @@
     }
   }
   /** untuk tombol Back HP */
-  function kembali() { if (tutupPemilih()) return true; if (tutupRetur()) return true; if (window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.tutup()) return true; /* nota-edit-ajuan-17nov */ if (!lapisEl) return false; if (tab === 'baru' && F) { simpanIsian(); daftar(); } else tutup(); return true; }
+  function mundur() {
+    if (LB) { LB.tutup(); return; }
+    if (SUK) { SUK = null; gambarDaftar(AKHIR.A, AKHIR.galat); return; }
+    if (tab === 'baru' && F) { simpanIsian(); daftar(); return; }
+    if (RINCI) { RINCI = null; gambarDaftar(AKHIR.A, AKHIR.galat); return; }
+    tutup();
+  }
+  function kembali() { if (LB) { LB.tutup(); return true; } if (tutupPemilih()) return true; if (tutupRetur()) return true; if (window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.tutup()) return true; /* nota-edit-ajuan-17nov */ if (!lapisEl) return false; mundur(); return true; }
   window.WHL_PEMILIH = { buka: pemilih, tutup: tutupPemilih, gaya: gayaNota };
   window.WHL_NOTA = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, kirimAntrean: kirimAntrean, kembali: kembali, pramuat: pramuat, lupakan: lupakan, /* v3.43 */ /* percepat-app-16nov A5 */ _uji: { form: function (isi, m) { formBaru(isi, m); }, isi: function () { return F; } } };
 })();

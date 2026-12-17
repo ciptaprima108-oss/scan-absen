@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var API = window.WHL_API, CTX = null, el = null, TOKEN = '', SIAPA = '', D = null, galat = '', memuat = false, HAL = 'foto', sibuk = '', prog = '', GEN = 0, NOBACA = 0;
+  var API = window.WHL_API, W = window.WHL_3D, LB = null, SUK = null, CTX = null, el = null, TOKEN = '', SIAPA = '', D = null, galat = '', memuat = false, HAL = 'foto', sibuk = '', prog = '', GEN = 0, NOBACA = 0;
   var S = null, N = {}, URUT = ['PSU', 'ISP', 'SBL'], NAMA = { PSU: ['Form PSU', 'kode 6 angka'], ISP: ['Tiket ISP', 'ISP-xxxxxx'], SBL: ['Tiket SBL', 'nomor + berat'] };
   var KOLOM = ['sbl', 'tanggal', 'jam', 'lambung', 'driver', 'bruto', 'tara', 'netto', 'isp', 'tglIsp', 'jamIsp', 'psu'];
   var LABEL = { sbl: 'No. Tiket Timbang (SBL)', tanggal: 'Tanggal (SBL)', jam: 'Jam (SBL)', lambung: 'No. Lambung', driver: 'Driver', bruto: 'Bruto (kg)', tara: 'Tara (kg)', netto: 'Netto (kg)', isp: 'No. Tiket Keluar (ISP)', tglIsp: 'Tgl Keluar ISP', jamIsp: 'Jam Keluar ISP', psu: 'Kode PSU (No. DO)' };
@@ -48,16 +48,17 @@
   /* ---------- tampilan ---------- */
   function gaya() {
     if (document.getElementById('dsaGaya')) return; var st = document.createElement('style'); st.id = 'dsaGaya';
-    st.textContent = '.dsaLapis .ksnIsi{padding-bottom:44px;overflow-x:hidden}.dsaLapis .ksnIsi>*{max-width:760px;margin-left:auto;margin-right:auto}.dsaLapis .kartu{min-width:0;box-sizing:border-box}.dsaLapis .isian{box-sizing:border-box;min-width:0}'
-      + '.dsaPil{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.dsaPil button{flex:1 1 22%;min-width:0;min-height:46px;padding:0 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--garis);font-weight:800;color:var(--redup);overflow-wrap:anywhere}.dsaPil button.on{background:var(--tint);color:var(--utama);border-color:var(--utama)}.dsaPil.dua button{flex:1 1 40%}'
-      + '.dsaLink{background:none;color:var(--utama);font-weight:800;min-height:44px;padding:0 2px;font-size:14px;text-align:left}.dsaSlot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.dsaSlot label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:132px;border:2px dashed var(--garis);border-radius:14px;padding:6px;cursor:pointer;overflow:hidden;font-weight:800;font-size:13.5px}.dsaSlot label.ada{border-style:solid;border-color:var(--tHijau)}.dsaSlot small{color:var(--redup);font-weight:600;font-size:11.5px}.dsaSlot img{width:100%;height:84px;object-fit:cover;border-radius:9px;margin-bottom:5px}.dsaSlot input{position:absolute;opacity:0;width:1px;height:1px}'
-      + '.dsaInfo{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px;line-height:1.5;background:var(--panel2);border-left:4px solid var(--tHijau)}.dsaInfo.ragu{border-left-color:var(--tKuning)}.dsaKol{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}.dsaKol .r .isian{border-color:var(--tKuning)}.dsaKol .ky{color:var(--tKuning);font-weight:800}.dsaKol label.lb{min-height:17px}.dsaLapis select.isian{font-family:inherit;text-overflow:ellipsis}.dsaLapis .dsaBr{margin-top:8px;border-color:var(--utama)}.dsaKap{text-transform:uppercase}.dsaKap::placeholder{text-transform:none}'
-      + '.dsaKosong{text-align:center;padding:26px 12px;color:var(--redup)}.dsaTb{display:flex;gap:8px;margin-top:12px}.dsaTb button{flex:1;margin:0;min-width:0}.dsaIt{padding:12px 2px;line-height:1.5;overflow-wrap:anywhere}.dsaIt+.dsaIt{border-top:1px solid var(--garis)}.dsaIt .at{display:flex;justify-content:space-between;gap:10px;font-weight:900;font-size:15px}.dsaIt small{display:block;color:var(--redup);font-size:12.5px}';
+    st.textContent = '.dsaJ{display:block;font-size:17px;font-weight:800;margin:0 0 12px}.dsaKet{font-size:13.5px;line-height:1.5;color:var(--w3-rd);font-weight:600}.dsaTb{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.dsaTb>button{flex:1 1 130px}.dsaLapis select.w3-isian{text-overflow:ellipsis}.dsaLapis .w3-kotak>.w3-isian{margin-top:12px}.dsaLapis .dsaBr{margin-top:8px;border-color:var(--w3-tt)}.dsaKap{text-transform:uppercase}.dsaKap::placeholder{text-transform:none}'
+      + '.dsaFt{position:relative;display:flex;align-items:center;gap:12px;border-radius:20px;padding:12px;margin-top:10px;border:2px dashed var(--w3-tp);background:var(--w3-kr);font-weight:800;font-size:15px;min-height:56px}label.dsaFt{cursor:pointer}.dsaFt.ada{border:2px solid #1c9c58}.dsaFt>i{width:52px;height:52px;flex:none;border-radius:17px;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 4px 0 var(--w3-u3)}.dsaFt>span{flex:1;min-width:0}.dsaFt small{display:block;font-size:13px;color:var(--w3-rd);font-weight:600}.dsaFt input{position:absolute;opacity:0;width:1px;height:1px}'
+      + '.dsaFt .lh{width:56px;height:56px;flex:none;border-radius:15px;overflow:hidden;padding:0;box-shadow:var(--w3-timbul)}.dsaFt .lh img{display:block;width:100%;height:100%;object-fit:cover}.dsaFt .ub{position:relative;width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--w3-kr);color:var(--w3-tk);box-shadow:var(--w3-timbul);cursor:pointer}'
+      + '.dsaKol{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px}.dsaKol .w3-label{min-height:19px;font-size:13.5px}.dsaKol .w3-isian{padding:12px}.dsaKol .r .w3-isian{border-color:#d58a00;box-shadow:0 0 0 2px rgba(232,162,36,.25)}.dsaKol .ky{display:inline-block;background:#ffe3a3;color:#5c3600;border-radius:8px;padding:1px 7px;font-size:12px}.dsaLapis input[type=date].w3-isian,.dsaLapis input[type=time].w3-isian{-webkit-appearance:none;appearance:none;line-height:1.5;text-align:left}'
+      + '.dsaKn{flex:none;font-weight:800;font-size:16px;white-space:nowrap}.dsaLht{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:16px;background:#000}.dsaPg{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;line-height:1.45;margin-top:14px}.dsaPg .putar{flex:none}.dsaPg:empty{display:none}';
     document.head.appendChild(st);
   }
-  function pil(aksi, nilai, teks, on) { return '<button type="button" data-d="' + aksi + ':' + esc(nilai) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '">' + esc(teks) + '</button>'; }
-  function tab() { return '<div class="dsaPil dua">' + pil('hal', 'foto', 'Foto DO', HAL === 'foto') + pil('hal', 'riwayat', 'DO terakhir', HAL === 'riwayat') + '</div>'; }
-  function isian(k, lab, at, kls) { return '<label class="lb" for="dsa_' + k + '">' + lab + '</label><input class="isian ' + (kls || '') + '" id="dsa_' + k + '" data-n="' + k + '" autocomplete="off" value="' + esc(N[k] || '') + '" ' + at + '>'; }
+  function pil(aksi, nilai, teks, on) { return { t: teks, on: on, attr: 'data-d="' + aksi + ':' + esc(nilai) + '"' }; }
+  function tab() { return W.tab([pil('hal', 'foto', 'Foto DO'), pil('hal', 'riwayat', 'DO terakhir')], HAL === 'riwayat' ? 1 : 0); }
+  function kotak(h, j) { return '<div class="w3-kotak" data-w3u>' + (j ? '<h2 class="dsaJ">' + j + '</h2>' : '') + h + '</div>'; }
+  function isian(k, lab, at, kls) { return '<label class="w3-label" for="dsa_' + k + '">' + lab + '</label><input class="w3-isian ' + (kls || '') + '" id="dsa_' + k + '" data-n="' + k + '" autocomplete="off" value="' + esc(N[k] || '') + '" ' + at + '>'; }
   /* dropdown (Reza 12 Des: "mana lagi kiranya bisa kamu dropdown dan mengurangi ketik2"): lambung, driver, keterangan. Nomor, jam, dan berat tetap dari foto. */
   var KET = ['DRIVER PENGGANTI', 'KERTAS BURAM / RUSAK', 'KERTAS TIDAK LENGKAP', 'DO SUSULAN'];
   function unik(L) { var a = {}; return L.filter(function (x) { if (!x || a[x]) return false; a[x] = 1; return true; }); }
@@ -69,8 +70,8 @@
   function setel(k, v) { if (k === 'ket') S.ket = v; else S.isi[k] = v; }
   function pilih(k) {
     var L = pilihan(k), b = !!S.baru[k], v = nilai(k), V = v.toUpperCase(); if (v && !b && L.indexOf(V) < 0) L = L.concat([V]);
-    return '<select class="isian" id="dsa_p_' + k + '" data-p="' + k + '" aria-label="' + (LABEL[k] || 'Keterangan') + '"><option value="">' + (k === 'ket' ? 'Tanpa keterangan' : k === 'driver' ? 'Pilih driver' : 'Pilih unit') + '</option>' + L.map(function (x) { return '<option value="' + esc(x) + '"' + (!b && x === V ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="+"' + (b ? ' selected' : '') + '>+ ' + (k === 'lambung' ? 'Unit baru…' : 'Tambah baru…') + '</option></select>'
-      + (b ? '<input class="isian dsaKap dsaBr" id="dsa_' + k + '" ' + (k === 'ket' ? 'data-ket' : 'data-i="' + k + '"') + ' maxlength="' + (k === 'ket' ? 120 : 60) + '" autocomplete="off" placeholder="' + (k === 'ket' ? 'Tulis keterangan' : 'Nama driver baru') + '" value="' + esc(v) + '">' : '');
+    return '<select class="w3-isian" id="dsa_p_' + k + '" data-p="' + k + '" aria-label="' + (LABEL[k] || 'Keterangan') + '"><option value="">' + (k === 'ket' ? 'Tanpa keterangan' : k === 'driver' ? 'Pilih driver' : 'Pilih unit') + '</option>' + L.map(function (x) { return '<option value="' + esc(x) + '"' + (!b && x === V ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="+"' + (b ? ' selected' : '') + '>+ ' + (k === 'lambung' ? 'Unit baru…' : 'Tambah baru…') + '</option></select>'
+      + (b ? '<input class="w3-isian dsaKap dsaBr" id="dsa_' + k + '" ' + (k === 'ket' ? 'data-ket' : 'data-i="' + k + '"') + ' maxlength="' + (k === 'ket' ? 120 : 60) + '" autocomplete="off" placeholder="' + (k === 'ket' ? 'Tulis keterangan' : 'Nama driver baru') + '" value="' + esc(v) + '">' : '');
   }
   function ganti(k, v) {
     if (k === 'lambung' && v === '+') { HAL = 'unitBaru'; N = {}; lapis(); return; }
@@ -80,39 +81,54 @@
     if (k === 'lambung' && !S.baru.driver && (!S.isi.driver || S.isi.driver === sopir(lama))) S.isi.driver = sopir(v);
     lapis(); var t = document.getElementById((S.baru[k] ? 'dsa_' : 'dsa_p_') + k); if (t) t.focus();
   }
+  function slot(j) {
+    var inp = '<input type="file" accept="image/*" data-foto="' + j + '" aria-label="Foto ' + NAMA[j][0] + '"' + (sibuk ? ' disabled' : '') + '>';
+    return S.foto[j] ? '<div class="dsaFt ada"><button type="button" class="lh" data-d="lihat:' + j + '" aria-label="Lihat foto ' + NAMA[j][0] + '"><img alt="" src="' + S.foto[j] + '"></button><span>' + NAMA[j][0] + '<small>Foto siap</small></span><label class="ub" title="Ganti">' + W.ikon('segar') + inp + '</label><button type="button" class="ub" data-d="hapusFoto:' + j + '" aria-label="Hapus foto ' + NAMA[j][0] + '">' + W.ikon('silang') + '</button></div>'
+      : '<label class="dsaFt"><i>' + W.ikon('foto') + '</i><span>' + NAMA[j][0] + '<small>' + NAMA[j][1] + '</small></span>' + inp + '</label>';
+  }
   function isiFoto() {
     var u = D.unit.filter(function (x) { return x.per === S.subcon; }), ada = URUT.filter(function (j) { return S.foto[j]; }).length, baca = sibuk === 'baca';
-    var h = tab() + '<div class="kartu"><b>1. Subcon dan unit</b><div class="dsaPil">' + D.subcon.map(function (s) { return pil('subcon', s.kode, s.kode, s.kode === S.subcon); }).join('') + '</div>'
-      + (S.subcon ? '<select class="isian" id="dsaUnit" aria-label="Unit"><option value="">' + (u.length ? 'Unit dibaca dari foto' : 'Belum ada unit ' + esc(S.subcon)) + '</option>' + u.map(function (x) { return '<option value="' + esc(x.lambung) + '"' + (x.lambung === S.unit ? ' selected' : '') + '>' + esc(x.lambung + ' · ' + (x.driver || x.nopol || '-')) + '</option>'; }).join('') + '</select>' : '<div class="kecil">Pilih subcon dulu. DO unit CPS tidak difoto di sini, masuk sendiri dari GASPOL.</div>')
-      + '<div class="dsaTb"><button type="button" class="dsaLink" data-d="hal:subconBaru">+ Subcon baru</button>' + (S.subcon ? '<button type="button" class="dsaLink" data-d="hal:unitBaru">+ Unit baru ' + esc(S.subcon) + '</button>' : '') + '</div></div>';
-    h += '<div class="kartu"><b>2. Foto 3 kertas DO</b><div class="dsaSlot">' + URUT.map(function (j) { return '<label class="' + (S.foto[j] ? 'ada' : '') + '">' + (S.foto[j] ? '<img alt="Foto ' + NAMA[j][0] + '" src="' + S.foto[j] + '">' : '') + NAMA[j][0] + '<small>' + (S.foto[j] ? 'ketuk untuk ganti' : NAMA[j][1]) + '</small><input type="file" accept="image/*" data-foto="' + j + '"' + (sibuk ? ' disabled' : '') + '></label>'; }).join('') + '</div>'
-      + '<button type="button" class="' + (S.hasil && !S.basi ? 'tKecil' : 'tUtama') + '" data-d="baca" style="width:100%;margin-top:14px"' + (sibuk || !ada || !S.subcon ? ' disabled' : '') + '>' + (baca ? 'Membaca foto…' : S.hasil ? 'Baca ulang' : 'Baca otomatis') + '</button>'
-      + '<div class="kecil" id="dsaProg" role="status" style="margin-top:8px">' + esc(baca ? prog : S.basi ? 'Foto diganti. Tekan Baca ulang atau cek isiannya.' : '') + '</div>'
-      + (baca ? '<button type="button" class="dsaLink" data-d="manual">Berhenti membaca, isi sendiri</button>' : ada && S.subcon && !S.hasil ? '<button type="button" class="dsaLink" data-d="manual">Isi sendiri tanpa baca otomatis</button>' : '') + '</div>';
+    var h = tab() + '<div class="w3-kubus"><div>' + kotak(W.pilihan(D.subcon.map(function (s) { return pil('subcon', s.kode, s.kode, s.kode === S.subcon); }), D.subcon.length > 4 ? 3 : 2)
+      + (S.subcon ? '<select class="w3-isian" id="dsaUnit" aria-label="Unit"><option value="">' + (u.length ? 'Unit dibaca dari foto' : 'Belum ada unit ' + esc(S.subcon)) + '</option>' + u.map(function (x) { return '<option value="' + esc(x.lambung) + '"' + (x.lambung === S.unit ? ' selected' : '') + '>' + esc(x.lambung + ' · ' + (x.driver || x.nopol || '-')) + '</option>'; }).join('') + '</select>' : '<div class="dsaKet" style="margin-top:10px">Pilih subcon dulu. DO unit CPS tidak difoto di sini, masuk sendiri dari GASPOL.</div>')
+      + '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="hal:subconBaru">+ Subcon baru</button>' + (S.subcon ? '<button type="button" class="w3-kecilT" data-d="hal:unitBaru">+ Unit baru ' + esc(S.subcon) + '</button>' : '') + '</div>', '1. Subcon dan unit');
+    h += kotak(URUT.map(slot).join('') + (baca ? '<div class="dsaPg"><span class="putar"></span><span id="dsaProg" role="status">' + esc(prog) + '</span></div>' : '<div class="dsaPg" id="dsaProg" role="status">' + (S.basi ? 'Foto diganti. Tekan Baca ulang atau cek isiannya.' : '') + '</div>')
+      + (S.hasil ? '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="baca"' + (sibuk || !ada || !S.subcon ? ' disabled' : '') + '>' + (baca ? 'Membaca foto' : 'Baca ulang') + '</button></div>' : '')
+      + (baca ? '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="manual">Berhenti membaca, isi sendiri</button></div>' : ada && S.subcon && !S.hasil ? '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="manual">Isi sendiri tanpa baca otomatis</button></div>' : ''), '2. Foto 3 kertas DO');
     if (S.hasil) {
-      var H = S.hasil, r = H.ragu || [], dobel = H.kolom.dobel;
-      h += '<div class="kartu" id="dsaHasil"><b>3. Cek isian</b><div class="dsaInfo' + (r.length ? ' ragu' : '') + '">' + (H.sendiri ? 'Ketik dari kertas.' : r.length ? '<b>' + r.length + ' kolom perlu dicek</b> (bertanda kuning). Ketik dari kertas.' : '<b>Semua kolom terbaca.</b> Cek sekilas lalu simpan.') + (H.catatan || []).map(function (c) { return '<br>' + esc(c); }).join('') + (dobel ? '<br>Nomor ini sudah ada di database (' + esc(dobel.nilai) + '). Foto dan kolom kosong dilengkapi, data lama tidak ditimpa.' : '') + '</div><div class="dsaKol">'
-        + KOLOM.map(function (k) { var rg = r.indexOf(k) > -1, tipe = k === 'tanggal' || k === 'tglIsp' ? 'date' : /^jam/.test(k) ? 'time' : 'text'; return '<div class="' + (rg && !H.sendiri ? 'r' : '') + '"><label class="lb" for="dsa_' + (k === 'lambung' || k === 'driver' ? 'p_' : '') + k + '">' + LABEL[k] + (rg && !H.sendiri ? ' <span class="ky">cek</span>' : '') + '</label>' + (k === 'lambung' || k === 'driver' ? pilih(k) : '<input class="isian dsaKap" id="dsa_' + k + '" data-i="' + k + '" type="' + tipe + '"' + (/bruto|tara|netto/.test(k) ? ' inputmode="numeric"' : '') + ' maxlength="60" autocomplete="off" value="' + esc(S.isi[k] || '') + '">') + '</div>'; }).join('')
-        + '</div><label class="lb" for="dsa_p_ket">Keterangan (opsional)</label>' + pilih('ket')
-        + (S.kosongOk ? '<div class="dsaInfo ragu">Masih kosong: ' + esc(S.kosongOk) + '. Kalau memang tidak ada di kertas, tekan <b>Simpan DO</b> sekali lagi.</div>' : '')
-        + '<button type="button" class="tUtama" data-d="simpan"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'simpan' ? 'Menyimpan…' : 'Simpan DO') + '</button></div>';
+      var H = S.hasil, r = H.ragu || [], dobel = H.kolom.dobel, cat = (H.catatan || []).map(esc).join('<br>');
+      h += '<div id="dsaHasil" style="scroll-margin-top:70px">' + (H.sendiri ? W.pesan('awas', 'Ketik dari kertas', cat) : r.length ? W.pesan('awas', r.length + ' kolom perlu dicek', 'Bertanda kuning. Ketik dari kertas.' + (cat ? '<br>' + cat : '')) : W.pesan('baik', 'Semua kolom terbaca', 'Cek sekilas lalu simpan.' + (cat ? '<br>' + cat : '')))
+        + (dobel ? W.pesan('awas', 'Nomor ini sudah ada di database', esc(dobel.nilai) + '. Foto dan kolom kosong dilengkapi, data lama tidak ditimpa.') : '') + kotak('<div class="dsaKol">'
+        + KOLOM.map(function (k) { var rg = r.indexOf(k) > -1, tipe = k === 'tanggal' || k === 'tglIsp' ? 'date' : /^jam/.test(k) ? 'time' : 'text'; return '<div class="' + (rg && !H.sendiri ? 'r' : '') + '"><label class="w3-label" for="dsa_' + (k === 'lambung' || k === 'driver' ? 'p_' : '') + k + '">' + LABEL[k] + (rg && !H.sendiri ? ' <span class="ky">cek</span>' : '') + '</label>' + (k === 'lambung' || k === 'driver' ? pilih(k) : '<input class="w3-isian dsaKap" id="dsa_' + k + '" data-i="' + k + '" type="' + tipe + '"' + (/bruto|tara|netto/.test(k) ? ' inputmode="numeric"' : '') + ' maxlength="60" autocomplete="off" value="' + esc(S.isi[k] || '') + '">') + '</div>'; }).join('')
+        + '</div><label class="w3-label" for="dsa_p_ket">Keterangan (opsional)</label>' + pilih('ket'), '3. Cek isian')
+        + (S.kosongOk ? W.pesan('awas', 'Masih ada yang kosong', esc(S.kosongOk) + '. Kalau memang tidak ada di kertas, tekan <b>Simpan DO</b> sekali lagi.') : '') + '</div>';
     }
-    return h;
+    return h + '</div></div>';
   }
   function isiRiwayat() {
-    return tab() + '<div class="kartu"><b>30 DO subcon terakhir</b>' + (D.riwayat.length ? D.riwayat.map(function (o) { return '<div class="dsaIt"><div class="at"><span>' + esc(o.sbl || o.idDo) + '</span><span>' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span></div><small>' + esc(tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : '')) + '</small><small>' + esc([o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).join(' · ')) + '</small></div>'; }).join('') : '<div class="dsaKosong">Belum ada DO subcon.</div>') + '</div>';
+    return tab() + '<div class="w3-kubus"><div><h2 class="dsaJ" style="margin:4px 4px 12px">30 DO subcon terakhir</h2>' + (D.riwayat.length ? '<div class="w3-kisi">' + D.riwayat.map(function (o) { return W.baris({ nama: o.sbl || o.idDo, ket: tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span>' }).replace('</small>', [o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).map(function (x) { return '<br>' + esc(x); }).join('') + '</small>'); }).join('') + '</div>' : W.kosong({ gambar: 'doSaya', ikon: 'dokumen', judul: 'Belum ada DO subcon' })) + '</div></div>';
   }
   function isiBaru() {
     var sub = HAL === 'subconBaru';
-    return '<div class="kartu">' + (sub ? isian('kode', 'Kode subcon', 'maxlength="12" placeholder="mis. SLT"', 'dsaKap') + isian('nama', 'Nama perusahaan', 'maxlength="60"', 'dsaKap') + isian('ket', 'Keterangan (opsional)', 'maxlength="80"')
-      : '<div class="kecil">Unit baru untuk subcon <b>' + esc(S.subcon) + '</b></div>' + isian('lambung', 'No. lambung (4 angka)', 'inputmode="numeric" maxlength="4" placeholder="mis. 2207"') + isian('nopol', 'No. polisi', 'maxlength="15"', 'dsaKap') + isian('driver', 'Nama driver', 'maxlength="60"', 'dsaKap'))
-      + '<button type="button" class="tUtama" data-d="tambah"' + (sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Menyimpan…' : 'Simpan') + '</button></div>';
+    return kotak(sub ? isian('kode', 'Kode subcon', 'maxlength="12" placeholder="mis. SLT"', 'dsaKap') + isian('nama', 'Nama perusahaan', 'maxlength="60"', 'dsaKap') + isian('ket', 'Keterangan (opsional)', 'maxlength="80"')
+      : '<div class="dsaKet">Unit baru untuk subcon <b>' + esc(S.subcon) + '</b></div>' + isian('lambung', 'No. lambung (4 angka)', 'inputmode="numeric" maxlength="4" placeholder="mis. 2207"') + isian('nopol', 'No. polisi', 'maxlength="15"', 'dsaKap') + isian('driver', 'Nama driver', 'maxlength="60"', 'dsaKap'));
   }
-  function lapis() {
-    if (!el) return; var g = el.querySelector('.ksnIsi'), y = g && el._hal === HAL ? g.scrollTop : 0;
-    var isi = D ? (HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : isiBaru()) : memuat ? '<div class="kartu dsaKosong"><span class="putar"></span> Memuat…</div>' : '<div class="kartu dsaKosong">' + esc(galat) + '<div class="dsaTb"><button type="button" class="tKecil" data-d="ulang">Coba lagi</button><button type="button" class="tKecil" data-d="web">Buka versi web</button></div></div>';
-    el._hal = HAL; el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-d="mundur" aria-label="Kembali">‹</button><div class="nm">' + esc((D && D.pengguna) || 'MURATARA') + '<b>' + (HAL === 'subconBaru' ? 'Subcon baru' : HAL === 'unitBaru' ? 'Unit baru' : 'DO Subcon') + '</b></div></div><div class="ksnIsi">' + isi + '</div>';
-    el.querySelector('.ksnIsi').scrollTop = y;
+  /** gambar ulang layar. nama sama = tempat gulir tetap; tingkat naik = gerak maju, turun = mundur; arahTab +1/-1 = putar isi tab */
+  function pasang(d, nama, tingkat, h, dari, arahTab) {
+    var g = d.querySelector('.w3-gulir'), y = g ? g.scrollTop : 0, L = d._lay, fn = function () { d.innerHTML = h; };
+    if (!L) fn(); else if (arahTab) W.pindahTab(d, fn, arahTab); else W.ganti(d, fn, { arah: L.n === nama || L.t === tingkat ? 'diam' : tingkat > L.t ? 'maju' : 'mundur', dari: dari });
+    g = d.querySelector('.w3-gulir'); if (g && L && L.n === nama) g.scrollTop = y; else if (g && L && L.t === 9) g.scrollTop = 0;
+    d._lay = { n: nama, t: tingkat }; W.paralaks(d);
+  }
+  function lihatFoto(j) { LB = W.lembar('<h2 class="dsaJ">' + NAMA[j][0] + '</h2><img class="dsaLht" alt="Foto ' + NAMA[j][0] + '" src="' + S.foto[j] + '"><button type="button" class="w3-kedua" style="width:100%;margin-top:14px" data-tutup>Tutup</button>', { tutup: function () { LB = null; } }); LB.el.addEventListener('click', function (e) { if (e.target.closest('[data-tutup]') && LB) LB.tutup(); }); }
+  function lapis(at) {
+    if (!el) return; var utama = !D || HAL === 'foto' || HAL === 'riwayat', o = { kembali: 'data-d="mundur" data-w3-kembali', kecil: (D && D.pengguna) || 'MURATARA' }, isi, bawah = '';
+    if (HAL === 'sukses') { if (el._lay && el._lay.n === 'sukses') return; pasang(el, 'sukses', 9, W.sukses(SUK)); W.rayakan(el); return; }
+    if (utama) { o.judul = 'DO Subcon'; o.gambar = 'doSaya'; o.ikon = 'dokumen'; o.label = 'Kertas sudah difoto'; o.angkaHtml = '<b>' + URUT.filter(function (j) { return S.foto[j]; }).length + '<small> dari 3</small></b>'; if (HAL === 'riwayat' && D) { o.label = 'DO terakhir'; o.angkaHtml = '<b>' + D.riwayat.length + '</b>'; } } else { o.judul = HAL === 'subconBaru' ? 'Subcon baru' : 'Unit baru'; o.pendek = 1; }
+    if (D) isi = HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : isiBaru(); else isi = memuat ? W.memuat(3) : W.gagal({ judul: 'DO Subcon belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
+    if (!D) { if (!memuat) bawah = W.bawah([{ t: 'Buka versi web', jenis: 'kedua', attr: 'data-d="web"' }]); }
+    else if (HAL === 'foto') bawah = S.hasil ? W.bawah([{ t: sibuk === 'simpan' ? 'Menyimpan' : 'Simpan DO', attr: 'data-d="simpan"', mati: !!sibuk }]) : W.bawah([{ t: sibuk === 'baca' ? 'Membaca foto' : 'Baca otomatis', attr: 'data-d="baca"', mati: !!sibuk || !S.subcon || !URUT.some(function (j) { return S.foto[j]; }) }]);
+    else if (HAL !== 'riwayat') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan', attr: 'data-d="tambah"', mati: !!sibuk }]);
+    pasang(el, HAL, utama ? 0 : 1, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (utama ? ' w3-naik' : '') + '">' + isi + '</main></div>' + bawah, null, at);
   }
 
   /* ---------- aksi ---------- */
@@ -141,7 +157,10 @@
     var p = { subcon: S.subcon, lambung: isi.lambung || S.unit, foto: S.foto, isi: isi, manual: manual, ket: S.ket.toUpperCase() };
     var cap = JSON.stringify(p); if (S._cap !== cap) { S._cap = cap; S._kirim = acak(16); } p.kirim = S._kirim;
     sibuk = 'simpan'; lapis();
-    panggil('doSubconSimpan', p, 120000).then(function (r) { if (g !== GEN) return; sibuk = ''; D.riwayat = r.riwayat || D.riwayat; ulang(S.subcon); HAL = 'riwayat'; lapis(); roti('Tersimpan ' + r.idDo + (r.baru ? '' : ' (melengkapi data lama)') + (r.beda && r.beda.length ? '. Beda dengan data lama, tidak ditimpa: ' + r.beda.join('; ') : '')); },
+    panggil('doSubconSimpan', p, 120000).then(function (r) { if (g !== GEN) return; sibuk = ''; D.riwayat = r.riwayat || D.riwayat; ulang(S.subcon); HAL = 'sukses';
+      SUK = { judul: 'DO tersimpan', nama: p.lambung || p.subcon, ket: p.subcon + (isi.driver ? ' · ' + isi.driver : ''), rinci: [['No. DO', esc(r.idDo)]].concat(isi.sbl ? [['Tiket timbang', esc(isi.sbl)]] : [], isi.netto ? [['Netto', esc(isi.netto) + ' kg']] : [], r.baru ? [] : [['Catatan', 'Melengkapi data lama']]),
+        tombolHtml: r.beda && r.beda.length ? W.pesan('awas', 'Beda dengan data lama, tidak ditimpa', esc(r.beda.join('; '))) : '', bawah: [{ t: 'DO terakhir', jenis: 'kedua', attr: 'data-d="hal:riwayat"' }, { t: 'Foto DO lagi', attr: 'data-d="mundur" data-w3-kembali' }] };
+      lapis(); },
       function (e) { if (g !== GEN) return; sibuk = ''; roti(e.tolak ? e.message : 'Sinyal putus, belum pasti tersimpan. Tekan Simpan DO lagi; tidak akan tercatat dobel.'); lapis(); });
   }
   function tambah() {
@@ -153,12 +172,13 @@
   }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b) return; var s = b.getAttribute('data-d'), i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
-    if (a === 'mundur') { if (sibuk && sibuk !== 'baca') return roti('Tunggu, masih menyimpan.'); if (HAL !== 'foto') { HAL = 'foto'; lapis(); } else tutup(); return; }
+    if (a === 'mundur') { if (LB) return LB.tutup(); if (sibuk && sibuk !== 'baca') return roti('Tunggu, masih menyimpan.'); if (HAL !== 'foto') { HAL = 'foto'; lapis(); } else tutup(); return; }
     if (a === 'ulang') return muat(); if (a === 'web') { if (CTX.lengkap) CTX.lengkap((window.WHL_KONFIG || {}).INPUTDO + '?mode=dosubcon'); return; }
     if (a === 'manual') { NOBACA++; sibuk = ''; return keHasil({ kolom: {}, ragu: KOLOM.slice(), catatan: [], sendiri: true }); }
     if (a === 'baca') return baca(); if (a === 'simpan') return simpan(); if (a === 'tambah') return tambah();
     if (sibuk) return roti('Tunggu sebentar, masih ' + (sibuk === 'baca' ? 'membaca foto.' : 'menyimpan.'));
-    if (a === 'hal') { HAL = n; N = {}; } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
+    if (a === 'lihat') return lihatFoto(n); if (a === 'hapusFoto') { delete S.foto[n]; delete S.file[n]; if (S.hasil) S.basi = true; return lapis(); }
+    if (a === 'hal') { var dr = HAL; if (dr === n) return; HAL = n; N = {}; if (/^(foto|riwayat)$/.test(dr) && /^(foto|riwayat)$/.test(n)) return lapis(n === 'riwayat' ? 1 : -1); } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
   }
   function ketik(ev) { var t = ev.target, k; if (!t.getAttribute) return; if ((k = t.getAttribute('data-i'))) { S.isi[k] = t.value; } else if ((k = t.getAttribute('data-n'))) N[k] = t.value; else if (t.hasAttribute('data-ket')) S.ket = t.value; }
   function ubah(ev) {
@@ -167,13 +187,13 @@
     var j = t.getAttribute('data-foto'), f = j && t.files && t.files[0], g = GEN, X = S; if (!f) return; roti('Menyiapkan foto…');
     mesin().then(function (m) { return m.kecilkan(f); }).then(function (d) { if (g !== GEN || X !== S) return; S.file[j] = f; S.foto[j] = d; if (S.hasil) S.basi = true; lapis(); }, function (e) { roti((e && e.message) || 'Foto tidak bisa dibuka.'); });
   }
-  function tutup() { if (!el) return false; if (sibuk === 'baca') { NOBACA++; sibuk = ''; } var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  function tutup() { if (!el) return false; if (LB) LB.tutup(); if (sibuk === 'baca') { NOBACA++; sibuk = ''; } var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
   function bersih() { GEN++; TOKEN = ''; SIAPA = ''; D = null; N = {}; galat = ''; HAL = 'foto'; sibuk = ''; memuat = false; ulang(''); }
   function buka(ctx) {
     CTX = ctx || CTX; var k = akun(sesi()); if (k !== SIAPA || !S) { bersih(); SIAPA = k; }
     if (!sibuk) HAL = 'foto';
     if (!el) {
-      gaya(); var d = el = document.createElement('div'); el.className = 'lapis ksnLapis dsaLapis'; document.body.appendChild(el); requestAnimationFrame(function () { d.classList.add('tampil'); });
+      gaya(); var d = el = document.createElement('div'); el.className = 'lapis ksnLapis dsaLapis w3-layar'; document.body.appendChild(el); requestAnimationFrame(function () { d.classList.add('tampil'); });
       el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ubah);
     }
     if (sibuk) lapis(); else muat();
