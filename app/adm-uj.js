@@ -12,6 +12,9 @@
   function bacaRp(s) { var x = String(s).replace(/[^\d]/g, ''); return x === '' ? '' : Number(x); }
   function bacaDes(s) { s = String(s).trim().replace(/\s/g, '').replace(',', '.'); if (s === '') return ''; var n = parseFloat(s); return isNaN(n) ? '' : n; }
   function b2(n) { return Math.round(n * 100) / 100; }
+  /* antrean-bayung-19des: site MURATARA tanpa voucher & solar, uang jalan = uang borongan per rit (standar Rp 1.800.000, boleh diubah). Reza: "boucher solar tidak pakai lagi broo, jadi uang borongannyaa saja standar nya 1,8 jt / rit tapi ttp bisa di ubah ubah". Server simpan() lama tidak berubah. SERVO: mtb() = false, semua jalur lama. */
+  var BOR_MTB = 1800000;
+  function mtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); }
   function cariUnit(B, l) { var n = norm(l); return B.lambung.filter(function (x) { return norm(x.l) === n; })[0] || null; }
   function tarifRute(B, rute) { var n = norm(rute); return B.tarif.filter(function (t) { return norm(t.rute) === n; }); }
   function cariTarif(B, rute, jenis, jalur) {
@@ -65,7 +68,7 @@
   /** dipanggil sesudah tiap perubahan (bagian hitungUJ yang memengaruhi data) */
   function hitung(S) { var L = saldoUj(S); Object.keys(S.tarikUj).forEach(function (k) { if (!L.some(function (r) { return r.id === k; })) delete S.tarikUj[k]; }); if (totalTarikUj(S) > butuhUj(S)) S.tarikUj = {}; }
   function terapkanTarif(S) {
-    var t = tarif(S) || {}, kini = Number(S.v.hargaBorongan) || 0; isiOto(S, 'uangJalan', t.uangJalan); isiOto(S, 'solarStandar', t.solarStandar); isiSolarRit(S, t.solarStandar);
+    var t = tarif(S) || {}, kini = Number(S.v.hargaBorongan) || 0; if (mtb() && !S.edit) { isiOto(S, 'uangJalan', BOR_MTB); setNilai(S, 'solarStandar', 0, true); } else if (mtb()) { /* ubah trip lama MURATARA: uang jalan & solar tidak diisi ulang dari tarif */ } else { isiOto(S, 'uangJalan', t.uangJalan); isiOto(S, 'solarStandar', t.solarStandar); isiSolarRit(S, t.solarStandar); }
     if (!(kini && !S.oto.hargaBorongan && [t.b1, t.b2, t.b3].indexOf(kini) > -1)) setNilai(S, 'hargaBorongan', t.b1 || t.b2 || t.b3 || '', true);
     hitung(S);
   }
@@ -111,7 +114,9 @@
     KOLOM.forEach(function (k) { var v = S.v[k], t = TIPE[k]; d[k] = t === 'rp' ? bacaRp(v) : t === 'des' ? bacaDes(v) : t === 'harga' ? (v === '' ? '' : Number(v)) : KAPITAL[k] ? v.trim().toUpperCase() : v.trim(); });
     d.solar = S.vcr.some(function (v) { return v.l !== ''; }) ? bagiRata(S, totalSolar(S))[0] : ''; d.solarKantor = tk ? bagiRata(S, tk)[0] : ''; d.voucher = voucherTeks(S); d.literVoucher = literVoucherRit(S, 0);
     if (!S.edit && n > 1) p.rits = bagiRata(S, totalSolar(S)).map(function (l, i) { return { solar: l || '', solarKantor: tk ? bagiRata(S, tk)[i] : '', voucher: d.voucher, literVoucher: literVoucherRit(S, i) }; });
-    if (!S.edit) { tarik = { solar: S.vcr.filter(function (v) { return v.retur; }).map(function (v) { return { id: v.retur, jumlah: Number(v.l) }; }), uj: Object.keys(S.tarikUj).map(function (k) { return { id: k, jumlah: S.tarikUj[k] }; }) }; if (tarik.solar.length || tarik.uj.length) p.tarik = tarik; }
+    if (!S.edit) { tarik = { solar: S.vcr.filter(function (v) { return v.retur; }).map(function (v) { return { id: v.retur, jumlah: Number(v.l) }; }), uj: Object.keys(S.tarikUj).map(function (k) { return { id: k, jumlah: S.tarikUj[k] }; }) }; if (mtb()) tarik.solar = []; if (tarik.solar.length || tarik.uj.length) p.tarik = tarik; }
+    if (mtb() && S.edit) { var E0 = S.edit; d.solarStandar = E0.solarStandar == null ? '' : E0.solarStandar; d.solar = E0.solar == null ? '' : E0.solar; d.solarKantor = E0.solarKantor == null ? '' : E0.solarKantor; d.voucher = String(E0.voucher || ''); d.literVoucher = String(E0.literVoucher == null ? '' : E0.literVoucher); } /* antrean-bayung-19des: ubah trip lama MURATARA = solar & voucher tetap seperti tersimpan */
+    else if (mtb()) { d.solarStandar = 0; d.solar = ''; d.solarKantor = ''; d.voucher = ''; d.literVoucher = ''; if (p.rits) p.rits = p.rits.map(function () { return { solar: '', solarKantor: '', voucher: '', literVoucher: '' }; }); } /* antrean-bayung-19des: tanpa voucher & solar */
     return p;
   }
 
@@ -169,11 +174,15 @@
   function kartuTripA(r) { var W = window.WHL_3D; return W.kartu({ attr: 'data-g="ujTrip:' + esc(r.id) + '"', nama: r.lambung + ' · ' + r.driver, fotoNama: r.driver, ket: (r.ruteLabel || r.rute) + ' · ' + r.id + ' · ' + String(tgl(r.tglAmbil)).replace(/<[^>]+>/g, '') + (r.shiftAmbil ? ' · ' + r.shiftAmbil : ''), lencana: J.lencSt ? J.lencSt(r) : null, isiHtml: '<span class="admMA">UJ Rp ' + rp(r.uangJalan) + ' (' + esc(r.kwitansi || 'tanpa kwitansi') + ')<br>Solar ' + liter(r.solar) + ' (' + esc(r.voucher || 'tanpa voucher') + ')</span>' }); }
   function halTabA() {
     var W = window.WHL_3D; gaya(); if (!B || B.periode !== J.periode()) { if (galat) return W.gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-g="ujUlang"' } }); return '<p class="w3-ket">Memuat uang jalan… Bisa 5 sampai 15 detik kalau datanya baru berubah.</p>' + W.memuat(3); } var isi = B.saya && B.saya.isi;
+    if (mtb()) return (galat ? W.pesan('salah', 'Belum bisa dimuat', esc(galat)) : '') + (isi ? '<button type="button" class="w3-utama admBesarA" data-g="bayBuka">' + W.ikon('tambah') + ' Uang jalan baru</button>' + (J.bayTab ? J.bayTab(true) : '') : '') /* antrean-bayung-19des: Reza "admin bayung input dari sini kan" - Uang jalan baru MURATARA = permintaan ke antrean ACC SERVO; tanpa Voucher solar saja & Antrean GASPOL */
+      + '<h3 class="w3-label admJdA">Terakhir diinput</h3><p class="w3-ket">Ketuk untuk cetak, ubah, atau batalkan.</p>' + (terakhirL().length ? terakhirL().map(kartuTripA).join('') : W.kosong({ gambar: 'jalan', judul: 'Belum ada uang jalan dari antrean.', ket: 'Muncul di sini sesudah permintaan di-ACC admin SERVO.' })); /* mulai-baru-mtb-19des */
     return (galat ? W.pesan('salah', 'Belum bisa dimuat', esc(galat)) : '') + (isi ? '<button type="button" class="w3-utama admBesarA" data-g="ujBaru">' + W.ikon('tambah') + ' Uang jalan baru</button><div class="admDuaA"><button type="button" class="w3-kedua" data-g="ujVsBaru">Voucher solar saja</button><button type="button" class="w3-kedua" data-g="ujAntre">Antrean GASPOL</button></div>' : '')
       + '<h3 class="w3-label admJdA">Terakhir diinput</h3><p class="w3-ket">Ketuk untuk cetak, ubah, atau batalkan.</p>' + (B.terakhir.length ? B.terakhir.map(kartuTripA).join('') : W.kosong({ gambar: 'jalan', judul: 'Belum ada uang jalan bulan ini', ket: 'Uang jalan baru muncul di sini sesudah disimpan.' }));
   }
   function halTab() {
     gaya(); if (!B || B.periode !== J.periode()) { if (galat) return bagGalat(); return bagMuat('Memuat uang jalan…'); } var isi = B.saya && B.saya.isi;
+    if (mtb()) return (galat ? bagGalat() : '') + (isi ? tb('bayBuka', 'Uang jalan baru', 'tUtama ujBesar') + (J.bayTab ? J.bayTab(false) : '') : '') /* antrean-bayung-19des */
+      + '<h2 class="bag">Terakhir diinput</h2><p class="admUji">Ketuk untuk cetak, ubah, atau batalkan.</p><div class="admDaftar">' + (terakhirL().length ? terakhirL().map(kartuTrip).join('') : '<div class="kartu"><div class="kosong">Belum ada uang jalan dari antrean.</div></div>') + '</div>'; /* mulai-baru-mtb-19des */
     return (galat ? bagGalat() : '') + (isi ? tb('ujBaru', 'Uang jalan baru', 'tUtama ujBesar') + '<div class="ujAksi">' + tb('ujVsBaru', 'Voucher solar saja') + tb('ujAntre', 'Antrean GASPOL') + '</div>' : '')
       + '<h2 class="bag">Terakhir diinput</h2><p class="admUji">Ketuk untuk cetak, ubah, atau batalkan.</p><div class="admDaftar">' + (B.terakhir.length ? B.terakhir.map(kartuTrip).join('') : '<div class="kartu"><div class="kosong">Belum ada uang jalan bulan ini.</div></div>') + '</div>';
   }
@@ -201,7 +210,8 @@
   /** tanda di layar; keputusan tetap di server (admApp2RaguApp_) */
   function tanda() {
     var t = tarif(S), T = {}, uj = bacaRp(S.v.uangJalan), bo = S.v.hargaBorongan, E = S.edit, n = jumlahRit(S), std = b2((Number(bacaDes(S.v.solarStandar)) || 0) * n), drv = b2(totalSolar(S) - totalKantor(S)), h;
-    if (S.v.rute) {
+    if (S.v.rute && mtb()) { if (uj === '') T.uj = 'Masih kosong.'; else if (uj < 500000 || uj > 5000000) T.uj = 'Tidak wajar, cek nolnya. Standar Rp ' + rp(BOR_MTB) + '.'; else if (uj !== BOR_MTB) T.uj = 'Beda dari standar Rp ' + rp(BOR_MTB) + '.'; } /* antrean-bayung-19des */
+    else if (S.v.rute) {
       if (uj === '') T.uj = 'Masih kosong.'; else if (t && t.uangJalan > 0 && uj !== Number(t.uangJalan)) T.uj = 'Beda dari tarif Rp ' + rp(t.uangJalan) + '.';
       if (bo === '') T.bor = 'Belum dipilih.'; else if (t && [t.b1, t.b2, t.b3].map(Number).indexOf(Number(bo)) < 0 && t.b1 > 0) T.bor = 'Tidak ada di tarif rute ini.';
       if (!totalSolar(S)) T.solar = 'Masih kosong.'; else if (std > 0 && drv > std * 1.25) T.solar = 'Lebih ' + liter(b2(drv - std)) + ' dari standar ' + liter(std) + '. Cek komanya.';
@@ -226,6 +236,7 @@
   function ringkas() {
     var n = jumlahRit(S), but = butuhUj(S), tr = totalTarikUj(S), ts = totalSolar(S), tk = totalKantor(S), std = b2((Number(bacaDes(S.v.solarStandar)) || 0) * n), sel = b2(ts - tk - std), lr = S.vcr.reduce(function (a, v) { return a + (v.retur ? Number(v.l) || 0 : 0); }, 0);
     function br(a, b, k) { return '<div class="ujTot' + (k ? ' besar' : '') + '"><span>' + a + '</span><b>' + b + '</b></div>'; }
+    if (mtb()) return br('Total = borongan × rit', 'Rp ' + rp(bacaRp(S.v.uangJalan)) + ' × ' + n + ' rit') + br(S.edit ? 'Uang jalan' : 'Uang tunai keluar', 'Rp ' + rp(but - tr), 1) + (tr ? br('Dari saldo retur', 'Rp ' + rp(tr)) : '') + br('Solar & voucher', S.edit && (Number(S.edit.solar) || S.edit.voucher) ? 'Tetap seperti tersimpan' : 'Tidak dipakai'); /* antrean-bayung-19des */
     return (n > 1 ? br('Jumlah rit', n + ' rit = ' + n + ' baris, 1 kwitansi') : '') + br(S.edit ? 'Uang jalan' : 'Uang tunai keluar', 'Rp ' + rp(but - tr), 1) + (tr ? br('Dari saldo retur', 'Rp ' + rp(tr)) : '') + (n > 1 ? br('Per rit', 'Rp ' + rp(bacaRp(S.v.uangJalan)) + ' · ' + liter(bagiRata(S, ts)[0])) : '') + br('Solar', liter(ts) + (lr ? ', ' + liter(lr) + ' sudah di tangki' : '')) + (tk ? br('Ditanggung kantor', liter(tk)) : '') + (std && ts ? br('Selisih standar', sel > 0 ? '+' + liter(sel) + ' (lebih)' : sel < 0 ? liter(sel) + ' (hemat)' : 'Pas') : '');
   }
   function infoTarif() {
@@ -247,18 +258,19 @@
       + (jl.length && sem.indexOf('jalur') < 0 ? '<h3 class="admJd" style="margin-top:14px">Jalur</h3>' + chips(jl, v.jalur, 'ujJalur') : '') + '</div>';
     if (v.rute && !E) h += '<div class="kartu"><h3 class="admJd">Jumlah rit diambil</h3><div class="ujRit">' + tb('ujRit:-1', '−', 'tKecil', ' aria-label="Kurangi rit"' + (S.rit <= 1 ? ' disabled' : '')) + '<b aria-live="polite">' + S.rit + ' rit</b>' + tb('ujRit:1', '+', 'tKecil', ' aria-label="Tambah rit"' + (S.rit >= 5 ? ' disabled' : '')) + '</div></div>';
     if (v.rute) {
-      var info = infoTarif(), j = ''; if (info) h += '<div class="admInfo k">' + esc(info) + '</div>';
-      var oUj = bk('uj', v.uangJalan === ''), oBo = bk('bor', v.hargaBorongan === '' && bo.length), oSo = bk('solar', !totalSolar(S)), oWa = bk('waktu', !v.tglAmbil || !v.shiftAmbil), oUn = bk('unit', !v.jenisUnit);
-      if (oUj) h += kotakIsi('uj', 'Uang jalan per rit', masukan('ujUj', 'uangJalan', v.uangJalan, { angka: 'numeric', ph: 'Rupiah', l: 'Uang jalan per rit' }) + (t && t.uangJalan > 0 && bacaRp(v.uangJalan) !== Number(t.uangJalan) ? tb('ujTarif', 'Pakai tarif Rp ' + rp(t.uangJalan), 'tKecil', ' style="margin-top:8px;min-height:46px"') : ''), T.uj);
+      var M = mtb(), info = M ? '' : infoTarif(), j = ''; if (info) h += '<div class="admInfo k">' + esc(info) + '</div>'; /* antrean-bayung-19des: MURATARA tanpa kotak borongan per ton & solar */
+      var oUj = bk('uj', v.uangJalan === ''), oBo = !M && bk('bor', v.hargaBorongan === '' && bo.length), oSo = !M && bk('solar', !totalSolar(S)), oWa = bk('waktu', !v.tglAmbil || !v.shiftAmbil), oUn = bk('unit', !v.jenisUnit);
+      if (oUj && M) h += kotakIsi('uj', 'Uang borongan per rit', masukan('ujUj', 'uangJalan', v.uangJalan, { angka: 'numeric', ph: 'Rupiah', l: 'Uang borongan per rit' }) + (bacaRp(v.uangJalan) !== BOR_MTB ? tb('ujTarif', 'Pakai standar Rp ' + rp(BOR_MTB), 'tKecil', ' style="margin-top:8px;min-height:46px"') : '<p class="admUji" style="margin:8px 0 0">Standar Rp ' + rp(BOR_MTB) + ' per rit. Boleh diubah. Tanpa voucher dan solar.</p>'), T.uj);
+      else if (oUj) h += kotakIsi('uj', 'Uang jalan per rit', masukan('ujUj', 'uangJalan', v.uangJalan, { angka: 'numeric', ph: 'Rupiah', l: 'Uang jalan per rit' }) + (t && t.uangJalan > 0 && bacaRp(v.uangJalan) !== Number(t.uangJalan) ? tb('ujTarif', 'Pakai tarif Rp ' + rp(t.uangJalan), 'tKecil', ' style="margin-top:8px;min-height:46px"') : ''), T.uj);
       if (oBo) h += kotakIsi('bor', 'Borongan per ton', bo.length ? chips(bo, v.hargaBorongan, 'ujBor') : '<p class="admUji">Rute ini belum punya pilihan borongan di Tarif Rute.</p>', T.bor);
       if (oSo) h += kotakIsi('solar', 'Solar dan voucher', isiSolar(), T.solar);
       if (oWa) h += kotakIsi('waktu', 'Tanggal dan shift', masukan('ujTgl', 'tglAmbil', v.tglAmbil, { tgl: 1, l: 'Tanggal ambil' }) + '<div style="margin-top:10px">' + chips(B.shiftAmbil, v.shiftAmbil, 'ujShift') + '</div>', T.waktu);
       if (oUn) h += kotakIsi('unit', 'Jenis unit' + (sem.indexOf('room') < 0 ? ', plat, ROOM' : ' dan plat'), chips(jenisAda(v.jenisUnit), v.jenisUnit, 'ujJenis') + '<div class="admGrid" style="margin-top:12px"><div><label for="ujPlat">Plat nomor</label>' + masukan('ujPlat', 'nopol', v.nopol, { kap: 1, l: 'Plat nomor' }) + '</div>' + (sem.indexOf('room') < 0 ? '<div><label for="ujRoom">ROOM</label>' + pilihan('ujRoom', 'room', B.room, v.room) + '</div>' : '') + '<div><label for="ujUnitJ">Unit</label>' + pilihan('ujUnitJ', 'unit', B.unit, v.unit) + '</div></div>', v.jenisUnit ? '' : 'Pilih jenis unit supaya tarifnya pas.');
       if (BK.kwt) h += kotakIsi('kwt', 'No. kwitansi', masukan('ujKwt', 'kwitansi', v.kwitansi, { ph: E ? '' : 'Kosong = otomatis', l: 'Nomor kwitansi' }));
       if (SL.length && !E) h += '<div class="kartu"><h3 class="admJd">Saldo uang jalan retur di kantor</h3>' + SL.map(function (r) { var ak = S.tarikUj[r.id] > 0; return '<div class="admBr"><span class="t"><small>' + esc(r.driver) + ' · ' + esc(r.lambung) + ' · ' + tgl(r.tgl) + '</small><span class="n">Rp ' + rp(r.saldoUj) + '</span>' + (ak ? '<span class="chip hijau">Dipakai Rp ' + rp(S.tarikUj[r.id]) + '</span>' : '') + '</span>' + tb('ujTarik:' + r.id, ak ? 'Batal pakai' : 'Pakai') + '</div>'; }).join('') + '</div>';
-      if (!oUj) j += baris('uj', 'Uang jalan' + (S.rit > 1 ? ' per rit' : ''), 'Rp ' + rp(bacaRp(v.uangJalan)), T.uj, otoT('uangJalan'));
-      if (!oBo) j += baris('bor', 'Borongan per ton', v.hargaBorongan ? 'Rp ' + rp(v.hargaBorongan) : '-', T.bor, otoT('hargaBorongan'));
-      if (!oSo) j += baris('solar', 'Solar', liter(totalSolar(S)), T.solar, S.vcr.filter(function (x) { return x.l !== '' || x.no; }).map(function (x) { return (S.vcr.length > 1 ? liter(x.l) + ' ' : '') + esc(nomorTampil(x)) + (x.kantor ? ' (kantor)' : ''); }).join('<br>'));
+      if (!oUj) j += baris('uj', M ? 'Uang borongan per rit' : 'Uang jalan' + (S.rit > 1 ? ' per rit' : ''), 'Rp ' + rp(bacaRp(v.uangJalan)), T.uj, M ? (S.oto.uangJalan ? 'Standar, boleh diubah' : 'Diketik') : otoT('uangJalan'));
+      if (!oBo && !M) j += baris('bor', 'Borongan per ton', v.hargaBorongan ? 'Rp ' + rp(v.hargaBorongan) : '-', T.bor, otoT('hargaBorongan'));
+      if (!oSo && !M) j += baris('solar', 'Solar', liter(totalSolar(S)), T.solar, S.vcr.filter(function (x) { return x.l !== '' || x.no; }).map(function (x) { return (S.vcr.length > 1 ? liter(x.l) + ' ' : '') + esc(nomorTampil(x)) + (x.kantor ? ' (kantor)' : ''); }).join('<br>'));
       if (!BK.kwt) j += baris('kwt', 'No. kwitansi', esc(v.kwitansi) || (E ? '-' : 'Otomatis'), '');
       if (!oWa) j += baris('waktu', 'Tanggal dan shift', tgl(v.tglAmbil) + (v.shiftAmbil ? ' · ' + esc(v.shiftAmbil) : ''), T.waktu);
       if (!oUn) j += baris('unit', 'Jenis unit', esc([v.jenisUnit, sem.indexOf('room') < 0 ? v.room : ''].filter(Boolean).join(' · ')), '');
@@ -289,6 +301,7 @@
   function simpan() {
     var v = S.v, p, E = S.edit; salah = ''; if (!v.tglAmbil) { BK.waktu = 1; gambar(); return keAtas('ujK_waktu'); } if (!v.driver) { salah = 'driver'; gambar(); return keAtas('ujK_driver'); } if (!v.rute) { salah = 'rute'; gambar(); return keAtas('ujK_rute'); }
     p = kiriman(S); if (E) { p.id = E.id; p.sidik = E.sidikUj; p.periode = E.periode; }
+    var ujM = bacaRp(v.uangJalan); if (mtb() && !S.yakinBor && (ujM === '' || ujM < 500000 || ujM > 5000000)) return J.tanya({ judul: 'Cek uang borongan', isi: ['Rp ' + rp(ujM || 0) + ' per rit ' + (!(ujM > 0) ? 'masih kosong' : ujM < 500000 ? 'di bawah Rp 500.000' : 'di atas Rp 5.000.000') + '. Standar Rp ' + rp(BOR_MTB) + '.', 'Sudah benar?'], teksYa: 'Ya, nominal benar', ya: function () { if (S) { S.yakinBor = 1; simpan(); } } }); /* antrean-bayung-19des */
     kirim('ujSimpan', p, function (h) { HS = { judul: E ? 'Perubahan tersimpan' : 'Uang jalan tersimpan', trip: h.trip, ids: h.ids, nomor: h.nomor, peringatan: h.peringatan, baru: !E, kw: 1 }; S = null; buka('hasil'); bahanDiam(); });
   }
 
@@ -377,6 +390,7 @@
   function judul() { return L === 'pilih' ? PL.judul : L === 'form' ? (S && S.edit ? 'Ubah UJ ' + S.edit.id : 'Uang jalan baru') : L === 'vs' ? (AK && AK.lama ? 'Ubah voucher' : 'Voucher solar saja') : L === 'trip' ? (AK && AK.v ? 'Voucher solar' : AK ? 'Trip ' + AK.r.id : 'Memuat…') : L === 'alasan' ? (AK.pulih ? 'Pulihkan trip' : 'Batalkan trip') : L === 'gabung' ? 'Gabung 2 tiket BSR' : L === 'lembar' ? 'Cetak' : 'Uang jalan'; }
   function klik(n, v) {
     if (sibuk) return; var i, p;
+    if (mtb() && (n === 'ujBaru' || n === 'ujVsBaru')) { if (n === 'ujBaru' && J.bayBuka) return J.bayBuka(); return J.roti('Voucher solar tidak dipakai lagi di MURATARA.'); } /* antrean-bayung-19des: buat baru MURATARA hanya lewat antrean ACC SERVO; ubah / cetak / batal trip lama tetap */
     if (n === 'ujUlang') return sesudahMuat ? sesudahMuat() : muatBahan(true); if (n === 'ujBaru') return bukaBaru(); if (n === 'ujVsBaru') { dari = ''; return bukaVs(null); } if (n === 'ujAntre') return antrean(); if (n === 'ujTrip') return bukaTripId(v, ''); if (n === 'ujVcr') return bukaVcr(v, 'lihat'); if (n === 'ujDariBatal') return bukaTripId(v, 'lihat'); if (n === 'ujDariRinci') return bukaTripId(v, 'rinci');
     if (n === 'ujSelesai') return keluar(); if (n === 'ujCetak') { i = v.indexOf(':'); return cetak(v.slice(0, i), v.slice(i + 1)); } if (n === 'ujSegarkan') return segarkanData();
     if (n === 'ujPdf' && LB.h) return bukaBerkas(LB.h.nama + '.pdf', window.WHL_ADMCETAK.pdf(LB.h), 'application/pdf'); if (n === 'ujFoto' && LB.h) return LB.h.lembar.forEach(function (l, k) { bukaBerkas(LB.h.nama + (LB.h.lembar.length > 1 ? ' (' + (k + 1) + ')' : '') + '.jpg', l.url.split(',')[1], 'image/jpeg'); });
@@ -385,6 +399,7 @@
       var set = function (k) { ubah(S, k, v); salah = ''; gambar(); };
       if (n === 'ujUnit') return pilihUnit(function (x) { ubah(S, 'lambung', x); buka('form'); }); if (n === 'ujDrv') return set('driver'); if (n === 'ujDrvCari') return pilihDriver(function (x) { ubah(S, 'driver', x); buka('form'); }); if (n === 'ujRute') return set('rute'); if (n === 'ujRuteCari') return pilih('Pilih rute', B.rute.map(function (x) { return { v: x }; }), function (x) { ubah(S, 'rute', x); buka('form'); }, true);
       if (n === 'ujJalur') return set('jalur'); if (n === 'ujShift') return set('shiftAmbil'); if (n === 'ujJenis') return set('jenisUnit'); if (n === 'ujBor') { BK.bor = 1; return set('hargaBorongan'); } if (n === 'ujRit') { setRit(S, S.rit + Number(v)); return gambar(); } if (n === 'ujUbah') { BK[v] = 1; gambar(); return keAtas('ujK_' + v); }
+      if (n === 'ujTarif' && mtb()) { S.v.uangJalan = ''; isiOto(S, 'uangJalan', BOR_MTB); hitung(S); return gambar(); } /* antrean-bayung-19des */
       if (n === 'ujTarif') { var t = tarif(S); if (t) { S.v.uangJalan = ''; isiOto(S, 'uangJalan', t.uangJalan); hitung(S); } return gambar(); } if (n === 'ujVTambah') { BK.solar = 1; vcrTambah(S); return gambar(); } if (n === 'ujVHapus') { BK.solar = 1; vcrHapus(S, Number(v)); return gambar(); } if (n === 'ujVOleh') { BK.solar = 1; i = v.split(':'); vcrUbah(S, Number(i[0]), 'kantor', !!i[1]); return gambar(); }
       if (n === 'ujTarik') { p = tarikUj(S, v); if (p) J.roti(p); return gambar(); } if (n === 'ujSimpan') return simpan();
     }
@@ -417,8 +432,9 @@
     if (L === 'form' && S && S.edit && AK && AK.r) { S = null; buka('trip'); return true; } if (L === 'vs' && AK && AK.lama) { AK = { v: AK.lama }; buka('trip'); return true; } keluar(); return true;
   }
   function lupakan() { DIAM = null; B = S = X = HS = AK = LB = GB = PL = null; L = galat = muat = pesan = ''; sibuk = false; urut++; }
-  function masukTab(segar) { if (segar || !B || B.periode !== J.periode()) { B = null; muatBahan(segar); } }
-  var api = { pasang: pasang, halTab: halTab, halTabA: halTabA, jumlahTab: function () { return B && B.periode === J.periode() ? B.terakhir.length : null; }, hal: hal, w3: w3, arah: arah, kunci: function () { return 'uj-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masukTab: masukTab, basi: function () { B = DIAM = null; }, aktif: function () { return !!L; },
+  function terakhirL() { return mtb() && J.saringBaru ? J.saringBaru(B.terakhir) : B.terakhir; } /* mulai-baru-mtb-19des: MURATARA hanya trip antrean (BORONGAN BAY-), saklar MTB_MULAI_BARU di adm-app.js */
+  function masukTab(segar) { if (segar || !B || B.periode !== J.periode()) { B = null; muatBahan(segar); } if (mtb() && J.bayMuat) J.bayMuat(segar); /* antrean-bayung-19des */ }
+  var api = { pasang: pasang, gaya: gaya, halTab: halTab, halTabA: halTabA, jumlahTab: function () { return B && B.periode === J.periode() ? terakhirL().length : null; }, hal: hal, w3: w3, arah: arah, kunci: function () { return 'uj-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masukTab: masukTab, basi: function () { B = DIAM = null; }, aktif: function () { return !!L; },
     _m: { baru: baru, bukaTrip: bukaTrip, ubah: ubah, setRit: setRit, vcrTambah: vcrTambah, vcrHapus: vcrHapus, vcrUbah: vcrUbah, tarikUj: tarikUj, kiriman: kiriman, isi: function () { return S; } } };
   window.WHL_ADMUJ = api;
 })();

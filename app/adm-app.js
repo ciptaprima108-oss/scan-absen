@@ -18,7 +18,7 @@
   /* ---------- tahap 2: jembatan ke adm-uj.js (app-administrasi2-13des) ---------- */
   var UJM = null, UK = null, ADMIN = false;
   function UJ() {
-    if (!UJM && window.WHL_ADMUJ) UJM = window.WHL_ADMUJ.pasang({ esc: esc, rp: rp, liter: liter, des: des, tglPendek: tglPendek, shiftKerja: shiftKerja, ejaanShift: ejaanShift, cidBaru: cidBaru, sesi: sesi, roti: roti, panggil: panggil, habisSesi: habisSesi, gambar: gambar, chipSt: chipSt, lencSt: lencSt, ringkasTrip: ringkasTrip, isiBoleh: isiBoleh,
+    if (!UJM && window.WHL_ADMUJ) UJM = window.WHL_ADMUJ.pasang({ esc: esc, rp: rp, liter: liter, des: des, tglPendek: tglPendek, shiftKerja: shiftKerja, ejaanShift: ejaanShift, cidBaru: cidBaru, sesi: sesi, roti: roti, panggil: panggil, habisSesi: habisSesi, gambar: gambar, chipSt: chipSt, lencSt: lencSt, ringkasTrip: ringkasTrip, isiBoleh: isiBoleh, bayTab: function (a) { return bayBoleh() ? BAY().tab(a) : ''; }, bayMuat: function (segar) { if (bayBoleh()) BAY().tabMuat(segar); }, bayBuka: function () { if (bayBoleh()) BAY().masuk(); }, saringBaru: saringBaru, /* antrean-bayung-19des, mulai-baru-mtb-19des */
       ctx: function () { return CTX; }, periode: function () { return PERIODE; }, hidup: function () { return !!el; }, tanya: function (t) { TANYA = t; gambar(); }, masuk: function () { SUB = 'uj'; },
       terimaKepala: function (h) { UK = h; PERIODE = h.periode || PERIODE; },
       berubah: function (h) { D = RW = null; if (LH) LH.d = null; if (RC) RC = (h.trip || []).filter(function (x) { return x.id === RC.id; })[0] || null; },
@@ -32,6 +32,24 @@
       tanya: function (t) { TANYA = t; gambar(); }, masuk: function () { SUB = 'kb'; }, keluar: function () { SUB = ''; gambar(true); } });
     return KBM;
   }
+  /* minta uang jalan site MURATARA lewat antrean: jembatan ke adm-bay.js (antrean-bayung-19des, HANYA site MURATARA) */
+  var BAYM = null;
+  function BAY() {
+    if (!BAYM && window.WHL_ADMBAY) BAYM = window.WHL_ADMBAY.pasang({ esc: esc, rp: rp, cidBaru: cidBaru, sesi: sesi, roti: roti, panggil: panggil, habisSesi: habisSesi, gambar: gambar, hidup: function () { return !!el && SUB === 'bay'; },
+      tanya: function (t) { TANYA = t; gambar(); }, masuk: function () { SUB = 'bay'; }, keluar: function () { SUB = ''; gambar(true); muatKurang(); } });
+    return BAYM;
+  }
+  function bayBoleh() { return !!(cpsMtb() && ADMIN && BAY()); } /* antrean-bayung-19des */
+  /* mulai-baru-mtb-19des: Reza "terkahir dinput di kosongin dlu karena mulai dari kosong yg otomatis ini", "dan riwayanya jg kosong yaa", "sama isi do itu jg kosong dlu".
+     Site MURATARA: Isi DO, Uang jalan (Terakhir diinput), dan Riwayat hanya MENAMPILKAN trip alur antrean (Keterangan "BORONGAN BAY-..."). Tampilan saja: tidak ada data yang dihapus,
+     server & gaji tidak berubah. Saklar balik: MTB_MULAI_BARU = false -> trip lama tampil lagi. SERVO tidak terpengaruh. */
+  var MTB_MULAI_BARU = true;
+  function mulaiBaru() { return MTB_MULAI_BARU && cpsMtb(); }
+  function tripBaru(r) { return /^BORONGAN BAY-/i.test(String((r && r.keterangan) || '').trim()); }
+  function saringBaru(L) { return mulaiBaru() ? (L || []).filter(tripBaru) : L; }
+  function antreL() { return saringBaru(D.antre); }
+  function hitungD() { if (!mulaiBaru()) return D.hitung; var L = antreL(); return { tunggu: L.length, lama: L.filter(function (r) { return r.umur >= 3; }).length, foto: L.filter(function (r) { return !!r.foto; }).length, pending: L.filter(function (r) { return !!r.pending; }).length }; }
+  function riwayatBaru(a) { var L = saringBaru(RW.trip), kos = 'Belum ada riwayat dari antrean.'; return (a ? '<p class="w3-ket" aria-live="polite">' : '<p class="admUji" aria-live="polite">') + (memuat ? 'Memuat… ' : '') + L.length + ' trip dari antrean ' + namaBulan(RW.periode) + '</p>' + (a ? '<div>' + (L.length ? L.map(kartuRiwayatA).join('') : kosongA(kos)) + '</div>' : '<div class="admDaftar">' + (L.length ? L.map(kartuRiwayat).join('') : kosong(kos)) + '</div>') + (RW.adaLagi ? '<button type="button" class="' + (a ? 'w3-kedua admBesarA' : 'tKecil') + '" data-g="lagi"' + (a ? '' : ' style="width:100%;min-height:50px;margin-top:12px"') + (memuat ? ' disabled' : '') + '>Cari di trip berikutnya</button>' : ''); }
   /** muat daftar yang sedang dibuka kalau belum ada / sudah basi */
   function muatKurang() { if (SUB === 'lihat') return muatLihat(LH.jenis); if (TAB === 'uj') return UJ().masukTab(); if (TAB === 'riwayat' && (!RW || RW.periode !== PERIODE)) { RW = null; return muatRiwayat(0); } if (TAB === 'antre' && (!D || D.periode !== PERIODE)) { D = null; return muatAntre(); } }
 
@@ -187,12 +205,12 @@
   function seg() { K_(); var uj = ADMIN && UJ(); return '<div class="segmen admSeg' + (uj ? ' empat' : '') + '" role="tablist">' + [['antre', 'Isi DO']].concat(uj ? [['uj', 'Uang jalan']] : [], [['riwayat', 'Riwayat'], ['lain', 'Lainnya']]).map(function (t) { return '<button type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" class="' + (TAB === t[0] ? 'on' : '') + '" data-g="tab:' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
   function saringAntre() {
     var q = CARI.replace(/\s+/g, ' ').trim().toLowerCase();
-    return D.antre.filter(function (r) { if (SARING === 'lama' && r.umur < 3) return false; if (SARING === 'pending' && !r.pending) return false; if (SARING === 'foto' && !r.foto) return false;
+    return antreL().filter(function (r) { if (SARING === 'lama' && r.umur < 3) return false; if (SARING === 'pending' && !r.pending) return false; if (SARING === 'foto' && !r.foto) return false;
       return !q || (r.id + ' ' + r.lambung + ' ' + r.driver + ' ' + r.kwitansi + ' ' + r.voucher).toLowerCase().indexOf(q) > -1; });
   }
-  function daftarAntre() { var L = saringAntre(); return L.length ? L.map(kartuAntre).join('') : kosong(D.antre.length ? 'Tidak ada yang cocok dengan pencarian / saringan.' : 'Semua trip sudah lapor DO.'); }
+  function daftarAntre() { var L = saringAntre(); return L.length ? L.map(kartuAntre).join('') : kosong(antreL().length ? 'Tidak ada yang cocok dengan pencarian / saringan.' : mulaiBaru() ? 'Belum ada trip dari antrean yang menunggu DO.' : 'Semua trip sudah lapor DO.'); }
   function halAntre() {
-    if (!D) return galat ? bagGalat() : bagMuat(); var h = D.hitung;
+    if (!D) return galat ? bagGalat() : bagMuat(); var h = hitungD();
     return (galat ? bagGalat() : '') + '<div class="admHit">' + [['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return '<button type="button" data-g="saring:' + x[0] + '" aria-pressed="' + (SARING === x[0]) + '" class="' + (SARING === x[0] ? 'on' : '') + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div>'
       + '<input class="isian" type="search" data-s="cari" placeholder="Cari lambung, driver, trip, kwitansi, voucher" aria-label="Cari trip" value="' + esc(CARI) + '" style="margin-bottom:12px"><div class="admDaftar" id="admAntre">' + daftarAntre() + '</div>';
   }
@@ -207,7 +225,7 @@
     var P = (RW && RW.pilihan) || { rute: [], lambung: [], shift: [] }, n = ['status', 'dari', 'sampai', 'shift', 'rute', 'lambung'].filter(function (k) { return SR[k]; }).length;
     return '<input class="isian" type="search" data-s="rcari" placeholder="Cari trip, lambung, driver, SJB, kwitansi, voucher" aria-label="Cari riwayat" value="' + esc(SR.cari) + '" style="margin-bottom:10px"><button type="button" class="tKecil" data-g="saringBuka" aria-expanded="' + srBuka + '" style="margin-bottom:12px;min-height:44px">' + (srBuka ? 'Tutup saringan' : 'Saringan' + (n ? ' (' + n + ' aktif)' : '')) + '</button>'
       + (srBuka ? '<div class="kartu"><div class="admGrid admSaring"><div><label>Status</label>' + pilihan('status', [['tunggu', 'Belum lapor DO'], ['beres', 'Selesai'], ['retur', 'Retur'], ['kejadian', 'Kejadian'], ['belumbayar', 'Belum dibayar'], ['sudahbayar', 'Sudah dibayar']], 'Semua status') + '</div><div><label>Shift input</label>' + pilihan('shift', P.shift, 'Semua shift') + '</div><div><label>Tanggal input dari</label><input class="isian" type="date" data-s="dari" value="' + esc(SR.dari) + '"></div><div><label>Sampai</label><input class="isian" type="date" data-s="sampai" value="' + esc(SR.sampai) + '"></div><div><label>Rute</label>' + pilihan('rute', P.rute, 'Semua rute') + '</div><div><label>Lambung</label>' + pilihan('lambung', P.lambung, 'Semua lambung') + '</div></div><p class="admUji" style="margin:10px 0 0">Tanggal input = tanggal ambil UJ atau tanggal lapor DO.</p><div class="admDua" style="margin-top:12px"><button type="button" class="tKecil" data-g="saringHapus">Kosongkan</button><button type="button" class="tUtama" style="min-height:50px;font-size:16px" data-g="saringPakai">Terapkan</button></div></div>' : '')
-      + (galat ? bagGalat() : !RW ? bagMuat() : '<p class="admUji" aria-live="polite">' + (memuat && RW ? 'Memuat… ' : '') + RW.jumlah + ' trip ' + namaBulan(RW.periode) + (n || SR.cari ? ' (tersaring)' : '') + '</p><div class="admDaftar">' + (RW.trip.length ? RW.trip.map(kartuRiwayat).join('') : kosong('Tidak ada trip yang cocok.')) + '</div>' + (RW.adaLagi ? '<button type="button" class="tKecil" data-g="lagi" style="width:100%;min-height:50px;margin-top:12px"' + (memuat ? ' disabled' : '') + '>Tampilkan lagi (' + (RW.jumlah - RW.trip.length) + ' trip)</button>' : ''));
+      + (galat ? bagGalat() : !RW ? bagMuat() : mulaiBaru() ? riwayatBaru(false) : '<p class="admUji" aria-live="polite">' + (memuat && RW ? 'Memuat… ' : '') + RW.jumlah + ' trip ' + namaBulan(RW.periode) + (n || SR.cari ? ' (tersaring)' : '') + '</p><div class="admDaftar">' + (RW.trip.length ? RW.trip.map(kartuRiwayat).join('') : kosong('Tidak ada trip yang cocok.')) + '</div>' + (RW.adaLagi ? '<button type="button" class="tKecil" data-g="lagi" style="width:100%;min-height:50px;margin-top:12px"' + (memuat ? ' disabled' : '') + '>Tampilkan lagi (' + (RW.jumlah - RW.trip.length) + ' trip)</button>' : ''));
   }
   var LIHAT = [['voucher', 'Voucher solar saja', 'Voucher solar di luar trip'], ['retur', 'Retur ke kantor', 'Saldo solar & uang jalan yang belum ditarik'], ['batal', 'Trip dibatalkan', 'Daftar & riwayat pembatalan'], ['tarif', 'Tarif rute', 'Uang jalan, borongan, solar standar']];
   function pintu(g, b, s) { return '<button type="button" class="admPintu" data-g="' + g + '"><span class="t"><b>' + esc(b) + '</b><small>' + esc(s) + '</small></span>' + (g === 'web' ? '<span class="chip web">Web</span>' : '') + ikon('kanan') + '</button>'; }
@@ -451,16 +469,16 @@
       + (r ? '<div class="kartu"><div class="admRinci" style="margin:0">' + kotak('No. SJB', esc(r.sjb || '-')) + kotak('Tonase bongkar', ton(r.tonBongkar)) + kotak('Selisih', des(r.selisih) + ' t') + kotak('Total borongan', 'Rp ' + rp(r.kej === 'DRIVER' ? 0 : r.totalBorongan)) + kotak('Harga solar', 'Rp ' + rp(r.hargaSolar)) + kotak('Est. gaji', estTeks(r)) + '</div></div>' : '') + '<div class="admBawah"><button type="button" class="tUtama" data-g="kembali">Selesai</button></div>';
   }
   function tanyaHtml() { return '<div class="admTanya" data-g="tidak"><div class="bx" role="alertdialog" aria-modal="true" aria-label="Periksa lagi" data-g="diam"><b style="font-size:18px">' + esc(TANYA.judul) + '</b><ul>' + TANYA.isi.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><div class="admDua"><button type="button" class="tKecil" data-g="tidak">Periksa lagi</button><button type="button" class="tUtama" style="font-size:16px;min-height:50px" data-g="ya">' + esc(TANYA.teksYa || 'Tetap simpan') + '</button></div></div></div>'; }
-  function judul() { return SUB === 'kb' ? KB().judul() : SUB === 'uj' ? UJ().judul() : SUB === 'isi' ? 'Isi DO ' + F.r.id : SUB === 'rinci' ? 'Trip ' + RC.id : SUB === 'hasil' ? 'Hasil simpan' : SUB === 'lihat' ? LIHAT.filter(function (x) { return x[0] === LH.jenis; })[0][1] : 'Administrasi'; }
+  function judul() { return SUB === 'bay' ? BAY().judul() : SUB === 'kb' ? KB().judul() : SUB === 'uj' ? UJ().judul() : SUB === 'isi' ? 'Isi DO ' + F.r.id : SUB === 'rinci' ? 'Trip ' + RC.id : SUB === 'hasil' ? 'Hasil simpan' : SUB === 'lihat' ? LIHAT.filter(function (x) { return x[0] === LH.jenis; })[0][1] : 'Administrasi'; }
   function gambar(keAtas) {
     if (el && !document.body.contains(el)) el = null;
     if (keAtas) { var rt = document.getElementById('roti'); if (rt && /sekali lagi untuk membuang/.test(rt.textContent)) rt.classList.remove('tampil'); } /* app-administrasi4-kasbon-14des */
     if (!el) { gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis admLapis'; document.body.appendChild(el); var e = el; requestAnimationFrame(function () { e.classList.add('tampil'); }); el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ketik); el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'admBar') { ev.preventDefault(); pakaiBar(); } }); }
     var g = el.querySelector('.ksnIsi'), y = g && !keAtas ? g.scrollTop : 0, fok = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id || document.activeElement.getAttribute('data-s') : '';
-    var modA = SUB === 'kb' ? KB() : SUB === 'uj' ? UJ() : SUB === 'isi' ? null : W3() ? DEPAN : null; /* gaya-a-depan-17des */
+    var modA = SUB === 'bay' ? BAY() : SUB === 'kb' ? KB() : SUB === 'uj' ? UJ() : SUB === 'isi' ? null : W3() ? DEPAN : null; /* gaya-a-depan-17des */
     if (!modA && W3() && el.classList.contains('w3-layar') && keAtas && el.classList.contains('tampil')) W3().ganti(el, function () { el.classList.remove('w3-layar'); }, { arah: 'maju' }); /* masuk Isi DO (layar lama) = gerak maju */
     if (window.WHL_ADM3D && window.WHL_ADM3D.coba(el, modA, keAtas, TANYA ? tanyaHtml() : '')) return; /* gaya A, app-administrasi24-gabungan-14des */
-    var isi = SUB === 'kb' ? KB().hal() : SUB === 'uj' ? UJ().hal() : SUB === 'isi' ? halIsi() : SUB === 'rinci' ? halRinci() : SUB === 'hasil' ? halHasil() : SUB === 'lihat' ? atas() + halLihat() : seg() + (TAB === 'lain' ? halLain() : TAB === 'uj' ? atas() + UJ().halTab() : atas() + (TAB === 'riwayat' ? halRiwayat() : halAntre()));
+    var isi = SUB === 'bay' ? BAY().hal() : SUB === 'kb' ? KB().hal() : SUB === 'uj' ? UJ().hal() : SUB === 'isi' ? halIsi() : SUB === 'rinci' ? halRinci() : SUB === 'hasil' ? halHasil() : SUB === 'lihat' ? atas() + halLihat() : seg() + (TAB === 'lain' ? halLain() : TAB === 'uj' ? atas() + UJ().halTab() : atas() + (TAB === 'riwayat' ? halRiwayat() : halAntre()));
     var site = window.WHL_SITE && K.SITE && K.SITE.nama ? K.SITE.nama : 'Input DO & Uang Jalan';
     el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-g="kembali" aria-label="Kembali">‹</button><div class="nm">' + esc(site) + '<b>' + esc(judul()) + '</b></div></div><div class="ksnIsi">' + isi + '</div>' + (TANYA ? tanyaHtml() : '');
     if (SUB === 'isi') segarkan(); /* isi tanda & tawaran lewat tengah malam */
@@ -497,7 +515,7 @@
         + (r.lewat ? '<span class="admTanda m">' + r.lewat.n + ' trip lebih baru driver ini sudah lapor DO' + (r.lewat.sama ? ' (' + r.lewat.sama + ' rute sama)' : ' (rute lain)') + '. DO trip ini tertinggal, cek kertasnya.</span>' : '')
         + (r.pending ? '<span class="admTanda k">' + (r.sjb ? 'DO sudah masuk, tinggal selesaikan kejadian di halaman web.' : 'Menunggu DO sampai pool.') + '</span>' : '') });
   }
-  function daftarAntreA() { var L = saringAntre(); return L.length ? L.map(kartuAntreA).join('') : kosongA(D.antre.length ? 'Tidak ada yang cocok' : 'Semua trip sudah lapor DO', D.antre.length ? 'Tidak ada yang cocok dengan pencarian / saringan.' : ''); }
+  function daftarAntreA() { var L = saringAntre(); return L.length ? L.map(kartuAntreA).join('') : kosongA(antreL().length ? 'Tidak ada yang cocok' : mulaiBaru() ? 'Belum ada trip dari antrean yang menunggu DO.' : 'Semua trip sudah lapor DO', antreL().length ? 'Tidak ada yang cocok dengan pencarian / saringan.' : ''); }
   function kartuRiwayatA(r) {
     return W3().kartu({ attr: 'data-g="rinci:' + esc(r.id) + '"', nama: r.lambung + ' · ' + (r.kej === 'KANTOR' ? 'KANTOR (' + r.driver + ')' : r.driver), fotoNama: r.driver, ket: r.rute + ' · ' + r.id + ' · UJ ' + tglPendek(r.tglAmbil) + (r.tglBongkar ? ' · bongkar ' + tglPendek(r.tglBongkar) : ''), lencana: lencSt(r),
       isiHtml: '<span class="admMA">SJB ' + esc(r.sjb || '-') + ' · muat ' + ton(r.tonMuat) + ' · bongkar ' + ton(r.tonBongkar) + '<br>Est. gaji <strong>' + estTeks(r) + '</strong>' + (r.bayar ? ' · sudah dibayar' : r.adaDo ? ' · belum dibayar' : '') + '</span>' });
@@ -507,14 +525,14 @@
     var P = (RW && RW.pilihan) || { rute: [], lambung: [], shift: [] }, n = ['status', 'dari', 'sampai', 'shift', 'rute', 'lambung'].filter(function (k) { return SR[k]; }).length;
     return '<input class="w3-isian admCariA" id="admRcariA" type="search" data-s="rcari" placeholder="Cari trip, lambung, driver, SJB, kwitansi, voucher" aria-label="Cari riwayat" value="' + esc(SR.cari) + '"><button type="button" class="w3-kedua admSaringA" data-g="saringBuka" aria-expanded="' + srBuka + '">' + (srBuka ? 'Tutup saringan' : 'Saringan' + (n ? ' (' + n + ' aktif)' : '')) + '</button>'
       + (srBuka ? '<div class="kartu"><div class="admGrid admSaring"><div><label>Status</label>' + pilihan('status', [['tunggu', 'Belum lapor DO'], ['beres', 'Selesai'], ['retur', 'Retur'], ['kejadian', 'Kejadian'], ['belumbayar', 'Belum dibayar'], ['sudahbayar', 'Sudah dibayar']], 'Semua status') + '</div><div><label>Shift input</label>' + pilihan('shift', P.shift, 'Semua shift') + '</div><div><label>Tanggal input dari</label><input class="isian" type="date" data-s="dari" value="' + esc(SR.dari) + '"></div><div><label>Sampai</label><input class="isian" type="date" data-s="sampai" value="' + esc(SR.sampai) + '"></div><div><label>Rute</label>' + pilihan('rute', P.rute, 'Semua rute') + '</div><div><label>Lambung</label>' + pilihan('lambung', P.lambung, 'Semua lambung') + '</div></div><p class="admUji" style="margin:10px 0 0">Tanggal input = tanggal ambil UJ atau tanggal lapor DO.</p><div class="admDua" style="margin-top:12px"><button type="button" class="tKecil" data-g="saringHapus">Kosongkan</button><button type="button" class="tUtama" style="min-height:50px;font-size:16px" data-g="saringPakai">Terapkan</button></div></div>' : '')
-      + (galat ? galatA() : !RW ? muatA() : '<p class="w3-ket" aria-live="polite">' + (memuat && RW ? 'Memuat… ' : '') + RW.jumlah + ' trip ' + namaBulan(RW.periode) + (n || SR.cari ? ' (tersaring)' : '') + '</p><div>' + (RW.trip.length ? RW.trip.map(kartuRiwayatA).join('') : kosongA('Tidak ada trip yang cocok.')) + '</div>' + (RW.adaLagi ? '<button type="button" class="w3-kedua admBesarA" data-g="lagi"' + (memuat ? ' disabled' : '') + '>Tampilkan lagi (' + (RW.jumlah - RW.trip.length) + ' trip)</button>' : ''));
+      + (galat ? galatA() : !RW ? muatA() : mulaiBaru() ? riwayatBaru(true) : '<p class="w3-ket" aria-live="polite">' + (memuat && RW ? 'Memuat… ' : '') + RW.jumlah + ' trip ' + namaBulan(RW.periode) + (n || SR.cari ? ' (tersaring)' : '') + '</p><div>' + (RW.trip.length ? RW.trip.map(kartuRiwayatA).join('') : kosongA('Tidak ada trip yang cocok.')) + '</div>' + (RW.adaLagi ? '<button type="button" class="w3-kedua admBesarA" data-g="lagi"' + (memuat ? ' disabled' : '') + '>Tampilkan lagi (' + (RW.jumlah - RW.trip.length) + ' trip)</button>' : ''));
   }  function halLainA() {
     var kb = ADMIN && KB();
     if (cpsMtb()) return (kb ? '<h3 class="w3-label admJdA">Kerjakan di app</h3><div class="w3-kotak admPintuA">' + pintuA('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h3 class="w3-label admJdA">Lihat di app</h3><div class="w3-kotak admPintuA">' + LIHAT.map(function (x) { return pintuA('lihat:' + x[0], x[1], x[2]); }).join('') + '</div>'; /* isido-cps-mtb-19des */ /* Reza: "yg masih web web itu ga usah di tampilin" (MURATARA) */
     return (kb ? '<h3 class="w3-label admJdA">Kerjakan di app</h3><div class="w3-kotak admPintuA">' + pintuA('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h3 class="w3-label admJdA">Lihat di app</h3><div class="w3-kotak admPintuA">' + LIHAT.map(function (x) { return pintuA('lihat:' + x[0], x[1], x[2]); }).join('') + '</div><h3 class="w3-label admJdA">Masih di halaman web</h3><div class="w3-kotak admPintuA">'
       + (ADMIN && UJ() ? [] : [['Uang jalan & voucher', 'Input uang jalan, cetak kwitansi & voucher, edit / batal trip']]).concat([['Retur & kejadian', 'Catat retur, kejadian, dan biaya tambahan'], ['HP jadi scanner', 'Scan kamera & foto sudah ada di Isi DO'], ['Kasbon & cicilan HP', 'Input admin. Ajuan & persetujuan sudah ada di menu Kasbon app']].filter(function (x) { return !(kb && /^Kasbon/.test(x[0])); }).concat([['Gaji, tutup buku & buku besar', 'Hitung gaji, slip, status bayar, bonus BSR-107'], ['Nota kas & jasa', 'Bayar, revisi, laporan. Ajuan sudah ada di menu Nota app'], ['Export & laporan shift', 'Excel dan PDF']])).map(function (x) { return pintuA('web', x[0], x[1]); }).join('') + '</div><p class="w3-ket">Halaman web membuka login admin seperti biasa.</p>';
   }  function halAntreA() {
-    if (!D) return galat ? galatA() : muatA(); var h = D.hitung;
+    if (!D) return galat ? galatA() : muatA(); var h = hitungD();
     return (galat ? galatA() : '') + W3().chip([['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return { t: x[2], n: x[1], attr: 'data-g="saring:' + x[0] + '"', on: SARING === x[0] }; }))
       + '<input class="w3-isian admCariA" id="admCariA" type="search" data-s="cari" placeholder="Cari lambung, driver, trip, kwitansi, voucher" aria-label="Cari trip" value="' + esc(CARI) + '"><div id="admAntre">' + daftarAntreA() + '</div>';
   }
@@ -535,9 +553,9 @@
       if (SUB === 'hasil') return { isi: halHasil(), kepala: { gambar: 'centang', ikon: 'centang' } };
       var T = tabsA(), ai = Math.max(0, T.map(function (x) { return x[0]; }).indexOf(TAB)), kp = { kananHtml: segar }, isi;
       if (TAB === 'uj') { var U = UJ(), nU = U.jumlahTab ? U.jumlahTab() : null; isi = U.halTabA ? U.halTabA() : U.halTab(); kp.gambar = 'jalan'; kp.ikon = 'truk'; if (nU != null) { kp.label = 'Uang jalan terakhir diinput · ' + namaBulan(PERIODE); kp.angkaHtml = '<b>' + nU + '</b>'; kp.ketHtml = 'trip'; } }
-      else if (TAB === 'riwayat') { isi = halRiwayatA(); kp.gambar = 'dokumen'; kp.ikon = 'dokumen'; if (RW) { kp.label = 'Trip ' + namaBulan(RW.periode); kp.angkaHtml = '<b>' + RW.jumlah + '</b>'; kp.ketHtml = esc(['status', 'dari', 'sampai', 'shift', 'rute', 'lambung'].some(function (k) { return SR[k]; }) || SR.cari ? 'tersaring' : 'semua trip'); } }
+      else if (TAB === 'riwayat') { isi = halRiwayatA(); kp.gambar = 'dokumen'; kp.ikon = 'dokumen'; if (RW) { kp.label = 'Trip ' + namaBulan(RW.periode); kp.angkaHtml = '<b>' + (mulaiBaru() ? saringBaru(RW.trip).length : RW.jumlah) + '</b>'; kp.ketHtml = esc(mulaiBaru() ? 'dari antrean' : ['status', 'dari', 'sampai', 'shift', 'rute', 'lambung'].some(function (k) { return SR[k]; }) || SR.cari ? 'tersaring' : 'semua trip'); } }
       else if (TAB === 'lain') { isi = halLainA(); kp.gambar = 'menuInput'; kp.ikon = 'dokumen'; }
-      else { isi = halAntreA(); kp.gambar = 'input'; kp.ikon = 'dokumen'; if (D) { kp.label = 'Menunggu DO · ' + namaBulan(D.periode || PERIODE); kp.angkaHtml = '<b>' + D.hitung.tunggu + '</b>'; kp.ketHtml = esc(D.hitung.lama + ' trip 3 hari atau lebih · ' + D.hitung.pending + ' kejadian pending'); } }
+      else { isi = halAntreA(); kp.gambar = 'input'; kp.ikon = 'dokumen'; if (D) { kp.label = 'Menunggu DO · ' + namaBulan(D.periode || PERIODE); var hD = hitungD(); kp.angkaHtml = '<b>' + hD.tunggu + '</b>'; kp.ketHtml = esc(hD.lama + ' trip 3 hari atau lebih · ' + hD.pending + ' kejadian pending'); } }
       return { isi: atasA() + W.tab(T.map(function (t) { return { t: t[1], attr: 'data-g="tab:' + t[0] + '"' }; }), ai) + '<div class="w3-kubus"><div>' + isi + '</div></div>', kepala: kp, naik: !!kp.angkaHtml };
     }
   };
@@ -647,6 +665,7 @@
     if (n === 'ya') { var t = TANYA; TANYA = null; if (t) t.ya(); return; }
     if (/^uj[A-Z]/.test(n)) return UJ().klik(n, v);
     if (/^kb[A-Z]/.test(n)) return KB().klik(n, v); if (n === 'kasbon') return KB().masuk();
+    if (/^bay[A-Z]/.test(n)) { if (bayBoleh()) BAY().klik(n, v); return; } /* antrean-bayung-19des */
     if (n === 'tab') { TAB = v; galat = ''; memuat = ''; urut++; gambar(true); if (v === 'uj') return UJ().masukTab(); if (v === 'antre' && (!D || D.periode !== PERIODE)) { D = null; muatAntre(); } if (v === 'riwayat' && (!RW || RW.periode !== PERIODE)) { RW = null; muatRiwayat(0); } return; }
     if (n === 'saring') { SARING = v; return gambar(); } if (n === 'segar') return muatUlang(true); if (n === 'ulang') return muatUlang(false); if (n === 'web') return web();
     if (n === 'saringBuka') { srBuka = !srBuka; return gambar(); } if (n === 'saringPakai') { srBuka = false; return muatRiwayat(0); } if (n === 'saringHapus') { SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: SR.cari }; return muatRiwayat(0); }
@@ -667,6 +686,7 @@
   function ketik(ev) {
     var e = ev.target, f = e.getAttribute('data-f'), s = e.getAttribute('data-s'), jm = e.getAttribute('data-j'), uj = e.getAttribute('data-u');
     var cc = e.getAttribute('data-c'); if (cc && F && SUB === 'isi') return cpsKetik(cc, e, ev); /* isido-cps-mtb-19des */
+    if (uj && uj.slice(0, 4) === 'bay:') return BAY().ketik(uj, e, ev.type === 'change'); /* antrean-bayung-19des */
     if (uj && uj.slice(0, 3) === 'kb:') return KB().ketik(uj, e, ev.type === 'change');
     if (uj) return UJ().ketik(uj, e, ev.type === 'change');
     if (jm && F) { var w = e.closest('.admJam').querySelectorAll('select'), x = w[0].value + ':' + w[1].value; F.v[jm] = x === ':' ? '' : x; Array.prototype.forEach.call(w, function (q) { q.classList.remove('admOto', 'admSalah'); }); if (F.salah === jm) F.salah = ''; ketikan(jm); return; }
@@ -678,12 +698,13 @@
     SR[s] = e.value;
   }
   function ketikan(k) { delete F.asal[k]; F.oto[k] = 0; F.tangan[k] = true; var a = document.getElementById('admA_' + k); if (a) a.remove(); segarkan(); }
-  function tutup() { if (!el) return false; if (window.WHL_ADMSCAN) window.WHL_ADMSCAN.tutup(); clearTimeout(sjbT); var d = el; el = null; urut++; memuat = ''; TANYA = null; F = null; SUB = ''; if (UJM) UJM.lupakan(); if (KBM) KBM.lupakan(); d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  function tutup() { if (!el) return false; if (window.WHL_ADMSCAN) window.WHL_ADMSCAN.tutup(); clearTimeout(sjbT); var d = el; el = null; urut++; memuat = ''; TANYA = null; F = null; SUB = ''; if (UJM) UJM.lupakan(); if (KBM) KBM.lupakan(); if (BAYM) BAYM.lupakan(); d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
   /** Kembali: kotak tanya, lalu isian (2 ketukan kalau ada ketikan yang belum disimpan), rincian, daftar, lalu tutup. */
   function kembali() {
     if (!el) return false; if (window.WHL_ADMSCAN && window.WHL_ADMSCAN.tutup()) return true; if (TANYA) { TANYA = null; gambar(); return true; }
     if (SUB === 'uj' && UJ().kembali()) return true;
     if (SUB === 'kb' && KB().kembali()) { if (!SUB) muatKurang(); return true; }
+    if (SUB === 'bay' && BAY().kembali()) return true; /* antrean-bayung-19des */
     if (SUB === 'isi') { if (F.sibuk) { roti('Masih menyimpan, tunggu sebentar.'); return true; } if (JSON.stringify(F.v) !== F.awal && YAKIN !== 'buang') { YAKIN = 'buang'; clearTimeout(yakinT); yakinT = setTimeout(function () { YAKIN = ''; }, 4000); roti('Isian belum disimpan. Tekan Kembali sekali lagi untuk membuangnya.'); return true; } YAKIN = ''; F = null; SUB = RC && TAB === 'riwayat' ? 'rinci' : ''; gambar(true); return true; }
     if (SUB) { SUB = ''; RC = null; HASIL = null; galat = ''; gambar(true); muatKurang(); return true; }
     if (TAB !== 'antre') { TAB = 'antre'; galat = ''; gambar(true); if (!D || D.periode !== PERIODE) { D = null; muatAntre(); } return true; }
