@@ -196,7 +196,7 @@
   }
   function halPilih() { return '<input class="isian" type="search" id="ujCari" data-u="cari" placeholder="Cari" aria-label="Cari" autocomplete="off" value="' + esc(PL.cari) + '" style="width:100%;margin-bottom:12px"><div class="ujDaftar' + (PL.satu ? ' satu' : '') + '" id="ujDaftar">' + daftarPilih() + '</div>'; }
   /* unit-cps-mtb-19des: di MURATARA pemilih unit form uang jalan lama juga hanya unit CPS (perusahaan kosong = tidak tampil). SERVO tetap semua unit. */
-  function unitPilih() { return mtb() ? B.lambung.filter(function (x) { return /(^|[^a-z])cps([^a-z]|$)/i.test(String(x && (x.perusahaan || x.pt) || '')); }) : B.lambung; }
+  function unitPilih() { return mtb() ? B.lambung.filter(function (x) { return String(x && (x.perusahaan || x.pt) || '').trim().toUpperCase() === 'CPS'; }) : B.lambung; } /* unit-cps-persis-19des */
   function pilihUnit(jadi, batal) { pilih('Pilih unit', unitPilih().map(function (x) { return { v: x.l, s: x.plat || x.unit, k: x.tunda ? x.tunda.n + ' DO belum disetor' : '', cari: x.plat }; }), jadi, false, batal); }
   function pilihDriver(jadi) { pilih('Pilih driver', B.driver.map(function (x) { return { v: x }; }), jadi, true); }
   function chipDriver(lambung, kini, g) {

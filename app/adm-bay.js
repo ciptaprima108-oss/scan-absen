@@ -65,7 +65,7 @@
   function ritMaks() { return Math.max(1, Number(O && O.ritMaks) || 6); }
   function total() { return bor() * F.rit; }
   /* unit-cps-mtb-19des: Reza "yg uang jalan ini hanya unit cps saja bro" -> hanya unit perusahaan CPS (SLT/BTJ/DIAS = subcon, lewat DO Subcon; tanpa keterangan perusahaan = tidak tampil) */
-  function unitCps() { return (O && O.lambung || []).filter(function (x) { return /(^|[^a-z])cps([^a-z]|$)/i.test(String(x && x.perusahaan || '')); }); }
+  function unitCps() { return (O && O.lambung || []).filter(function (x) { return String(x && x.perusahaan || '').trim().toUpperCase() === 'CPS'; }); } /* unit-cps-persis-19des: cocok persis, F-CPS (subcon) / PT CPS ditolak */
   /* ---------- rekening tujuan (rekening-buktitf-19des) ---------- */
   function bankIsi() { return (F.bank === 'Lainnya' ? F.bankLain : F.bank).replace(/\s+/g, ' ').trim(); }
   function noRekIsi() { return String(F.noRek || '').replace(/\s+/g, ''); }

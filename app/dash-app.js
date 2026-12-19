@@ -42,7 +42,22 @@
   function siteAktif() { var S = window.WHL_SITE; try { return S && S.aktif ? S.aktif() : null; } catch (e) { return null; } }
   function hanyaTronton() { var S = window.WHL_SITE, s = null; try { s = S && S.lain && S.lain() ? S.aktif() : null; } catch (e) { s = null; } return !!(s && (s.kode === 'MTB' || (s.FITUR && s.FITUR.TRINTIN === false))); }
   /** Ringkasan Beranda (ringkasanPusat) untuk site hanya Tronton: label Trintin dibuang. Dipanggil app.js sesudah data diterima. */
+  /* unit-cps-papan-mtb-19des: Reza "ini jg kenapa mash masuk ke data unit ini harus ndaa, yg nampil di unit itu hanya ynit cps saja" -> di MURATARA
+     papan Unit / Beranda / Perlu ditindak hanya unit perusahaan persis 'CPS' (sama dengan unitCps di adm-bay.js; F-CPS / SLT / BTJ / DIAS = subcon).
+     Hanya kalau server sudah membawa perusahaan per unit (per / perusahaan); kalau belum ada sama sekali, tidak disaring (daftar tidak dikosongkan). */
+  function mtbSite() { var S = window.WHL_SITE, s = null; try { s = S && S.aktif ? S.aktif() : null; } catch (e) { s = null; } return !!(s && s.kode === 'MTB'); }
+  function perUnit(u) { return u ? (u.per != null ? u.per : u.perusahaan) : undefined; }
+  function cpsPersis(v) { return String(v == null ? '' : v).trim().toUpperCase() === 'CPS'; }
+  function kunciL(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^WHL(?=\d)/, ''); }
+  function saringCps(P) {
+    if (!P || P.cpsSaring || !Array.isArray(P.units) || !P.units.some(function (u) { return perUnit(u) !== undefined; })) return;
+    var buang = {}, sisa = P.units.filter(function (u) { var ok = cpsPersis(perUnit(u)); if (!ok) buang[kunciL(u && u.l)] = 1; return ok; });
+    P.units = sisa; if (Array.isArray(P.tindak)) P.tindak = P.tindak.filter(function (t) { var lb = t && (t.l || String(t.judul || '').split(' ').slice(0, /^(WHL|CONTOH)\s/i.test(String(t.judul || '')) ? 2 : 1).join(' ')); return !buang[kunciL(lb)]; });
+    var h = {}; sisa.forEach(function (u) { h[u.s] = (h[u.s] || 0) + 1; }); if (P.hit && typeof P.hit === 'object') { ['siap', 'belum', 'nunggu', 'dikerjakan', 'standby'].forEach(function (k) { if (typeof P.hit[k] === 'number') P.hit[k] = h[k] || 0; }); if (typeof P.hit.total === 'number') P.hit.total = sisa.length; }
+    P.total = sisa.length; P.cpsSaring = 1;
+  }
   function rapikanSite(R) {
+    if (R && R.pos && typeof R.pos === 'object' && mtbSite()) saringCps(R.pos);
     if (!R || !hanyaTronton()) return R;
     var P = R.pos; if (!P || typeof P !== 'object') return R;
     (P.units || []).forEach(function (u) { if (u && u.a) u.a = 'Tronton'; });

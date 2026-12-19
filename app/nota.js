@@ -24,6 +24,17 @@
   var REK_LAMA = null; /* nota-pengajuan-rekening-17des: rekening yang baru dikosongkan (untuk Urungkan) */
   var BENGKEL = 'BENGKEL TETAP', AJU = 'PENGAJUAN > 3 JT', LANGSUNG = 'BAYAR LANGSUNG', MAKS_B64 = 200000, OPSI_T = 0;
   function tanpaAf() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } /* nota-bayung-tanpa-afiliasi-12des */ /* Reza: site Bayung tanpa bengkel terafiliasi */
+  /* nota-bayung-rekening-19des: Reza "sama nota jg penginput yg tulis rekening yaa kyk fitur nota biasanya" -> di MURATARA rekening tujuan WAJIB diisi penginput
+     (Langsung & Pengajuan > 3 jt); admin SERVO ACC lalu lampirkan bukti TF. Label status MURATARA: DIBAYAR = SELESAI, MENUNGGU TRANSFER = menunggu bukti TF,
+     DI-ACC = SELESAI hanya kalau server membawa tanda bayar (dibayarWaktu / statusBayar DIBAYAR), selain itu "Di-ACC" apa adanya. SERVO tidak berubah. */
+  function rekWajib() { return tanpaAf(); }
+  function labelRek(ops) { return rekWajib() ? 'Rekening tujuan <i class="wajib">wajib</i>' : 'Rekening <span class="ntKecil">(' + ops + ')</span>'; }
+  function lunasMtb(x) { return x.status === 'DIBAYAR' || (x.status === 'DI-ACC' && (!!x.dibayarWaktu || /^(DIBAYAR|LUNAS)$/i.test(String(x.statusBayar || '')))); }
+  function warnaNota(x) {
+    var w = WARNA[x.status] || ['abu', x.status]; if (!tanpaAf()) return w;
+    if (lunasMtb(x)) return ['hijau', 'SELESAI']; if (x.status === 'MENUNGGU TRANSFER' || (x.status === 'DI-ACC' && /^MENUNGGU/i.test(String(x.statusBayar || '')))) return ['biru', 'ACC - menunggu bukti TF'];
+    return w;
+  }
   function adaLangsung() { return tanpaAf() || !!(OPSI && Array.isArray(OPSI.masukKe) && OPSI.masukKe.indexOf(LANGSUNG) >= 0); }
   /* v3.22 (Reza 16 Nov 10.20): bengkel & kategori dari daftar server (combobox: pilih atau ketik baru), rekening terstruktur + riwayat per bengkel.
      Bentuk server dibaca longgar: OPSI.bengkel = [teks | {nama, alias[], terafiliasi|af, rekening[]}], OPSI.kategori = [teks] | {JASA:[], KAS:[]},
@@ -434,7 +445,7 @@
   function alasanTeks(cid) { var a = ALASAN[cid]; if (!a) return ''; return a.gagal ? 'Belum terkirim (' + jamAls(a.w) + '): ' + a.gagal + '. Dicoba lagi otomatis.' : a.tahap ? a.tahap + '… (' + jamAls(a.w) + ')' : ''; }
   function catat(item, tahap, gagal) { sedangAntreT = Date.now(); ALASAN[item.cid] = { tahap: tahap || '', gagal: String(gagal || '').slice(0, 220), w: Date.now() }; if (!lapisEl) return; var L = lapisEl.querySelectorAll('[data-als]'); for (var i = 0; i < L.length; i++) if (L[i].getAttribute('data-als') === item.cid) L[i].textContent = alasanTeks(item.cid); }
   function segarVideo(A) { (A || []).forEach(function (x) { (x.d.nota || [x.d]).forEach(function (n) { (n.videoVid || []).forEach(function (v) { vInfo(v.vid).then(function (st) { if (st && st.fileId) PROGRES[v.vid] = 1; else if (st && PROGRES[v.vid] == null) PROGRES[v.vid] = st.total ? Math.min(0.99, (st.ke || 0) / st.total) : 0; segarProgres(); }, function () { }); }); }); }); }
-  var WL = { kuning: '', hijau: 'hijau', merah: 'merah', abu: 'abu' };
+  var WL = { kuning: '', hijau: 'hijau', merah: 'merah', abu: 'abu', biru: 'biru' };
   function jmlG(G) { return G.reduce(function (s, y) { return s + Number(y.total || 0); }, 0); }
   function golongan(x) { return x.status === 'DIAJUKAN' || x.status === 'MENUNGGU TRANSFER' ? 'tunggu' : x.status === 'DI-ACC' ? 'acc' : x.status === 'DIBAYAR' ? 'lunas' : x.status === 'DITOLAK' || x.status === 'DIBATALKAN' ? 'tolak' : 'lain'; }
   function berkode(x) { return !!x.kode && /^(DI-ACC|MENUNGGU TRANSFER|DIBAYAR)$/.test(x.status); }
@@ -463,7 +474,7 @@
     if (L.length) {
       h += W.chip([['', 'Semua', L.length], ['tunggu', 'Menunggu', N.tunggu], ['acc', 'Di-ACC', N.acc], ['lunas', 'Lunas', N.lunas], ['tolak', 'Ditolak', N.tolak]].filter(function (c) { return !c[0] || c[2]; }).map(function (c) { return { t: c[1], n: c[2], on: SARING === c[0], attr: 'data-n="saring:' + c[0] + '"' }; }));
       h += '<div class="w3-kisi">' + L.filter(function (G) { return !SARING || golongan(G[0]) === SARING; }).map(function (G) {
-        var x = G[0], w = WARNA[x.status] || ['abu', x.status];
+        var x = G[0], w = warnaNota(x);
         return W.kartu({ attr: 'data-n="rinci:' + esc(x.id) + '"', nama: x.toko, ket: (G.length > 1 ? G.length + ' unit, 1 bukti nota' : [x.lambung, x.unit].filter(Boolean).join(' · ')) + ' · ' + namaMasuk(x.masukKe) + (berkode(x) ? ' · kode ' + x.kode : ''), angkaHtml: W.rupiah(jmlG(G)), lencana: [w[1], WL[w[0]]], isiHtml: tahapNota(x) });
       }).join('') + '</div>';
     } else if (LIST) h += W.kosong({ gambar: 'notaBengkel', ikon: 'dokumen', judul: 'Belum ada ajuan', ket: 'Nota yang kamu ajukan tampil di sini beserta status dari admin.' });
@@ -473,7 +484,7 @@
   /** rincian 1 ajuan (1 grup = 1 bukti nota). false = ajuannya sudah tidak ada di daftar */
   function gambarRinci(dari) {
     var G = kelompok(LIST || []).filter(function (g) { return g.some(function (y) { return y.id === RINCI; }); })[0]; if (!G) return false;
-    var x = G[0], w = WARNA[x.status] || ['abu', x.status], tot = jmlG(G), vid = G.reduce(function (s, y) { return s + (Array.isArray(y.video) ? y.video.length : Number(y.video) || 0); }, 0), T = [];
+    var x = G[0], w = warnaNota(x), tot = jmlG(G), vid = G.reduce(function (s, y) { return s + (Array.isArray(y.video) ? y.video.length : Number(y.video) || 0); }, 0), T = [];
     var E = window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.bagian ? window.WHL_NOTA_EDIT.bagian(G, x) : { status: '', tombol: '' }, st = returHtml(G, x, tot) + E.status;
     if (returAktif() && x.status === 'DIBAYAR' && x.kode && returSisa(G, tot) > 0) T.push({ t: 'Retur', jenis: 'kedua', attr: 'data-n="retur:' + esc(x.id) + '"' });
     if (E.tombol) T.push({ t: E.tombol, attr: 'data-n="edit:' + esc(x.id) + '"' });
@@ -620,7 +631,7 @@
         + rekeningHtml('Rekening <span class="ntKecil">(opsional)</span>')
         + '<div class="w3-label">Hari bayar <i class="wajib">wajib</i></div>' + W.pilihan([opsiP('hariBayar', 'SELASA', 'Selasa'), opsiP('hariBayar', 'JUMAT', 'Jumat')], 2)
         : tokoHtml('Vendor <i class="wajib">wajib</i>', 'semua', 'Ketik nama vendor / toko baru')
-        + rekeningHtml('Rekening <span class="ntKecil">(opsional)</span>') /* nota-pengajuan-rekening-17des */
+        + rekeningHtml(labelRek('opsional')) /* nota-pengajuan-rekening-17des */
         + '<label class="w3-label" for="ntKep">Keperluan / alasan <i class="wajib">wajib</i></label><textarea class="w3-isian bnrTA" id="ntKep" data-f="keperluan" rows="3" placeholder="Kenapa perlu pengajuan ini">' + esc(F.keperluan) + '</textarea>');
   }
   /** layar form: kepala dengan jumlah berjalan; tombol kirim + pesan salah menempel di bawah (selalu terlihat) */
@@ -638,7 +649,7 @@
       + kotak('Nota dari mana', '<div class="ntKecil">' + esc(lab) + '. Kode nota langsung dibuat server saat dikirim; admin tinggal transfer + unggah bukti.</div>' + jenisNota()
       + '<label class="w3-label" for="ntTgl">Tanggal nota</label><input class="w3-isian" type="date" id="ntTgl" data-f="tglNota" value="' + esc(F.tglNota) + '">'
       + tokoHtml('Bengkel / toko <i class="wajib">wajib</i>', 'langsung', 'Ketik nama bengkel / toko baru')
-      + rekeningHtml('Rekening <span class="ntKecil">(opsional, untuk admin transfer)</span>')
+      + rekeningHtml(labelRek('opsional, untuk admin transfer'))
       + kategoriHtml()) + dl
       + F.unitR.map(function (u, i) {
         return kotak('', '<div class="ntJB"><b class="ntJ">Unit ' + (i + 1) + '</b>' + (F.unitR.length > 1 ? '<button type="button" class="w3-kecilT" data-n="hapusUnit:' + i + '">Hapus</button>' : '') + '</div>'
@@ -747,7 +758,7 @@
   function sama(a, b2) { var n = function (t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }; return n(a) && n(a) === n(b2); }
   function periksaRek() {
     var no = String(F.rekNo || '').replace(/\D/g, ''), bank = F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank, nm = hurufBesar(F.rekNama);
-    if (!no && !bank && !nm) return '';
+    if (!no && !bank && !nm) return rekWajib() && !String(F.rekening || '').trim() ? 'Rekening tujuan wajib diisi (bank, nomor, atas nama).' : '';
     if (!bank) return 'Rekening: pilih bank.'; if (!no) return 'Rekening: isi nomor rekening.'; if (no.length < 6) return 'Nomor rekening terlalu pendek.'; if (!nm) return 'Rekening: isi atas nama.';
     return '';
   }
