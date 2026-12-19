@@ -250,7 +250,7 @@
       + '.ntBag{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin:4px 4px 10px!important}.ntBag em{font-style:normal;font-size:13px;background:var(--w3-gr);border-radius:99px;padding:2px 9px}.ntAls{display:block;color:#a35f00;font-weight:700;white-space:normal;margin-top:4px}.ntAls:empty{display:none}html[data-tema="gelap"] .ntAls{color:#ffc36b}.ntAntreT{display:flex;gap:8px;width:100%}.ntAntreT>*{flex:1}.ntAntre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ntAntre .tx{flex:1 1 100%}.ntAntre .w3-lenc{align-self:center;margin-right:auto}'
       + '.ntSegarT:empty{display:none}.ntSegarT{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 0 10px;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--w3-kr);color:var(--w3-rd);box-shadow:var(--w3-timbul)}'
       + '.ntKodeB{display:block;font-size:28px;letter-spacing:-.5px;line-height:1.2;overflow-wrap:anywhere}.ntUnitR{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--w3-gr)}.ntJ + .ntUnitR{border-top:0}.notaLapis .ntStatus{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.ntStatus .w3-lenc{white-space:normal;font-size:13px;line-height:1.35;border-radius:14px;padding:7px 12px}'
-      + '.ntTengah{text-align:center}.ntTengah .w3-lenc{display:inline-block;margin-top:6px}.ntLihat img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:18px;background:#0a1428}.rtAlasan{text-transform:uppercase}.rtAlasan::placeholder{text-transform:none}.ntSuk{position:relative;max-width:330px;text-align:center;font-size:14px;line-height:1.45;margin-top:14px!important}.w3-kertas .ntKecil{color:#516079}.ntSela{height:14px}.notaLapis .notaProg{height:20px;margin-top:6px}.notaLapis .notaProg em{font-size:12px;line-height:20px}'
+      + '.ntTengah{text-align:center}.ntTengah .w3-lenc{display:inline-block;margin-top:6px}.ntBtf .w3-pesan{margin-top:6px}.ntBtfI{margin:10px 0}.ntBtfI>b{display:block;font-size:14px;margin-bottom:6px;overflow-wrap:anywhere}.ntBtfZ{height:56vh;border-radius:16px;overflow:hidden;background:#000}.ntBtfZ img{display:block;width:100%;height:100%;object-fit:contain}.ntBtfP{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}.ntLihat img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:18px;background:#0a1428}.rtAlasan{text-transform:uppercase}.rtAlasan::placeholder{text-transform:none}.ntSuk{position:relative;max-width:330px;text-align:center;font-size:14px;line-height:1.45;margin-top:14px!important}.w3-kertas .ntKecil{color:#516079}.ntSela{height:14px}.notaLapis .notaProg{height:20px;margin-top:6px}.notaLapis .notaProg em{font-size:12px;line-height:20px}'
       + '.ntLembar{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:10002;background:var(--w3-bg);color:var(--w3-tk);display:flex;flex-direction:column}'
       + '.ntLKp{position:relative;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;color:#fff;background:radial-gradient(120% 130% at 92% 0,var(--w3-c) 0,rgba(0,0,0,0) 55%),linear-gradient(160deg,var(--w3-a),var(--w3-b))}.ntLKp b{flex:1;font-size:19px;font-weight:800;min-width:0}.ntLKp button{min-height:44px;padding:0 18px!important;border-radius:99px;font-weight:800;font-size:14px;color:#fff!important;background:rgba(0,12,40,.3)!important;box-shadow:0 1px 0 rgba(255,255,255,.35) inset}'
       + '.ntLCari{width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;padding:14px 14px 8px}.ntLCari input{width:100%;box-sizing:border-box;min-height:54px;border-radius:18px;border:1.5px solid var(--w3-tp);padding:0 18px;font:700 16px "Plus Jakarta Sans",Nunito,sans-serif;background:var(--w3-kr);color:var(--w3-tk);text-transform:uppercase}.ntLCari input::placeholder{text-transform:none}'
@@ -498,6 +498,7 @@
     var E = window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.bagian ? window.WHL_NOTA_EDIT.bagian(G, x) : { status: '', tombol: '' }, st = returHtml(G, x, tot) + E.status;
     if (returAktif() && x.status === 'DIBAYAR' && x.kode && returSisa(G, tot) > 0) T.push({ t: 'Retur', jenis: 'kedua', attr: 'data-n="retur:' + esc(x.id) + '"' });
     if (E.tombol) T.push({ t: E.tombol, attr: 'data-n="edit:' + esc(x.id) + '"' });
+    if (buktiBoleh(x)) T.push({ t: 'Lihat bukti TF', jenis: 'kedua', attr: 'data-n="buktiTf:' + esc(x.id) + '"' }); /* nota-bukti-tf-mtb-19des */
     if (x.status === 'DITOLAK') T.push({ t: x.masukKe === LANGSUNG ? 'Ajukan lagi (kode baru)' : 'Perbaiki & ajukan ulang', attr: 'data-n="ulang:' + esc(x.id) + '"' });
     var wkt = [x.waktu ? 'Diajukan ' + esc(x.waktu) : '', x.status === 'DIBAYAR' ? 'Lunas' + (x.dibayarWaktu ? ' ' + esc(x.dibayarWaktu) : '') + (x.noRef ? ' · ref ' + esc(x.noRef) : '') : ''].filter(Boolean).join('<br>');
     lapis('rinci', '<div class="w3-gulir">' + kepala({ judul: 'Rincian nota', kecil: (tanpaAf() ? labelJenis(jenisDari(x)) + ' · ' : '') + namaMasuk(x.masukKe), isiHtml: '<div class="w3-siapa">' + W.foto(x.toko, { besar: 1 }) + '<b>' + esc(x.toko) + '</b><small>' + esc(G.map(function (y) { return y.id; }).join(', ')) + '</small></div>' })
@@ -509,6 +510,43 @@
       + '<div class="w3-kotak" data-w3u><b class="ntJ">' + (G.length > 1 ? G.length + ' unit, 1 bukti nota' : 'Unit dan pekerjaan') + '</b>' + G.map(function (y) { return '<div class="ntUnitR"><span class="tx"><b>' + esc([y.lambung || '-', y.unit].filter(Boolean).join(' · ')) + '</b><small>' + esc(y.uraian || 'Tanpa uraian') + '</small></span>' + W.rupiah(y.total) + '</div>'; }).join('') + (vid ? '<p class="w3-ket">' + vid + ' video perbaikan terlampir</p>' : '') + '</div>'
       + '</main></div>' + (T.length ? W.bawah(T) : ''), dari);
     return true;
+  }
+
+  /* nota-bukti-tf-mtb-19des: tombol "Lihat bukti TF" di rincian nota MURATARA (status SELESAI / DIBAYAR / LUNAS / DI-ACC). Server DASHBOARD MTB
+     pusatNotaBukti(token, idAjuan) (Dodi-1) -> {ok, ada, kode, statusBayar, tglBayar, dibayarWaktu, bukti:[{ke, nama, mime, dataUrl, pesan}], lebih, pesan}.
+     Diambil saat tombol diketuk. Bukti TF bisa memuat nomor rekening: dataUrl TIDAK disimpan (HP / cache / log), hanya di lembar, dibuang saat ditutup. */
+  var BTF = 0;
+  function buktiBoleh(x) { return tanpaAf() && !!x && (/^(SELESAI|DIBAYAR|LUNAS|DI-ACC)$/i.test(String(x.status || '')) || lunasMtb(x)); }
+  function bukaBuktiTf(id) {
+    var S = sesi(); if (LB) LB.tutup(); var g = ++BTF, isi = null;
+    LB = W.lembar('<h3>Bukti transfer</h3><div class="ntBtf" aria-live="polite">' + W.memuat(1) + '</div><div class="w3-duaB"><button type="button" class="w3-kedua" data-lb="tutup">Tutup</button></div>',
+      { tutup: function () { LB = null; BTF++; isi = null; } });
+    var L = LB, kotakB = L.el.querySelector('.ntBtf');
+    L.el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-lb]') && LB === L) return L.tutup();
+      var b = e.target.closest('[data-btf-pdf]'); if (!b || !isi) return; var it = isi[+b.getAttribute('data-btf-pdf')]; if (!it || !it.dataUrl) return;
+      var m = String(it.dataUrl).match(/^data:([^;,]+)[^,]*,(.*)$/); if (!m || !window.WHL_BERKAS) return CTX.roti('Bukti PDF belum bisa dibuka di HP ini.');
+      Promise.resolve(window.WHL_BERKAS.buka(String(it.nama || 'Bukti transfer.pdf').replace(/[\\/:*?"<>|]+/g, ' '), m[2], m[1])).catch(function () { CTX.roti('Bukti PDF gagal dibuka.'); });
+    });
+    var tampil = function (h) { if (g === BTF && LB === L && kotakB) kotakB.innerHTML = h; };
+    if (!S || !S.tokenPusat) return tampil(W.pesan('salah', 'Sesi habis', 'Silakan masuk lagi pakai PIN.'));
+    API.Pusat.panggil('pusatNotaBukti', [S.tokenPusat, id], 60000).then(function (r) {
+      if (g !== BTF || LB !== L) return;
+      if (r && r.login === false) return tampil(W.pesan('salah', 'Sesi habis', 'Silakan masuk lagi pakai PIN.'));
+      if (!r || r.ok === false || r.error) return tampil(W.pesan('salah', 'Bukti belum bisa dibuka', esc((r && (r.pesan || r.error)) || 'Server belum menjawab.')));
+      var info = [r.kode ? 'Kode ' + esc(r.kode) : '', r.tglBayar ? 'Dibayar ' + esc(r.tglBayar) : (r.dibayarWaktu ? 'Dibayar ' + esc(r.dibayarWaktu) : '')].filter(Boolean).join(' · ');
+      var B = Array.isArray(r.bukti) ? r.bukti : [];
+      if (!r.ada || !B.length) return tampil((info ? '<p class="ntKecil">' + info + '</p>' : '') + W.pesan('awas', 'Belum ada bukti', esc(r.pesan || 'Admin belum melampirkan bukti transfer.')));
+      isi = B;
+      tampil((info ? '<p class="ntKecil">' + info + '</p>' : '') + B.map(function (it, i) {
+        var nm = esc(it.nama || ('Bukti ' + (i + 1))), du = String(it.dataUrl || '');
+        if (!du) return '<div class="ntBtfI"><b>' + nm + '</b><p class="ntKecil">' + esc(it.pesan || 'File bukti tidak bisa ditampilkan.') + '</p></div>';
+        if (/^data:image\//.test(du)) return '<div class="ntBtfI"><b>' + nm + '</b><div class="ntBtfZ"><img alt="' + nm + '" src="' + esc(du) + '"></div></div>';
+        if (/^data:application\/pdf/.test(du)) return '<div class="ntBtfI"><b>' + nm + '</b><button type="button" class="w3-kedua ntBtfP" data-btf-pdf="' + i + '">' + W.ikon('dokumen') + 'Buka PDF bukti</button></div>';
+        return '<div class="ntBtfI"><b>' + nm + '</b><p class="ntKecil">Jenis file tidak bisa ditampilkan.</p></div>';
+      }).join('') + (r.lebih ? '<p class="ntKecil">Ditampilkan 3 bukti terbaru.</p>' : '') + '<p class="ntKecil">Cubit 2 jari atau ketuk 2x untuk memperbesar.</p>');
+      if (window.WHL_ZOOM && kotakB) [].forEach.call(kotakB.querySelectorAll('.ntBtfZ'), function (z, i) { window.WHL_ZOOM.pasang(z, 'btf' + g + '-' + i); });
+    }, function (e) { tampil(W.pesan('salah', 'Bukti belum bisa dibuka', esc((e && e.message) || 'Periksa sinyal lalu coba lagi.'))); });
   }
 
   /* ---------- nota-retur-16nov: RETUR nota Lunas (spesifikasi Upgrade\nota-retur-16nov\app\SPESIFIKASI-APP.txt; server DASHBOARD pusatNotaRetur, ACC admin di Input DO V310).
@@ -938,6 +976,7 @@
       kirimAntrean(true).then(function () { daftar(); return antre(); }).then(function (A) { var x1 = (A || []).filter(function (y) { return !y.salah; })[0], a1 = x1 && ALASAN[x1.cid]; if (x1) CTX.roti(a1 && a1.gagal ? 'Belum terkirim: ' + a1.gagal : 'Belum terkirim, dicoba lagi otomatis.'); else if (A && A.length) CTX.roti('Ada kiriman yang perlu diperbaiki, ketuk Perbaiki.'); });
       return; }
     if (n.indexOf('retur:') === 0) { bukaRetur(n.slice(6)); return; } /* nota-retur-16nov */
+    if (n.indexOf('buktiTf:') === 0) { bukaBuktiTf(n.slice(8)); return; } /* nota-bukti-tf-mtb-19des */
     if (n.indexOf('edit:') === 0 && window.WHL_NOTA_EDIT) { window.WHL_NOTA_EDIT.buka(n.slice(5), { ctx: CTX, opsi: OPSI, kompres: kompres, sesudah: function () { if (lapisEl) daftar(); } }); return; } /* nota-edit-ajuan-17nov */
     if (n.indexOf('ulang:') === 0) {
       var id = n.slice(6), xu = (LIST || []).filter(function (y) { return y.id === id; })[0]; if (!xu) return;
