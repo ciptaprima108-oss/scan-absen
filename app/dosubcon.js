@@ -47,6 +47,7 @@
 
   /* ---------- tampilan ---------- */
   function gaya() {
+    kamGaya(); /* dosubcon-livecam-19des: gaya tombol Kamera/Galeri + gambar kepala tidak keluar layar 320 px */
     if (document.getElementById('dsaGaya')) return; var st = document.createElement('style'); st.id = 'dsaGaya';
     st.textContent = '.dsaJ{display:block;font-size:17px;font-weight:800;margin:0 0 12px}.dsaKet{font-size:13.5px;line-height:1.5;color:var(--w3-rd);font-weight:600}.dsaTb{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.dsaTb>button{flex:1 1 130px}.dsaLapis select.w3-isian{text-overflow:ellipsis}.dsaLapis .w3-kotak>.w3-isian{margin-top:12px}.dsaLapis .dsaBr{margin-top:8px;border-color:var(--w3-tt)}.dsaKap{text-transform:uppercase}.dsaKap::placeholder{text-transform:none}'
       + '.dsaFt{position:relative;display:flex;align-items:center;gap:12px;border-radius:20px;padding:12px;margin-top:10px;border:2px dashed var(--w3-tp);background:var(--w3-kr);font-weight:800;font-size:15px;min-height:56px}label.dsaFt{cursor:pointer}.dsaFt.ada{border:2px solid #1c9c58}.dsaFt>i{width:52px;height:52px;flex:none;border-radius:17px;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 4px 0 var(--w3-u3)}.dsaFt>span{flex:1;min-width:0}.dsaFt small{display:block;font-size:13px;color:var(--w3-rd);font-weight:600}.dsaFt input{position:absolute;opacity:0;width:1px;height:1px}'
@@ -81,10 +82,87 @@
     if (k === 'lambung' && !S.baru.driver && (!S.isi.driver || S.isi.driver === sopir(lama))) S.isi.driver = sopir(v);
     lapis(); var t = document.getElementById((S.baru[k] ? 'dsa_' : 'dsa_p_') + k); if (t) t.focus();
   }
+  /* ---------- kamera hidup di dalam App (dosubcon-livecam-19des, Reza: "samaa do subcon itu tambahin live cam nya bro") ----------
+   * Pratinjau kamera, Jepret, Foto ulang / Pakai, Balik kamera depan-belakang, Senter kalau ada. Foto hasil jepretan masuk jalur yang sama
+   * dengan pilih berkas (kecilkan -> baca otomatis). Izin ditolak / tidak didukung -> pesan + tombol Pilih dari galeri. Tanpa alert/confirm. */
+  var KAM = null;
+  function kamGaya() {
+    if (document.getElementById('dsaKamGaya')) return; var st = document.createElement('style'); st.id = 'dsaKamGaya';
+    st.textContent = 'html body > .lapis.dsaKamL{z-index:2147482400;left:0;background:#0b1622;color:#fff;transform:none;opacity:1;display:flex;flex-direction:column}'
+      + '.dsaKamV{flex:1;min-height:0;position:relative;background:#000;margin:10px;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center}.dsaKamV video,.dsaKamV img{width:100%;height:100%;object-fit:contain;display:block}'
+      + '.dsaKamI{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;font-size:15px;line-height:1.55;font-weight:700;white-space:pre-line}'
+      + '.dsaKamK{flex:none;text-align:center;font-size:12.5px;line-height:1.45;opacity:.85;padding:0 16px 8px}'
+      + '.dsaKamB{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px calc(16px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}'
+      + '.dsaKamB button{flex:1 1 30%;min-height:54px;border-radius:16px;font-weight:900;font-size:15px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff}.dsaKamB button.u{background:#1565c0;border:0;flex:2 1 45%}.dsaKamB button:disabled{opacity:.45}'
+      + '.dsaFt .dsaKm{flex:none;min-height:44px;border-radius:14px;padding:0 12px;font-weight:900;font-size:14px;border:0;color:#fff;background:#1565c0}.dsaFt .dsaGl{flex:none;min-height:44px;display:grid;place-items:center;border-radius:14px;padding:0 10px;font-weight:800;font-size:13px;border:1px solid var(--w3-tp);cursor:pointer}'
+      + '@media (max-width:360px){.dsaLapis .w3-kepala>.w3-benda{right:6px}}';
+    document.head.appendChild(st);
+  }
+  function kamHenti() { if (!KAM) return; KAM.g++; if (KAM.jam) { clearTimeout(KAM.jam); KAM.jam = 0; } if (KAM.s) { try { KAM.s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* */ } KAM.s = null; } KAM.senter = false; }
+  function kamTutup() { if (!KAM) return; kamHenti(); document.removeEventListener('visibilitychange', kamTampak); if (KAM.el) KAM.el.remove(); KAM = null; }
+  function kamBingkai(tengah, bawah, ket) {
+    KAM.el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-k="batal" aria-label="Kembali">‹</button><div class="nm">Foto ' + esc(NAMA[KAM.j][0]) + '<b>Kamera hidup</b></div></div><div class="dsaKamV">' + tengah + '</div><div class="dsaKamK">' + ket + '</div><div class="dsaKamB">' + bawah + '</div>';
+  }
+  function kamPesan(e) {
+    var n = String((e && e.name) || ''), ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+    if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return 'Izin kamera ditolak.\n\n' + (ios ? 'iPhone: Pengaturan > Safari (atau App WHL) > Kamera > Izinkan.' : 'Android: Setelan HP > Aplikasi > App WHL (atau Chrome) > Izin > Kamera > Izinkan.') + '\n\nAtau pakai Pilih dari galeri.';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') return 'Kamera tidak ditemukan di perangkat ini.\nPakai Pilih dari galeri.';
+    if (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') return 'Kamera sedang dipakai aplikasi lain.\nTutup aplikasi kamera / video call, lalu Coba lagi.';
+    if (n === 'TidakAda') return 'Kamera hidup tidak didukung di sini.\nPakai Pilih dari galeri (bisa juga memotret dari sana).';
+    return 'Kamera belum bisa dibuka. Coba lagi, atau pakai Pilih dari galeri.';
+  }
+  function kamGagal(e) { kamHenti(); if (KAM) kamBingkai('<div class="dsaKamI" role="alert">' + esc(kamPesan(e)) + '</div>', '<button type="button" data-k="galeri">Pilih dari galeri</button><button type="button" class="u" data-k="ulang">Coba lagi</button>', 'Foto dari galeri tetap dibaca otomatis seperti biasa.'); }
+  function kamNyala() {
+    if (!KAM) return; kamHenti(); KAM.hasil = null; var g = KAM.g, K = KAM;
+    kamBingkai('<video playsinline muted autoplay></video><div class="dsaKamI">Menyalakan kamera…\nIzinkan kamera kalau diminta.</div>', '<button type="button" data-k="senter" style="display:none">Senter</button><button type="button" data-k="balik">Balik kamera</button><button type="button" class="u" data-k="jepret" disabled>Jepret</button>', 'Arahkan ke kertas ' + esc(NAMA[K.j][0]) + ', semua tulisan masuk bingkai dan tidak silau.');
+    var M = navigator.mediaDevices; if (!M || !M.getUserMedia) { kamGagal({ name: 'TidakAda' }); return; }
+    M.getUserMedia({ video: { facingMode: { ideal: K.depan ? 'user' : 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function (s) {
+      if (KAM !== K || g !== K.g) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      K.s = s; var v = K.el.querySelector('video'), n = 0; v.muted = true; v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () { /* */ });
+      (function cek() {
+        if (KAM !== K || g !== K.g) return;
+        if (v.videoWidth > 0 && v.readyState >= 2) {
+          var i = K.el.querySelector('.dsaKamI'), b = K.el.querySelector('[data-k="jepret"]'); if (i) i.remove(); if (b) b.disabled = false;
+          try { var t = s.getVideoTracks()[0], c = t.getCapabilities ? t.getCapabilities() : {}; if (c.torch) K.el.querySelector('[data-k="senter"]').style.display = ''; t.onended = function () { if (KAM === K && g === K.g && !K.hasil) kamGagal({ name: 'NotReadableError' }); }; } catch (e) { /* */ }
+          return;
+        }
+        if (++n > 60) { kamGagal({ name: 'NotReadableError' }); return; }
+        K.jam = setTimeout(cek, 200);
+      })();
+    }, function (e) { if (KAM === K && g === K.g) kamGagal(e); });
+  }
+  function kamJepret() {
+    var K = KAM, v = K && K.el.querySelector('video'); if (!v || !v.videoWidth) return;
+    var s = Math.min(1, 2000 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    try { c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); } catch (e) { kamGagal(e); return; }
+    var k = document.createElement('canvas'); k.width = k.height = 32; k.getContext('2d').drawImage(c, 0, 0, 32, 32); var d = k.getContext('2d').getImageData(0, 0, 32, 32).data, m = 0; for (var i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]);
+    if (m < 12) { kamGagal({ name: 'Gelap' }); K.el.querySelector('.dsaKamI').textContent = 'Foto hitam total. Cek lensa tidak tertutup dan ada cahaya, lalu Coba lagi.'; return; }
+    K.hasil = c.toDataURL('image/jpeg', 0.9); kamHenti();
+    kamBingkai('<img alt="Foto yang baru diambil" src="' + K.hasil + '">', '<button type="button" data-k="ulang">Foto ulang</button><button type="button" class="u" data-k="pakai">Pakai foto ini</button>', 'Tulisan terbaca jelas? Kalau buram atau silau, Foto ulang.');
+  }
+  function kamPakai() {
+    var K = KAM; if (!K || !K.hasil) return; var j = K.j, u = K.hasil, b = atob(u.split(',')[1]), a = new Uint8Array(b.length), f, g = GEN, X = S; for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    try { f = new File([a], 'kamera_' + j + '.jpg', { type: 'image/jpeg' }); } catch (e) { f = new Blob([a], { type: 'image/jpeg' }); f.name = 'kamera_' + j + '.jpg'; }
+    kamTutup(); roti('Menyiapkan foto…');
+    mesin().then(function (m) { return m.kecilkan(f); }).then(function (d) { if (g !== GEN || X !== S) return; S.file[j] = f; S.foto[j] = d; if (S.hasil) S.basi = true; lapis(); }, function (e) { roti((e && e.message) || 'Foto tidak bisa dibuka.'); });
+  }
+  function kamKlik(ev) {
+    var t = ev.target.closest('[data-k]'); if (!t || !KAM) return; ev.stopPropagation(); var a = t.getAttribute('data-k'), j = KAM.j;
+    if (a === 'batal') kamTutup(); else if (a === 'ulang') kamNyala(); else if (a === 'jepret') kamJepret(); else if (a === 'pakai') kamPakai();
+    else if (a === 'balik') { KAM.depan = !KAM.depan; kamNyala(); }
+    else if (a === 'senter' && KAM.s) { KAM.senter = !KAM.senter; try { KAM.s.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: KAM.senter }] }).catch(function () { /* */ }); } catch (e) { /* */ } }
+    else if (a === 'galeri') { kamTutup(); var inp = el && el.querySelector('input[data-foto="' + j + '"]'); if (inp) inp.click(); else roti('Ketuk Galeri di kotak foto.'); }
+  }
+  function kamTampak() { if (!KAM || KAM.hasil) return; if (document.hidden) { if (KAM.s) kamHenti(); } else if (!KAM.s && !KAM.jam) kamNyala(); }
+  function kamera(j) {
+    if (KAM || sibuk || URUT.indexOf(j) < 0) return; kamGaya();
+    var d = document.createElement('div'); d.className = 'lapis ksnLapis dsaKamL tampil'; d.addEventListener('click', kamKlik); document.body.appendChild(d);
+    KAM = { el: d, j: j, g: 0, s: null, jam: 0, depan: false, senter: false, hasil: null }; document.addEventListener('visibilitychange', kamTampak); kamNyala();
+  }
   function slot(j) {
     var inp = '<input type="file" accept="image/*" data-foto="' + j + '" aria-label="Foto ' + NAMA[j][0] + '"' + (sibuk ? ' disabled' : '') + '>';
-    return S.foto[j] ? '<div class="dsaFt ada"><button type="button" class="lh" data-d="lihat:' + j + '" aria-label="Lihat foto ' + NAMA[j][0] + '"><img alt="" src="' + S.foto[j] + '"></button><span>' + NAMA[j][0] + '<small>Foto siap</small></span><label class="ub" title="Ganti">' + W.ikon('segar') + inp + '</label><button type="button" class="ub" data-d="hapusFoto:' + j + '" aria-label="Hapus foto ' + NAMA[j][0] + '">' + W.ikon('silang') + '</button></div>'
-      : '<label class="dsaFt"><i>' + W.ikon('foto') + '</i><span>' + NAMA[j][0] + '<small>' + NAMA[j][1] + '</small></span>' + inp + '</label>';
+    return S.foto[j] ? '<div class="dsaFt ada"><button type="button" class="lh" data-d="lihat:' + j + '" aria-label="Lihat foto ' + NAMA[j][0] + '"><img alt="" src="' + S.foto[j] + '"></button><span>' + NAMA[j][0] + '<small>Foto siap</small></span><button type="button" class="ub" data-d="kam:' + j + '" aria-label="Foto ulang ' + NAMA[j][0] + ' dari kamera">' + W.ikon('foto') + '</button><label class="ub" title="Ganti dari galeri">' + W.ikon('segar') + inp + '</label><button type="button" class="ub" data-d="hapusFoto:' + j + '" aria-label="Hapus foto ' + NAMA[j][0] + '">' + W.ikon('silang') + '</button></div>'
+      : '<div class="dsaFt"><i>' + W.ikon('foto') + '</i><span>' + NAMA[j][0] + '<small>' + NAMA[j][1] + '</small></span><button type="button" class="dsaKm" data-d="kam:' + j + '"' + (sibuk ? ' disabled' : '') + ' aria-label="Kamera ' + NAMA[j][0] + '">Kamera</button><label class="dsaGl">Galeri' + inp + '</label></div>'; /* dosubcon-livecam-19des */
   }
   function isiFoto() {
     var u = D.unit.filter(function (x) { return x.per === S.subcon; }), ada = URUT.filter(function (j) { return S.foto[j]; }).length, baca = sibuk === 'baca';
@@ -177,6 +255,7 @@
     if (a === 'manual') { NOBACA++; sibuk = ''; return keHasil({ kolom: {}, ragu: KOLOM.slice(), catatan: [], sendiri: true }); }
     if (a === 'baca') return baca(); if (a === 'simpan') return simpan(); if (a === 'tambah') return tambah();
     if (sibuk) return roti('Tunggu sebentar, masih ' + (sibuk === 'baca' ? 'membaca foto.' : 'menyimpan.'));
+    if (a === 'kam') return kamera(n); /* dosubcon-livecam-19des */
     if (a === 'lihat') return lihatFoto(n); if (a === 'hapusFoto') { delete S.foto[n]; delete S.file[n]; if (S.hasil) S.basi = true; return lapis(); }
     if (a === 'hal') { var dr = HAL; if (dr === n) return; HAL = n; N = {}; if (/^(foto|riwayat)$/.test(dr) && /^(foto|riwayat)$/.test(n)) return lapis(n === 'riwayat' ? 1 : -1); } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
   }
@@ -187,7 +266,7 @@
     var j = t.getAttribute('data-foto'), f = j && t.files && t.files[0], g = GEN, X = S; if (!f) return; roti('Menyiapkan foto…');
     mesin().then(function (m) { return m.kecilkan(f); }).then(function (d) { if (g !== GEN || X !== S) return; S.file[j] = f; S.foto[j] = d; if (S.hasil) S.basi = true; lapis(); }, function (e) { roti((e && e.message) || 'Foto tidak bisa dibuka.'); });
   }
-  function tutup() { if (!el) return false; if (LB) LB.tutup(); if (sibuk === 'baca') { NOBACA++; sibuk = ''; } var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  function tutup() { if (!el) return false; kamTutup(); if (LB) LB.tutup(); if (sibuk === 'baca') { NOBACA++; sibuk = ''; } var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
   function bersih() { GEN++; TOKEN = ''; SIAPA = ''; D = null; N = {}; galat = ''; HAL = 'foto'; sibuk = ''; memuat = false; ulang(''); }
   function buka(ctx) {
     CTX = ctx || CTX; var k = akun(sesi()); if (k !== SIAPA || !S) { bersih(); SIAPA = k; }
