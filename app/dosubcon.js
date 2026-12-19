@@ -141,6 +141,7 @@
     kamBingkai('<img alt="Foto yang baru diambil" src="' + K.hasil + '">', '<button type="button" data-k="ulang">Foto ulang</button><button type="button" class="u" data-k="pakai">Pakai foto ini</button>', 'Tulisan terbaca jelas? Kalau buram atau silau, Foto ulang.');
   }
   function kamPakai() {
+    if (KAM && KAM.cb && KAM.hasil) { var cbK = KAM.cb, uK = KAM.hasil; kamTutup(); cbK(uK); return; } /* isido-cps-mtb-19des */
     var K = KAM; if (!K || !K.hasil) return; var j = K.j, u = K.hasil, b = atob(u.split(',')[1]), a = new Uint8Array(b.length), f, g = GEN, X = S; for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
     try { f = new File([a], 'kamera_' + j + '.jpg', { type: 'image/jpeg' }); } catch (e) { f = new Blob([a], { type: 'image/jpeg' }); f.name = 'kamera_' + j + '.jpg'; }
     kamTutup(); roti('Menyiapkan foto…');
@@ -151,13 +152,14 @@
     if (a === 'batal') kamTutup(); else if (a === 'ulang') kamNyala(); else if (a === 'jepret') kamJepret(); else if (a === 'pakai') kamPakai();
     else if (a === 'balik') { KAM.depan = !KAM.depan; kamNyala(); }
     else if (a === 'senter' && KAM.s) { KAM.senter = !KAM.senter; try { KAM.s.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: KAM.senter }] }).catch(function () { /* */ }); } catch (e) { /* */ } }
-    else if (a === 'galeri') { kamTutup(); var inp = el && el.querySelector('input[data-foto="' + j + '"]'); if (inp) inp.click(); else roti('Ketuk Galeri di kotak foto.'); }
+    else if (a === 'galeri') { var glK = KAM.galeri; kamTutup(); if (glK) { glK(); return; } /* isido-cps-mtb-19des */ var inp = el && el.querySelector('input[data-foto="' + j + '"]'); if (inp) inp.click(); else roti('Ketuk Galeri di kotak foto.'); }
   }
   function kamTampak() { if (!KAM || KAM.hasil) return; if (document.hidden) { if (KAM.s) kamHenti(); } else if (!KAM.s && !KAM.jam) kamNyala(); }
   function kamera(j) {
-    if (KAM || sibuk || URUT.indexOf(j) < 0) return; kamGaya();
+    var cb = typeof arguments[1] === 'function' ? arguments[1] : null, galeri = typeof arguments[2] === 'function' ? arguments[2] : null; /* isido-cps-mtb-19des: cb/galeri dipakai Isi DO CPS (adm-app.js) */
+    if (KAM || (!cb && sibuk) || URUT.indexOf(j) < 0) return false; kamGaya();
     var d = document.createElement('div'); d.className = 'lapis ksnLapis dsaKamL tampil'; d.addEventListener('click', kamKlik); document.body.appendChild(d);
-    KAM = { el: d, j: j, g: 0, s: null, jam: 0, depan: false, senter: false, hasil: null }; document.addEventListener('visibilitychange', kamTampak); kamNyala();
+    KAM = { el: d, j: j, g: 0, s: null, jam: 0, depan: false, senter: false, hasil: null, cb: cb || null, galeri: galeri || null }; document.addEventListener('visibilitychange', kamTampak); kamNyala();
   }
   function slot(j) {
     var inp = '<input type="file" accept="image/*" data-foto="' + j + '" aria-label="Foto ' + NAMA[j][0] + '"' + (sibuk ? ' disabled' : '') + '>';
@@ -277,5 +279,5 @@
     }
     if (sibuk) lapis(); else muat();
   }
-  window.WHL_DOSUBCON = { buka: buka, tutup: tutup, lupakan: function () { tutup(); bersih(); } };
+  window.WHL_DOSUBCON = { kamera: function (j, cb, galeri) { return typeof cb === 'function' && kamera(j, cb, galeri) !== false; }, mesin: mesin, /* isido-cps-mtb-19des */ buka: buka, tutup: tutup, lupakan: function () { tutup(); bersih(); } };
 })();

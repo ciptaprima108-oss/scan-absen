@@ -177,7 +177,7 @@
       + (r.pending ? '<span class="admTanda k" style="display:block">' + (r.sjb ? 'DO sudah masuk, tinggal selesaikan kejadian di halaman web.' : 'Menunggu DO sampai pool.') + '</span>' : '') + '</button>';
   }
   function kosong(t, s) { return '<div class="kartu"><div class="kosong">' + esc(t) + (s ? '<br><small>' + esc(s) + '</small>' : '') + '</div></div>'; }
-  function bagGalat() { return '<div class="kartu" role="alert"><b>Belum bisa dimuat</b><p style="margin:6px 0 12px;line-height:1.5">' + esc(galat) + '</p><div class="admDua"><button type="button" class="tKecil" data-g="ulang">Coba lagi</button><button type="button" class="tKecil" data-g="web">Buka versi web</button></div></div>'; }
+  function bagGalat() { return '<div class="kartu" role="alert"><b>Belum bisa dimuat</b><p style="margin:6px 0 12px;line-height:1.5">' + esc(galat) + '</p><div class="admDua"><button type="button" class="tKecil" data-g="ulang">Coba lagi</button>' + (cpsMtb() ? '' : '<button type="button" class="tKecil" data-g="web">Buka versi web</button>') + '</div></div>'; /* isido-cps-mtb-19des */ }
   function bagMuat() { return '<div class="kartu" aria-live="polite"><div class="kosong"><span class="putar"></span> Memuat data DO…<br><small>Bisa 5 sampai 15 detik kalau datanya baru berubah.</small></div></div>'; }
   function atas() {
     var k = K_(), P = k.periodes || (PERIODE ? [PERIODE] : []);
@@ -213,6 +213,7 @@
   function pintu(g, b, s) { return '<button type="button" class="admPintu" data-g="' + g + '"><span class="t"><b>' + esc(b) + '</b><small>' + esc(s) + '</small></span>' + (g === 'web' ? '<span class="chip web">Web</span>' : '') + ikon('kanan') + '</button>'; }
   function halLain() {
     var kb = ADMIN && KB();
+    if (cpsMtb()) return (kb ? '<h2 class="bag">Kerjakan di app</h2><div class="kartu">' + pintu('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h2 class="bag">Lihat di app</h2><div class="kartu">' + LIHAT.map(function (x) { return pintu('lihat:' + x[0], x[1], x[2]); }).join('') + '</div>'; /* isido-cps-mtb-19des */
     return (kb ? '<h2 class="bag">Kerjakan di app</h2><div class="kartu">' + pintu('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h2 class="bag">Lihat di app</h2><div class="kartu">' + LIHAT.map(function (x) { return pintu('lihat:' + x[0], x[1], x[2]); }).join('') + '</div><h2 class="bag">Masih di halaman web</h2><div class="kartu">'
       + (ADMIN && UJ() ? [] : [['Uang jalan & voucher', 'Input uang jalan, cetak kwitansi & voucher, edit / batal trip']]).concat([['Retur & kejadian', 'Catat retur, kejadian, dan biaya tambahan'], ['HP jadi scanner', 'Scan kamera & foto sudah ada di Isi DO'], ['Kasbon & cicilan HP', 'Input admin. Ajuan & persetujuan sudah ada di menu Kasbon app']].filter(function (x) { return !(kb && /^Kasbon/.test(x[0])); }).concat([['Gaji, tutup buku & buku besar', 'Hitung gaji, slip, status bayar, bonus BSR-107'], ['Nota kas & jasa', 'Bayar, revisi, laporan. Ajuan sudah ada di menu Nota app'], ['Export & laporan shift', 'Excel dan PDF']])).map(function (x) { return pintu('web', x[0], x[1]); }).join('') + '</div><p class="admUji">Halaman web membuka login admin seperti biasa.</p>';
   }
@@ -316,6 +317,120 @@
       + (S && !lengkap ? '<button type="button" class="tUtama admScan" data-g="kamera">Scan pakai kamera</button>' : '') + '<div class="admPil">' + (S ? (lengkap ? '<button type="button" class="tKecil" data-g="kamera">Scan ulang</button>' : '') + '<button type="button" class="tKecil" data-g="fotoBar"' + (F.baca ? ' disabled' : '') + '>Foto kertas</button>' : '') + '<button type="button" class="tKecil' + (S && !lengkap ? '' : ' satu') + '" data-g="barBuka" aria-expanded="' + !!F.barBuka + '">Alat scan / tempel</button></div>'
       + (F.barBuka ? '<div class="baris" style="margin-top:10px"><input id="admBar" class="isian admKap" data-f="_bar" aria-label="Isi barcode" autocomplete="off" autocapitalize="characters" spellcheck="false" value="' + esc(F.v._bar || '') + '" placeholder="Arahkan alat scan ke sini"><button type="button" class="tKecil" data-g="bar" style="flex:none">Pakai</button></div>' : '') + '</div>';
   }
+  /* ---------- data tiket timbang CPS di Isi DO (isido-cps-mtb-19des, HANYA site MURATARA) ----------
+   * Reza: "cps itu nnti ada tmpt inputnyaa sendiri", "tapi akan masuk jg ke sheet yg sama itu", "nnti yg cps disini bro".
+   * Kolom & alur lama Isi DO tidak berubah. Tambahan: Bruto, Tara, No ISP, Kode PSU, Tgl & Jam Keluar ISP + foto 3 kertas (Kamera / Galeri,
+   * komponen kamera DO Subcon) + Baca otomatis (lib/scan-do-mtb.js). Server: AdmAppCps.gs -> DATABASE DO (sumber ADMIN CPS) -> Rekap Bayung. */
+  var CPS_K = ['bruto', 'tara', 'isp', 'psu', 'tglIsp', 'jamIsp'], CPS_J = ['PSU', 'ISP', 'SBL'], CPS_NM = { PSU: ['Form PSU', 'kode 6 angka'], ISP: ['Tiket ISP', 'ISP-xxxxxx'], SBL: ['Tiket SBL', 'nomor + berat'] };
+  var CPS_L = { bruto: 'Bruto (kg)', tara: 'Tara (kg)', isp: 'No. Tiket Keluar (ISP)', psu: 'Kode PSU (No. DO)', tglIsp: 'Tgl Keluar ISP', jamIsp: 'Jam Keluar ISP' };
+  function cpsMtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); }
+  function cpsAktif() { return !!(F && F.r && cpsMtb() && !ruteMip(F.r)); }
+  function cpsC() { if (!F.cps) F.cps = { v: {}, foto: {}, file: {}, asal: {}, baca: '', sibuk: '', cocok: false, dobel: '' }; return F.cps; }
+  function cpsAngka(v) { var s = String(v == null ? '' : v).replace(/[^\d]/g, ''); return s ? String(Number(s)) : ''; }
+  function cpsNetto() { var c = cpsC().v, b = cpsAngka(c.bruto), t = cpsAngka(c.tara); return b && t ? Number(b) - Number(t) : ''; }
+  function cpsNettoTeks() { var n = cpsNetto(); return n === '' ? 'Netto = Bruto - Tara (isi dua-duanya)' : n <= 0 ? 'Bruto harus lebih besar dari Tara' : 'Netto ' + Number(n).toLocaleString('id-ID') + ' kg (' + (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' t)'; }
+  function cpsIsi() { var c = cpsC(); return CPS_K.some(function (k) { return String(c.v[k] || '').trim() !== ''; }) || CPS_J.some(function (j) { return !!c.foto[j]; }); }
+  function cpsAdaFoto() { var c = cpsC(); return CPS_K.some(function (k) { return c.asal[k] === 'foto' && String(c.v[k] || '').trim() !== ''; }); }
+  function cpsGaya() {
+    if (document.getElementById('admCpsGaya')) return; var st = document.createElement('style'); st.id = 'admCpsGaya';
+    st.textContent = '.admCpsFt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;margin-top:8px;border-radius:14px;border:2px dashed var(--garis,#c8d1dc)}.admCpsFt.ada{border:2px solid #1c9c58}'
+      + '.admCpsFt>span{flex:1 1 110px;min-width:0;font-weight:800}.admCpsFt small{display:block;font-weight:600;opacity:.75}.admCpsFt img{width:48px;height:48px;object-fit:cover;border-radius:10px;display:block}'
+      + '.admCpsFt .lh{padding:0;border:0;background:none;border-radius:10px;flex:none}.admCpsFt .kc{min-height:44px;border-radius:12px;padding:0 12px;font-weight:900;border:0;color:#fff;background:#1565c0}'
+      + '.admCpsFt .gl{min-height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 10px;font-weight:800;border:1px solid var(--garis,#c8d1dc);cursor:pointer}.admCpsFt input[type=file]{position:absolute;opacity:0;width:1px;height:1px}'
+      + '.admCpsFt .hp{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--garis,#c8d1dc);background:none;font-weight:900;color:var(--tMerah,#c62828)}'
+      + '#admCpsNetto{grid-column:1/-1;margin:0;font-weight:800}#admCpsProg{margin:8px 0 0}';
+    document.head.appendChild(st);
+  }
+  function cpsSlot(j, bol) {
+    var c = cpsC(), dis = !bol || c.sibuk ? ' disabled' : '', inp = '<input type="file" accept="image/*" data-c="foto:' + j + '" aria-label="Foto ' + CPS_NM[j][0] + ' dari galeri"' + dis + '>';
+    return '<div class="admCpsFt' + (c.foto[j] ? ' ada' : '') + '">' + (c.foto[j] ? '<button type="button" class="lh" data-g="cps:lihat:' + j + '" aria-label="Lihat foto ' + CPS_NM[j][0] + '"><img alt="" src="' + c.foto[j] + '"></button>' : '')
+      + '<span>' + CPS_NM[j][0] + '<small>' + (c.foto[j] ? 'Foto siap' : CPS_NM[j][1]) + '</small></span>'
+      + (bol ? '<button type="button" class="kc" data-g="cps:kam:' + j + '"' + dis + ' aria-label="Kamera ' + CPS_NM[j][0] + '">Kamera</button><label class="gl">Galeri' + inp + '</label>' + (c.foto[j] ? '<button type="button" class="hp" data-g="cps:hapus:' + j + '" aria-label="Hapus foto ' + CPS_NM[j][0] + '">×</button>' : '') : '') + '</div>';
+  }
+  function cpsKolom(k, bol) {
+    var c = cpsC(), v = c.v[k] == null ? '' : c.v[k], id = 'admC_' + k, kls = 'isian' + (k === 'isp' ? ' admKap' : '') + (c.asal[k] === 'foto' && v !== '' ? ' admOto' : ''), t = k === 'tglIsp' ? ' type="date"' : k === 'jamIsp' ? ' type="time"' : /^(bruto|tara|psu)$/.test(k) ? ' inputmode="numeric" pattern="[0-9]*"' : ' autocapitalize="characters" spellcheck="false"';
+    var ph = { bruto: 'mis. 68250', tara: 'mis. 22020', isp: 'ISP-378571', psu: 'mis. 006161' }[k];
+    return '<div><label for="' + id + '">' + esc(CPS_L[k]) + (c.asal[k] === 'foto' && v !== '' ? ' <span class="admAsal">dari foto, cek</span>' : '') + '</label><input id="' + id + '" class="' + kls + '" data-c="' + k + '" autocomplete="off"' + t + (ph ? ' placeholder="' + ph + '"' : '') + ' value="' + esc(v) + '"' + (bol ? '' : ' disabled') + '></div>';
+  }
+  function cpsHtml(bol) {
+    var c = cpsC(), ada = CPS_J.some(function (j) { return c.foto[j]; }); cpsGaya();
+    return '<div class="kartu" id="admCps"><h3 class="admJd">Data tiket timbang (untuk Rekap Bayung)</h3><p class="admUji" style="margin:-4px 0 6px">Unit CPS. Foto 3 kertas lalu Baca otomatis, atau ketik sendiri. Angka dari foto wajib dicek dengan kertasnya.</p>'
+      + CPS_J.map(function (j) { return cpsSlot(j, bol); }).join('')
+      + (bol ? '<button type="button" class="tKecil" data-g="cps:baca" style="width:100%;min-height:48px;margin-top:10px"' + (ada && !c.sibuk ? '' : ' disabled') + '>' + (c.sibuk === 'baca' ? 'Membaca foto…' : 'Baca otomatis dari foto') + '</button>' : '')
+      + '<p class="admUji" id="admCpsProg" role="status">' + esc(c.baca) + '</p>' + (c.dobel ? '<div class="admInfo m" role="alert">' + esc(c.dobel) + '</div>' : '')
+      + '<div class="admGrid" style="margin-top:10px">' + CPS_K.map(function (k) { return cpsKolom(k, bol); }).join('') + '<p class="admUji" id="admCpsNetto" aria-live="polite">' + esc(cpsNettoTeks()) + '</p></div>'
+      + (bol && cpsAdaFoto() ? '<button type="button" role="checkbox" aria-checked="' + !!c.cocok + '" class="admCocok' + (c.cocok ? ' on' : '') + '" data-g="cps:cocok" style="margin-top:10px"><i aria-hidden="true">' + (c.cocok ? '✓' : '') + '</i><span>Angka tiket timbang dari foto sudah saya cocokkan dengan kertasnya</span></button>' : '') + '</div>';
+  }
+  /** '' = boleh simpan. Isian lama DO tetap diperiksa periksa(); ini hanya kotak tambahan. */
+  function cpsPeriksa(d) {
+    if (!cpsIsi()) return ''; var c = cpsC().v, b = cpsAngka(c.bruto), t = cpsAngka(c.tara), p = String(c.psu || '').replace(/\D/g, ''), isp = String(c.isp || '').replace(/\D/g, '');
+    if (String(d.sjb || '').replace(/\D/g, '').length !== 7) return 'Unit CPS: No. SJB harus No. Tiket Timbang (SBL) 7 angka supaya masuk Rekap Bayung.';
+    if (!b || !t) return 'Isi Bruto dan Tara (kg) dari tiket timbang SBL.';
+    if (Number(b) <= Number(t)) return 'Bruto (' + b + ' kg) harus lebih besar dari Tara (' + t + ' kg). Cek lagi tiket SBL.';
+    var n = Number(b) - Number(t); if (n < 5000 || n > 80000) return 'Netto ' + n + ' kg tidak wajar (bruto ' + b + ', tara ' + t + '). Cek angka di tiket SBL, mungkin kurang / lebih satu angka.';
+    if (p.length > 6) return 'Kode PSU paling banyak 6 angka (nol di depan ikut).';
+    if (String(c.isp || '').trim() && !isp) return 'No. ISP harus berisi angka, mis. ISP-378571.';
+    if (!!c.tglIsp !== !!c.jamIsp) return 'Tgl dan Jam Keluar ISP diisi dua-duanya, atau dua-duanya kosong.';
+    var tb = bacaDes(d.tonBongkar); if (tb !== '' && Math.abs(tb * 1000 - n) > 1000) return 'Tonase bongkar ' + des(tb) + ' t beda jauh dengan Netto tiket SBL ' + (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' t. Cek salah satunya.';
+    if (cpsAdaFoto() && !cpsC().cocok) return 'Centang dulu: angka tiket timbang dari foto sudah dicocokkan dengan kertasnya.';
+    return '';
+  }
+  function cpsData() {
+    if (!cpsAktif() || !cpsIsi()) return null; var c = cpsC(), o = {}, f = {};
+    CPS_K.forEach(function (k) { o[k] = String(c.v[k] == null ? '' : c.v[k]).trim(); }); o.psu = o.psu.replace(/\D/g, ''); if (o.psu) o.psu = ('000000' + o.psu).slice(-6); o.isp = o.isp.toUpperCase();
+    CPS_J.forEach(function (j) { if (c.foto[j]) f[j] = c.foto[j]; }); o.foto = f; return o;
+  }
+  function cpsSidik(o) { return o ? JSON.stringify([o.bruto, o.tara, o.isp, o.psu, o.tglIsp, o.jamIsp].concat(CPS_J.map(function (j) { return o.foto[j] ? o.foto[j].length + o.foto[j].slice(-24) : ''; }))) : ''; }
+  function cpsMesin() { var X = window.WHL_DOSUBCON; return X && X.mesin ? X.mesin() : Promise.reject(new Error('Pembaca foto belum termuat. Muat ulang App.')); }
+  function cpsFoto(j, file) {
+    var f = F, c = cpsC(); c.baca = 'Menyiapkan foto…'; gambar();
+    cpsMesin().then(function (m) { return m.kecilkan(file); }).then(function (d) { if (F !== f) return; c.foto[j] = d; c.file[j] = file; c.baca = 'Foto ' + CPS_NM[j][0] + ' siap.' + (CPS_J.every(function (x) { return c.foto[x]; }) ? ' Ketuk Baca otomatis.' : ''); gambar(); },
+      function (e) { if (F !== f) return; c.baca = (e && e.message) || 'Foto tidak bisa dibuka.'; gambar(); });
+  }
+  function cpsDariUrl(u, nama) { var b = atob(u.split(',')[1]), a = new Uint8Array(b.length), f; for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); try { f = new File([a], nama, { type: 'image/jpeg' }); } catch (e) { f = new Blob([a], { type: 'image/jpeg' }); f.name = nama; } return f; }
+  function cpsGaleri(j) { var i = el && el.querySelector('input[data-c="foto:' + j + '"]'); if (i) i.click(); }
+  function cpsKamera(j) {
+    var X = window.WHL_DOSUBCON, f = F; if (!X || !X.kamera) return cpsGaleri(j);
+    if (!X.kamera(j, function (u) { if (F === f) cpsFoto(j, cpsDariUrl(u, 'kamera_' + j + '.jpg')); }, function () { cpsGaleri(j); })) cpsGaleri(j);
+  }
+  function cpsBaca() {
+    var f = F, c = cpsC(), file = {}; CPS_J.forEach(function (j) { if (c.file[j]) file[j] = c.file[j]; }); if (!Object.keys(file).length || c.sibuk) return;
+    c.sibuk = 'baca'; c.baca = 'Menyiapkan pembaca foto…'; c.dobel = ''; gambar();
+    var prog = function (t) { if (F !== f) throw new Error('Dihentikan'); c.baca = t; var e = document.getElementById('admCpsProg'); if (e) e.textContent = t; };
+    cpsMesin().then(function (m) { return m.bacaTiga(file, { kon: { unit: [], hariIni: isoTgl(new Date()), cariDo: function () { return null; } }, prog: prog, ocrServer: function (d) { return F !== f ? Promise.resolve('') : panggil('cpsOcr', { foto: d }, 60000).then(function (r) { return r && r.ok ? r.teks || '' : ''; }, function () { return ''; }); } }); }).then(function (h) {
+      if (F !== f) return; var k = h.kolom || {}, nilai = function (x) { return k[x] && k[x].nilai ? String(k[x].nilai).replace(/\?/g, '') : ''; }, isi = 0;
+      CPS_K.forEach(function (x) { var v = nilai(x); if (!v || (String(c.v[x] || '').trim() && c.asal[x] !== 'foto')) return; c.v[x] = x === 'psu' ? ('000000' + v.replace(/\D/g, '')).slice(-6) : x === 'jamIsp' ? (jam24(v) || v) : x === 'isp' ? v.toUpperCase() : x === 'bruto' || x === 'tara' ? cpsAngka(v) : v; c.asal[x] = 'foto'; isi++; });
+      var sbl = nilai('sbl').replace(/\D/g, ''), tg = nilai('tanggal'), jm = jam24(nilai('jam')), nt = cpsNetto();
+      var isiDo = function (x, v) { if (v === '' || v == null || String(F.v[x] == null ? '' : F.v[x]).trim() !== '') return; F.v[x] = v; F.oto[x] = 1; F.asal[x] = 'foto'; isi++; };
+      if (sbl.length === 7) isiDo('sjb', sbl); if (/^\d{4}-\d{2}-\d{2}$/.test(tg)) isiDo('tglBongkar', tg); if (jm) isiDo('jamBongkar', jm); if (nt !== '' && nt > 0) isiDo('tonBongkar', keIsian('tonBongkar', Math.round(nt / 10) / 100));
+      c.sibuk = ''; c.cocok = false; c.baca = isi ? isi + ' kotak terisi dari foto (kuning). Cocokkan dengan kertasnya sebelum simpan.' : 'Tidak ada angka yang terbaca. Foto lebih dekat & terang, atau ketik sendiri.'; aturBuka(true); gambar(); cpsCekDobel();
+    }, function (e) { if (F !== f) return; c.sibuk = ''; c.baca = ((e && e.message) || 'Foto belum bisa dibaca.') + ' Ketik sendiri dari kertasnya.'; gambar(); });
+  }
+  function cpsCekDobel() {
+    var f = F, c = cpsC(); if (!cpsAktif()) return;
+    panggil('cpsCari', { idTrip: F.r.id, sbl: F.v.sjb, isp: c.v.isp, psu: c.v.psu }, 30000).then(function (h) { if (F !== f || !h || !h.ok) return; c.dobel = (h.dobel || []).join(' '); if (c.dobel) gambar(); }, function () { /* server tetap menolak dobel saat simpan */ });
+  }
+  function cpsLihat(j) { /* foto layar penuh; tombol kembali / Back Android menutup */
+    var d = document.createElement('div'); d.className = 'lapis ksnLapis tampil admCpsLihat'; d.style.cssText = 'z-index:2147482300;background:#0b1622;color:#fff;display:flex;flex-direction:column;left:0;transform:none;opacity:1';
+    d.innerHTML = '<div class="ksnKp"><button type="button" class="kb" aria-label="Kembali">‹</button><div class="nm">Foto<b>' + esc(CPS_NM[j][0]) + '</b></div></div><div style="flex:1;min-height:0;overflow:auto;padding:10px"><img alt="Foto ' + esc(CPS_NM[j][0]) + '" style="width:100%;height:auto;display:block;border-radius:12px" src="' + cpsC().foto[j] + '"></div>';
+    d.querySelector('.kb').addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); }); document.body.appendChild(d);
+  }
+  function cpsKlik(v) {
+    var c = cpsC(), i = v.indexOf(':'), a = i < 0 ? v : v.slice(0, i), j = i < 0 ? '' : v.slice(i + 1);
+    if (a === 'lihat' && c.foto[j]) return cpsLihat(j);
+    if (!isiBoleh() || F.sibuk || c.sibuk) return;
+    if (a === 'kam' && CPS_J.indexOf(j) > -1) return cpsKamera(j);
+    if (a === 'hapus') { delete c.foto[j]; delete c.file[j]; c.baca = ''; return gambar(); }
+    if (a === 'baca') return cpsBaca();
+    if (a === 'cocok') { c.cocok = !c.cocok; return gambar(); }
+  }
+  function cpsKetik(k, e, ev) {
+    var c = cpsC();
+    if (k.indexOf('foto:') === 0) { if (ev.type === 'change' && e.files && e.files[0]) cpsFoto(k.slice(5), e.files[0]); return; }
+    c.v[k] = e.value; if (c.asal[k]) { delete c.asal[k]; e.classList.remove('admOto'); }
+    var n = document.getElementById('admCpsNetto'); if (n) n.textContent = cpsNettoTeks();
+    if (ev.type === 'change' && (k === 'isp' || k === 'psu')) cpsCekDobel();
+  }
   function halIsi() {
     var r = F.r, mip = ruteMip(r), p = /port/i.test(r.rute) ? 'port' : 'bongkar', bol = isiBoleh(), O = { tglLapor: { tgl: 1 }, shiftLapor: { pilih: F.shift }, noDoManual: { kap: 1 }, room: { pilih: r.opsi && r.opsi.room }, tglMuat: { tgl: 1 }, jamMuat: { jam: 1 }, tglBongkar: { tgl: 1 }, jamBongkar: { jam: 1 }, sjbMuat: { kap: 1 }, sjbKm45: { kap: 1 }, sjb: { kap: 1, penuh: !mip }, tonMuat: { des: 1 }, tonBongkar: { des: 1 }, tonKm45: { des: 1 } };
     var L = mip ? { sjbMuat: '1. No. SJB muat', tonMuat: '1. Tonase muat', sjbKm45: '2. No. SJB KM 45', tonKm45: '2. Tonase KM 45', sjb: '3. No. SJB ' + p, tonBongkar: '3. Tonase ' + p } : {}; if (ruteBsr107(r)) L.noDoManual = 'No. DO manual (wajib)';
@@ -324,6 +439,7 @@
       + (r.kej === 'PENDING' ? '<div class="admInfo m">Kejadian masih PENDING. Isi DO di sini, lalu selesaikan kejadiannya di halaman web.</div>' : '') + (F.pesan ? '<div class="admInfo ' + (F.pesanKls || 'm') + '" role="alert">' + esc(F.pesan) + (F.bentrok ? '<br><button type="button" class="tKecil" data-g="isiUlang" style="margin-top:8px;min-height:44px">Muat ulang trip ini</button>' : '') + '</div>' : '')
       + (r.foto ? '<div class="kartu"><h3 class="admJd">Foto DO dari driver</h3><p class="admUji" style="margin:-4px 0 10px">' + esc(r.foto.waktu) + (F.dariDriver.length ? '. Isinya sudah dipakai, yang kuning perlu dicek.' : '. Buka fotonya untuk mengisi DO.') + '</p><div class="admPil"><button type="button" class="tKecil" data-g="foto">Buka foto</button><button type="button" class="tKecil" data-g="fotoKosong" style="color:var(--tMerah)">' + (YAKIN === 'foto' ? 'Ketuk lagi: kosongkan' : 'Salah foto, kosongkan') + '</button></div></div>' : '') + (bol ? kartuScan() : '')
       + (buka.length ? '<div class="kartu"><h3 class="admJd">Isi yang ini</h3><div class="admGrid">' + buka.map(function (k) { return k === 'jalur' ? '<div class="penuh">' + kolom('jalur', 'Jalur', { pilih: r.opsi.pilihan.map(function (x) { return x.j; }) }) + '<p class="admUji" id="admJalur" style="margin:6px 0 0">' + esc(infoJalur()) + '</p></div>' : kolom(k, L[k] || NAMA[k], O[k]); }).join('') + '</div></div>' : '')
+      + (cpsAktif() ? cpsHtml(bol) : '') /* isido-cps-mtb-19des */
       + '<div class="admMalam kartu" id="admMalam" role="status"></div>'
       + (ring ? '<div class="kartu"><h3 class="admJd">' + (bol ? 'Cek, lalu simpan' : 'Data DO') + '</h3>' + ring + '</div>' : '') + '<p class="admUji" id="admTon" aria-live="polite">' + esc(infoTon()) + '</p>'
       + (bol && adaFoto() ? '<button type="button" id="adm_cocok" role="checkbox" aria-checked="' + !!F.cocok + '" class="admCocok' + (F.cocok ? ' on' : '') + (F.salah === 'cocok' ? ' admSalah' : '') + '" data-g="cocok"><i aria-hidden="true">' + (F.cocok ? '✓' : '') + '</i><span>Yang dari foto (kuning) sudah saya cocokkan dengan kertas DO</span></button>' : '')
@@ -331,7 +447,7 @@
   }
   function halHasil() {
     var r = HASIL.trip; return '<div class="kartu" style="text-align:center"><div style="color:var(--tHijau);font-size:20px;font-weight:800;margin:6px 0">DO tersimpan</div><p style="margin:0 0 4px">' + esc(HASIL.id) + (r ? ' · ' + esc(r.lambung) + ' · ' + esc(r.driver) : '') + '</p></div>' + (HASIL.peringatan ? '<div class="admInfo k">' + esc(HASIL.peringatan) + '</div>' : '')
-      + (r && r.kej === 'PENDING' ? '<div class="admInfo m">Kejadian trip ini masih pending. Selesaikan di halaman web (centang kondisi & jarak).<br><button type="button" class="tKecil" data-g="web" style="margin-top:8px;min-height:44px">Buka versi web</button></div>' : '')
+      + (r && r.kej === 'PENDING' && !cpsMtb() ? '<div class="admInfo m">Kejadian trip ini masih pending. Selesaikan di halaman web (centang kondisi & jarak).<br><button type="button" class="tKecil" data-g="web" style="margin-top:8px;min-height:44px">Buka versi web</button></div>' : '')
       + (r ? '<div class="kartu"><div class="admRinci" style="margin:0">' + kotak('No. SJB', esc(r.sjb || '-')) + kotak('Tonase bongkar', ton(r.tonBongkar)) + kotak('Selisih', des(r.selisih) + ' t') + kotak('Total borongan', 'Rp ' + rp(r.kej === 'DRIVER' ? 0 : r.totalBorongan)) + kotak('Harga solar', 'Rp ' + rp(r.hargaSolar)) + kotak('Est. gaji', estTeks(r)) + '</div></div>' : '') + '<div class="admBawah"><button type="button" class="tUtama" data-g="kembali">Selesai</button></div>';
   }
   function tanyaHtml() { return '<div class="admTanya" data-g="tidak"><div class="bx" role="alertdialog" aria-modal="true" aria-label="Periksa lagi" data-g="diam"><b style="font-size:18px">' + esc(TANYA.judul) + '</b><ul>' + TANYA.isi.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><div class="admDua"><button type="button" class="tKecil" data-g="tidak">Periksa lagi</button><button type="button" class="tUtama" style="font-size:16px;min-height:50px" data-g="ya">' + esc(TANYA.teksYa || 'Tetap simpan') + '</button></div></div></div>'; }
@@ -370,7 +486,7 @@
     return '<div class="admPerA"><select class="w3-isian" id="admPerA" data-s="periode" aria-label="Bulan">' + (P.length ? P.map(function (p) { return '<option value="' + esc(p) + '"' + (p === PERIODE ? ' selected' : '') + '>' + namaBulan(p) + '</option>'; }).join('') : '<option>Memuat…</option>') + '</select></div>'
       + (k.saya ? '<p class="w3-ket">' + (k.saya.isi ? 'Masuk sebagai admin <b>' + esc(k.saya.nama) + '</b>.' : 'Akun kamu <b>hanya bisa melihat</b>.') + (k.tutup ? ' Bulan ini <b>sudah tutup buku</b>.' : '') + '</p>' : '');
   }
-  function galatA() { return W3().gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-g="ulang"' } }) + '<button type="button" class="w3-kedua admBesarA" data-g="web">Buka versi web</button>'; }
+  function galatA() { return W3().gagal({ ket: galat, tombol: { t: 'Coba lagi', attr: 'data-g="ulang"' } }) + (cpsMtb() ? '' : '<button type="button" class="w3-kedua admBesarA" data-g="web">Buka versi web</button>'); } /* isido-cps-mtb-19des */
   function muatA() { return '<p class="w3-ket">Memuat data DO… Bisa 5 sampai 15 detik kalau datanya baru berubah.</p>' + W3().memuat(3); }
   function kosongA(t, s) { return W3().kosong({ gambar: 'dokumen', judul: t, ket: s || '' }); }
   function kartuAntreA(r) {
@@ -394,6 +510,7 @@
       + (galat ? galatA() : !RW ? muatA() : '<p class="w3-ket" aria-live="polite">' + (memuat && RW ? 'Memuat… ' : '') + RW.jumlah + ' trip ' + namaBulan(RW.periode) + (n || SR.cari ? ' (tersaring)' : '') + '</p><div>' + (RW.trip.length ? RW.trip.map(kartuRiwayatA).join('') : kosongA('Tidak ada trip yang cocok.')) + '</div>' + (RW.adaLagi ? '<button type="button" class="w3-kedua admBesarA" data-g="lagi"' + (memuat ? ' disabled' : '') + '>Tampilkan lagi (' + (RW.jumlah - RW.trip.length) + ' trip)</button>' : ''));
   }  function halLainA() {
     var kb = ADMIN && KB();
+    if (cpsMtb()) return (kb ? '<h3 class="w3-label admJdA">Kerjakan di app</h3><div class="w3-kotak admPintuA">' + pintuA('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h3 class="w3-label admJdA">Lihat di app</h3><div class="w3-kotak admPintuA">' + LIHAT.map(function (x) { return pintuA('lihat:' + x[0], x[1], x[2]); }).join('') + '</div>'; /* isido-cps-mtb-19des */ /* Reza: "yg masih web web itu ga usah di tampilin" (MURATARA) */
     return (kb ? '<h3 class="w3-label admJdA">Kerjakan di app</h3><div class="w3-kotak admPintuA">' + pintuA('kasbon', 'Kasbon & cicilan HP', 'ACC dan bukti transfer ajuan, catat kasbon, cicilan HP') + '</div>' : '') + '<h3 class="w3-label admJdA">Lihat di app</h3><div class="w3-kotak admPintuA">' + LIHAT.map(function (x) { return pintuA('lihat:' + x[0], x[1], x[2]); }).join('') + '</div><h3 class="w3-label admJdA">Masih di halaman web</h3><div class="w3-kotak admPintuA">'
       + (ADMIN && UJ() ? [] : [['Uang jalan & voucher', 'Input uang jalan, cetak kwitansi & voucher, edit / batal trip']]).concat([['Retur & kejadian', 'Catat retur, kejadian, dan biaya tambahan'], ['HP jadi scanner', 'Scan kamera & foto sudah ada di Isi DO'], ['Kasbon & cicilan HP', 'Input admin. Ajuan & persetujuan sudah ada di menu Kasbon app']].filter(function (x) { return !(kb && /^Kasbon/.test(x[0])); }).concat([['Gaji, tutup buku & buku besar', 'Hitung gaji, slip, status bayar, bonus BSR-107'], ['Nota kas & jasa', 'Bayar, revisi, laporan. Ajuan sudah ada di menu Nota app'], ['Export & laporan shift', 'Excel dan PDF']])).map(function (x) { return pintuA('web', x[0], x[1]); }).join('') + '</div><p class="w3-ket">Halaman web membuka login admin seperti biasa.</p>';
   }  function halAntreA() {
@@ -490,6 +607,7 @@
     if (F.sibuk) return; F.pesan = ''; F.salah = ''; F.bentrok = false; F.pesanKls = ''; ikutiTanggal();
     var h = periksa(F.r, dataIsian(), F.scan, F.cekTon, F.shift);
     if (h.galat) { F.pesan = h.galat; F.salah = h.kolom || ''; if (h.isi) Object.keys(h.isi).forEach(function (k) { F.v[k] = h.isi[k]; F.oto[k] = 1; F.asal[k] = 'oto'; }); gambar(true); keKolom(F.salah); return; }
+    var cg = cpsAktif() ? cpsPeriksa(h.d) : ''; if (cg) { F.pesan = cg; gambar(true); var ce = document.getElementById('admCps'); if (ce) ce.scrollIntoView({ block: 'start' }); return; } /* isido-cps-mtb-19des */
     if (adaFoto() && !F.cocok) { F.salah = 'cocok'; gambar(); keKolom('cocok'); roti('Cocokkan dulu yang kuning dengan kertas DO, lalu centang.'); return; }
     if (lewatMalam()) h.ragu.push('Jam bongkar ' + h.d.jamBongkar + ' lebih awal dari jam muat ' + h.d.jamMuat + ' di tanggal yang sama. Kalau lewat tengah malam, ketuk Periksa lagi lalu pilih tanggalnya.');
     if (F.pakai && F.pakai.sjb === kunciSjb(h.d.sjb)) h.ragu.push('No. SJB ' + h.d.sjb + ' sudah dipakai di trip ' + F.pakai.id + ' (' + F.pakai.siapa + '). Server akan menolaknya.');
@@ -498,9 +616,9 @@
   }
   function keKolom(k) { var e = document.getElementById('adm_' + k); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); } }
   function kirim(h) {
-    var f = F, isi = JSON.stringify([f.r.id, f.r.sidik, h.d, h.yakinTonase]); if (f.kirim !== isi) { f.kirim = isi; f.cid = cidBaru(); } /* isi sama = cid sama: kirim ulang sesudah sinyal putus tidak mencatat dua kali */
+    var f = F, cpsD = cpsData(), isi = JSON.stringify([f.r.id, f.r.sidik, h.d, h.yakinTonase].concat(cpsD ? [cpsSidik(cpsD)] : [])); /* isido-cps-mtb-19des */ if (f.kirim !== isi) { f.kirim = isi; f.cid = cidBaru(); } /* isi sama = cid sama: kirim ulang sesudah sinyal putus tidak mencatat dua kali */
     f.sibuk = true; gambar();
-    panggil('simpanDo', { id: f.r.id, periode: f.periode, sidik: f.r.sidik, data: h.d, yakinTonase: h.yakinTonase, cid: f.cid }, 120000).then(function (j) {
+    panggil('simpanDo', { id: f.r.id, periode: f.periode, sidik: f.r.sidik, data: h.d, yakinTonase: h.yakinTonase, cid: f.cid, cps: cpsD || undefined }, 120000).then(function (j) {
       f.sibuk = false; if (habisSesi(j)) return; if (F !== f || !el) return;
       if (!j.ok) { f.pesan = j.pesan || 'Gagal menyimpan.'; f.bentrok = !!j.bentrok; gambar(true); return; }
       HASIL = j; F = null; SUB = 'hasil'; pasangHasil(j); if (UJM) UJM.basi(); gambar(true); if (!j.trip) { if (D) D.antre = D.antre.filter(function (x) { return x.id !== f.r.id; }); muatDiam(); } /* trip bulan lain yang selesai tidak ikut daftar bulan ini */
@@ -521,7 +639,7 @@
 
   /* ---------- ketukan ---------- */
   function cariTrip(id) { var L = SUB === '' && TAB === 'antre' ? (D && D.antre) || [] : (RW && RW.trip) || []; return L.filter(function (x) { return x.id === id; })[0]; }
-  function web() { if (CTX && CTX.lengkap) CTX.lengkap(K.INPUTDO); }
+  function web() { if (cpsMtb()) return roti('Bagian ini belum ada di App site MURATARA.'); /* isido-cps-mtb-19des */ if (CTX && CTX.lengkap) CTX.lengkap(K.INPUTDO); }
   function klik(ev) {
     var b = ev.target.closest('[data-g]'); if (!b || !el.contains(b)) return; var g = b.getAttribute('data-g'), i = g.indexOf(':'), n = i < 0 ? g : g.slice(0, i), v = i < 0 ? '' : g.slice(i + 1);
     if (n === 'diam') return; if (n === 'kembali') return kembali();
@@ -535,6 +653,7 @@
     if (n === 'lagi') return muatRiwayat(RW.hal + 1); if (n === 'lihat') { SUB = 'lihat'; LH = null; gambarLihat(v); return; }
     if (n === 'isi') { var r = cariTrip(v); if (r) bukaIsi(r); return; } if (n === 'rinci') { RC = cariTrip(v); if (RC) { SUB = 'rinci'; gambar(true); } return; } if (n === 'isiRinci') return bukaIsi(RC);
     if (n === 'isiUlang') { var id = F.r.id, pr = F.periode; F.sibuk = true; gambar(); panggil('trip', { id: id, periode: pr, segar: true }).then(function (h) { if (!el || !F || F.r.id !== id) return; if (habisSesi(h)) return; if (!h.ok) { F.sibuk = false; F.pesan = h.pesan; return gambar(true); } pasangHasil({ trip: h.trip }); bukaIsi(h.trip); }, function (e) { if (F) { F.sibuk = false; F.pesan = e.message; gambar(true); } }); return; }
+    if (n === 'cps') { if (F && SUB === 'isi') cpsKlik(v); return; } /* isido-cps-mtb-19des */
     if (F && SUB === 'isi' && !F.sibuk) { /* app-isi-do-simpel-13des */
       if (n === 'ubah') { var ks = v.split(','); ks.forEach(function (k) { F.buka[k] = F.tangan[k] = true; }); gambar(); return keKolom(ks[0]); }
       if (n === 'cocok') { F.cocok = !F.cocok; if (F.salah === 'cocok') F.salah = ''; return gambar(); }
@@ -547,6 +666,7 @@
   function gambarLihat(j) { LH = { jenis: j, d: null }; gambar(true); muatLihat(j); }
   function ketik(ev) {
     var e = ev.target, f = e.getAttribute('data-f'), s = e.getAttribute('data-s'), jm = e.getAttribute('data-j'), uj = e.getAttribute('data-u');
+    var cc = e.getAttribute('data-c'); if (cc && F && SUB === 'isi') return cpsKetik(cc, e, ev); /* isido-cps-mtb-19des */
     if (uj && uj.slice(0, 3) === 'kb:') return KB().ketik(uj, e, ev.type === 'change');
     if (uj) return UJ().ketik(uj, e, ev.type === 'change');
     if (jm && F) { var w = e.closest('.admJam').querySelectorAll('select'), x = w[0].value + ':' + w[1].value; F.v[jm] = x === ':' ? '' : x; Array.prototype.forEach.call(w, function (q) { q.classList.remove('admOto', 'admSalah'); }); if (F.salah === jm) F.salah = ''; ketikan(jm); return; }
