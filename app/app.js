@@ -329,6 +329,7 @@
   function appsSaya() { var A = (SESI && SESI.user.apps) || []; return APPS.filter(function (a) {
     if (LAIN && !alamat(a)) return false; /* pilih-site-appwhl-10des: app yang tidak ada di site ini disembunyikan */
     if (SITE && SITE.mati('app:' + a.n)) return false; /* pilih-site-appwhl-10des: sites.json SEMBUNYI/BEKU */
+    if (a.g === 'inputdo' && SESI && SESI.user.peran === 'pengawas' && SITE && SITE.aktif && (SITE.aktif() || {}).kode === 'MTB') return true; /* pengawas-inputdo-mtb-19des: Reza "admin dan pengawas bro" - pengawas ikut, HANYA site MURATARA */
     if (a.izin && SESI && typeof SESI.user[a.izin] === 'boolean') return SESI.user[a.izin]; /* kasjasa-tanpa-login-12des: izin per orang (Kelola user) */
     if (a.peran) return A.indexOf('*') >= 0 || (!!SESI && a.peran.indexOf(SESI.user.peran) >= 0); /* pilih-site-appwhl-10des: menu khusus site = per peran */
     return A.indexOf('*') >= 0 || A.indexOf(a.d) >= 0 || (a.g && A.indexOf(a.g) >= 0); }); }

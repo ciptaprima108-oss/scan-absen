@@ -124,7 +124,8 @@
 
   /* ---------- jaringan ---------- */
   function punya() { return !!(K.INPUTDO && API && API.Pusat && API.Pusat.punya && API.Pusat.punya(FN)); }
-  function boleh(S) { S = S || sesi(); var u = S && S.user; return !!(u && PERAN.indexOf(u.peran) >= 0 && punya()); }
+  function pengawasMtb(u) { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(u && u.peran === 'pengawas' && s && s.kode === 'MTB'); } /* pengawas-inputdo-mtb-19des: Reza "admin dan pengawas bro" - pengawas ikut, HANYA site MURATARA */
+  function boleh(S) { S = S || sesi(); var u = S && S.user; return !!(u && (PERAN.indexOf(u.peran) >= 0 || pengawasMtb(u)) && punya()); }
   function panggil(fn, data, ms) {
     var S = sesi(), habis = new Promise(function (_, g) { setTimeout(function () { g(new Error('Server lama menjawab. Cek sinyal lalu coba lagi.')); }, ms || 60000); });
     return Promise.race([fetch(K.INPUTDO, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', fn: fn, args: [S && S.tokenPusat, data || {}] }), redirect: 'follow', cache: 'no-store' })
