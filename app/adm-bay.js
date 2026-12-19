@@ -57,7 +57,9 @@
   function bor() { return Number(angka(F.borongan)) || 0; }
   function ritMaks() { return Math.max(1, Number(O && O.ritMaks) || 6); }
   function total() { return bor() * F.rit; }
-  function cariLambung(l) { var n = norm(l); return (O.lambung || []).filter(function (x) { return norm(x.lambung) === n; })[0] || null; }
+  /* unit-cps-mtb-19des: Reza "yg uang jalan ini hanya unit cps saja bro" -> hanya unit perusahaan CPS (SLT/BTJ/DIAS = subcon, lewat DO Subcon; tanpa keterangan perusahaan = tidak tampil) */
+  function unitCps() { return (O && O.lambung || []).filter(function (x) { return /(^|[^a-z])cps([^a-z]|$)/i.test(String(x && x.perusahaan || '')); }); }
+  function cariLambung(l) { var n = norm(l); return unitCps().filter(function (x) { return norm(x.lambung) === n; })[0] || null; }
   function driverUnit(l) { var n = norm(l); return (O.driver || []).filter(function (x) { return norm(x.lambung) === n; }).map(function (x) { return x.nama; }); }
   function notaBor() { var b = bor(); if (!b) return 'Isi uang borongan per rit.'; if (b < BATAS[0] || b > BATAS[1]) return 'Di luar batas Rp ' + rp(BATAS[0]) + ' sampai Rp ' + rp(BATAS[1]) + '.'; if (b < WAJAR[0] || b > WAJAR[1]) return 'Tidak wajar, cek nolnya. Standar Rp ' + rp(O.borongan || STD) + '.'; return ''; }
   function chips(D, kini, g) { return '<div class="ujPil">' + D.map(function (x) { var on = norm(x) === norm(kini); return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-g="' + g + ':' + esc(x) + '">' + esc(x) + '</button>'; }).join(''); }
@@ -67,7 +69,7 @@
     if (f.driver && !dr.some(function (x) { return norm(x) === norm(f.driver); })) dr.unshift(f.driver); if (f.rute && !rt.some(function (x) { return norm(x) === norm(f.rute); })) rt.unshift(f.rute);
     if (pesan) h += '<div class="admInfo m" role="alert">' + esc(pesan) + '</div>';
     h += '<p class="admUji">Masuk antrean, lalu di-ACC admin uang jalan SERVO. Tanpa voucher dan solar: uang borongan ditransfer di depan lalu dipotong dari gaji.</p>';
-    h += '<div class="kartu' + (salah === 'lambung' ? ' admSalah' : '') + '" id="bayK_lambung"><div class="admBr"><span class="t"><small>Unit (lambung)</small><span class="n">' + (esc(f.lambung) || 'Belum dipilih') + '</span>' + (u && (u.nopol || u.perusahaan) ? '<small style="margin-top:2px">' + esc([u.nopol, u.perusahaan].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + tb('bayUnit', f.lambung ? 'Ganti' : 'Pilih unit') + '</div><p class="admNota">' + (salah === 'lambung' ? esc(pesanKolom('lambung')) : '') + '</p></div>';
+    h += '<div class="kartu' + (salah === 'lambung' ? ' admSalah' : '') + '" id="bayK_lambung"><div class="admBr"><span class="t"><small>Unit (lambung)</small><span class="n">' + (esc(f.lambung) || 'Belum dipilih') + '</span>' + (u && (u.nopol || u.perusahaan) ? '<small style="margin-top:2px">' + esc([u.nopol, u.perusahaan].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + tb('bayUnit', f.lambung ? 'Ganti' : 'Pilih unit') + '</div><p class="admNota">' + (salah === 'lambung' ? esc(pesanKolom('lambung')) : !f.lambung && !unitCps().length ? 'Belum ada unit CPS' : '') + '</p></div>';
     if (f.lambung) h += kotak('driver', 'Driver', chips(dr, f.driver, 'bayDrv') + '<button type="button" class="lain" data-g="bayDrvCari">' + (dr.length ? 'Driver lain' : 'Pilih driver') + '</button></div>', salah === 'driver' ? pesanKolom('driver') : '');
     if (f.lambung) h += kotak('rute', 'Rute', chips(rt, f.rute, 'bayRute') + ((O.rute || []).length > rt.length ? '<button type="button" class="lain" data-g="bayRuteCari">Rute lain</button>' : '') + '</div>', salah === 'rute' ? pesanKolom('rute') : '');
     if (f.lambung) h += kotak('rit', 'Jumlah rit', '<div class="ujRit">' + tb('bayRit:-1', '−', 'tKecil', ' aria-label="Kurangi rit"' + (f.rit <= 1 ? ' disabled' : '')) + '<b aria-live="polite">' + f.rit + ' rit</b>' + tb('bayRit:1', '+', 'tKecil', ' aria-label="Tambah rit"' + (f.rit >= ritMaks() ? ' disabled' : '')) + '</div>', salah === 'rit' ? pesanKolom('rit') : '');
@@ -108,13 +110,14 @@
   }
 
   /* ---------- pilih dari daftar ---------- */
-  function pilih(judul, isi, jadi, satu) { PL = { judul: judul, isi: isi, jadi: jadi, cari: '', satu: satu }; buka('pilih'); }
+  function pilih(judul, isi, jadi, satu, kosong) { PL = { judul: judul, isi: isi, jadi: jadi, cari: '', satu: satu, kosong: kosong || '' }; buka('pilih'); }
   function daftarPilih() {
+    if (!PL.isi.length && PL.kosong) return '<p class="admUji">' + esc(PL.kosong) + '</p>';
     var q = norm(PL.cari).replace(/\s+/g, ''), M = PL.isi.filter(function (x) { return !q || norm(x.v + ' ' + (x.s || '')).replace(/\s+/g, '').indexOf(q) > -1; }), T = M.slice(0, 80);
     return T.length ? T.map(function (x) { return '<button type="button" data-g="bayAmbil:' + PL.isi.indexOf(x) + '">' + esc(x.v) + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</button>'; }).join('') + (M.length > T.length ? '<p class="admUji">' + (M.length - T.length) + ' lagi, ketik untuk mencari.</p>' : '') : '<p class="admUji">Tidak ada yang cocok. Yang di luar daftar tidak bisa dipakai.</p>';
   }
   function halPilih() { return '<input class="isian" type="search" id="bayCari" data-u="bay:cari" placeholder="Cari" aria-label="Cari" autocomplete="off" value="' + esc(PL.cari) + '" style="width:100%;margin-bottom:12px"><div class="ujDaftar' + (PL.satu ? ' satu' : '') + '" id="bayPilih">' + daftarPilih() + '</div>'; }
-  function pilihUnit() { pilih('Pilih unit', (O.lambung || []).map(function (x) { return { v: x.lambung, s: [x.nopol, x.perusahaan].filter(Boolean).join(' · ') }; }), function (v) { if (norm(v) !== norm(F.lambung)) { F.lambung = v; var d = driverUnit(v); F.driver = d.length === 1 ? d[0] : ''; } salah = salah === 'lambung' ? '' : salah; buka('form'); }); }
+  function pilihUnit() { pilih('Pilih unit', unitCps().map(function (x) { return { v: x.lambung, s: [x.nopol, x.perusahaan].filter(Boolean).join(' · ') }; }), function (v) { if (norm(v) !== norm(F.lambung)) { F.lambung = v; var d = driverUnit(v); F.driver = d.length === 1 ? d[0] : ''; } salah = salah === 'lambung' ? '' : salah; buka('form'); }, false, 'Belum ada unit CPS'); }
   function pilihDriver() { pilih('Pilih driver', (O.driver || []).map(function (x) { return { v: x.nama, s: x.lambung }; }).filter(function (x, i, A) { return A.map(function (y) { return y.v; }).indexOf(x.v) === i; }), function (v) { F.driver = v; if (salah === 'driver') salah = ''; buka('form'); }, true); }
   function pilihRute() { pilih('Pilih rute', (O.rute || []).map(function (x) { return { v: x }; }), function (v) { F.rute = v; if (salah === 'rute') salah = ''; buka('form'); }, true); }
 

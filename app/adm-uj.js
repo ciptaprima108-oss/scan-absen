@@ -190,11 +190,14 @@
   /* ---------- pilih dari daftar (cari, bukan ketik) ---------- */
   function pilih(judul, isi, jadi, satu, batal) { PL = { judul: judul, isi: isi, jadi: jadi, cari: '', satu: satu, dari: L, batal: batal }; buka('pilih'); }
   function daftarPilih() {
+    if (!PL.isi.length && mtb() && PL.judul === 'Pilih unit') return '<p class="admUji">Belum ada unit CPS</p>';
     var q = norm(PL.cari).replace(/\s+/g, ''), M = PL.isi.filter(function (x) { return !q || norm(x.v + ' ' + (x.cari || '')).replace(/\s+/g, '').indexOf(q) > -1; }), T = M.slice(0, 80);
     return T.length ? T.map(function (x) { return '<button type="button" data-g="ujAmbil:' + PL.isi.indexOf(x) + '">' + esc(x.v) + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + (x.k ? '<small class="k">' + esc(x.k) + '</small>' : '') + '</button>'; }).join('') + (M.length > T.length ? '<p class="admUji">' + (M.length - T.length) + ' lagi, ketik untuk mencari.</p>' : '') : '<p class="admUji">Tidak ada yang cocok. Nama di luar daftar tidak bisa dipakai.</p>';
   }
   function halPilih() { return '<input class="isian" type="search" id="ujCari" data-u="cari" placeholder="Cari" aria-label="Cari" autocomplete="off" value="' + esc(PL.cari) + '" style="width:100%;margin-bottom:12px"><div class="ujDaftar' + (PL.satu ? ' satu' : '') + '" id="ujDaftar">' + daftarPilih() + '</div>'; }
-  function pilihUnit(jadi, batal) { pilih('Pilih unit', B.lambung.map(function (x) { return { v: x.l, s: x.plat || x.unit, k: x.tunda ? x.tunda.n + ' DO belum disetor' : '', cari: x.plat }; }), jadi, false, batal); }
+  /* unit-cps-mtb-19des: di MURATARA pemilih unit form uang jalan lama juga hanya unit CPS (perusahaan kosong = tidak tampil). SERVO tetap semua unit. */
+  function unitPilih() { return mtb() ? B.lambung.filter(function (x) { return /(^|[^a-z])cps([^a-z]|$)/i.test(String(x && (x.perusahaan || x.pt) || '')); }) : B.lambung; }
+  function pilihUnit(jadi, batal) { pilih('Pilih unit', unitPilih().map(function (x) { return { v: x.l, s: x.plat || x.unit, k: x.tunda ? x.tunda.n + ' DO belum disetor' : '', cari: x.plat }; }), jadi, false, batal); }
   function pilihDriver(jadi) { pilih('Pilih driver', B.driver.map(function (x) { return { v: x }; }), jadi, true); }
   function chipDriver(lambung, kini, g) {
     var u = cariUnit(B, lambung), D = ((u && u.drv) || []).slice(); if (kini && !D.some(function (x) { return norm(x) === norm(kini); })) D.unshift(kini);
