@@ -106,10 +106,29 @@
   /* ---------- Profil (ASLI): Input DO ?mode=profiljson (V257) — staf & driver, sudah berisi KPI ---------- */
   var profilSimpan = {};
   var Profil = {
-    ambil: function (id, paksa) {
+    /* profil-site-driver-19des: profil dicari di site asal HANYA kalau: ID staf WHL-01xxx, site ini menjawab "tidak terdaftar", sedang di site selain SERVO,
+       alamat SERVO ada & beda, dan (nama sesi ada ATAU akses site user memuat SERVO). Hasil dari SERVO dipakai hanya bila namanya cocok. Baca saja. */
+    asal: function (k, d, nama) {
+      var A = K.SERVO_ASAL, S = K.SITE, W = window.WHL_SITE, B = W && W.boleh ? W.boleh() : null, s0 = W && W.cari ? W.cari('SERVO') : null;
+      if (!/^WHL-01\d{3}$/.test(k) || !d || !/tidak terdaftar/i.test(String(d.error || ''))) return null;
+      if (!S || S.kode === 'SERVO' || !A || !A.INPUTDO || A.INPUTDO === K.INPUTDO) return null;
+      if (!String(nama || '').trim() && !(B && B.indexOf('SERVO') >= 0)) return null;
+      return { kode: 'SERVO', nama: (s0 && s0.nama) || 'SITE SERVO', INPUTDO: A.INPUTDO };
+    },
+    namaCocok: function (a, b) {
+      var f = function (s) { return String(s || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(function (x) { return x.length > 2; }); }, X = f(a), Y = f(b);
+      if (!Y.length) return true; /* nama sesi kosong: asal() sudah mewajibkan akses SERVO */
+      return X.some(function (x) { return Y.indexOf(x) >= 0; });
+    },
+    ambil: function (id, paksa, namaSesi) {
       var k = String(id || '').toUpperCase();
       if (profilSimpan[k] && !paksa && Date.now() - profilSimpan[k].t < 10 * 60000) return Promise.resolve(profilSimpan[k].d);
-      return ambilJson(K.INPUTDO + '?mode=profiljson&panduan=0&id=' + encodeURIComponent(k), 40000).then(function (d) {
+      var dari = function (u) { return ambilJson(u + '?mode=profiljson&panduan=0&id=' + encodeURIComponent(k), 40000); };
+      return dari(K.INPUTDO).then(function (d) {
+        if (d && d.ok) return d;
+        var A = Profil.asal(k, d, namaSesi); if (!A) return d; /* profil-site-driver-19des: staf site lain (mis. SERVO) yang dibuka di MURATARA */
+        return dari(A.INPUTDO).then(function (d2) { return d2 && d2.ok && d2.jenis === 'staf' && Profil.namaCocok(d2.nama, namaSesi) ? Object.assign(d2, { siteAsal: A.kode, siteAsalNama: A.nama }) : d; }, function () { return d; });
+      }).then(function (d) {
         if (!d || !d.ok) throw new Error((d && d.error) || 'Profil belum tersedia');
         profilSimpan[k] = { t: Date.now(), d: d }; return d;
       });

@@ -312,6 +312,13 @@
       simpanSesi().then(function () { if (!SITE.pakai(kode, 'Masuk untuk membuka ' + s.nama + '.')) location.reload(); });
     });
   }
+  /* profil-site-driver-19des: keterangan site aktif di Akun (Reza 19 Des: "kasih keterangan aktif di site mana") + asal profil bila diambil dari site asal */
+  function chipSiteAkun(P, polos) {
+    if (!SITE) return '';
+    var s = SITE.aktif() || SITE.cari('SERVO') || { nama: 'SITE SERVO' }, asal = P && P.siteAsalNama ? 'Profil diambil dari ' + P.siteAsalNama + ' (site asal)' : '';
+    if (polos) return '<span class="chip biru chipSiteAktif">📍 Aktif di ' + esc(s.nama) + '</span>' + (asal ? '<span class="chip">' + esc(asal) + '</span>' : '');
+    return '<span class="chipSiteAktif" style="display:inline-flex;align-items:center;gap:6px;margin:10px auto 0;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.40);color:#fff;font-size:13.5px;font-weight:800;line-height:1.3">📍 Aktif di ' + esc(s.nama) + '</span>' + (asal ? '<span style="margin-top:4px;color:#fff;opacity:.85;font-size:12.5px">' + esc(asal) + '</span>' : '');
+  }
   function barisSite() {
     if (!SITE || !SITE.banyak()) return ''; var s = SITE.aktif() || { nama: 'SITE SERVO' };
     return '<div class="baris" style="align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--garis)"><div style="flex:1"><b>Site: ' + esc(s.nama) + '</b><div class="kecil">Pindah ke site lain. Sesi & data tiap site disimpan terpisah.</div></div><button type="button" class="tKecil" data-aksi="gantiSite">Ganti site ⇄</button></div>';
@@ -856,7 +863,8 @@
       var k0 = c.kpi || null; if (!KPI || KPI.galat) KPI = { bulan: (k0 && k0.bulan) || '', dibuat: (k0 && k0.dibuat) || '', persenBulan: k0 && k0.persenBulan, staf: k0 && !k0.error ? k0 : null, pesan: k0 && k0.error };
       gambar();
     });
-    API.Profil.ambil(SESI.idProfil || SESI.idKetik, paksa).then(function (p) {
+    API.Profil.ambil(SESI.idProfil || SESI.idKetik, paksa, (SESI.user && SESI.user.nama) || SESI.namaLengkap || '').then(function (p) {
+      window.WHL_PROFIL_ASAL = (p && p.siteAsalNama) || ''; /* profil-site-driver-19des: dipakai kartu BPJS */
       PROFIL = p; try { var tp = JSON.stringify(p); if (tp.length < 400000) Simpan.taruh(kunciProfil(), tp); } catch (eS) { /* penyimpanan penuh: tidak apa-apa */ }
       var k = p.kpi || null;
       KPI = { bulan: (k && k.bulan) || '', dibuat: (k && k.dibuat) || '', persenBulan: k && k.persenBulan, staf: k && !k.error ? k : null, pesan: k && k.error };
@@ -1640,10 +1648,10 @@
   function gambarAkun() {
     var u = SESI.user, P = PROFIL && !PROFIL.galat ? PROFIL : null, h = '';
     var nama = (P && (P.namaLengkap || P.nama || P.driver)) || SESI.namaLengkap || u.nama, jab = (P && P.jabatan) || SESI.jabatan || '-';
-    h += (W3 ? W3.panggung({ isiHtml: '<div class="w3-diri">' + fotoProfil(P, nama, 104) + '<b>' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span></div>' }) + '<div class="w3-ket">' : '<div class="kartu"><div class="diri">' + fotoProfil(P, nama, 72) + '<div class="nama"><b style="white-space:normal">' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span></div></div>') /* w3a-akun */
-      + '<div class="status"><span class="chip biru">Versi ' + esc(K.VERSI) + (window.AndroidDownloader && window.AndroidDownloader.versiApk ? ' · APK ' + esc(window.AndroidDownloader.versiApk()) : '') + '</span><span class="chip asli">profil data asli</span>' + (P && P.sejak ? '<span class="chip">sejak ' + esc(tglPendek(P.sejak)) + '</span>' : '') + '</div></div>' + (window.WHL_BPJS ? window.WHL_BPJS.kartu(SESI) : ''); /* v3.86 bpjs-karyawan-1des: kartu BPJS di bawah kartu profil */
+    h += (W3 ? W3.panggung({ isiHtml: '<div class="w3-diri">' + fotoProfil(P, nama, 104) + '<b>' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span>' + chipSiteAkun(P) /* profil-site-driver-19des */ + '</div>' }) + '<div class="w3-ket">' : '<div class="kartu"><div class="diri">' + fotoProfil(P, nama, 72) + '<div class="nama"><b style="white-space:normal">' + esc(nama) + '</b><span>' + esc(jab) + (P && P.bagian && P.bagian !== jab ? ' · ' + esc(P.bagian) : '') + '</span><span>' + esc((P && (P.nik || P.kartu)) || SESI.idProfil || SESI.idKetik) + ' · peran ' + esc(T.NAMA_PERAN[u.peran] || u.peran) + '</span></div></div>') /* w3a-akun */
+      + '<div class="status"><span class="chip biru">Versi ' + esc(K.VERSI) + (window.AndroidDownloader && window.AndroidDownloader.versiApk ? ' · APK ' + esc(window.AndroidDownloader.versiApk()) : '') + '</span><span class="chip asli">profil data asli</span>' + (W3 ? '' : chipSiteAkun(P, 1)) /* profil-site-driver-19des */ + (P && P.sejak ? '<span class="chip">sejak ' + esc(tglPendek(P.sejak)) + '</span>' : '') + '</div></div>' + (window.WHL_BPJS ? window.WHL_BPJS.kartu(SESI) : ''); /* v3.86 bpjs-karyawan-1des: kartu BPJS di bawah kartu profil */
     if (!PROFIL) h += R.kerangka() + R.kerangka('daftar') + '<div class="kecil" style="text-align:center">Memuat profil, bisa ±30 detik...</div>';
-    else if (PROFIL.galat) h += '<div class="kartu"><b>Profil belum bisa dimuat</b><div class="kecil">' + esc(PROFIL.galat) + '</div><button type="button" class="tKecil" data-aksi="kpiUlang" style="margin-top:10px">Coba lagi</button></div>' + kotakKpi();
+    else if (PROFIL.galat) h += '<div class="kartu"><b>Profil belum bisa dimuat</b><div class="kecil">' + esc(PROFIL.galat) + (LAIN && /tidak terdaftar/i.test(PROFIL.galat) ? ' (di ' + esc((SITE.aktif() || {}).nama || 'site ini') + '). Minta HR mendaftarkan di site ini, atau buka site asalmu lewat Ganti site.' : '') /* profil-site-driver-19des */ + '</div><button type="button" class="tKecil" data-aksi="kpiUlang" style="margin-top:10px">Coba lagi</button></div>' + kotakKpi();
     else h += profilStaf(P);
     h += '<h2 class="bag">Pengaturan</h2><div class="kartu">'
       + (SN ? '<div><b>Tema</b><div class="kecil">Otomatis mengikuti siang dan malam di site, sama dengan GPS 3D</div><div class="temaPilih" role="group" aria-label="Tema">' + [['otomatis', 'Otomatis'], ['terang', 'Terang'], ['gelap', 'Gelap']].map(function (x) { var on = SN.mode() === x[0]; return '<button type="button" data-aksi="tema" data-mode="' + x[0] + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>'

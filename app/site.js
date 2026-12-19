@@ -41,6 +41,7 @@
   function lain() { return !!(AKTIF && AKTIF.kode !== 'SERVO'); }
   function terapkan(s) {
     if (!s) return;
+    if (!K.SERVO_ASAL) K.SERVO_ASAL = { INPUTDO: K.INPUTDO || '', DASH: K.DASH || '' }; /* profil-site-driver-19des: alamat SERVO (konfig.js) disimpan sebelum ditimpa alamat site lain */
     if (s.kode !== 'SERVO') ['DASH', 'ABSEN', 'INPUTDO', 'GASPOL'].forEach(function (k) { K[k] = sah(s[k]) ? s[k] : ''; });
     K.SITE = { kode: s.kode, nama: s.nama, label: s.label || s.nama, warna: s.warna || '' };
   }

@@ -248,14 +248,14 @@
     return [p.nama, p.id, p.kartu, p.jabatan, p.lambung, p.magang ? 'MAGANG' : ''].join(' ').toUpperCase().indexOf(q) >= 0 || (!!qr && [p.nama, p.id, p.kartu, p.jabatan, p.lambung].some(function (s) { return rapat(s).indexOf(qr) >= 0; }));
   }
   function kartu(p) {
-    var persen = Math.round(100 * (p.dari - p.nKurang) / (p.dari || 1)), v = p.perusahaan || 'PT.WHL';
+    var persen = Math.round(100 * (p.dari - p.nKurang) / (p.dari || 1)), v = p.perusahaan || 'PT.WHL', gsp = p.jenis === 'DRIVER' && !!p.kartu && !p.tanpaKartu && !p.nonaktif; /* profil-site-driver-19des */
     return '<div class="kbOrg' + (p.nonaktif ? ' kbNonB' : '') + '">' + W.kartu({
       attr: 'data-l="orang:' + esc(p.id) + '"', nama: p.nama, src: p.mini,
       ket: p.id + (p.lambung ? ' · ' + p.lambung : '') + ' · ' + p.jabatan + (p.jenis !== 'DRIVER' && p.divisi && kunci(p.divisi) !== kunci(p.jabatan) ? ' · ' + p.divisi : '') + (v !== 'PT.WHL' ? ' · ' + kvdNamaPt(v) : '') + (p.tanpaKartu ? ' · ' + (p.perusahaan && p.perusahaan !== 'PT.WHL' ? 'vendor' : 'tanpa kartu GASPOL aktif') : '') /* kimper-app-cek-3des */,
       lencana: p.nonaktif ? [p.resign ? 'RESIGN' : 'NONAKTIF', 'abu'] : p.nKurang ? ['Kurang ' + p.nKurang, ''] : ['Lengkap', 'hijau'],
-      isiHtml: (p.baru || p.magang ? '<span class="kbTags">' + (p.baru ? W.lencana('BARU', 'merah') : '') + (p.magang ? W.lencana('MAGANG', 'biru') : '') + '</span>' : '') /* status-magang-13des */
+      isiHtml: (p.baru || p.magang || gsp ? '<span class="kbTags">' + (p.baru ? W.lencana('BARU', 'merah') : '') + (p.magang ? W.lencana('MAGANG', 'biru') : '') + (gsp ? W.lencana('GASPOL ' + p.kartu, 'hijau') + (p.lambung ? '' : W.lencana('Unit belum diisi', '')) : '') + '</span>' : '') /* status-magang-13des */ /* profil-site-driver-19des: tersambung kartu GASPOL */
         + (p.resign ? '<span class="kbKr">Resign ' + (p.keluar ? esc(tglID(p.keluar)) : '· tanggal tidak tercatat') + ' · tab RESIGN</span>' : p.nonaktif ? '<span class="kbKr">Keluar ' + esc(tglID(p.keluar) || '-') + (p.alasanKeluar ? ' · ' + esc(String(p.alasanKeluar).split(' · ')[0]) : '') + '</span>'
-          : p.nKurang ? W.meter({ persen: persen, warna: persen < 50 ? '#d9822b' : '' }) + '<span class="kbKr">Belum ada: <b>' + esc(p.kurang.slice(0, 4).join(', ')) + '</b>' + (p.kurang.length > 4 ? ' dan ' + (p.kurang.length - 4) + ' lagi' : '') + '</span>' : '')
+          : p.nKurang ? W.meter({ persen: persen, warna: persen < 50 ? '#d9822b' : '' }) + '<span class="kbKr">' + (gsp ? 'Data pribadi belum diisi: ' : 'Belum ada: ') + '<b>' /* profil-site-driver-19des */ + esc(p.kurang.slice(0, 4).join(', ')) + '</b>' + (p.kurang.length > 4 ? ' dan ' + (p.kurang.length - 4) + ' lagi' : '') + '</span>' : '')
     }) + '</div>';
   }
   function htmlGrid() {
@@ -768,6 +768,8 @@
     var ok = !I.perluSinkron;
     return '<div class="kbSink ' + (ok ? 'ok' : 'blm') + '"><b>' + (ok ? 'Tersambung GASPOL' : 'BELUM SINKRON') + '</b> · kartu ' + esc(I.idKartu || '-') + (I.lambung ? ' · ' + esc(I.lambung) : '')
       + '<small>' + esc(I.sinkron ? ringkasSinkron(I.sinkron) : I.milikApp ? '' : 'Driver dari GASPOL. Ubah di sini ikut memperbarui kartu GASPOL & DATA KIMPER.') + '</small>'
+      + (ok && I.idKartu ? '<small>Uang jalan di tablet GASPOL ' + esc(tempat()) + ': pindai QR ID card atau ketik nomor kartu ' + esc(I.idKartu) + '.' + (I.lambung ? '' : ' Unit (lambung) di kartu belum diisi: isi lewat Ubah data driver.') + '</small>' : '')
+      + (ok && U.kurang && U.kurang.length ? '<small>Nama, panggilan, unit & NIK WHL sudah dari kartu GASPOL. Yang masih kurang (' + U.kurang.length + ') adalah data pribadi dari KTP / SIM / KK, diisi admin atau HR dari dokumen asli lewat Ubah data driver. Kartu GASPOL tidak menyimpan data itu.</small>' : '') /* profil-site-driver-19des */
       + (I.perluSinkron ? '<button type="button" class="tUtama" data-l="sinkronDriver:' + esc(U.id) + '">Coba sinkron lagi</button>' : '') + '</div>';
   }
   function bukaDriver(sub) {

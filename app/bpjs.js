@@ -54,7 +54,7 @@
     var M = MEMO[k];
     if (M && M.h && M.h.nyala === false) return '';
     var dalam = isi(k, id);
-    if (dalam === null) return '<div class="kartu bpjsK kosong" data-bpjs="' + esc(k) + '"><span class="bpjsIk w3g" style="display:grid;place-items:center">' + ik('perisai') + '</span><div><b>BPJS</b><div class="kecil">Data BPJS belum ada, hubungi admin.</div></div></div>';
+    if (dalam === null) return '<div class="kartu bpjsK kosong" data-bpjs="' + esc(k) + '"><span class="bpjsIk w3g" style="display:grid;place-items:center">' + ik('perisai') + '</span><div><b>BPJS</b><div class="kecil">' + (!id && window.WHL_PROFIL_ASAL ? 'Data BPJS kamu tersimpan di ' + esc(window.WHL_PROFIL_ASAL) + '. Buka site itu lewat Ganti site untuk melihatnya.' : 'Data BPJS belum ada, hubungi admin.') /* profil-site-driver-19des */ + '</div></div></div>';
     return '<div class="kartu bpjsK" data-bpjs="' + esc(k) + '">' + dalam + '</div>';
   }
   function lukisUlang(k) {
