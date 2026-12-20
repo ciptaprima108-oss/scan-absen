@@ -32,6 +32,7 @@
   function lunasMtb(x) { return x.status === 'DIBAYAR' || (x.status === 'DI-ACC' && (!!x.dibayarWaktu || /^(DIBAYAR|LUNAS)$/i.test(String(x.statusBayar || '')))); }
   function warnaNota(x) {
     var w = WARNA[x.status] || ['abu', x.status]; if (!tanpaAf()) return w;
+    if (kasNota(x) && w[0] !== 'merah') return lunasMtb(x) ? ['hijau', 'LUNAS (petty cash)'] : ['biru', 'Diproses otomatis']; /* kas-whl-petty-web-20des */
     if (lunasMtb(x)) return ['hijau', 'SELESAI']; if (x.status === 'MENUNGGU TRANSFER' || (x.status === 'DI-ACC' && /^MENUNGGU/i.test(String(x.statusBayar || '')))) return ['biru', 'ACC - menunggu bukti TF'];
     return w;
   }
@@ -167,16 +168,23 @@
     if (n === 'simpan' && !TA.kirim) simpanAf();
   }
   function afList() { var af = ((OPSI && OPSI.bengkelAf) || []).map(hurufBesar); daftarBengkel().forEach(function (x) { if (x.af && af.indexOf(x.nama) < 0) af.push(x.nama); }); return af; }
-  function daftarLambung() { var A = (OPSI && (OPSI.lambung || OPSI.unit || OPSI.armada)) || [], lihat = {}; return A.map(function (x) { return hurufBesar(typeof x === 'string' ? x : (x.lambung || x.nama)); }).filter(function (x) { if (!x || lihat[x]) return false; lihat[x] = 1; return true; }).filter(function (x) { return !jasaMtb() || lbCps(x); }); }
+  function daftarLambung() { var A = (OPSI && (OPSI.lambung || OPSI.unit || OPSI.armada)) || [], lihat = {}; return A.map(function (x) { return hurufBesar(typeof x === 'string' ? x : (x.lambung || x.nama)); }).filter(function (x) { if (!x || lihat[x]) return false; lihat[x] = 1; return true; }).filter(function (x) { return !jasaMtb() || lbCps(x); }).sort(function (a, b) { return tanpaAf() ? (a === 'KANTOR') - (b === 'KANTOR') : 0; }); }
   /* nota-jasa-cps-kas-whl-19des (Reza: "samap tampilan nota jg di ubah jadi jasa cps dan kas whl"): di MURATARA jenis JASA tampil "Jasa CPS" (nota ada lambung unit CPS),
      KAS tampil "Kas WHL" (tanpa lambung: LV, mess, akomodasi). Nilai yang dikirim tetap JASA / KAS; blok sheet Rekap Bayung ditentukan dari ada/tidaknya lambung.
      Kas WHL: lambung disembunyikan + dikosongkan. Jasa CPS: lambung wajib, KANTOR dibuang, hanya unit perusahaan persis CPS kalau server membawa per di lambungInfo. SERVO tidak berubah. */
   function labelJenis(j) { var k = String(j || '').toUpperCase() === 'KAS'; return tanpaAf() ? (k ? 'Kas WHL' : 'Jasa CPS') : (k ? 'Kas' : 'Jasa'); }
   function kasMtb() { return tanpaAf() && F && F.jenisNota === 'KAS'; }
   function jasaMtb() { return tanpaAf() && F && F.jenisNota !== 'KAS'; }
-  function lbCps(l) { l = hurufBesar(l); if (!l || l === 'KANTOR') return false; var LI = OPSI && Array.isArray(OPSI.lambungInfo) ? OPSI.lambungInfo : [], adaPer = LI.some(function (x) { return x && (x.per != null || x.perusahaan != null) && x.perAda !== false; }); /* perAda false = DATA UNIT DO gagal dibaca -> tidak disaring */ if (!adaPer) return true;
-    return LI.some(function (x) { return x && hurufBesar(x.lambung) === l && String(x.per != null ? x.per : x.perusahaan).trim().toUpperCase() === 'CPS'; }); }
+  /* kelompok-cps-20des: Jasa CPS = unit kelompok CPS (CPS, F-CPS, BTJ; daftar di konfig / server) + KANTOR paling bawah. Nomor tampil 4 digit (WHL 0537), nilai dikirim tetap format server (WHL 537). */
+  function kelompokCps(per) { var D = OPSI && Array.isArray(OPSI.kelompokCps) ? OPSI.kelompokCps : null; return window.WHL_KELOMPOK_CPS ? window.WHL_KELOMPOK_CPS(per, D) : String(per == null ? '' : per).trim().toUpperCase() === 'CPS'; }
+  function tampilLb(l) { l = String(l == null ? '' : l); return tanpaAf() ? l.replace(/^(WHL)\s*-?\s*(\d{1,3})$/i, function (m, a, n) { return a.toUpperCase() + ' ' + ('000' + n).slice(-4); }) : l; }
+  function lbCps(l) { l = hurufBesar(l); if (!l) return false; if (l === 'KANTOR') return true; var LI = OPSI && Array.isArray(OPSI.lambungInfo) ? OPSI.lambungInfo : [], adaPer = LI.some(function (x) { return x && (x.per != null || x.perusahaan != null) && x.perAda !== false; }); /* perAda false = DATA UNIT DO gagal dibaca -> tidak disaring */ if (!adaPer) return true;
+    return LI.some(function (x) { return x && hurufBesar(x.lambung) === l && kelompokCps(x.per != null ? x.per : x.perusahaan); }); }
   function jenisDari(x) { var j = String((x && (x.jenisNota || x.jenis)) || '').toUpperCase(); if (j === 'JASA' || j === 'KAS') return j; return String((x && x.lambung) || '').trim() ? 'JASA' : 'KAS'; }
+  /* kas-whl-petty-web-20des (Reza: Kas WHL = petty cash tunai, tanpa ACC SERVO, tanpa rekening, ada deposit, saldo sisa tampil; deposit "admin sajaa"):
+     nota Kas WHL dikenali dari lambung kosong / kode "NOTA KAS"; rekening tidak ditampilkan & tidak dikirim. SERVO tidak berubah. */
+  function kasNota(x) { return tanpaAf() && !!x && (jenisDari(x) === 'KAS' || /^NOTA KAS/i.test(String(x.kode || ''))); }
+  function tanpaRek(d) { if (kasMtb() && d) { d.rekening = ''; d.rekBank = ''; d.rekNo = ''; d.rekNama = ''; } return d; }
   function kosongkanLb() { (F.unitR || []).forEach(function (u) { u.lambung = ''; }); F.lambung = ''; F.unit = ''; (F.baris || []).forEach(function (b) { b.lambung = ''; b.unit = ''; }); if (F.lbBaru) F.lbBaru = {}; }
   /* v3.24 (Reza 10.51): PEMILIH SENDIRI (lembar penuh + kotak cari) untuk Bengkel / Lambung / Bank / Kategori; "➕ Tambah baru…" untuk bengkel & lambung */
   function tombolPilih(id, kunci, nilai, ph) { return '<button type="button" class="w3-isian ntPilih" id="' + id + '" data-pilih="' + esc(kunci) + '"><span class="' + (nilai ? 'v' : 'ph') + '">' + esc(nilai || ph) + '</span>' + W.ikon('bawah') + '</button>'; }
@@ -184,7 +192,7 @@
     var D = daftarLambung(), v = hurufBesar(nilai), baru = !D.length || (F.lbBaru && F.lbBaru[key]) || (v && D.indexOf(v) < 0);
     if (baru) return '<label class="w3-label" for="' + id + '">' + judul + '</label><input class="w3-isian kapital" id="' + id + '" data-f="' + key + '" placeholder="Ketik lambung baru, mis. WHL 1012" autocomplete="off" value="' + esc(nilai) + '">'
       + (D.length ? '<button type="button" class="w3-kecilT ntBawahT" data-n="lbDaftar:' + esc(key) + '">Pilih dari daftar (' + D.length + ')</button>' : '');
-    return '<label class="w3-label" for="' + id + '">' + judul + '</label>' + tombolPilih(id, 'lb:' + key, v, 'Pilih (' + D.length + ')');
+    return '<label class="w3-label" for="' + id + '">' + judul + '</label>' + tombolPilih(id, 'lb:' + key, tampilLb(v), 'Pilih (' + D.length + ')');
   }
   var lembarPil = null;
   function tutupPemilih() { if (!lembarPil) return false; var l = lembarPil; lembarPil = null; if (l._vv) window.visualViewport.removeEventListener('resize', l._vv); l.remove(); return true; }
@@ -197,8 +205,8 @@
     var cari = d.querySelector('input'), daf = d.querySelector('.ntLDaftar');
     var gambar = function () {
       var q = String(cari.value || '').toLowerCase().split(/\s+/).filter(Boolean);
-      var D = o.daftar.filter(function (x) { var t = String(x).toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); });
-      daf.innerHTML = D.map(function (x) { return '<button type="button" class="ntLB' + (x === o.nilai ? ' on' : '') + '" data-v="' + esc(x) + '">' + esc(x === 'LAINNYA' && o.lainLabel ? o.lainLabel : x) + (x === o.nilai ? W.ikon('cek') : '') + '</button>'; }).join('')
+      var D = o.daftar.filter(function (x) { var t = (String(x) + (o.tampil ? ' ' + o.tampil(x) : '')).toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); });
+      daf.innerHTML = D.map(function (x) { return '<button type="button" class="ntLB' + (x === o.nilai ? ' on' : '') + '" data-v="' + esc(x) + '">' + esc(x === 'LAINNYA' && o.lainLabel ? o.lainLabel : o.tampil ? o.tampil(x) : x) + (x === o.nilai ? W.ikon('cek') : '') + '</button>'; }).join('')
         + (!D.length ? '<div class="ntLKosong">Tidak ada yang cocok' + (o.baru ? '. Pakai tombol di bawah untuk menambah.' : '.') + '</div>' : '')
         + (o.baru ? '<button type="button" class="ntLB baru" data-baru="1">' + W.ikon('tambah') + esc(String(o.baru).replace(/^➕\s*/, '')) + '</button>' : '')
         + (o.ket ? '<div class="ntLKet">' + esc(o.ket) + '</div>' : '');
@@ -228,7 +236,7 @@
     if (kunci === 'bank') { pemilih({ judul: 'Bank', daftar: bankList().concat(['LAINNYA']), lainLabel: 'Lainnya… (ketik nama bank)', nilai: F.rekBank, baru: '', pilih: function (v) { F.rekBank = v; gambarForm(); if (v === 'LAINNYA') setTimeout(function () { var t = document.getElementById('ntBankLain'); if (t) t.focus(); }, 60); } }); return; }
     if (kunci.indexOf('lb:') === 0) {
       var key = kunci.slice(3);
-      pemilih({ judul: jasaMtb() ? 'Lambung unit CPS' : 'Lambung unit', daftar: daftarLambung(), nilai: hurufBesar(ambilNilai(key)), baru: '➕ Tambah lambung baru…',
+      pemilih({ judul: jasaMtb() ? 'Lambung unit CPS' : 'Lambung unit', daftar: daftarLambung(), nilai: hurufBesar(ambilNilai(key)), baru: '➕ Tambah lambung baru…', tampil: tanpaAf() ? tampilLb : null,
         pilih: function (v) { if (F.lbBaru) delete F.lbBaru[key]; setNilai(key, v); if (!/^u\d+:/.test(key)) { var u = unitDari(v); if (u) { var kU = key.replace('lambung', 'unit'), man = key.indexOf(':') > 0 ? F.baris[+key.split(':')[0].slice(1)].unitManual : F.unitManual; if (!man) setNilai(kU, u); } } gambarForm(); },
         tambah: function (q) { F.lbBaru = F.lbBaru || {}; F.lbBaru[key] = true; setNilai(key, q || ''); gambarForm(); } });
     }
@@ -250,6 +258,8 @@
       + '.ntBag{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin:4px 4px 10px!important}.ntBag em{font-style:normal;font-size:13px;background:var(--w3-gr);border-radius:99px;padding:2px 9px}.ntAls{display:block;color:#a35f00;font-weight:700;white-space:normal;margin-top:4px}.ntAls:empty{display:none}html[data-tema="gelap"] .ntAls{color:#ffc36b}.ntAntreT{display:flex;gap:8px;width:100%}.ntAntreT>*{flex:1}.ntAntre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ntAntre .tx{flex:1 1 100%}.ntAntre .w3-lenc{align-self:center;margin-right:auto}'
       + '.ntSegarT:empty{display:none}.ntSegarT{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 0 10px;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--w3-kr);color:var(--w3-rd);box-shadow:var(--w3-timbul)}'
       + '.ntKodeB{display:block;font-size:28px;letter-spacing:-.5px;line-height:1.2;overflow-wrap:anywhere}.ntUnitR{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--w3-gr)}.ntJ + .ntUnitR{border-top:0}.notaLapis .ntStatus{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.ntStatus .w3-lenc{white-space:normal;font-size:13px;line-height:1.35;border-radius:14px;padding:7px 12px}'
+      + '.ntKas{position:relative}.ntKas .ntKasA{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.ntKas .ntKasA b{font-size:24px;font-weight:800;letter-spacing:-.02em}.ntKas .ntKasA b.min{color:#d93636}.ntKasR{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.ntKasR span{display:block;border-radius:12px;padding:6px 8px;background:rgba(127,127,127,.13);font-size:12px;line-height:1.3;overflow-wrap:anywhere}.ntKasR span b{display:block;font-size:13px}.ntKasT{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}'
+      + '.ntDpI{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--w3-tp,rgba(127,127,127,.18))}.ntDpI:first-of-type{border-top:0}.ntDpI .tx{min-width:0;flex:1}.ntDpI .tx b{display:block;overflow-wrap:anywhere}.ntDpI .tx small{display:block;opacity:.75;overflow-wrap:anywhere}.ntDpI.batal .tx{opacity:.55;text-decoration:line-through}.ntDpI .kn{text-align:right;flex:none;display:flex;flex-direction:column;gap:6px;align-items:flex-end}'
       + '.ntTengah{text-align:center}.ntTengah .w3-lenc{display:inline-block;margin-top:6px}.ntBtf .w3-pesan{margin-top:6px}.ntBtfI{margin:10px 0}.ntBtfI>b{display:block;font-size:14px;margin-bottom:6px;overflow-wrap:anywhere}.ntBtfZ{height:56vh;border-radius:16px;overflow:hidden;background:#000}.ntBtfZ img{display:block;width:100%;height:100%;object-fit:contain}.ntBtfP{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}.ntLihat img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:18px;background:#0a1428}.rtAlasan{text-transform:uppercase}.rtAlasan::placeholder{text-transform:none}.ntSuk{position:relative;max-width:330px;text-align:center;font-size:14px;line-height:1.45;margin-top:14px!important}.w3-kertas .ntKecil{color:#516079}.ntSela{height:14px}.notaLapis .notaProg{height:20px;margin-top:6px}.notaLapis .notaProg em{font-size:12px;line-height:20px}'
       + '.ntLembar{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:10002;background:var(--w3-bg);color:var(--w3-tk);display:flex;flex-direction:column}'
       + '.ntLKp{position:relative;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;color:#fff;background:radial-gradient(120% 130% at 92% 0,var(--w3-c) 0,rgba(0,0,0,0) 55%),linear-gradient(160deg,var(--w3-a),var(--w3-b))}.ntLKp b{flex:1;font-size:19px;font-weight:800;min-width:0}.ntLKp button{min-height:44px;padding:0 18px!important;border-radius:99px;font-weight:800;font-size:14px;color:#fff!important;background:rgba(0,12,40,.3)!important;box-shadow:0 1px 0 rgba(255,255,255,.35) inset}'
@@ -429,11 +439,11 @@
   }
   /* v3.43 (audit 20 Nov #4): HP dipakai bergantian -> daftar "Ajuan saya" akun lain tidak boleh terbawa */
   function cekAkun() { var a = akun(); if (LIST_AKUN !== a) { LIST = null; LIST_AKUN = a; } }
-  function lupakan() { LIST = null; LIST_AKUN = ''; OPSI = null; OPSI_T = 0; F = null; AKHIR = { A: [], galat: '' }; mengirim = false; tutupPemilih(); tutupRetur(); if (window.WHL_NOTA_EDIT) window.WHL_NOTA_EDIT.tutup(); tutup(); Simpan.taruh('whlNotaOpsi', null); }
+  function lupakan() { LIST = null; LIST_AKUN = ''; OPSI = null; OPSI_T = 0; F = null; AKHIR = { A: [], galat: '' }; mengirim = false; tutupPemilih(); tutupRetur(); tutupDeposit(); KS = { data: null, muat: false, galat: '', t: 0 }; if (window.WHL_NOTA_EDIT) window.WHL_NOTA_EDIT.tutup(); tutup(); Simpan.taruh('whlNotaOpsi', null); }
   var daftarUrut = 0;
   function pitaSegar() { var el = lapisEl && lapisEl.querySelector('.ntSegarT'); if (el) el.innerHTML = '<span class="putar"></span><span>Menyegarkan dari server</span>'; }
   function daftar() {
-    tab = 'daftar';
+    tab = 'daftar'; if (tanpaAf()) muatSaldoKas(); /* kas-whl-petty-web-20des */
     cekAkun(); var ak = LIST_AKUN, urutD = ++daftarUrut, beres = false; /* v3.43: jawaban untuk akun lain (permintaan lama) dibuang */
     if (!SUK) { if (LIST) { gambarDaftar(AKHIR.A, ''); pitaSegar(); } else layarTunggu('daftar'); }
     /* percepat-app-16nov A3: daftar terakhir (memori / HP) tampil langsung, lalu diganti hasil server */
@@ -461,6 +471,7 @@
   function berkode(x) { return !!x.kode && /^(DI-ACC|MENUNGGU TRANSFER|DIBAYAR)$/.test(x.status); }
   function tahapNota(x) {
     if (x.status === 'DITOLAK' || x.status === 'DIBATALKAN') return W.tahap(['Diajukan', x.status === 'DITOLAK' ? 'Ditolak' : 'Dibatalkan'], 1, { gagal: true });
+    if (kasNota(x)) return W.tahap(['Diajukan', 'Lunas'], lunasMtb(x) ? 2 : 1); /* kas-whl-petty-web-20des */
     if (x.masukKe === LANGSUNG || x.status === 'MENUNGGU TRANSFER') return W.tahap(['Diajukan', 'Transfer admin', 'Lunas'], x.status === 'DIBAYAR' ? 3 : 1);
     if (x.status === 'DIBAYAR') return W.tahap(['Diajukan', 'ACC admin', 'Lunas'], 3);
     return WARNA[x.status] ? W.tahap(['Diajukan', 'ACC admin'], x.status === 'DI-ACC' ? 2 : 1) : '';
@@ -470,7 +481,7 @@
     AKHIR = { A: A, galat: galat }; if (SUK) return; if (RINCI && gambarRinci(dari)) return; RINCI = null;
     var L = kelompok(LIST || []), N = { tunggu: 0, acc: 0, lunas: 0, tolak: 0, lain: 0 }, rpT = 0; L.forEach(function (G) { var g = golongan(G[0]); N[g]++; if (g === 'tunggu') rpT += jmlG(G); });
     if (SARING && !N[SARING] && !(tanpaAf() && (SARING === 'jasa' || SARING === 'kas'))) SARING = '';
-    var h = '<div class="ntSegarT"></div>';
+    var h = '<div class="ntSegarT"></div>' + (tanpaAf() ? kartuKas(true) : ''); /* kas-whl-petty-web-20des */
     if (galat) h += W.pesan('awas', 'Daftar belum segar', esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : ''), '<button type="button" class="w3-kecilT ntBawahT" data-n="tab:daftar">' + W.ikon('segar') + 'Coba lagi</button>');
     if (A.length) h += '<h2 class="ntBag">Belum terkirim <em>' + A.length + '</em></h2>' + A.map(function (x, i) {
       var nv = jumlahVideo(x);
@@ -485,7 +496,7 @@
       h += W.chip([['', 'Semua', L.length], ['tunggu', 'Menunggu', N.tunggu], ['acc', 'Di-ACC', N.acc], ['lunas', 'Lunas', N.lunas], ['tolak', 'Ditolak', N.tolak]].concat(tanpaAf() ? [['jasa', 'Jasa CPS', L.filter(function (G) { return jenisDari(G[0]) === 'JASA'; }).length], ['kas', 'Kas WHL', L.filter(function (G) { return jenisDari(G[0]) === 'KAS'; }).length]] : []).filter(function (c) { return !c[0] || c[2]; }).map(function (c) { return { t: c[1], n: c[2], on: SARING === c[0], attr: 'data-n="saring:' + c[0] + '"' }; }));
       h += '<div class="w3-kisi">' + L.filter(function (G) { return !SARING || (SARING === 'jasa' || SARING === 'kas' ? jenisDari(G[0]) === SARING.toUpperCase() : golongan(G[0]) === SARING); }).map(function (G) {
         var x = G[0], w = warnaNota(x);
-        return W.kartu({ attr: 'data-n="rinci:' + esc(x.id) + '"', nama: x.toko, ket: (tanpaAf() ? labelJenis(jenisDari(x)) + ' · ' : '') + (G.length > 1 ? G.length + ' unit, 1 bukti nota' : [x.lambung, x.unit].filter(Boolean).join(' · ')) + ' · ' + namaMasuk(x.masukKe) + (berkode(x) ? ' · kode ' + x.kode : ''), angkaHtml: W.rupiah(jmlG(G)), lencana: [w[1], WL[w[0]]], isiHtml: tahapNota(x) });
+        return W.kartu({ attr: 'data-n="rinci:' + esc(x.id) + '"', nama: x.toko, ket: (tanpaAf() ? labelJenis(jenisDari(x)) + ' · ' : '') + (G.length > 1 ? G.length + ' unit, 1 bukti nota' : [tampilLb(x.lambung), x.unit].filter(Boolean).join(' · ')) + ' · ' + namaMasuk(x.masukKe) + (berkode(x) ? ' · kode ' + x.kode : ''), angkaHtml: W.rupiah(jmlG(G)), lencana: [w[1], WL[w[0]]], isiHtml: tahapNota(x) });
       }).join('') + '</div>';
     } else if (LIST) h += W.kosong({ gambar: 'notaBengkel', ikon: 'dokumen', judul: 'Belum ada ajuan', ket: 'Nota yang kamu ajukan tampil di sini beserta status dari admin.' });
     lapis('daftar', '<div class="w3-gulir">' + kepala({ judul: 'Nota bengkel', gambar: 'notaBengkel', ikon: 'dokumen', label: 'Menunggu admin', angkaHtml: LIST ? W.rupiah(rpT) : '<b>-</b>', ketHtml: !LIST ? '' : N.tunggu ? N.tunggu + ' nota belum selesai' : 'Tidak ada nota yang menunggu' })
@@ -504,10 +515,10 @@
     lapis('rinci', '<div class="w3-gulir">' + kepala({ judul: 'Rincian nota', kecil: (tanpaAf() ? labelJenis(jenisDari(x)) + ' · ' : '') + namaMasuk(x.masukKe), isiHtml: '<div class="w3-siapa">' + W.foto(x.toko, { besar: 1 }) + '<b>' + esc(x.toko) + '</b><small>' + esc(G.map(function (y) { return y.id; }).join(', ')) + '</small></div>' })
       + '<main class="w3-isi w3-naik"><div class="w3-kotak w3-nominal" data-w3u><small>Total nota</small>' + W.rupiah(tot) + '<div class="ntTengah">' + W.lencana(w[1], WL[w[0]]) + '</div></div>'
       + (x.status === 'DITOLAK' ? W.pesan('salah', 'Ditolak admin', 'Alasan: ' + esc(x.alasan || '-')) : x.status === 'DIBATALKAN' ? W.pesan('salah', 'Dibatalkan', esc(x.alasan || 'Dibatalkan admin')) : '')
-      + (berkode(x) ? '<div class="w3-kotak w3-nominal" data-w3u><small>Kode nota</small><b class="ntKodeB">' + esc(x.kode) + '</b>' + (x.status === 'MENUNGGU TRANSFER' ? '<p class="ntKecil">Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.</p>' : '') + '</div>' : '')
+      + (berkode(x) ? '<div class="w3-kotak w3-nominal" data-w3u><small>Kode nota</small><b class="ntKodeB">' + esc(x.kode) + '</b>' + (kasNota(x) ? '<p class="ntKecil">Tulis kode ini di nota fisik. Kas WHL dibayar tunai dari petty cash, lunas otomatis.</p>' : x.status === 'MENUNGGU TRANSFER' ? '<p class="ntKecil">Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.</p>' : '') + '</div>' : '')
       + '<div class="w3-kotak" data-w3u>' + tahapNota(x) + (wkt ? '<p class="w3-ket">' + wkt + '</p>' : '') + '</div>'
       + (st ? '<div class="w3-kotak ntStatus" data-w3u>' + st + '</div>' : '')
-      + '<div class="w3-kotak" data-w3u><b class="ntJ">' + (G.length > 1 ? G.length + ' unit, 1 bukti nota' : 'Unit dan pekerjaan') + '</b>' + G.map(function (y) { return '<div class="ntUnitR"><span class="tx"><b>' + esc([y.lambung || '-', y.unit].filter(Boolean).join(' · ')) + '</b><small>' + esc(y.uraian || 'Tanpa uraian') + '</small></span>' + W.rupiah(y.total) + '</div>'; }).join('') + (vid ? '<p class="w3-ket">' + vid + ' video perbaikan terlampir</p>' : '') + '</div>'
+      + '<div class="w3-kotak" data-w3u><b class="ntJ">' + (G.length > 1 ? G.length + ' unit, 1 bukti nota' : 'Unit dan pekerjaan') + '</b>' + G.map(function (y) { return '<div class="ntUnitR"><span class="tx"><b>' + esc([tampilLb(y.lambung) || '-', y.unit].filter(Boolean).join(' · ')) + '</b><small>' + esc(y.uraian || 'Tanpa uraian') + '</small></span>' + W.rupiah(y.total) + '</div>'; }).join('') + (vid ? '<p class="w3-ket">' + vid + ' video perbaikan terlampir</p>' : '') + '</div>'
       + '</main></div>' + (T.length ? W.bawah(T) : ''), dari);
     return true;
   }
@@ -516,7 +527,7 @@
      pusatNotaBukti(token, idAjuan) (Dodi-1) -> {ok, ada, kode, statusBayar, tglBayar, dibayarWaktu, bukti:[{ke, nama, mime, dataUrl, pesan}], lebih, pesan}.
      Diambil saat tombol diketuk. Bukti TF bisa memuat nomor rekening: dataUrl TIDAK disimpan (HP / cache / log), hanya di lembar, dibuang saat ditutup. */
   var BTF = 0;
-  function buktiBoleh(x) { return tanpaAf() && !!x && (/^(SELESAI|DIBAYAR|LUNAS|DI-ACC)$/i.test(String(x.status || '')) || lunasMtb(x)); }
+  function buktiBoleh(x) { return tanpaAf() && !!x && !kasNota(x) && (/^(SELESAI|DIBAYAR|LUNAS|DI-ACC)$/i.test(String(x.status || '')) || lunasMtb(x)); }
   function bukaBuktiTf(id) {
     var S = sesi(); if (LB) LB.tutup(); var g = ++BTF, isi = null;
     LB = W.lembar('<h3>Bukti transfer</h3><div class="ntBtf" aria-live="polite">' + W.memuat(1) + '</div><div class="w3-duaB"><button type="button" class="w3-kedua" data-lb="tutup">Tutup</button></div>',
@@ -629,6 +640,124 @@
     if (n === 'tutup') { if (LB) { LB.tutup(); return; } tutupRetur(); } else if (n === 'lihat') { bacaIsianRetur(); lihatGambar(RT.foto, 'Foto bukti retur'); } else if (n === 'hapusFoto') { bacaIsianRetur(); RT.foto = ''; gambarRetur(); } else if (n === 'kirim' && !RT.kirim) kirimRetur();
   }
 
+  /* ---------- kas-whl-petty-web-20des: Sisa Kas WHL + deposit (admin saja) ----------
+     pusatKasWhlSaldo(token) dibaca siapa saja yang boleh input nota; tombol Deposit hanya kalau server bilang bisaDeposit.
+     Foto deposit hanya di memori layar (tidak disimpan di HP / cache / log). */
+  var KS = { data: null, muat: false, galat: '', t: 0 }, ksUrut = 0;
+  function muatSaldoKas(paksa) {
+    var S = sesi(); if (!tanpaAf() || !S || !S.tokenPusat) return;
+    if (KS.muat || (!paksa && KS.data && Date.now() - KS.t < 60000)) return;
+    KS.muat = true; KS.galat = ''; var u = ++ksUrut, ak = akun(); segarKas();
+    API.Pusat.panggil('pusatKasWhlSaldo', [S.tokenPusat], 30000).then(function (r) {
+      if (u !== ksUrut || ak !== akun()) return; KS.muat = false;
+      if (r && r.ok) { KS.data = r; KS.t = Date.now(); } else KS.galat = (r && r.login === false) ? 'Sesi habis, masuk lagi.' : ((r && (r.pesan || r.error)) || 'Sisa kas belum bisa dibaca.');
+      segarKas();
+    }, function (e) { if (u !== ksUrut) return; KS.muat = false; KS.galat = (e && e.message) || 'Sisa kas belum bisa dibaca.'; segarKas(); });
+  }
+  function segarKas() {
+    if (lapisEl) [].forEach.call(lapisEl.querySelectorAll('[data-kassaldo]'), function (el) { el.outerHTML = kartuKas(el.getAttribute('data-kassaldo') === '1'); });
+    if (dpEl && DP && !DP.kirim) gambarDeposit();
+  }
+  function rpKas(n) { n = Number(n || 0); return (n < 0 ? '- ' : '') + rp(Math.abs(n)); }
+  function tglId(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(t || ''); }
+  function kartuKas(tombol) {
+    if (!tanpaAf()) return '';
+    if (!KS.data && !KS.muat && !KS.galat) setTimeout(function () { muatSaldoKas(); }, 0);
+    var D = KS.data, h = '<div class="w3-kotak ntKas" data-w3u data-kassaldo="' + (tombol ? 1 : 0) + '"><b class="ntJ">Sisa Kas WHL</b>';
+    if (!D) return h + (KS.galat ? '<p class="ntKecil">' + esc(KS.galat) + '</p><div class="ntKasT"><button type="button" class="w3-kecilT" data-n="kasSegar">Coba lagi</button></div>' : W.memuat(1)) + '</div>';
+    var hr = D.hari || {}, bl = D.bulan || {}, sal = Number(D.saldo || 0);
+    h += '<div class="ntKasA"><b class="' + (sal < 0 ? 'min' : '') + '">' + rpKas(sal) + '</b><span class="ntKecil">per ' + esc(tglId(D.perTanggal || D.hariIni)) + (KS.muat ? ' · memperbarui…' : '') + '</span></div>'
+      + (sal < 0 ? '<p class="ntKecil" style="color:#d93636">Kas minus: minta admin menambah deposit.</p>' : '')
+      + '<div class="ntKasR"><span>Deposit hari ini<b>' + rpKas(hr.deposit) + '</b></span><span>Nota kas hari ini<b>' + rpKas(hr.kas) + '</b></span><span>Kasbon hari ini<b>' + rpKas(hr.kasbon) + '</b></span></div>'
+      + '<div class="ntKasR"><span>Deposit bulan ini<b>' + rpKas(bl.deposit) + '</b></span><span>Nota kas bulan ini<b>' + rpKas(bl.kas) + '</b></span><span>Kasbon bulan ini<b>' + rpKas(bl.kasbon) + '</b></span></div>';
+    if (tombol) h += '<div class="ntKasT"><button type="button" class="w3-kecilT" data-n="kasSegar">' + W.ikon('segar') + 'Segarkan</button>' + (D.bisaDeposit ? '<button type="button" class="w3-kecilT" data-n="kasDeposit">' + W.ikon('tambah') + 'Deposit kas</button>' : '') + '</div>';
+    return h + '</div>';
+  }
+  var DP = null, dpEl = null;
+  function dpBaru() { var D = KS.data || {}; return { tanggal: D.perTanggal && D.perTanggal <= hariIni() ? D.perTanggal : hariIni(), nominal: 0, ket: '', foto: '', cid: 'd' + idAcak(), kirim: false, pesan: '', yakin: '', batal: '' }; }
+  function tutupDeposit() { if (!dpEl) return false; var d = dpEl; dpEl = null; DP = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  function bukaDeposit() {
+    if (!KS.data || !KS.data.bisaDeposit) { CTX.roti('Deposit Kas WHL khusus admin.'); return; }
+    gayaNota(); tutupDeposit(); DP = dpBaru();
+    dpEl = document.createElement('div'); dpEl.className = 'lapis ksnLapis dpLapis notaLapis w3-layar'; document.body.appendChild(dpEl);
+    requestAnimationFrame(function () { if (dpEl) dpEl.classList.add('tampil'); });
+    dpEl.addEventListener('click', klikDeposit); dpEl.addEventListener('change', ubahDeposit);
+    dpEl.addEventListener('focusout', function (ev) { var e = ev.target; if (!DP) return; if (e.id === 'dpNom') { DP.nominal = angka(e.value); e.value = DP.nominal ? rp(DP.nominal) : ''; } if (e.id === 'dpKet') { DP.ket = e.value.toUpperCase().replace(/\s+/g, ' ').trim(); e.value = DP.ket; } });
+    gambarDeposit(); R.bunyi('sheet'); muatSaldoKas(true);
+  }
+  function batasTgl() { var D = KS.data || {}, hi = hariIni(), mx = D.tglAkhir && D.tglAkhir < hi ? D.tglAkhir : hi; return { min: D.tglAwal || '', max: mx }; }
+  function gambarDeposit() {
+    if (!dpEl || !DP) return; var D = KS.data || {}, L = Array.isArray(D.deposit) ? D.deposit : [], bt = batasTgl();
+    var g = dpEl.querySelector('.w3-gulir'), y = g ? g.scrollTop : 0;
+    dpEl.innerHTML = '<div class="w3-gulir">' + W.kepala({ judul: 'Deposit Kas WHL', kecil: namaSite(), kembali: 'data-d="tutup" data-w3-kembali', label: 'Sisa Kas WHL', angkaHtml: KS.data ? W.rupiah(Number(D.saldo || 0)) : '<b>-</b>', ketHtml: KS.data ? 'per ' + esc(tglId(D.perTanggal || D.hariIni)) + (D.tglAwal ? '<br>Periode ' + esc(tglId(D.tglAwal)) + ' s/d ' + esc(tglId(D.tglAkhir || D.hariIni)) : '') : 'Membaca saldo…', gambar: 'notaBengkel', ikon: 'dokumen' })
+      + '<main class="w3-isi w3-naik">' + kartuKas(false)
+      + '<div class="w3-kotak" data-w3u><b class="ntJ">Tambah deposit</b>'
+      + '<label class="w3-label" for="dpTgl">Tanggal <i class="wajib">wajib</i></label><input class="w3-isian" type="date" id="dpTgl" value="' + esc(DP.tanggal) + '"' + (bt.min ? ' min="' + esc(bt.min) + '"' : '') + ' max="' + esc(bt.max) + '">'
+      + '<label class="w3-label" for="dpNom">Nominal (Rp) <i class="wajib">wajib</i></label><input class="w3-isian notaRp" id="dpNom" inputmode="numeric" placeholder="Rp 0" value="' + (DP.nominal ? rp(DP.nominal) : '') + '">'
+      + '<label class="w3-label" for="dpKet">Keterangan <i class="wajib">wajib</i></label><textarea class="w3-isian bnrTA kapital" id="dpKet" rows="2" maxlength="200" placeholder="Mis. setor kas dari kantor">' + esc(DP.ket) + '</textarea>'
+      + '<div class="w3-label">Foto bukti <span class="ntKecil">(opsional)</span></div>'
+      + (DP.foto ? '<div class="ntFoto"><span><button type="button" class="lht" data-d="lihat" aria-label="Lihat foto"><img src="' + DP.foto + '" alt="Foto bukti deposit"></button><button type="button" class="hps" data-d="hapusFoto" aria-label="Hapus foto">' + W.ikon('silang') + '</button></span></div>'
+        : '<div class="ntFoto kosongF"><label class="ntAmbil notaKamera">' + W.ikon('foto') + 'Kamera<input type="file" accept="image/*" capture="environment" data-dpfoto="1" hidden></label><label class="ntAmbil notaGaleri">' + W.ikon('gambar') + 'Galeri<input type="file" accept="image/*" data-dpfoto="1" hidden></label></div>')
+      + '</div>'
+      + '<div class="w3-kotak" data-w3u><b class="ntJ">Riwayat deposit' + (L.length ? ' <em class="ntKecil">' + L.length + '</em>' : '') + '</b>'
+      + (L.length ? L.map(function (x) {
+        var bat = String(x.status || '').toUpperCase() === 'BATAL', id = String(x.id || '');
+        return '<div class="ntDpI' + (bat ? ' batal' : '') + '"><div class="tx"><b>' + esc(rp(x.nominal)) + ' · ' + esc(tglId(x.tanggal)) + '</b><small>' + esc(x.ket || '-') + '</small><small>' + esc([x.oleh, x.waktu].filter(Boolean).join(' · ')) + (x.adaFoto ? ' · ada foto' : '') + '</small></div><div class="kn">'
+          + (bat ? W.lencana('Batal', 'abu') : W.lencana('Aktif', 'hijau'))
+          + (!bat && x.bisaBatal ? '<button type="button" class="w3-kecilT" data-d="batal:' + esc(id) + '"' + (DP.batal ? ' disabled' : '') + '>' + (DP.batal === id ? 'Membatalkan…' : DP.yakin === id ? 'Yakin batal? Ketuk lagi' : 'Batalkan') + '</button>' : '') + '</div></div>';
+      }).join('') : '<p class="ntKecil">' + (KS.data ? 'Belum ada deposit di periode ini.' : 'Memuat…') + '</p>') + '</div>'
+      + '<p class="w3-ket">Sisa Kas WHL = saldo awal + deposit - nota Kas WHL - kasbon. Deposit yang salah bisa dibatalkan (ketuk 2x).</p></main></div>'
+      + '<div class="w3-dasar ntDasar"><div class="ntPesan" id="dpPesan" role="alert">' + esc(DP.pesan) + '</div><button type="button" class="w3-utama" data-d="kirim"' + (DP.kirim ? ' disabled' : '') + '>' + (DP.kirim ? '<span class="putar"></span><span>Menyimpan...</span>' : '<span>Simpan deposit</span>') + '</button></div>';
+    g = dpEl.querySelector('.w3-gulir'); if (g) g.scrollTop = y; W.paralaks(dpEl);
+  }
+  function bacaDeposit() { if (!dpEl || !DP) return; var t = document.getElementById('dpTgl'), n = document.getElementById('dpNom'), k = document.getElementById('dpKet'); if (t) DP.tanggal = t.value; if (n) DP.nominal = angka(n.value); if (k) DP.ket = k.value.toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function pesanDeposit(t) { if (!DP) return; DP.pesan = t; var p = document.getElementById('dpPesan'); if (p) p.textContent = t; }
+  function ubahDeposit(ev) {
+    var e = ev.target; if (!DP || !e.getAttribute) return;
+    if (e.id === 'dpTgl') { DP.tanggal = e.value; return; }
+    if (!e.getAttribute('data-dpfoto') || !e.files || !e.files[0]) return;
+    var f = e.files[0]; e.value = ''; bacaDeposit();
+    if (f.type && !/^image\//i.test(f.type)) { pesanDeposit('Pilih file foto (JPG / PNG).'); return; } /* dikirim selalu sebagai JPG */
+    pesanDeposit('Menyiapkan foto...');
+    kompresRetur(f).then(function (d) { if (!DP) return; DP.foto = d; DP.pesan = ''; gambarDeposit(); R.getar(); }, function (x) { pesanDeposit(x.message); R.bunyi('gagal'); });
+  }
+  function kirimDeposit() {
+    bacaDeposit(); var bt = batasTgl(), t = String(DP.tanggal || '');
+    var salah = !/^\d{4}-\d{2}-\d{2}$/.test(t) ? 'Isi tanggal deposit.' : t > hariIni() ? 'Tanggal deposit tidak boleh lewat hari ini.' : (bt.min && t < bt.min) ? 'Tanggal di luar periode (mulai ' + tglId(bt.min) + ').' : t > bt.max ? 'Tanggal di luar periode (sampai ' + tglId(bt.max) + ').'
+      : !(DP.nominal > 0) ? 'Isi nominal deposit.' : DP.ket.length < 3 ? 'Isi keterangan (minimal 3 huruf).' : '';
+    if (salah) { pesanDeposit(salah); R.bunyi('gagal'); R.getar('awas'); return; }
+    var S = sesi(); if (!S || !S.tokenPusat) { pesanDeposit('Sesi habis, masuk lagi.'); return; }
+    var aku = DP, isi = { tanggal: t, nominal: DP.nominal, ket: DP.ket, cid: DP.cid }; if (DP.foto) isi.foto = DP.foto;
+    DP.kirim = true; DP.pesan = ''; gambarDeposit();
+    API.Pusat.panggil('pusatKasWhlDeposit', [S.tokenPusat, isi], 90000).then(function (h) {
+      if (DP !== aku) return; DP.kirim = false;
+      if (h && h.ok) {
+        if (KS.data && h.saldo != null) { KS.data.saldo = Number(h.saldo); if (h.perTanggal) KS.data.perTanggal = h.perTanggal; }
+        DP = dpBaru(); R.bunyi('sukses'); R.getar('sukses'); CTX.roti(h.pesan || (h.dobel ? 'Deposit ini sudah tercatat.' : 'Deposit tersimpan.')); gambarDeposit(); muatSaldoKas(true); return;
+      }
+      gambarDeposit(); pesanDeposit(h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Deposit ditolak server.')); R.bunyi('gagal');
+    }, function () { if (DP !== aku) return; DP.kirim = false; gambarDeposit(); pesanDeposit('Koneksi putus. Ketuk Simpan deposit lagi (tidak akan tercatat dobel).'); R.bunyi('gagal'); }); /* cid sama -> server tidak menyimpan dobel */
+  }
+  function batalDeposit(id) {
+    if (!DP || DP.batal) return;
+    if (DP.yakin !== id) { bacaDeposit(); DP.yakin = id; gambarDeposit(); return; } /* klik dua kali, tanpa confirm() */
+    var S = sesi(); if (!S || !S.tokenPusat) { pesanDeposit('Sesi habis, masuk lagi.'); return; }
+    bacaDeposit(); DP.yakin = ''; DP.batal = id; gambarDeposit(); var aku = DP;
+    API.Pusat.panggil('pusatKasWhlBatal', [S.tokenPusat, id], 60000).then(function (h) {
+      if (DP !== aku) return; DP.batal = '';
+      if (h && h.ok) { if (KS.data && h.saldo != null) KS.data.saldo = Number(h.saldo); CTX.roti(h.pesan || 'Deposit dibatalkan.'); R.getar(); gambarDeposit(); muatSaldoKas(true); return; }
+      gambarDeposit(); pesanDeposit(h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Batal ditolak server.')); R.bunyi('gagal');
+    }, function () { if (DP !== aku) return; DP.batal = ''; gambarDeposit(); pesanDeposit('Koneksi putus, coba batalkan lagi.'); R.bunyi('gagal'); });
+  }
+  function klikDeposit(ev) {
+    var b = ev.target.closest('[data-d]'); if (!b || !DP) { if (DP && DP.yakin && !ev.target.closest('[data-d]')) { DP.yakin = ''; gambarDeposit(); } return; } var n = b.getAttribute('data-d');
+    if (n === 'tutup') { if (LB) { LB.tutup(); return; } tutupDeposit(); if (lapisEl && LAYAR === 'daftar') gambarDaftar(AKHIR.A, AKHIR.galat); }
+    else if (n === 'lihat') { bacaDeposit(); lihatGambar(DP.foto, 'Foto bukti deposit'); }
+    else if (n === 'hapusFoto') { bacaDeposit(); DP.foto = ''; gambarDeposit(); }
+    else if (n === 'kirim' && !DP.kirim) kirimDeposit();
+    else if (n.indexOf('batal:') === 0) batalDeposit(n.slice(6));
+  }
+
   /** ajuan dengan grup sama (1 bukti nota beberapa unit) dijadikan 1 kartu; urutan dipertahankan */
   function kelompok(L) { var out = [], idx = {}; L.forEach(function (x) { var k = x.grup ? 'g:' + x.grup : 'i:' + x.id; if (idx[k] == null) { idx[k] = out.length; out.push([]); } out[idx[k]].push(x); }); return out; }
 
@@ -680,12 +809,12 @@
         + rekeningHtml('Rekening <span class="ntKecil">(opsional)</span>')
         + '<div class="w3-label">Hari bayar <i class="wajib">wajib</i></div>' + W.pilihan([opsiP('hariBayar', 'SELASA', 'Selasa'), opsiP('hariBayar', 'JUMAT', 'Jumat')], 2)
         : tokoHtml('Vendor <i class="wajib">wajib</i>', 'semua', 'Ketik nama vendor / toko baru')
-        + rekeningHtml(labelRek('opsional')) /* nota-pengajuan-rekening-17des */
+        + (kasMtb() ? '' : rekeningHtml(labelRek('opsional'))) /* nota-pengajuan-rekening-17des; kas-whl-petty-web-20des: Kas WHL tanpa rekening */
         + '<label class="w3-label" for="ntKep">Keperluan / alasan <i class="wajib">wajib</i></label><textarea class="w3-isian bnrTA" id="ntKep" data-f="keperluan" rows="3" placeholder="Kenapa perlu pengajuan ini">' + esc(F.keperluan) + '</textarea>');
   }
   /** layar form: kepala dengan jumlah berjalan; tombol kirim + pesan salah menempel di bawah (selalu terlihat) */
   function layarForm(judul, total, ket, isi, tombol) {
-    lapis('baru', '<div class="w3-gulir">' + kepala({ judul: judul, label: 'Total', angkaHtml: '<b id="ntSub">' + rp(total) + '</b>', ketHtml: ket, gambar: 'notaBengkel', ikon: 'dokumen' }) + '<main class="w3-isi w3-naik">' + isi + '</main></div>'
+    lapis('baru', '<div class="w3-gulir">' + kepala({ judul: judul, label: 'Total', angkaHtml: '<b id="ntSub">' + rp(total) + '</b>', ketHtml: ket, gambar: 'notaBengkel', ikon: 'dokumen' }) + '<main class="w3-isi w3-naik">' + (kasMtb() ? kartuKas(true) : '') /* kas-whl-petty-web-20des (Reza: saldo "diatasnya itu biar kliatan") */ + isi + '</main></div>'
       + '<div class="w3-dasar ntDasar"><div class="ntPesan" id="ntPesan" role="alert"></div><button type="button" class="w3-utama" data-n="kirim"' + (mengirim ? ' disabled' : '') + '>' + (mengirim ? '<span class="putar"></span><span>Mengirim...</span>' : '<span>' + tombol + '</span>') + '</button></div>');
   }
   function lbUnit(idL, idU, fL, fU, vL, vU) {
@@ -696,10 +825,10 @@
   function formLangsung(dl) {
     var lab = (OPSI && OPSI.labelMasuk && OPSI.labelMasuk[LANGSUNG]) || 'Pengajuan langsung (bayar langsung / bengkel luar)', sub = F.unitR.reduce(function (s, u) { return s + Number(u.total || 0); }, 0), mx = maksUnit(), kas = F.jenisNota === 'KAS';
     layarForm('Ajukan nota', sub, F.unitR.length + ' unit · 1 bukti nota', jenisMasuk()
-      + kotak('Nota dari mana', '<div class="ntKecil">' + esc(lab) + '. Kode nota langsung dibuat server saat dikirim; admin tinggal transfer + unggah bukti.</div>' + jenisNota()
+      + kotak('Nota dari mana', '<div class="ntKecil">' + esc(lab) + (kasMtb() ? '. Kas WHL dibayar tunai dari petty cash: kode nota dibuat server, lunas otomatis tanpa transfer.' : '. Kode nota langsung dibuat server saat dikirim; admin tinggal transfer + unggah bukti.') + '</div>' + jenisNota()
       + '<label class="w3-label" for="ntTgl">Tanggal nota</label><input class="w3-isian" type="date" id="ntTgl" data-f="tglNota" value="' + esc(F.tglNota) + '">'
       + tokoHtml('Bengkel / toko <i class="wajib">wajib</i>', 'langsung', 'Ketik nama bengkel / toko baru')
-      + rekeningHtml(labelRek('opsional, untuk admin transfer'))
+      + (kasMtb() ? '' : rekeningHtml(labelRek('opsional, untuk admin transfer')))
       + kategoriHtml()) + dl
       + F.unitR.map(function (u, i) {
         return kotak('', '<div class="ntJB"><b class="ntJ">' + (kasMtb() ? 'Rincian' : 'Unit ' + (i + 1)) + '</b>' + (F.unitR.length > 1 ? '<button type="button" class="w3-kecilT" data-n="hapusUnit:' + i + '">Hapus</button>' : '') + '</div>'
@@ -808,6 +937,7 @@
   }
   function sama(a, b2) { var n = function (t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }; return n(a) && n(a) === n(b2); }
   function periksaRek() {
+    if (kasMtb()) return ''; /* kas-whl-petty-web-20des */
     var no = String(F.rekNo || '').replace(/\D/g, ''), bank = F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank, nm = hurufBesar(F.rekNama);
     if (!no && !bank && !nm) return rekWajib() && !String(F.rekening || '').trim() ? 'Rekening tujuan wajib diisi (bank, nomor, atas nama).' : '';
     if (!bank) return 'Rekening: pilih bank.'; if (!no) return 'Rekening: isi nomor rekening.'; if (no.length < 6) return 'Nomor rekening terlalu pendek.'; if (!nm) return 'Rekening: isi atas nama.';
@@ -846,7 +976,7 @@
     return periksaNota(F, b, '');
   }
   function vidRingkas(L) { return (L || []).map(function (v) { return { vid: v.vid, nama: v.nama, mime: v.mime, ukuran: v.ukuran }; }); }
-  function paketBersama(b) { var rk = b || F.masukKe === AJU; /* nota-pengajuan-rekening-17des */ return { masukKe: F.masukKe, jenisNota: F.jenisNota, toko: F.toko.trim(), rekening: rk ? rekeningGabung() : '', rekBank: rk ? (F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank) : '', rekNo: rk ? String(F.rekNo || '').replace(/\D/g, '') : '', rekNama: rk ? hurufBesar(F.rekNama) : '', hariBayar: b ? F.hariBayar : '', keperluan: b ? '' : F.keperluan.trim(), wa: F.wa.slice(), ba: b ? [] : F.ba.slice() }; }
+  function paketBersama(b) { var rk = (b || F.masukKe === AJU) && !kasMtb(); /* nota-pengajuan-rekening-17des; kas-whl-petty-web-20des */ return { masukKe: F.masukKe, jenisNota: F.jenisNota, toko: F.toko.trim(), rekening: rk ? rekeningGabung() : '', rekBank: rk ? (F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank) : '', rekNo: rk ? String(F.rekNo || '').replace(/\D/g, '') : '', rekNama: rk ? hurufBesar(F.rekNama) : '', hariBayar: b ? F.hariBayar : '', keperluan: b ? '' : F.keperluan.trim(), wa: F.wa.slice(), ba: b ? [] : F.ba.slice() }; }
   /** -> daftar item antrean (1 untuk "1 nota"; banyak dipecah per kelompok <= ±6 MB foto) */
   function buatItem() {
     var b = F.masukKe === BENGKEL, cid = 'c' + idAcak();
@@ -854,6 +984,7 @@
       var dl2 = { masukKe: LANGSUNG, jenisNota: F.jenisNota, tglNota: F.tglNota, toko: namaResmi(F.toko), rekening: rekeningGabung(), rekBank: F.rekBank === 'LAINNYA' ? hurufBesar(F.rekBankLain) : F.rekBank, rekNo: String(F.rekNo || '').replace(/\D/g, ''), rekNama: hurufBesar(F.rekNama), kategori: String(F.kategori || '').trim().toUpperCase(), keperluan: F.keperluan.trim(),
         unitRinci: F.unitR.map(function (u) { return { lambung: String(u.lambung || '').trim().toUpperCase(), uraian: String(u.uraian || '').toUpperCase().replace(/\s+/g, ' ').trim(), total: Number(u.total) }; }),
         foto: F.foto.slice(), kerja: (F.kerja || []).slice(), wa: [], videoVid: vidRingkas(F.video), cid: cid };
+      tanpaRek(dl2); /* kas-whl-petty-web-20des */
       return [{ cid: cid, jenis: 'satu', waktu: Date.now(), d: dl2 }];
     }
     if (mode !== 'banyak') {
@@ -890,8 +1021,11 @@
       var ok = hasil.filter(function (x) { return x.h.ok; }), tolak2 = hasil.filter(function (x) { return x.h.ditolak; }), tunda = hasil.filter(function (x) { return x.h.tunda; });
       var ids = [].concat.apply([], ok.map(function (x) { return [].concat(x.h.id); }));
       var kodeL = ok.length && ok[0].it.d.masukKe === LANGSUNG ? ok[0].h.kode : '';
-      if (!tolak2.length && !tunda.length && items[0].d.masukKe === LANGSUNG) { F = null; sukses({ judul: 'Nota terkirim', nama: items[0].d.toko, ket: 'No. ajuan ' + ids.join(', '), angkaHtml: '<span class="ntKecil">Kode nota</span><b class="ntKodeB">' + esc(kodeL || 'lihat di daftar ajuan') + '</b>', rinci: [['Total', rp(items[0].d.unitRinci.reduce(function (s, u) { return s + u.total; }, 0))], ['Unit', String(items[0].d.unitRinci.length)]], pesan: 'Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.' }); daftar(); return; }
-      if (!tolak2.length && !tunda.length) { F = null; sukses({ judul: ids.length > 1 ? ids.length + ' nota terkirim' : 'Nota terkirim', nama: items[0].d.toko, angkaHtml: W.rupiah(items.reduce(function (s, it) { return s + (it.d.nota || [it.d]).reduce(function (a, n) { return a + Number(n.total || 0); }, 0); }, 0)), rinci: [['No. ajuan', esc(ids.join(', '))]], pesan: 'Menunggu admin memberi kode nota (ACC) atau menolak.' }); daftar(); return; }
+      var kw = tanpaAf() && ok.length && (ok[0].h.kasWhl || String(ok[0].it.d.jenisNota || '').toUpperCase() === 'KAS') ? (ok[0].h.kasWhl || {}) : null; /* kas-whl-petty-web-20des */
+      if (kw) { if (kw.saldo != null && KS.data) KS.data.saldo = Number(kw.saldo); muatSaldoKas(true); }
+      var kwTeks = kw ? (kw.lunas ? 'LUNAS (petty cash).' : 'Sedang diproses otomatis (maks 10 menit).') + (kw.saldo != null ? ' Sisa Kas WHL ' + rp(kw.saldo) + '.' : '') : '';
+      if (!tolak2.length && !tunda.length && items[0].d.masukKe === LANGSUNG) { F = null; sukses({ judul: 'Nota terkirim', nama: items[0].d.toko, ket: 'No. ajuan ' + ids.join(', '), angkaHtml: '<span class="ntKecil">Kode nota</span><b class="ntKodeB">' + esc(kodeL || 'lihat di daftar ajuan') + '</b>', rinci: [['Total', rp(items[0].d.unitRinci.reduce(function (s, u) { return s + u.total; }, 0))], kw ? ['Status', kw.lunas ? 'LUNAS (petty cash)' : 'Diproses otomatis'] : ['Unit', String(items[0].d.unitRinci.length)]], pesan: kw ? 'Tulis kode ini di nota fisik. ' + kwTeks : 'Tulis kode ini di nota fisik. Admin mentransfer lalu mengunggah bukti.' }); daftar(); return; }
+      if (!tolak2.length && !tunda.length) { F = null; sukses({ judul: ids.length > 1 ? ids.length + ' nota terkirim' : 'Nota terkirim', nama: items[0].d.toko, angkaHtml: W.rupiah(items.reduce(function (s, it) { return s + (it.d.nota || [it.d]).reduce(function (a, n) { return a + Number(n.total || 0); }, 0); }, 0)), rinci: [['No. ajuan', esc(ids.join(', '))]], pesan: kw ? kwTeks : 'Menunggu admin memberi kode nota (ACC) atau menolak.' }); daftar(); return; }
       if (tolak2.length && !ok.length && !tunda.length && items.length === 1) { hapusAntre(items[0].cid); gambarForm(); var q = document.getElementById('ntPesan'); if (q) q.textContent = 'Server menolak: ' + tolak2[0].h.pesan; R.bunyi('gagal'); return; }
       CTX.roti((ids.length ? ids.length + ' nota terkirim. ' : '') + (tunda.length ? tunda.length + ' kiriman menunggu sinyal / unggah video (otomatis). ' : '') + (tolak2.length ? tolak2.length + ' kiriman ditolak server, cek "Belum terkirim".' : ''));
       F = null; daftar();
@@ -909,7 +1043,7 @@
       (item.jenis === 'banyak' ? d.nota : [d]).forEach(function (n) { n.video = (n.videoVid || []).map(function (v) { return peta[v.vid]; }); delete n.videoVid; delete n._baris; });
       catat(item, 'Mengirim nota ke server');
       return (item.jenis === 'banyak' ? API.Pusat.notaAjukanBanyak(sesi(), d) : API.Pusat.notaAjukan(sesi(), d)).then(function (h) {
-        if (h && h.ok) { delete ALASAN[item.cid]; return Promise.all(semua.map(function (v) { return vHapus(v.vid).catch(function () { }); })).then(function () { return hapusAntre(item.cid); }).then(function () { return { ok: true, id: h.ids || h.id, kode: h.kode || '', total: h.total }; }); }
+        if (h && h.ok) { delete ALASAN[item.cid]; return Promise.all(semua.map(function (v) { return vHapus(v.vid).catch(function () { }); })).then(function () { return hapusAntre(item.cid); }).then(function () { return { ok: true, id: h.ids || h.id, kode: h.kode || '', total: h.total, kasWhl: h.kasWhl || null }; }); }
         if (h && h.login === false) { catat(item, '', 'sesi habis, masuk lagi (nota tetap tersimpan di HP)'); return { tunda: true }; }
         item.salah = (h && h.pesan) || 'ditolak server'; return ubahAntre(item).then(function () { return { ditolak: true, pesan: item.salah }; });
       }, function (e) { catat(item, '', 'server belum menerima nota (' + ((e && e.message) || 'tidak ada jawaban') + ')'); return { tunda: true }; }); // jaringan: kirim ulang nanti dengan cid yang SAMA -> server tidak menyimpan dobel
@@ -977,6 +1111,7 @@
       return; }
     if (n.indexOf('retur:') === 0) { bukaRetur(n.slice(6)); return; } /* nota-retur-16nov */
     if (n.indexOf('buktiTf:') === 0) { bukaBuktiTf(n.slice(8)); return; } /* nota-bukti-tf-mtb-19des */
+    if (n === 'kasDeposit') { bukaDeposit(); return; } if (n === 'kasSegar') { muatSaldoKas(true); return; } /* kas-whl-petty-web-20des */
     if (n.indexOf('edit:') === 0 && window.WHL_NOTA_EDIT) { window.WHL_NOTA_EDIT.buka(n.slice(5), { ctx: CTX, opsi: OPSI, kompres: kompres, sesudah: function () { if (lapisEl) daftar(); } }); return; } /* nota-edit-ajuan-17nov */
     if (n.indexOf('ulang:') === 0) {
       var id = n.slice(6), xu = (LIST || []).filter(function (y) { return y.id === id; })[0]; if (!xu) return;
@@ -1002,7 +1137,7 @@
     if (RINCI) { RINCI = null; gambarDaftar(AKHIR.A, AKHIR.galat); return; }
     tutup();
   }
-  function kembali() { if (LB) { LB.tutup(); return true; } if (tutupPemilih()) return true; if (tutupRetur()) return true; if (window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.tutup()) return true; /* nota-edit-ajuan-17nov */ if (!lapisEl) return false; mundur(); return true; }
+  function kembali() { if (LB) { LB.tutup(); return true; } if (tutupPemilih()) return true; if (tutupRetur()) return true; if (tutupDeposit()) return true; if (window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.tutup()) return true; /* nota-edit-ajuan-17nov */ if (!lapisEl) return false; mundur(); return true; }
   window.WHL_PEMILIH = { buka: pemilih, tutup: tutupPemilih, gaya: gayaNota };
   window.WHL_NOTA = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, kirimAntrean: kirimAntrean, kembali: kembali, pramuat: pramuat, lupakan: lupakan, /* v3.43 */ /* percepat-app-16nov A5 */ _uji: { form: function (isi, m) { formBaru(isi, m); }, isi: function () { return F; } } };
 })();

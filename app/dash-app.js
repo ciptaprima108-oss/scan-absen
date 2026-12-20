@@ -47,7 +47,7 @@
      Hanya kalau server sudah membawa perusahaan per unit (per / perusahaan); kalau belum ada sama sekali, tidak disaring (daftar tidak dikosongkan). */
   function mtbSite() { var S = window.WHL_SITE, s = null; try { s = S && S.aktif ? S.aktif() : null; } catch (e) { s = null; } return !!(s && s.kode === 'MTB'); }
   function perUnit(u) { return u ? (u.per != null ? u.per : u.perusahaan) : undefined; }
-  function cpsPersis(v) { return String(v == null ? '' : v).trim().toUpperCase() === 'CPS'; }
+  function cpsPersis(v) { return window.WHL_KELOMPOK_CPS ? window.WHL_KELOMPOK_CPS(v) : String(v == null ? '' : v).trim().toUpperCase() === 'CPS'; } /* kelompok-cps-20des: CPS + F-CPS + BTJ (konfig.js KELOMPOK_CPS) */
   function kunciL(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^WHL(?=\d)/, ''); }
   function saringCps(P) {
     if (!P || P.cpsSaring || !Array.isArray(P.units) || !P.units.some(function (u) { return perUnit(u) !== undefined; })) return;
