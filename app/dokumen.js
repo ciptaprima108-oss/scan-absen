@@ -67,7 +67,7 @@
     o.label = !H ? 'Dokumen' : (tab === 'rekap' ? 'Total potongan ' : 'Ajuan ') + bulan(H.periode); o.angkaHtml = !H ? '<b>-</b>' : tab === 'rekap' ? W.rupiah((H.total || {}).potongan) : '<b>' + (H.ajuan || []).length + '</b>';
     if (H && tab === 'rekap') o.ketHtml = ((H.total || {}).orang || 0) + ' driver';
     o.kananHtml = '<button type="button" class="w3-bulat' + (memuat ? ' dkPutar' : '') + '" data-d="segar" aria-label="Muat ulang">' + W.ikon('segar') + '</button>';
-    pasang(lapisEl, 'utama' + tab, 0, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi w3-naik' + (memuat && H ? ' redup' : '') + '">' + isi() + '</main></div>' + (H && tab === 'rekap' ? W.bawah([{ t: 'Excel', jenis: 'kedua', attr: 'data-d="excel"' }, { t: 'CSV', jenis: 'kedua', attr: 'data-d="csv"' }, { t: 'PDF rekap', attr: 'data-d="rekapPdf"' }]) : ''), dari, at);
+    pasang(lapisEl, 'utama' + tab, 0, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi w3-naik' + (memuat && H ? ' redup' : '') + '">' + isi() + '</main></div>' + (H && tab === 'rekap' ? W.bawah([{ t: 'Excel', jenis: 'kedua', attr: 'data-d="excel"' }, { t: 'CSV', jenis: 'kedua', attr: 'data-d="csv"' }, { t: 'PDF rekap', attr: 'data-d="rekapPdf"' }]) : H && tab === 'ajuan' && riwayatMtb() ? W.bawah([{ t: 'Excel riwayat', jenis: 'kedua', attr: 'data-d="exRiwayat"' }, { t: 'PDF bukti kasbon', attr: 'data-d="pdfGabung"', mati: RW.jalan }]) : '') /* kasbon-dokumen-mtb-21des */, dari, at);
   }
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
   function buka(ctx) { CTX = ctx || CTX; if (!boleh()) { roti('Dokumen kasbon khusus admin / pimpinan.'); return; } HAL = ''; lapis(); muat(false); }
@@ -115,7 +115,7 @@
       : [chip('st', 'admin', 'Menunggu admin', fStatus), chip('st', 'pimpinan', 'Menunggu Pak Fanza', fStatus), chip('st', 'setuju', 'Disetujui', fStatus)], [chip('st', 'tolak', 'Ditolak', fStatus)]));
     h += W.chip([chip('jn', 'semua', 'Semua jenis', fJenis), chip('jn', 'kasbon', 'Kasbon', fJenis), chip('jn', 'hp', 'Cicilan HP', fJenis)].concat(H.bolehStaf ? [chip('jn', 'karyawan', 'Karyawan', fJenis)] : []));
     var L = saringAjuan();
-    h += '<div class="dkJ"><span>' + esc(bulan(H.periode)) + '</span><small>' + L.length + (L.length !== A.length ? ' dari ' + A.length : '') + ' ajuan</small></div>';
+    h += '<div class="dkJ"><span>' + esc(bulan(H.periode)) + '</span><small>' + L.length + (L.length !== A.length ? ' dari ' + A.length : '') + ' ajuan</small></div>' + (riwayatMtb() ? kotakRiwayat() : ''); /* kasbon-dokumen-mtb-21des */
     if (!L.length) return h + W.kosong({ gambar: 'dokKasbon', ikon: 'dokumen', judul: A.length ? 'Tidak ada yang cocok' : 'Belum ada ajuan', ket: A.length ? 'Ganti saringan status atau jenis.' : 'di bulan ini' }) + '</div></div>';
     return h + '<div class="w3-kisi">' + L.map(function (a) {
       return W.kartu({ attr: 'data-d="rinci:' + esc(a.id) + '"', nama: a.nama, ket: (a.jenis === 'CICILAN HP' ? 'Cicilan HP · ' + (a.barang || '') : 'Kasbon' + (a.alasan ? ' · ' + a.alasan : '')) + (a.untuk === 'KARYAWAN' ? ' · karyawan' : ''), angkaHtml: W.rupiah(a.nominal), lencana: lenc(a), isiHtml: '<small class="dkKet" style="display:block;margin:4px 0 0">' + esc(a.id) + ' · ' + esc(a.waktu) + (a.lambung ? ' · ' + esc(a.lambung) : '') + '</small>' });
@@ -126,7 +126,7 @@
     (baru ? [pi, ad] : [ad, pi]).forEach(function (x) { if (x[1]) J.push(x); }); if (a.buktiWaktu || a.buktiOleh) J.push(['Ditransfer', a.buktiOleh, a.buktiWaktu]);
     return '<div class="w3-kotak w3-nominal" data-w3u>' + W.lencana(st[0], st[1]) + W.rupiah(a.nominal) + '<p>' + esc(a.nama) + '</p><small>' + esc((a.untuk === 'KARYAWAN' ? 'Karyawan' : 'Driver') + (a.lambung ? ' · ' + a.lambung : '')) + '</small></div>'
       + (a.status === 'DITOLAK' ? W.pesan('salah', 'Ditolak', esc(a.alasanTolak || '-')) : '') + (a.status === 'BATAL' ? W.pesan('salah', 'Dibatalkan' + (a.batalOleh ? ' oleh ' + a.batalOleh : ''), esc(a.batalWaktu || '') + (a.alasanBatal ? '<br>Alasan: ' + esc(a.alasanBatal) : '')) : '')
-      + '<div class="dkGrid">' + kotak(struk((hp ? [['HP', esc(a.barang)], ['Cicilan', esc(a.tenor) + 'x ' + rp(a.perBulan)]].concat(a.mulai ? [['Mulai', esc(bulan(a.mulai))]] : []) : [['Alasan', esc(a.alasan || '-')]]).concat(a.idTercatat ? [['Tercatat', esc(a.idTercatat)]] : [])), 'Isi ajuan')
+      + '<div class="dkGrid">' + kotak(struk((hp ? [['HP', esc(a.barang)], ['Cicilan', esc(a.tenor) + 'x ' + rp(a.perBulan)]].concat(a.mulai ? [['Mulai', esc(bulan(a.mulai))]] : []) : [['Alasan', esc(a.alasan || '-')]]).concat(a.idTercatat ? [['Tercatat', esc(a.idTercatat)]] : []).concat(a.rekSamar ? [['Rekening', esc(samarRek(a.rekSamar))]] : [])), 'Isi ajuan')
       + kotak(W.struk(J.map(function (x) { return [x[0], esc(x[1] || '-') + (x[2] ? '<small style="display:block;font-weight:600;font-size:12.5px;color:var(--w3-rd)">' + esc(x[2]) + '</small>' : '')]; })) + (a.alasanTanpaBukti ? '<p class="dkKet" style="margin:10px 0 0">Tanpa bukti: ' + esc(a.alasanTanpaBukti) + '</p>' : ''), 'Perjalanan ajuan') + '</div>'
       + (ub ? W.baris({ attr: 'data-d="url:' + esc(a.id) + ':bukti"', nama: 'Bukti transfer', ket: 'Ketuk untuk melihat', ikon: 'dokumen', kananHtml: W.ikon('kanan') }) : '') + (uf ? W.baris({ attr: 'data-d="url:' + esc(a.id) + ':foto"', nama: 'Foto driver', ket: 'Ketuk untuk melihat', ikon: 'profil', kananHtml: W.ikon('kanan') }) : '');
   }
@@ -238,6 +238,59 @@
     try { var u8 = new TextEncoder().encode(teksCsv()); simpanBerkas('Rekap Kasbon & Cicilan HP - ' + bulan(H.periode) + '.csv', keB64(u8), 'text/csv'); roti('CSV disiapkan.'); }
     catch (e) { roti('CSV gagal dibuat: ' + e.message); }
   }
+  /* ---------- kasbon-dokumen-mtb-21des: RIWAYAT KASBON MURATARA (Reza: "samakan cak di servo yang bisa di export lewat input DO ... langsung kamu masukin ke Aplikasi")
+   * Hanya kalau server punya pusatKasbonPdfGabung (DASHBOARD MURATARA). Tab Ajuan: PDF bukti kasbon (dokumen A4 SERVO, 1 halaman per kasbon,
+   * + bukti TF + foto driver) dan Excel riwayat (kolom = export kasbon Input DO SERVO), mengikuti saringan bulan / status / jenis di layar.
+   * Berkas langsung disimpan (WHL_EKSPOR.simpan, pola SERVO). Rekening selalu disamarkan. ---------- */
+  var RW = { jalan: false, sisa: [], per: '', siap: null };
+  function riwayatMtb() { var X = API.Pusat; return !!(X && X.punya && X.punya('pusatKasbonPdfGabung')); }
+  function samarRek(s) { return String(s || '').replace(/\d(?=\d{4})/g, '*'); }
+  function stRiwayat(a) { if (a.jenis === 'CICILAN HP') return a.status; if (a.status === 'MENUNGGU ADMIN' && a.accPimpinan) return 'SIAP DITRANSFER'; if (a.status === 'DISETUJUI' && urlAman(a.buktiUrl)) return 'DISETUJUI · DITRANSFER'; return a.status; }
+  function daftarPdf() { return saringAjuan().filter(function (a) { return a.jenis === 'KASBON'; }).map(function (a) { return a.id; }); }
+  function kotakRiwayat() {
+    if (RW.jalan) return W.pesan('awas', 'Menyusun PDF bukti kasbon…', 'Bukti transfer dan foto driver ikut dimasukkan. Bisa 30-90 detik, jangan tutup app.');
+    if (RW.siap) return W.pesan('baik', 'Berkas siap', esc(RW.siap.nama), '<button type="button" class="w3-utama" data-d="simpanUlang" style="margin-top:8px">Simpan / kirim</button>');
+    if (RW.sisa.length && RW.per === H.periode) return W.pesan('awas', 'PDF dipecah', RW.sisa.length + ' kasbon lagi belum masuk berkas (foto banyak).', '<button type="button" class="w3-utama" data-d="pdfLanjut" style="margin-top:8px">PDF bagian berikut</button>');
+    return '<p class="dkKet">Riwayat kasbon: <b>PDF bukti kasbon</b> (1 halaman per kasbon + bukti transfer + foto driver) dan <b>Excel riwayat</b> mengikuti saringan di atas. Rekening disamarkan.</p>';
+  }
+  function simpanLangsung(nama, b64, mime) {
+    var E = window.WHL_EKSPOR;
+    if (!E || !E.simpan) { simpanBerkas(nama, b64, mime); return; }
+    E.simpan(nama, b64, mime).then(function (r) {
+      if (r === 'ketuk') { RW.siap = { nama: nama, b64: b64, mime: mime }; roti('Ketuk "Simpan / kirim" untuk menyimpan berkas.'); if (lapisEl) lapis(); }
+      else if (r !== 'batal') roti('Berkas disimpan: ' + nama);
+    }, function (e) { roti(String((e && e.message) || 'Berkas tidak bisa disimpan.')); });
+  }
+  function pdfGabung(ids) {
+    ids = (ids || []).slice(); if (!ids.length) { roti('Tidak ada kasbon di saringan ini (cicilan HP tidak ikut).'); return; }
+    var kirim = ids.slice(0, 30), antre = ids.slice(30), per = H.periode, S = sesi();
+    RW.jalan = true; RW.per = per; RW.siap = null; lapis(); roti('Menyusun ' + kirim.length + ' dokumen kasbon…');
+    API.Pusat.panggil('pusatKasbonPdfGabung', [S && S.tokenPusat, per, kirim.join(',')], 240000).then(function (h) {
+      RW.jalan = false;
+      if (!h || !h.ok) { roti((h && h.pesan) || 'PDF bukti kasbon belum bisa dibuat.'); if (lapisEl) lapis(); return; }
+      RW.sisa = (h.sisa ? String(h.sisa).split(',') : []).concat(antre);
+      if (lapisEl) lapis(); simpanLangsung(h.nama || 'BUKTI KASBON.pdf', h.b64, 'application/pdf');
+    }, function (e) { RW.jalan = false; roti(String((e && e.message) || 'Gagal membuat PDF.')); if (lapisEl) lapis(); });
+  }
+  function bukuRiwayat() {
+    var L = saringAjuan(), tn = 0;
+    var B = [['Waktu', 'ID', 'Nama', 'NIK', 'Lambung', 'Jenis', 'Nominal', 'Keterangan / HP', 'Pengaju', 'Status', 'ACC admin', 'ACC pimpinan', 'Ditolak', 'Rekening (samar)', 'Bukti transfer', 'Waktu transfer', 'Admin transfer', 'Foto driver']];
+    L.forEach(function (a) {
+      var ub = urlAman(a.buktiUrl), uf = urlAman(a.fotoDriverUrl), hp = a.jenis === 'CICILAN HP';
+      if (a.status !== 'BATAL') tn += Number(a.nominal) || 0;
+      B.push([a.waktu || '', a.id, (a.nama || '') + (a.untuk === 'KARYAWAN' ? ' (karyawan)' : ''), a.nik || '', (a.untuk === 'KARYAWAN' ? a.jabatan : a.lambung) || '', a.jenis || '', Number(a.nominal) || 0,
+        hp ? (a.barang || '') + (a.tenor ? ' · ' + a.tenor + 'x ' + rp(a.perBulan) : '') + (a.mulai ? ' · mulai ' + bulan(a.mulai) : '') : (a.alasan || ''),
+        a.pengaju || '', stRiwayat(a), a.accAdmin ? a.accAdmin + ' ' + (a.accAdminWaktu || '') : '', a.accPimpinan ? a.accPimpinan + ' ' + (a.accPimpinanWaktu || '') : (!hp && !a.perluPimpinan ? 'tidak diperlukan (kasbon kecil)' : ''),
+        a.status === 'DITOLAK' ? (a.ditolakOleh ? a.ditolakOleh + ': ' : '') + (a.alasanTolak || '') : a.status === 'BATAL' ? 'BATAL ' + (a.batalOleh || '') + ': ' + (a.alasanBatal || '') : '',
+        samarRek(a.rekSamar), ub ? { url: ub, teks: 'Lihat bukti transfer' } : '', ub ? a.buktiWaktu || '' : '', ub ? a.buktiOleh || '' : '', uf ? { url: uf, teks: 'Lihat foto driver' } : '']);
+    });
+    B.push(['TOTAL ' + L.length + ' ajuan', '', '', '', '', '', tn, '', '', '', '', '', '', '', '', '', '', '']);
+    return xlsx([['Riwayat kasbon', B]]);
+  }
+  function excelRiwayat() {
+    try { simpanLangsung('Riwayat Kasbon MURATARA - ' + bulan(H.periode) + '.xlsx', keB64(bukuRiwayat()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+    catch (e) { roti('Excel gagal dibuat: ' + e.message); }
+  }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b || !lapisEl || !lapisEl.contains(b)) return; var n = b.getAttribute('data-d');
     if (n === 'kembali') { kembali(); return; }
@@ -260,8 +313,12 @@
     if (n === 'rekapPdf') { ambilPdf(API.Pusat.kasbonRekapPdf(sesi(), H ? H.periode : '')); return; }
     if (n === 'excel') { if (H) excel(); return; }
     if (n === 'csv') { if (H) csv(); return; }
+    if (n === 'exRiwayat') { if (H) excelRiwayat(); return; } /* kasbon-dokumen-mtb-21des */
+    if (n === 'pdfGabung') { if (H && !RW.jalan) pdfGabung(daftarPdf()); return; }
+    if (n === 'pdfLanjut') { if (H && !RW.jalan && RW.sisa.length && RW.per === H.periode) pdfGabung(RW.sisa); return; }
+    if (n === 'simpanUlang') { var sv = RW.siap; RW.siap = null; if (sv) simpanLangsung(sv.nama, sv.b64, sv.mime); lapis(); return; }
   }
   function kembali() { if (window.WHL_KASBON && window.WHL_KASBON.tutupBatal && window.WHL_KASBON.tutupBatal()) return true; if (!lapisEl) return false; if (HAL) { HAL = ''; lapis(); return true; } tutup(); return true; }
   function lupakan() { SIMPAN = {}; H = null; galat = ''; periode = ''; tab = 'ajuan'; fStatus = 'semua'; fJenis = 'semua'; if (lapisEl) tutup(); }
-  window.WHL_DOKKAS = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, _uji: { xlsx: function () { return H ? keB64(bukuExcel()) : ''; }, csv: function () { return H ? teksCsv() : ''; } } };
+  window.WHL_DOKKAS = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, _uji: { xlsx: function () { return H ? keB64(bukuExcel()) : ''; }, csv: function () { return H ? teksCsv() : ''; }, riwayat: function () { return H ? keB64(bukuRiwayat()) : ''; } } }; /* kasbon-dokumen-mtb-21des: + riwayat */
 })();
