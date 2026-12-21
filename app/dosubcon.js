@@ -26,8 +26,8 @@
   var KC = 'whl_dsa_', KC_HARI = 3 * 864e5, KT_MS = 100 * 60000;
   function simpanan(k) { try { return window.localStorage ? JSON.parse(localStorage.getItem(k) || 'null') : null; } catch (e) { return null; } }
   function taruh(k, v) { try { if (window.localStorage) localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* penuh / mode privat */ } }
-  function tokenLama() { try { var x = JSON.parse(sessionStorage.getItem(KC + 'tok_' + SIAPA) || 'null'); return x && x.token && Date.now() - x.t < KT_MS ? x.token : ''; } catch (e) { return ''; } }
-  function tokenTaruh(t) { try { if (t) sessionStorage.setItem(KC + 'tok_' + SIAPA, JSON.stringify({ token: t, t: Date.now() })); else sessionStorage.removeItem(KC + 'tok_' + SIAPA); } catch (e) { /* */ } }
+  function tokenLama() { try { var x = JSON.parse(localStorage.getItem(KC + 'tok_' + SIAPA) || 'null'); /* loading-mtb-21des: dulu sessionStorage */ return x && x.token && Date.now() - x.t < KT_MS ? x.token : ''; } catch (e) { return ''; } }
+  function tokenTaruh(t) { try { if (t) localStorage.setItem(KC + 'tok_' + SIAPA, JSON.stringify({ token: t, t: Date.now() })); else localStorage.removeItem(KC + 'tok_' + SIAPA); } catch (e) { /* */ } }
   function lupaSemua() { try { [localStorage, sessionStorage].forEach(function (st) { for (var i = st.length - 1; i >= 0; i--) { var k = st.key(i); if (k && k.indexOf(KC) === 0) st.removeItem(k); } }); } catch (e) { /* */ } }
   function praMulai(j, d) {
     if (!d || !S) return; var g = GEN, X = S, o = { d: d, st: 'unggah', hasil: null };

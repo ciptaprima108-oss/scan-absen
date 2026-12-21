@@ -685,6 +685,13 @@
     dpEl.addEventListener('focusout', function (ev) { var e = ev.target; if (!DP) return; if (e.id === 'dpNom') { DP.nominal = angka(e.value); e.value = DP.nominal ? rp(DP.nominal) : ''; } if (e.id === 'dpKet') { DP.ket = e.value.toUpperCase().replace(/\s+/g, ' ').trim(); e.value = DP.ket; } });
     gambarDeposit(); R.bunyi('sheet'); muatSaldoKas(true);
   }
+  /* kasjasa-mtb-21des: dibuka dari Kas Jasa (tombol Tambah deposit) -> layar deposit yang sama, saldo dibaca dulu */
+  function bukaDepositLuar(ctx) {
+    CTX = ctx || CTX; var S = sesi(); if (!S || !S.tokenPusat) { CTX.roti('Sesi habis, masuk lagi.'); return; }
+    if (KS.data && Date.now() - KS.t < 60000) { bukaDeposit(); return; }
+    CTX.roti('Membuka deposit Kas WHL…');
+    API.Pusat.panggil('pusatKasWhlSaldo', [S.tokenPusat], 30000).then(function (r) { if (r && r.ok) { KS.data = r; KS.t = Date.now(); bukaDeposit(); } else CTX.roti((r && (r.pesan || r.error)) || 'Sisa kas belum bisa dibaca.'); }, function (e) { CTX.roti((e && e.message) || 'Sisa kas belum bisa dibaca.'); });
+  }
   function batasTgl() { var D = KS.data || {}, hi = hariIni(), mx = D.tglAkhir && D.tglAkhir < hi ? D.tglAkhir : hi; return { min: D.tglAwal || '', max: mx }; }
   function gambarDeposit() {
     if (!dpEl || !DP) return; var D = KS.data || {}, L = Array.isArray(D.deposit) ? D.deposit : [], bt = batasTgl();
@@ -1139,5 +1146,5 @@
   }
   function kembali() { if (LB) { LB.tutup(); return true; } if (tutupPemilih()) return true; if (tutupRetur()) return true; if (tutupDeposit()) return true; if (window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.tutup()) return true; /* nota-edit-ajuan-17nov */ if (!lapisEl) return false; mundur(); return true; }
   window.WHL_PEMILIH = { buka: pemilih, tutup: tutupPemilih, gaya: gayaNota };
-  window.WHL_NOTA = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, kirimAntrean: kirimAntrean, kembali: kembali, pramuat: pramuat, lupakan: lupakan, /* v3.43 */ /* percepat-app-16nov A5 */ _uji: { form: function (isi, m) { formBaru(isi, m); }, isi: function () { return F; } } };
+  window.WHL_NOTA = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, deposit: bukaDepositLuar, /* kasjasa-mtb-21des */ kirimAntrean: kirimAntrean, kembali: kembali, pramuat: pramuat, lupakan: lupakan, /* v3.43 */ /* percepat-app-16nov A5 */ _uji: { form: function (isi, m) { formBaru(isi, m); }, isi: function () { return F; } } };
 })();

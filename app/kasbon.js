@@ -43,6 +43,39 @@
   }
   function bolehDrv() { var A = AK(); return !!(OPSI && OPSI.bolehDriver) && (!A || A.bolehAjuDriver); }
   function bolehDiri() { var A = AK(); return !A || A.bolehAjuDiri; }
+  /* kasbon-rekening-mtb-20des (Reza: "Bro tambahin no rekening dan banknya disini"): KASBON driver di MURATARA wajib Bank + No rekening, untuk admin transfer.
+     Hanya kalau server sudah kenal rekening (OPSI.rekKasbon dari DASHBOARD MTB). Rekening terakhir driver datang dari server SAMAR, dipakai otomatis, bisa diganti.
+     Nomor yang diketik tampil penuh di form (bisa dicek & diganti sebelum kirim); sesudah terkirim hanya tampil samar. SERVO / cicilan HP / karyawan tidak berubah. */
+  var REK_BANK0 = ['BCA', 'BRI', 'MANDIRI', 'BNI', 'BSI'];
+  function rekSiteMtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); }
+  function rekPakai() { return !!(F && OPSI && OPSI.rekKasbon && rekSiteMtb() && F.untuk === DRV && F.jenis === KASBON); }
+  function rekLamaDrv() { var d = driverPilih(); return d && d.rekLama && d.rekLama.samar ? d.rekLama : null; }
+  function rekBankList() { var b = OPSI && OPSI.rekKasbon && Array.isArray(OPSI.rekKasbon.bank) && OPSI.rekKasbon.bank.length ? OPSI.rekKasbon.bank : REK_BANK0; return b.map(function (x) { return String(x).toUpperCase(); }); }
+  function rekBankNama() { return F.rekBank === 'LAINNYA' ? String(F.rekBankLain || '').toUpperCase().replace(/\s+/g, ' ').trim() : String(F.rekBank || ''); }
+  function rekSamar(no) { no = String(no || '').replace(/\D/g, ''); return !no ? '' : no.length > 4 ? new Array(no.length - 3).join('*') + no.slice(-4) : '****'; }
+  function rekBatas() { var o = (OPSI && OPSI.rekKasbon) || {}; return [o.min || 6, o.maks || 20]; }
+  function rekSalah() {
+    if (!rekPakai() || (rekLamaDrv() && !F.rekGanti)) return '';
+    var no = String(F.rekNo || '').replace(/\D/g, ''), bt = rekBatas();
+    if (!rekBankNama()) return F.rekBank === 'LAINNYA' ? 'Tulis nama bank driver.' : 'Pilih bank rekening driver.';
+    if (!no) return 'Isi no rekening driver.';
+    if (no.length < bt[0] || no.length > bt[1]) return 'No rekening ' + bt[0] + ' sampai ' + bt[1] + ' angka. Cek lagi.';
+    return '';
+  }
+  function rekPaket(d) { if (!rekPakai()) return; var L = rekLamaDrv(); if (L && !F.rekGanti) { d.rekLama = true; d.rekTampil = L.bank + ' ' + L.samar; } else { d.rekBank = rekBankNama(); d.rekNo = String(F.rekNo || '').replace(/\D/g, ''); d.rekTampil = d.rekBank + ' ' + rekSamar(d.rekNo); } }
+  function rekKosong() { F.rekBank = ''; F.rekBankLain = ''; F.rekNo = ''; F.rekGanti = false; }
+  function rekHtml() {
+    if (!rekPakai()) return '';
+    var L = rekLamaDrv(), B = rekBankList(), lain = F.rekBank === 'LAINNYA', h = '<label class="lb">Rekening driver (untuk transfer) <i class="wajib">wajib</i></label>';
+    if (L && !F.rekGanti) return h + '<div class="kbInfo kbRekLama" style="margin-top:0"><div class="br"><span>Bank</span><b>' + esc(L.bank) + '</b></div><div class="br"><span>No rekening</span><b>' + esc(L.samar) + '</b></div>'
+      + '<div class="kecil" style="margin-top:4px">Rekening terakhir yang dipakai ' + esc(F.driver) + ', nomor disamarkan. Beda rekening? Ketuk Ganti.</div><button type="button" class="tKecil" data-k="rekGanti" style="margin-top:8px">Ganti rekening</button></div>';
+    return h + '<select class="isian" id="kbRekBank" data-f="rekBank" aria-label="Bank"><option value="">Pilih bank</option>' + B.map(function (b) { return '<option value="' + esc(b) + '"' + (F.rekBank === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('')
+      + '<option value="LAINNYA"' + (lain ? ' selected' : '') + '>Lainnya (ketik nama bank)</option></select>'
+      + (lain ? '<input class="isian kapital" id="kbRekBankLain" data-f="rekBankLain" maxlength="30" autocomplete="off" placeholder="Nama bank" style="margin-top:8px" value="' + esc(F.rekBankLain || '') + '">' : '')
+      + '<label class="lb" for="kbRekNo">No rekening <i class="wajib">wajib</i></label><input class="isian" id="kbRekNo" data-f="rekNo" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="' + rekBatas()[1] + '" placeholder="angka saja" value="' + esc(F.rekNo || '') + '">'
+      + '<div class="kecil" style="margin-top:4px">Cek lagi bank &amp; nomornya sebelum kirim. Sesudah terkirim nomor tampil samar.</div>'
+      + (L ? '<button type="button" class="tKecil" data-k="rekLama" style="margin-top:8px">Pakai rekening terakhir (' + esc(L.bank + ' ' + L.samar) + ')</button>' : '');
+  }
   /** angka gaji driver boleh tampil? (server mengirim null kalau akun tidak punya hak gaji) */
   function angkaGaji(d) { var A = AK(); return !!d && d.sisa != null && !(A && !A.bolehGaji) && !(OPSI && OPSI.bolehGaji === false); }
   function akun() { var S = sesi(); return String((S && (S.idProfil || S.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -87,7 +120,7 @@
     try { window.open(u, '_blank', 'noopener'); } catch (e) { /* */ }
   }
   function labelDriver(d) { return d.driver + ' · ' + (d.lambung ? d.lambung : 'SERAP'); }
-  function setDriver(nama) { simpanIsian(); F.driver = nama; rapikan(); pesanForm = ''; gambarForm(); simpanDraf(); }
+  function setDriver(nama) { simpanIsian(); if (F.driver !== nama) rekKosong(); /* kasbon-rekening-mtb-20des */ F.driver = nama; rapikan(); pesanForm = ''; gambarForm(); simpanDraf(); }
   function bukaPilihDriver() {
     var D = (OPSI && OPSI.drivers) || [], lab = D.map(labelDriver), dp = driverPilih();
     if (!window.WHL_PEMILIH) return;
@@ -295,7 +328,7 @@
   function judulAjuan(x) { return (x.jenis === HP ? '📱 Cicilan HP · ' : '🧾 Kasbon · ') + (x.nama || ''); }
   function rinciAjuan(x) {
     if (x.jenis === HP) return esc(x.barang) + ' · ' + esc(x.tenor) + 'x ' + rp(x.perBulan) + '/bln' + (x.mulai ? ' · mulai ' + esc(bulan(x.mulai)) : '');
-    return esc(x.alasan || '');
+    return esc(x.alasan || '') + (x.rekSamar ? ' · Rek ' + esc(x.rekSamar) : ''); /* kasbon-rekening-mtb-20des */
   }
   function kartuAjuan(x, acc) {
     if (W3() && window.WHL_ADM3D && S3()) return kartuA(x, acc);
@@ -493,7 +526,7 @@
         + '<div class="pil"><label>' + IK('absen') + (F.fotoDriver ? 'Foto ulang (kamera depan)' : 'Kamera depan') + '<input type="file" accept="image/*" capture="user" data-fotodrv="1" hidden></label>'
         + '<label>' + IK('absen') + 'Kamera belakang<input type="file" accept="image/*" capture="environment" data-fotodrv="1" hidden></label>'
         + (F.fotoDriver ? '<button type="button" class="tKecil" data-k="hapusFotoDrv" style="margin:0;min-height:38px">Hapus foto</button>' : '') + '</div></div>'
-        + '<div class="kecil" style="margin-top:4px">Foto wajah ' + esc(namaOrang()) + ' saat mengajukan, jadi lampiran ajuan.</div>';
+        + '<div class="kecil" style="margin-top:4px">Foto wajah ' + esc(namaOrang()) + ' saat mengajukan, jadi lampiran ajuan.</div>' + rekHtml(); /* kasbon-rekening-mtb-20des */
     } else {
       h += '<label class="lb" for="kbBarang">Merk / tipe HP <i class="wajib">wajib</i></label><input class="isian kapital" id="kbBarang" data-f="barang" maxlength="80" placeholder="mis. Samsung A15 128GB" value="' + esc(F.barang) + '">'
         + '<label class="lb" for="kbHarga">Harga HP <i class="wajib">wajib</i></label><input class="isian notaRp" id="kbHarga" data-f="harga" inputmode="numeric" placeholder="Rp 0" value="' + (F.harga ? rp(F.harga) : '') + '">'
@@ -511,7 +544,7 @@
       + '<div class="kecil" style="text-align:center;margin:8px 0 6px">Isian tersimpan otomatis sebagai draf. Kalau sinyal putus, ajuan disimpan di HP dan dikirim otomatis.</div></div>';
     lapis(h);
   }
-  function setNilai(k, v) { if (!F) return; F[k] = (k === 'nominal' || k === 'harga') ? angka(v) : v; }
+  function setNilai(k, v) { if (!F) return; F[k] = (k === 'nominal' || k === 'harga') ? angka(v) : k === 'rekNo' ? String(v == null ? '' : v).replace(/\D/g, '') : v; } /* kasbon-rekening-mtb-20des */
   function simpanIsian() { if (!lapisEl || !F) return; Array.prototype.forEach.call(lapisEl.querySelectorAll('[data-f]'), function (e) { setNilai(e.getAttribute('data-f'), e.value); }); }
   function segarInfo() { var a = document.getElementById('kbInfo'); if (a) a.innerHTML = infoHtml(); var b = document.getElementById('kbRencana'); if (b) b.innerHTML = rencanaHtml(); }
   function ketik(ev) {
@@ -521,12 +554,13 @@
   function lepasFokus(ev) {
     var e = ev.target; if (!F || !e.getAttribute) return; var k = e.getAttribute('data-f'); if (!k) return;
     if (k === 'nominal' || k === 'harga') { var n = angka(e.value); e.value = n ? rp(n) : ''; }
+    if (k === 'rekNo') { e.value = e.value.replace(/\D/g, ''); setNilai(k, e.value); } /* kasbon-rekening-mtb-20des */
     if (e.classList && e.classList.contains('kapital')) { e.value = e.value.toUpperCase().replace(/\s+/g, ' ').trim(); setNilai(k, e.value); }
     simpanDraf();
   }
   function ubah(ev) {
     var e = ev.target; if (!e.getAttribute) return;
-    if (e.getAttribute('data-f')) { setNilai(e.getAttribute('data-f'), e.value); if (e.getAttribute('data-f') === 'driver') { simpanIsian(); gambarForm(); } simpanDraf(); return; }
+    if (e.getAttribute('data-f')) { setNilai(e.getAttribute('data-f'), e.value); if (e.getAttribute('data-f') === 'driver' || e.getAttribute('data-f') === 'rekBank') { simpanIsian(); gambarForm(); if (e.getAttribute('data-f') === 'rekBank' && e.value === 'LAINNYA') { var bl = document.getElementById('kbRekBankLain'); if (bl) bl.focus(); } } simpanDraf(); return; } /* kasbon-rekening-mtb-20des */
     if (e.getAttribute('data-fotodrv') && e.files && e.files[0]) {
       var bk = e.files[0], pd = document.getElementById('kbPesan'); e.value = ''; simpanIsian(); if (pd) pd.textContent = 'Mengolah foto driver...';
       fotoKecil(bk).then(function (d) { F.fotoDriver = d; pesanForm = ''; gambarForm(); simpanDraf(); R.getar && R.getar(); }, function (x) { if (pd) pd.textContent = 'Foto driver gagal: ' + x.message; R.bunyi && R.bunyi('gagal'); });
@@ -540,7 +574,7 @@
   function periksa() {
     simpanIsian(); var A = aturan(), mx = (A.tenorMaks || {})[F.untuk] || 3, d = driverPilih();
     if (F.untuk === DRV && !d) return 'Pilih driver dulu.';
-    if (F.jenis === KASBON) { if (!(F.nominal > 0)) return 'Isi nominal kasbon.'; if (!String(F.alasan || '').trim()) return 'Isi alasan kasbon.'; if (!/^data:image\/jpeg;base64,/.test(String(F.fotoDriver || ''))) return 'Ambil foto driver dulu.'; }
+    if (F.jenis === KASBON) { if (!(F.nominal > 0)) return 'Isi nominal kasbon.'; if (!String(F.alasan || '').trim()) return 'Isi alasan kasbon.'; if (!/^data:image\/jpeg;base64,/.test(String(F.fotoDriver || ''))) return 'Ambil foto driver dulu.'; var rs = rekSalah(); if (rs) return rs; } /* kasbon-rekening-mtb-20des */
     else {
       if (!String(F.barang || '').trim()) return 'Isi merk / tipe HP.';
       if (!(F.harga > 0)) return 'Isi harga HP.';
@@ -553,7 +587,7 @@
   function paket(cid) {
     var d = { cid: cid, untuk: F.untuk, jenis: F.jenis, ttd: F.ttd };
     if (F.untuk === DRV) d.driver = F.driver;
-    if (F.jenis === KASBON) { d.nominal = F.nominal; d.alasan = String(F.alasan || '').trim(); d.fotoDriver = F.fotoDriver; }
+    if (F.jenis === KASBON) { d.nominal = F.nominal; d.alasan = String(F.alasan || '').trim(); d.fotoDriver = F.fotoDriver; rekPaket(d); } /* kasbon-rekening-mtb-20des */
     else { d.barang = String(F.barang || '').toUpperCase().replace(/\s+/g, ' ').trim(); d.harga = F.harga; d.tenor = F.tenor; d.mulai = F.mulai; d.foto = F.foto; }
     return d;
   }
@@ -567,7 +601,7 @@
       mengirim = false;
       if (h.ok) {
         hapusDraf(); F = null; OPSI_T = 0;
-        R.sukses({ judul: 'Ajuan terkirim', sub: (h.perluPimpinan != null ? h.perluPimpinan : perlu.length) ? 'Menunggu ACC pimpinan, lalu admin transfer.' : 'Menunggu admin transfer (Input DO).', rinci: [['No. ajuan', h.id], ['Untuk', d.untuk === KRY ? 'Saya sendiri' : d.driver], [d.jenis === HP ? 'Cicilan HP' : 'Kasbon', rp(d.jenis === HP ? d.harga : d.nominal)]], konfeti: false });
+        R.sukses({ judul: 'Ajuan terkirim', sub: (h.perluPimpinan != null ? h.perluPimpinan : perlu.length) ? 'Menunggu ACC pimpinan, lalu admin transfer.' : 'Menunggu admin transfer (Input DO).', rinci: [['No. ajuan', h.id], ['Untuk', d.untuk === KRY ? 'Saya sendiri' : d.driver], [d.jenis === HP ? 'Cicilan HP' : 'Kasbon', rp(d.jenis === HP ? d.harga : d.nominal)]].concat(d.rekTampil ? [['Rekening', d.rekTampil]] : []), konfeti: false }); /* kasbon-rekening-mtb-20des */
         daftar('daftar'); return;
       }
       if (h.ditolak) { hapusAntre(cid); pesanForm = 'Server menolak: ' + h.pesan; gambarForm(); R.bunyi && R.bunyi('gagal'); R.getar && R.getar('awas'); return; }
@@ -657,6 +691,8 @@
     if (n.indexOf('mulai:') === 0) { simpanIsian(); F.mulai = n.slice(6); gambarForm(); simpanDraf(); return; }
     if (n === 'hapusFoto') { simpanIsian(); F.foto = ''; gambarForm(); simpanDraf(); return; }
     if (n === 'hapusFotoDrv') { simpanIsian(); F.fotoDriver = ''; gambarForm(); simpanDraf(); return; }
+    if (n === 'rekGanti') { simpanIsian(); var RL = rekLamaDrv(); F.rekGanti = true; if (RL && !F.rekBank) { if (rekBankList().indexOf(RL.bank) >= 0) F.rekBank = RL.bank; else { F.rekBank = 'LAINNYA'; F.rekBankLain = RL.bank; } } gambarForm(); simpanDraf(); var rn = document.getElementById('kbRekNo'); if (rn) rn.focus(); return; } /* kasbon-rekening-mtb-20des */
+    if (n === 'rekLama') { simpanIsian(); F.rekGanti = false; gambarForm(); simpanDraf(); return; } /* kasbon-rekening-mtb-20des */
     if (n.indexOf('bukti:') === 0) { var ib = n.slice(6), xb = (LIST || []).concat(PIMP).filter(function (z) { return z.id === ib; })[0]; if (xb && xb.buktiUrl) bukaTautan(xb.buktiUrl); return; }
     if (n === 'ttd') { bukaTtd(); return; }
     if (n === 'pilihDriver') { simpanIsian(); bukaPilihDriver(); return; }
