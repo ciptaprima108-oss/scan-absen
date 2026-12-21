@@ -26,10 +26,11 @@
   function rp(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
   function pendek(n) { n = Number(n) || 0; var a = Math.abs(n), s = n < 0 ? '−' : ''; if (a >= 1e9) return s + (a / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' M'; if (a >= 1e6) return s + (a / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt'; return s + Math.round(a).toLocaleString('id-ID'); }
   function persen(x) { return x == null || !isFinite(x) ? '–' : (x * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%'; }
-  function namaArmada(a) { return a === 'SEMUA' ? 'Semua' : String(a).split(' ').map(function (w, i) { return i === 0 ? w.charAt(0) + w.slice(1).toLowerCase() : w; }).join(' '); }
+  function mtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } /* laba-mtb-20des */
+  function namaArmada(a) { if (/^[A-Z][A-Z\-]{1,5}$/.test(String(a)) && String(a) !== 'SEMUA') return String(a); /* laba-mtb-20des: CPS, F-CPS, BTJ, SLT, DIAS apa adanya */ return a === 'SEMUA' ? 'Semua' : String(a).split(' ').map(function (w, i) { return i === 0 ? w.charAt(0) + w.slice(1).toLowerCase() : w; }).join(' '); }
 
   function serverPunya() { var X = API.Pusat; return !(X.dikenal && X.dikenal()) || X.punya('pusatLabaUnit'); }
-  function boleh(S) { S = S || sesi(); return !!(S && S.user && PERAN.indexOf(S.user.peran) >= 0) && serverPunya(); }
+  function boleh(S) { S = S || sesi(); if (S && S.user && typeof S.user.laba === 'boolean') return S.user.laba && serverPunya(); /* laba-mtb-20des: daftar akses dari server (MURATARA) */ return !!(S && S.user && PERAN.indexOf(S.user.peran) >= 0) && serverPunya(); }
 
   /* ---------- gaya (khusus layar ini, ikut variabel tema app) ---------- */
   function pasangGaya() {
@@ -124,7 +125,7 @@
     h += W.chip(cepat.map(function (c) { return { t: c[1], on: c[0] === 'atur' ? aturBuka : (!aturBuka && P.cepat === c[0]), attr: 'data-l="cepat:' + c[0] + '"' }; }));
     if (aturBuka) h += '<div class="w3-kotak lbuAtur"><div class="lbuDua"><div><label class="w3-label" for="lbuDari">Dari</label><input id="lbuDari" class="w3-isian" type="date" value="' + esc(P.dari) + '"></div>'
       + '<div><label class="w3-label" for="lbuSampai">Sampai</label><input id="lbuSampai" class="w3-isian" type="date" value="' + esc(P.sampai) + '"></div></div><button type="button" class="w3-utama" data-l="terapkan">Tampilkan</button></div>';
-    var arm = (H && H.armadaList) || ['TRINTIN WHL', 'TRINTIN CPS', 'TRINTIN CPS 2', 'TRONTON'];
+    var arm = (H && H.armadaList) || (mtb() ? ['CPS', 'F-CPS', 'BTJ', 'SLT', 'DIAS'] /* laba-mtb-20des */ : ['TRINTIN WHL', 'TRINTIN CPS', 'TRINTIN CPS 2', 'TRONTON']);
     h += W.chip(['SEMUA'].concat(arm).map(function (a) { return { t: namaArmada(a), on: P.armada === a, attr: 'data-l="armada:' + esc(a) + '"' }; }));
     h += '<div class="lbuPer"><b>' + esc(periodeTeks(P.dari, P.sampai)) + '</b>, tanggal bongkar' + (P.armada !== 'SEMUA' ? ', <b>' + esc(namaArmada(P.armada)) + '</b>' : '') + '</div>';
 
@@ -136,8 +137,8 @@
     h += '<div class="lbuStat" data-w3u><div><b>' + num(T.unit) + '</b><small>unit</small></div><div><b>' + num(T.rit) + '</b><small>rit</small></div><div><b>' + esc(pendek(T.ton)) + '</b><small>ton</small></div><div class="' + (T.rugi ? 'lbuMin' : '') + '"><b>' + num(T.rugi) + '</b><small>unit rugi</small></div></div><div class="lbuGrid">';
     if (T.omzet > 0) h += kotak(bagian(T, om), T.bersih < 0 ? 'Susunan biaya' : 'Pembagian pendapatan');
     h += kotak('<div class="w3-struk">' + baris('Pendapatan (omzet)', rp(T.omzet), num(T.ton, 2) + ' ton bongkar × tarif per rute')
-      + baris('Borongan sopir', kurang(T.borongan), 'aktual DO / TRIP')
-      + baris('Subsidi solar', kurang(T.subsidi), num(T.solarL) + ' L standar × Rp ' + num(K.subsidiPerL || 0))
+      + baris('Borongan sopir', kurang(T.borongan), H.mtb ? H.mtb.borTeks : 'aktual DO / TRIP') /* laba-mtb-20des */
+      + (H.mtb && !T.subsidi ? '' : baris('Subsidi solar', kurang(T.subsidi), num(T.solarL) + ' L standar × Rp ' + num(K.subsidiPerL || 0))) /* laba-mtb-20des: MURATARA tanpa subsidi solar */
       + baris('Potongan ' + num((K.potJasa || 0) * 100) + '% ban + sparepart + jasa', kurang(T.potJasa), '')
       + baris('Potongan ' + num((K.potPool || 0) * 100) + '% kas pool', kurang(T.potPool), '')
       + baris('Total biaya', rp(T.biaya), persen(T.biaya / om) + ' dari pendapatan') + jumlah(T.bersih) + '</div>', 'Rincian biaya');
@@ -155,6 +156,7 @@
     }
     h += '</div>';
 
+    h += bulanan(); /* laba-mtb-20des: rekap laba per bulan */
     var U = H.units || [], rugi = U.filter(function (u) { return u.rugi; });
     h += '<div class="lbuJ"><span>Per unit</span><small>laba tertinggi dulu</small></div>' + W.tab([{ t: 'Semua', n: U.length || '', attr: 'data-l="saring:semua"' }, { t: 'Rugi', n: rugi.length || '', attr: 'data-l="saring:rugi"' }], saring === 'rugi' ? 1 : 0);
     var L = saring === 'rugi' ? rugi : U;
@@ -165,8 +167,27 @@
     h += '<div class="w3-kotak lbuKaki" style="margin-top:18px">Data ritase sampai <b>' + esc(tglID(H.dataSampai)) + '</b>' + (P.sampai > H.dataSampai ? ' (periode melewati data terakhir)' : '') + ', dihitung server ' + esc(String(H.diambil || '').slice(11) || '-') + ' WIB' + (H.dariCache ? ' (simpanan ≤30 menit, tekan tombol muat ulang di atas untuk data terbaru)' : '') + '.<br><br>'
       + 'Rumus sama dengan web app Laba Unit: pendapatan = ton bongkar × tarif flat per rute ('
       + Object.keys(K.tarif || {}).map(function (k) { return esc(k) + ' Rp ' + num(K.tarif[k]); }).join(', ') + '); laba = pendapatan − borongan sopir − subsidi solar − potongan ' + num((K.potJasa || 0) * 100) + '% − ' + num((K.potPool || 0) * 100) + '%.'
-      + '<br><br>Info (bukan pengurang): nota jasa aktual unit jalan ' + esc(pendek(T.jasaAktual)) + ', unit tanpa ritase ' + esc(pendek(M.jasaUnitLain || 0)) + ', kas site ' + esc(pendek(M.kasSite || 0)) + '.</div>';
+      + '<br><br>Info (bukan pengurang): nota jasa aktual unit jalan ' + esc(pendek(T.jasaAktual)) + ', unit tanpa ritase ' + esc(pendek(M.jasaUnitLain || 0)) + ', kas site ' + esc(pendek(M.kasSite || 0)) + '.' + (H.mtb ? '<br><br>' + esc(H.mtb.catatan) : '') /* laba-mtb-20des */ + '</div>';
     return h;
+  }
+  /* laba-mtb-20des: rekap laba per bulan (total, ikut filter kelompok) + per unit. Server: H.bulanan {bulan:[...], unit:{L:[[ym,rit,ton,omzet,borongan,subsidi,potJasa,potPool,bersih,jasaAktual]]}} */
+  /* Reza: >= 1 M tampil "Rp 1,55 M", di bawahnya "Rp 645 jt" */
+  function rpPendek(n) { n = Math.round(Number(n) || 0); var a = Math.abs(n), s = n < 0 ? '−' : ''; if (a >= 1e9) return s + 'Rp ' + (a / 1e9).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M'; if (a >= 1e6) return s + 'Rp ' + Math.round(a / 1e6).toLocaleString('id-ID') + ' jt'; return s + 'Rp ' + a.toLocaleString('id-ID'); }
+  function kurangP(n) { return '−' + rpPendek(n).replace('−', ''); }
+  function namaBulan(ym) { return NB[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
+  function bulanan() {
+    var B = (H && H.bulanan && H.bulanan.bulan) || []; if (!B.length) return '';
+    var h = kotak(W.kolom(B.map(function (b) { return { n: Math.max(0, b.bersih), l: NB[+b.ym.slice(5, 7) - 1].slice(0, 3), t: rpPendek(b.bersih).replace('Rp ', '') }; }), 'Laba bersih per bulan') + B.slice().reverse().map(function (b) {
+      return '<div class="lbuR"><div class="a"><span>' + esc(namaBulan(b.ym)) + (b.lambat ? ' <small style="display:inline;margin:0">s/d ' + esc(tglID(b.lambat)) + '</small>' : '') + '</span><b class="' + warna(b.bersih) + '">' + esc(rpPendek(b.bersih)) + '</b></div>'
+        + '<div class="w3-struk">' + baris('Pendapatan', rpPendek(b.omzet), num(b.rit) + ' rit · ' + num(b.ton, 2) + ' ton · ' + num(b.unit) + ' unit') + baris('Borongan sopir', kurangP(b.borongan), '') + (b.subsidi ? baris('Subsidi solar', kurangP(b.subsidi), num(b.solarL) + ' L') : '')
+        + baris('Potongan ban + sparepart + jasa', kurangP(b.potJasa), '') + baris('Potongan kas pool', kurangP(b.potPool), '') + baris('Total biaya', rpPendek(b.biaya), 'margin ' + persen(b.margin) + (b.rugi ? ' · ' + b.rugi + ' unit rugi' : '')) + '</div>'
+        + '<small>Info nota aktual (bukan pengurang): Jasa CPS ' + esc(rpPendek(b.jasaAktual)) + (P.armada === 'SEMUA' ? ' · Kas WHL ' + esc(rpPendek(b.kasAktual)) : '') + '</small></div>';
+    }).join(''), 'Laba per bulan');
+    return h;
+  }
+  function bulananUnit(u) {
+    var L = (H && H.bulanan && H.bulanan.unit && H.bulanan.unit[u.l]) || []; if (!L.length) return '';
+    return kotak(L.slice().reverse().map(function (r) { return '<div class="lbuR"><div class="a"><span>' + esc(namaBulan(r[0])) + '</span><b class="' + warna(r[8]) + '">' + esc(rpPendek(r[8])) + '</b></div><small>' + num(r[1]) + ' rit · ' + num(r[2], 1) + ' t · pendapatan ' + esc(rpPendek(r[3])) + ' · borongan ' + esc(rpPendek(r[4])) + (r[5] ? ' · solar ' + esc(rpPendek(r[5])) : '') + ' · potongan ' + esc(rpPendek(r[6] + r[7])) + (r[9] ? ' · nota jasa ' + esc(rpPendek(r[9])) : '') + '</small></div>'; }).join(''), 'Laba per bulan unit ini');
   }
   function baris(a, b, k) { return '<div class="rinc tetap"><span>' + esc(a) + (k ? '<small style="display:block;font-size:12.5px;line-height:1.35">' + esc(k) + '</small>' : '') + '</span><b style="white-space:nowrap">' + esc(b) + '</b></div>'; }
   function jumlah(n) { return '<div class="jml"><span>' + (n < 0 ? 'Rugi' : 'Laba bersih') + '</span><b class="' + warna(n) + '">' + esc(rp(n)) + '</b></div>'; }
@@ -178,9 +199,10 @@
     var R2 = (u.rute || []), mt = Math.max.apply(null, R2.map(function (r) { return Number(r[1]) || 0; }).concat([1]));
     return '<div class="lbuPer"><b>' + esc(periodeTeks(P.dari, P.sampai)) + '</b></div><div class="lbuStat" data-w3u style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>' + num(u.rit) + '</b><small>rit</small></div><div><b>' + num(u.ton, 1) + '</b><small>ton</small></div><div><b>' + num(u.hk) + '</b><small>hari jalan</small></div></div><div class="lbuGrid">'
       + (u.omzet > 0 ? kotak(bagian(u, u.omzet), u.bersih < 0 ? 'Susunan biaya' : 'Pembagian pendapatan') : '')
-      + kotak('<div class="w3-struk">' + baris('Pendapatan', rp(u.omzet), '') + baris('Borongan sopir', rp(-u.borongan), '') + baris('Subsidi solar', rp(-u.subsidi), num(u.solarL) + ' L standar')
+      + kotak('<div class="w3-struk">' + baris('Pendapatan', rp(u.omzet), '') + baris('Borongan sopir', rp(-u.borongan), '') + (H.mtb && !u.subsidi ? '' : baris('Subsidi solar', rp(-u.subsidi), num(u.solarL) + ' L standar')) /* laba-mtb-20des */
         + baris('Potongan ban + sparepart + jasa', rp(-u.potJasa), '') + baris('Potongan kas pool', rp(-u.potPool), '') + jumlah(u.bersih) + '</div>', 'Rincian')
       + (R2.length ? kotak(R2.map(function (r) { return '<div class="lbuR"><div class="a"><span>' + esc(r[0]) + '</span><b>' + num(r[1]) + ' rit</b></div>' + W.meter({ persen: (Number(r[1]) || 0) / mt * 100 }) + '<small>' + num(r[2], 1) + ' ton</small></div>'; }).join(''), 'Rute yang dijalani') : '')
+      + bulananUnit(u) /* laba-mtb-20des */
       + kotak('<div class="w3-struk">' + baris('Nota jasa aktual', rp(u.jasaAktual), 'info saja, sudah diwakili potongan') + (u.nopol ? baris('Nopol', u.nopol, '') : '') + '</div>') + '</div>';
   }
 

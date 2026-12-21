@@ -222,6 +222,10 @@
      *  -> Promise { jenis, kolom (hasil gabung), lapis: [daftar lapis yang dicoba], teks: [] } */
     function bacaFoto(file, opsi) {
       opsi = opsi || {}; var kon = opsi.kon || {}, prog = opsi.prog || function () {}, varian = [], lapis = [], jenis = opsi.jenis || '', img;
+      /* cepat-muaratara-20des: opsi.ocrJanji = Promise teks OCR server yang SUDAH dikirim di belakang sejak foto diambil. Teks masuk sebagai lapis
+         'OCR server' (bobot sama dengan lapis server lama); Tesseract di HP hanya jalan kalau hasil server belum cukup / gagal / lewat 25 dtk. */
+      var ocrSelesai = !opsi.ocrJanji, ocrTunggu = null;
+      if (opsi.ocrJanji) ocrTunggu = Promise.resolve(opsi.ocrJanji).then(function (t) { t = typeof t === 'string' ? t : (t && t.teks) || ''; ocrSelesai = true; if (!t) return; lapis.push('OCR server (awal)'); if (!jenis) jenis = deteksiJenis(t); varian.push({ lapis: 'OCR server', h: parse(jenis, t, kon), teks: t }, { lapis: 'OCR server', h: parse(jenis, t, kon) }); }, function () { ocrSelesai = true; });
       var PENTING = { SBL: ['sbl', 'tanggal', 'jam', 'lambung', 'netto'], ISP: ['isp', 'tglIsp', 'jamIsp', 'lambung'], PSU: ['psu'] };
       function cukup() { var g = gabung(varian), p = PENTING[jenis] || []; return jenis && p.every(function (k) { return g[k] && g[k].yakin >= 0.75; }); }
       function satu(nama, opsiKanvas) {
@@ -238,6 +242,7 @@
           [].concat(r[0], r[1]).forEach(function (b) { var t = bersih(b); if (/^ISP-?\d{6}$/.test(t)) { jenis = jenis || 'ISP'; varian.push({ lapis: 'barcode', h: { isp: { v: 'ISP-' + t.replace(/\D/g, '') } } }, { lapis: 'barcode', h: { isp: { v: 'ISP-' + t.replace(/\D/g, '') } } }); } });
         });
       })
+        .then(function () { if (ocrSelesai || cukup()) return; prog('Menunggu hasil baca server ' + (jenis || '') + '…'); return Promise.race([ocrTunggu, new Promise(function (ok) { setTimeout(ok, 25000); })]); }) /* cepat-muaratara-20des */
         .then(function () { return satu('foto asli', {}); })
         .then(function () { return satu('kontras', { olah: 'kontras' }); })
         .then(function () { return satu('hitam-putih', { olah: 'hitamputih' }); })
@@ -248,7 +253,7 @@
         .then(function () { return satu('setengah bawah', { potong: [0, 0.45, 1, 1], olah: 'kontras', lebar: 1800 }); })
         .then(function () { if (varian.some(function (v) { return Object.keys(v.h).length > 2; })) return; return satu('putar 90', { putar: 90, olah: 'kontras' }).then(function () { return satu('putar 270', { putar: 270, olah: 'kontras' }); }).then(function () { return satu('putar 180', { putar: 180, olah: 'kontras' }); }); })
         .then(function () {
-          if (cukup() || !opsi.ocrServer) return;
+          if (cukup() || !opsi.ocrServer || opsi.ocrJanji) return; /* cepat-muaratara-20des: server sudah dimintai di awal */
           prog('Membaca lewat server (OCR Google)…'); lapis.push('OCR server');
           return opsi.ocrServer(keDataUrl(kanvas(img, { lebar: 2000 }))).then(function (t) { if (!jenis) jenis = deteksiJenis(t); varian.push({ lapis: 'OCR server', h: parse(jenis, t, kon), teks: t }, { lapis: 'OCR server', h: parse(jenis, t, kon) }); }, function () {});
         })
@@ -256,11 +261,14 @@
     }
     /** Baca 3 foto { PSU: File, ISP: File, SBL: File } -> Promise hasil cocokkan() + hasil per kertas */
     function bacaTiga(file3, opsi) {
-      opsi = opsi || {}; var per = {}, urut = ['SBL', 'ISP', 'PSU'];
-      return urut.reduce(function (p, j) { return p.then(function () { if (!file3[j]) return; return bacaFoto(file3[j], { jenis: j, kon: opsi.kon, ocrServer: opsi.ocrServer, prog: opsi.prog }).then(function (h) { per[j] = h; }); }); }, Promise.resolve())
+      opsi = opsi || {}; var per = {}, urut = ['SBL', 'ISP', 'PSU'], awal = {};
+      urut.forEach(function (j) { if (!file3[j]) return; if (opsi.ocrJanji && opsi.ocrJanji[j]) awal[j] = opsi.ocrJanji[j]; else if (opsi.ocrAwal && opsi.ocrServer) { awal[j] = API.ocrAwal(file3[j], opsi.ocrServer); awal[j].catch(function () {}); } }); /* cepat-muaratara-20des */
+      return urut.reduce(function (p, j) { return p.then(function () { if (!file3[j]) return; return bacaFoto(file3[j], { jenis: j, kon: opsi.kon, ocrServer: opsi.ocrServer, prog: opsi.prog, ocrJanji: awal[j] }).then(function (h) { per[j] = h; }); }); }, Promise.resolve())
         .then(function () { var c = cocokkan({ SBL: per.SBL && per.SBL.kolom, ISP: per.ISP && per.ISP.kolom, PSU: per.PSU && per.PSU.kolom }, opsi.kon); c.perKertas = per; return c; });
     }
     API.bacaFoto = bacaFoto; API.bacaTiga = bacaTiga; API.kanvas = kanvas; API.keDataUrl = keDataUrl;
+    /** cepat-muaratara-20des: foto -> JPEG 1600 px 0,8 (sama dengan kecilkan) -> kirim(dataUrl) ke OCR server. Hasil = apa pun yang dikembalikan kirim. */
+    API.ocrAwal = function (file, kirim) { return gambar(file).then(function (i) { return kirim(kanvas(i, { lebar: 1600 }).toDataURL('image/jpeg', 0.8)); }); };
     /** Kecilkan foto untuk dikirim ke server (maks 1600 px, JPEG 0,8) */
     API.kecilkan = function (file) { return gambar(file).then(function (i) { return kanvas(i, { lebar: 1600 }).toDataURL('image/jpeg', 0.8); }); };
   }

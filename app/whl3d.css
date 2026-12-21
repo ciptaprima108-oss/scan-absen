@@ -231,3 +231,29 @@ html[data-tema="gelap"] .w3-k em[style*="#b91c1c"]{color:#ffa29c!important}html[
 .w3-kepala.adaB.tanpaT .w3-benda{height:60px;max-height:60px;max-width:72px;width:auto;object-fit:contain;bottom:auto;top:calc(10px + env(safe-area-inset-top));right:max(14px,calc(50% - 310px))}
 .w3-kepala.adaB.tanpaT .w3-atas{padding-right:70px}
 @media(max-width:350px){.w3-kepala.adaB.tanpaT .w3-benda{height:48px;max-height:48px;max-width:56px}.w3-kepala.adaB.tanpaT .w3-atas{padding-right:56px}}
+/* ===== ui-rapi-20des (Vanesa, 20 Des 2026; Reza: "menu2 back lu jelek bro benerin yang kecil2 gini bro semuanya"). TAMPILAN SAJA: tidak ada fungsi/alur yang berubah. Android & iPhone sama. ===== */
+/* R1 latar lembar bawah: gelap rata + blur, menutup penuh (dulu tipis .55, isi Beranda tembus jelas) */
+.tirai,body>.w3-tirai{background:rgba(2,8,20,.62);-webkit-backdrop-filter:blur(6px) saturate(120%);backdrop-filter:blur(6px) saturate(120%);touch-action:none;overscroll-behavior:none}
+html[data-tema="terang"] .tirai,html[data-tema="terang"] body>.w3-tirai{background:rgba(10,26,52,.46)}
+html.hemat .tirai,html.hemat body>.w3-tirai{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* R2 isi lembar tidak memantul (iPhone: ditarik = ruang hitam kosong di atas kepala biru) dan tidak menyeret Beranda di belakangnya */
+.tirai .lembar,body>.w3-tirai>.w3-lembar{overscroll-behavior:none;-webkit-overflow-scrolling:touch}
+@media (max-width:767px){
+  /* R3 selama lembar terbuka, Beranda di belakang dikunci: tidak bergulir naik ke bawah jam/status bar */
+  html:has(#tirai.buka),html:has(#tirai.buka) body,html:has(body>.w3-tirai) ,html:has(body>.w3-tirai) body{overflow:hidden}
+  /* R4 iPhone: latar & lembar sampai dasar layar terlihat (sama seperti .lapis, --navGeser dari layar.js); dulu ada pita kosong di bawah */
+  .tirai,body>.w3-tirai{bottom:calc(0px - var(--navGeser,0px))}
+  /* R5 lembar tidak pernah naik ke bawah jam/status bar */
+  .tirai .lembar{max-height:min(86%,calc(100% - env(safe-area-inset-top) - 14px))}
+  body>.w3-tirai>.w3-lembar{max-height:min(88%,calc(100% - env(safe-area-inset-top) - 14px))}
+  /* R6 cadangan iPhone lama (tanpa overscroll-behavior): kalau tetap memantul, yang terlihat di atas kepala = biru kepala, bukan hitam */
+  .tirai .lembar .w3-puncak{box-shadow:0 -140px 0 44px var(--w3-a)}
+  /* R7 pesan singkat (roti) tidak menimpa kotak melayang Beranda (storing/absen) */
+  html:not(.kunci-gulir):has(#layarApp:not(.sembunyi) .melayang) .roti{bottom:calc(146px + env(safe-area-inset-bottom))}
+  html.ml-absen:not(.kunci-gulir) .roti{bottom:calc(var(--mlTinggi,250px) + 92px + env(safe-area-inset-bottom))}
+}
+/* R8 nama ikon panjang (mis. "Commissioning & Kimper") dulu terpotong & melebarkan kisi di HP 320 px: sekarang turun baris */
+.layanan>.ly{min-width:0}.ly b{max-width:100%;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* R9 tombol kembali/kepala seragam: semua bulat kaca terang seperti layar gaya A (dulu 3 gaya: gelap .28, gelap bergaris, kaca terang) */
+#layarApp.w3-k .kpl.ringkas .kb:not(.akun),.w3-k>.ksnKp .kb[aria-label="Kembali"]{background:rgba(255,255,255,.16)!important;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -2px 0 rgba(0,0,0,.2) inset!important;border:0!important}
+/* ===== akhir ui-rapi-20des ===== */
