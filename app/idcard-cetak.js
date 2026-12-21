@@ -154,7 +154,7 @@
       hal.push(tambah('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(PW) + ' ' + f(PH) + '] /Resources << /XObject << ' + res + '>> /Font << /F1 3 0 R >> >> /Contents ' + noIsi + ' 0 R >>'));
     });
     var info = tambah('<< /Title (' + teksPdf('ID Card WHL ' + tgl + (opsi.mirror ? ' (MIRROR)' : '')) + ') /Producer (WHL App) >>');
-    objek[0] = { kepala: '<< /Type /Catalog /Pages 2 0 R >>' };
+    objek[0] = { kepala: '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>' }; /* idcard-ukuran-21des: minta cetak ukuran asli (Chrome/Edge/Acrobat memilih Actual size), kartu tetap 54 x 85,6 mm */
     objek[1] = { kepala: '<< /Type /Pages /Count ' + hal.length + ' /Kids [' + hal.map(function (n) { return n + ' 0 R'; }).join(' ') + '] >>' };
     objek[2] = { kepala: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>' };
     var bag = [], pjg = 0, ofs = [], dorong = function (u) { bag.push(u); pjg += u.length; };
@@ -298,7 +298,7 @@
     var H = daftarHalaman(C.length, OPSI.sisi, OPSI.tata), apk = !!(window.AndroidDownloader && window.AndroidDownloader.simpanFile), nBerkas = apk ? Math.ceil(C.length / MAKS_KARTU_APK) : 1;
     h += '<div class="ctkAksi"><button type="button" class="tUtama" data-c="pdf">' + W3.ikon('cetak') + '' + (apk ? 'Simpan PDF' : 'Buka / simpan PDF') + ' (' + C.length + ' kartu, ' + H.length + ' halaman)</button>'
       + (apk ? '' : '<button type="button" class="ctkBtn2" data-c="unduh">' + W3.ikon('unduh') + 'Unduh berkas PDF</button>') + '</div>'
-      + '<div class="ctkJml">Kertas A4 mendatar, ' + (lipat ? '2 orang per lembar (depan di atas, belakang di bawah)' : tata(OPSI.tata).per + ' kartu per lembar') + ', ukuran kartu 54 × 85,6 mm. Saat mencetak pilih <b>skala 100% / Actual size</b> (jangan “Fit to page”).'
+      + '<div class="ctkJml">Kertas A4 mendatar, ' + (lipat ? '2 orang per lembar (depan di atas, belakang di bawah)' : tata(OPSI.tata).per + ' kartu per lembar') + ', ukuran kartu 54 × 85,6 mm. Saat mencetak: kertas <b>A4</b>, mendatar, skala <b>100% / Actual size / Ukuran asli</b>. Matikan “Fit to page” / “Sesuaikan dengan halaman” / “Skala agar pas” (kalau nyala, kartu tercetak lebih kecil). Cek: kartu tercetak harus 5,4 × 8,56 cm.'
       + (lipat ? ' Cetak 1 sisi saja; gunting tiap kartu lalu tempel belakang ke punggung depannya.' : OPSI.sisi === 'dua' ? ' Bolak-balik: balik di sisi panjang.' : '') + (nBerkas > 1 ? ' Di APK berkas dipecah jadi ' + nBerkas + ' PDF (' + MAKS_KARTU_APK + ' kartu per berkas).' : '') + '</div>';
     H.forEach(function (p, i) {
       h += '<div class="ctkHal"><div class="jd">Halaman ' + (i + 1) + '<i>Lembar ' + p.lembar + '</i><i>' + (p.sisi === 'LIPAT' ? 'Depan + belakang' : p.sisi === 'DEPAN' ? 'Depan' : 'Belakang') + '</i>' + (OPSI.mirror ? '<i class="mr">MIRROR</i>' : '') + '</div><div class="ctkKertas' + (OPSI.mirror ? ' mirror' : '') + '"><div class="dlm">';
