@@ -63,11 +63,13 @@
       o.judul = g.nama; o.kecil = (g.lambung || '-') + (g.nik ? ' · ' + g.nik : ''); o.label = 'Potongan ' + bulan(H.periode); o.angkaHtml = W.rupiah(g.potongan); o.gambar = 'kasbon'; o.ikon = 'dokumen';
       pasang(lapisEl, 'driver', 1, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi w3-naik">' + isiDriver(g) + '</main></div>', dari); return;
     }
-    HAL = KUNCI = ''; o.judul = 'Dokumen kasbon dan cicilan'; o.kecil = 'Arsip dan rekap'; o.gambar = 'dokKasbon'; o.ikon = 'dokumen';
+    HAL = KUNCI = ''; o.judul = 'Dokumen kasbon dan cicilan'; o.kecil = 'Arsip dan rekap'; o.gambar = 'dokKasbon'; o.ikon = 'dokumen'; if (ujMtb()) { o.judul = 'Riwayat MURATARA'; o.kecil = 'Kasbon, uang jalan, nota'; } /* riwayat-mtb-21des tahap 2 */
     o.label = !H ? 'Dokumen' : (tab === 'rekap' ? 'Total potongan ' : 'Ajuan ') + bulan(H.periode); o.angkaHtml = !H ? '<b>-</b>' : tab === 'rekap' ? W.rupiah((H.total || {}).potongan) : '<b>' + (H.ajuan || []).length + '</b>';
     if (H && tab === 'rekap') o.ketHtml = ((H.total || {}).orang || 0) + ' driver';
+    if (ujMtb() && tab === 'uj') { var Rq = UJ.H ? UJ.H.ringkas : null; o.label = 'UJ belum setor'; ujRentangTeks(); o.angkaHtml = Rq ? W.rupiah(Rq.belumUj) : '<b>-</b>'; o.ketHtml = Rq ? Rq.belum + ' dari ' + Rq.trip + ' UJ belum setor' : ''; } /* riwayat-mtb-21des tahap 2 */
+    if (ujMtb() && tab === 'nota') { o.label = 'Nota jasa CPS dan kas WHL'; o.angkaHtml = '<b>Kas Jasa</b>'; o.ketHtml = ''; }
     o.kananHtml = '<button type="button" class="w3-bulat' + (memuat ? ' dkPutar' : '') + '" data-d="segar" aria-label="Muat ulang">' + W.ikon('segar') + '</button>';
-    pasang(lapisEl, 'utama' + tab, 0, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi w3-naik' + (memuat && H ? ' redup' : '') + '">' + isi() + '</main></div>' + (H && tab === 'rekap' ? W.bawah([{ t: 'Excel', jenis: 'kedua', attr: 'data-d="excel"' }, { t: 'CSV', jenis: 'kedua', attr: 'data-d="csv"' }, { t: 'PDF rekap', attr: 'data-d="rekapPdf"' }]) : H && tab === 'ajuan' && riwayatMtb() ? W.bawah([{ t: 'Excel riwayat', jenis: 'kedua', attr: 'data-d="exRiwayat"' }, { t: 'PDF bukti kasbon', attr: 'data-d="pdfGabung"', mati: RW.jalan }]) : '') /* kasbon-dokumen-mtb-21des */, dari, at);
+    pasang(lapisEl, 'utama' + tab, 0, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi w3-naik' + (memuat && H ? ' redup' : '') + '">' + isi() + '</main></div>' + (H && tab === 'rekap' ? W.bawah([{ t: 'Excel', jenis: 'kedua', attr: 'data-d="excel"' }, { t: 'CSV', jenis: 'kedua', attr: 'data-d="csv"' }, { t: 'PDF rekap', attr: 'data-d="rekapPdf"' }]) : H && tab === 'ajuan' && riwayatMtb() ? W.bawah([{ t: 'Excel riwayat', jenis: 'kedua', attr: 'data-d="exRiwayat"' }, { t: 'PDF bukti kasbon', attr: 'data-d="pdfGabung"', mati: RW.jalan }]) : H && tab === 'uj' && ujMtb() && UJ.H ? W.bawah([{ t: 'Excel UJ', jenis: 'kedua', attr: 'data-d="ujExcel"' }, { t: 'PDF UJ', attr: 'data-d="ujPdf"', mati: UJ.pdf }]) : '') /* kasbon-dokumen-mtb-21des + riwayat-mtb-21des tahap 2 */, dari, at);
   }
   function tutup() { if (!lapisEl) return; var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
   function buka(ctx) { CTX = ctx || CTX; if (!boleh()) { roti('Dokumen kasbon khusus admin / pimpinan.'); return; } HAL = ''; lapis(); muat(false); }
@@ -104,13 +106,15 @@
   function struk(L, j) { return W.struk(L, j).split('class="rinc"').join('class="rinc tetap"'); }
   function isi() {
     var h = '', per = (H && H.periodes) || [];
-    if (per.length) h += W.chip(per.slice(0, 6).map(function (p) { return chip('per', p, bulanPendek(p), H.periode); }));
+    if (per.length && tab !== 'uj' && tab !== 'nota') h += W.chip(per.slice(0, 6).map(function (p) { return chip('per', p, bulanPendek(p), H.periode); }));
     if (galat && !H) return h + W.gagal({ judul: 'Dokumen belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
     if (!H) return h + W.memuat(4);
     if (galat) h += W.pesan('awas', galat);
     var A = H.ajuan || [];
-    h += W.tab([{ t: 'Ajuan', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Rekap potongan', attr: 'data-d="tab:rekap"' }], tab === 'rekap' ? 1 : 0) + '<div class="w3-kubus"><div>';
+    h += W.tab(tabDaftar(A), tabIndeks()) + '<div class="w3-kubus"><div>'; /* riwayat-mtb-21des tahap 2: MURATARA + Uang jalan + Nota */
     if (tab === 'rekap') return h + rekapHtml() + '</div></div>';
+    if (tab === 'uj' && ujMtb()) return h + ujHtml() + '</div></div>'; /* riwayat-mtb-21des tahap 2 */
+    if (tab === 'nota' && ujMtb()) return h + notaHtml() + '</div></div>';
     h += W.chip([chip('st', 'semua', 'Semua status', fStatus)].concat(alurBaru() ? [chip('st', 'pimpinan', 'Menunggu pimpinan', fStatus), chip('st', 'admin', 'Siap ditransfer', fStatus), chip('st', 'setuju', 'Ditransfer', fStatus)]
       : [chip('st', 'admin', 'Menunggu admin', fStatus), chip('st', 'pimpinan', 'Menunggu Pak Fanza', fStatus), chip('st', 'setuju', 'Disetujui', fStatus)], [chip('st', 'tolak', 'Ditolak', fStatus)]));
     h += W.chip([chip('jn', 'semua', 'Semua jenis', fJenis), chip('jn', 'kasbon', 'Kasbon', fJenis), chip('jn', 'hp', 'Cicilan HP', fJenis)].concat(H.bolehStaf ? [chip('jn', 'karyawan', 'Karyawan', fJenis)] : []));
@@ -291,13 +295,72 @@
     try { simpanLangsung('Riwayat Kasbon MURATARA - ' + bulan(H.periode) + '.xlsx', keB64(bukuRiwayat()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
     catch (e) { roti('Excel gagal dibuat: ' + e.message); }
   }
+  /* ---------- riwayat-mtb-21des TAHAP 2: RIWAYAT UANG JALAN MURATARA (Reza: "berapa driver ambil UJ trus brapa yang udh setor brapa yang belum")
+   * Hanya kalau server punya pusatUjRiwayat (DASHBOARD MURATARA). Tab "Uang jalan": ringkasan + per driver / per unit / daftar belum setor,
+   * rentang tanggal ambil UJ, sumber "UJ dari antrean" (bawaan, sama dengan Administrasi MTB) atau "Semua trip". Sudah setor = status SELESAI Input DO.
+   * Tab "Nota" membuka layar Kas Jasa yang sudah ada (nota jasa CPS + kas WHL, lihat bukti, export). ---------- */
+  var UJ = { dari: '', sampai: '', rj: 'bulan', semua: false, H: null, memuat: false, galat: '', lihat: 'driver', pdf: false, urut: 0 }, TABS = ['ajuan', 'rekap', 'uj', 'nota'], tabLalu = 'ajuan';
+  function ujMtb() { var X = API.Pusat; return !!(X && X.punya && X.punya('pusatUjRiwayat')); }
+  function tabDaftar(A) { var L = [{ t: 'Ajuan', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Rekap potongan', attr: 'data-d="tab:rekap"' }]; return ujMtb() ? [{ t: 'Kasbon', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Potongan', attr: 'data-d="tab:rekap"' }, { t: 'Uang jalan', attr: 'data-d="tab:uj"' }, { t: 'Nota', attr: 'data-d="tab:nota"' }] : L; }
+  function tabIndeks() { var i = TABS.indexOf(tab); return ujMtb() ? Math.max(0, i) : (tab === 'rekap' ? 1 : 0); }
+  function hariIniW() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
+  function geserTgl(t, n) { return new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) + n)).toISOString().slice(0, 10); }
+  function ujRentang(j) { var h = hariIniW(); if (j === 'hari') return [h, h]; if (j === '7') return [geserTgl(h, -6), h]; if (j === 'lalu') { var a = geserTgl(h.slice(0, 8) + '01', -1); return [a.slice(0, 8) + '01', a]; } return [h.slice(0, 8) + '01', h]; }
+  function tglIndo(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || ''); }
+  function ujRentangTeks() { if (!UJ.dari) { var r = ujRentang(UJ.rj); UJ.dari = r[0]; UJ.sampai = r[1]; } return UJ.dari === UJ.sampai ? tglIndo(UJ.dari) : tglIndo(UJ.dari) + ' - ' + tglIndo(UJ.sampai); }
+  function muatUj() {
+    ujRentangTeks(); var saya = ++UJ.urut, S = sesi(); UJ.memuat = true; UJ.galat = ''; if (lapisEl) lapis();
+    API.Pusat.panggil('pusatUjRiwayat', [S && S.tokenPusat, UJ.dari, UJ.sampai, UJ.semua], 90000).then(function (h) {
+      if (saya !== UJ.urut) return; UJ.memuat = false;
+      if (h && h.ok) UJ.H = h; else { UJ.H = null; UJ.galat = h && h.login === false ? 'Sesi habis. Keluar lalu masuk lagi.' : (h && h.pesan) || 'Riwayat uang jalan belum bisa dimuat.'; }
+      if (lapisEl) lapis();
+    }, function (e) { if (saya !== UJ.urut) return; UJ.memuat = false; UJ.galat = String((e && e.message) || 'Gagal memuat.'); if (lapisEl) lapis(); });
+  }
+  function ujStatus(t) { return t.g === 'setor' ? 'SUDAH SETOR' : t.g === 'belum' ? 'BELUM SETOR' : (t.st || 'LAIN'); }
+  function ujHtml() {
+    var h = W.chip([chip('ujr', 'hari', 'Hari ini', UJ.rj), chip('ujr', '7', '7 hari', UJ.rj), chip('ujr', 'bulan', 'Bulan ini', UJ.rj), chip('ujr', 'lalu', 'Bulan lalu', UJ.rj)])
+      + W.chip([chip('ujs', 'antre', 'UJ dari antrean', UJ.semua ? 'semua' : 'antre'), chip('ujs', 'semua', 'Semua trip', UJ.semua ? 'semua' : 'antre')]);
+    h += '<div class="dkJ"><span>' + esc(ujRentangTeks()) + '</span><small>' + (UJ.memuat ? 'Memuat…' : UJ.H ? 'Diambil ' + esc(UJ.H.diambil || '-') : '') + '</small></div>';
+    if (UJ.galat && !UJ.H) return h + W.gagal({ judul: 'Riwayat uang jalan belum bisa dibuka', ket: UJ.galat, tombol: { t: 'Coba lagi', attr: 'data-d="ujUlang"' } });
+    if (!UJ.H) return h + W.memuat(3);
+    if (UJ.galat) h += W.pesan('awas', UJ.galat);
+    var R = UJ.H.ringkas || {}, B = (UJ.H.trip || []).filter(function (t) { return t.g === 'belum'; });
+    h += '<div class="dkGrid">' + kotak(struk([['Driver ambil UJ', (R.orang || 0) + ' orang'], ['Unit', (R.unit || 0) + ' unit'], ['Ambil UJ', (R.trip || 0) + ' kali']], ['Total UJ', rp(R.uj)]), 'Ringkasan')
+      + kotak(struk([['Sudah setor', (R.setor || 0) + ' · ' + rp(R.setorUj)], ['Belum setor (gantung)', (R.belum || 0) + ' · ' + rp(R.belumUj)]].concat(R.lain ? [['Lain (retur / kejadian)', R.lain + ' · ' + rp(R.lainUj)]] : [])) + ((R.setor || 0) + (R.belum || 0) ? '<div class="dkMt">' + W.meter({ persen: R.setor / (R.setor + R.belum) * 100, kiri: 'Sudah setor ' + R.setor, kanan: Math.round(R.setor / (R.setor + R.belum) * 100) + '%', warna: '#17a06a' }) + '</div>' : ''), 'Setor DO') + '</div>';
+    if (UJ.H.tripLebih) h += W.pesan('awas', 'Data banyak', 'Daftar dipotong 1.500 trip. Persempit rentang tanggal.');
+    h += W.chip([chip('ujl', 'driver', 'Per driver', UJ.lihat), chip('ujl', 'unit', 'Per unit', UJ.lihat), { t: 'Belum setor', n: B.length, on: UJ.lihat === 'belum', attr: 'data-d="ujl:belum"' }]);
+    if (UJ.lihat === 'belum') return h + (B.length ? '<div class="w3-kisi">' + B.map(function (t) { return W.baris({ nama: t.driver || '-', ket: tglIndo(t.tgl) + (t.shift ? ' ' + t.shift : '') + ' · ' + (t.lambung || '-') + (t.rute ? ' · ' + t.rute : '') + (t.kw ? ' · ' + t.kw : ''), kananHtml: '<span class="dkKn">' + rp(t.uj) + '</span>' }); }).join('') + '</div>' : W.kosong({ gambar: 'dokKasbon', ikon: 'dokumen', judul: 'Semua sudah setor', ket: 'tidak ada UJ gantung di rentang ini' }));
+    var L = UJ.lihat === 'unit' ? UJ.H.unit || [] : UJ.H.driver || [];
+    if (!L.length) return h + W.kosong({ gambar: 'dokKasbon', ikon: 'dokumen', judul: 'Belum ada uang jalan', ket: 'di rentang ini' });
+    return h + '<div class="w3-kisi">' + L.map(function (o) { return W.baris({ nama: o.nama, ket: o.trip + 'x ambil · ' + rp(o.uj) + ' · setor ' + o.setor + (UJ.lihat === 'unit' ? (o.driver ? ' · ' + o.driver : '') : (o.lambung ? ' · ' + o.lambung : '')), kananHtml: '<span class="dkKn"' + (o.belum ? ' style="color:#c0392b"' : '') + '>' + (o.belum ? o.belum + ' belum' : 'lunas') + '</span>' }); }).join('') + '</div>';
+  }
+  function notaHtml() {
+    return kotak('<p class="dkKet" style="margin:0 0 10px">Nota jasa CPS dan nota kas WHL MURATARA ada di layar <b>Kas Jasa</b>: daftar per bulan, lihat bukti nota, export PDF dan Excel. Sumbernya satu (tab NOTA dan SALDO KAS Rekap Bayung).</p>'
+      + W.baris({ attr: 'data-d="kasjasa"', nama: 'Buka Kas Jasa', ket: 'Nota jasa CPS · nota kas WHL · bukti · export', ikon: 'dokumen', kananHtml: W.ikon('kanan') }), 'Nota');
+  }
+  function ujBuku() {
+    var H2 = UJ.H, R = H2.ringkas || {};
+    function rekap(L, j, l, k) { return [[j, l, 'Ambil UJ', 'Total UJ', 'Sudah setor', 'UJ sudah setor', 'Belum setor', 'UJ belum setor', 'Lain', 'Terakhir ambil']].concat(L.map(function (o) { return [o.nama, o[k] || '', o.trip, o.uj, o.setor, o.setorUj, o.belum, o.belumUj, o.lain || 0, tglIndo(o.terakhir)]; }), [['TOTAL ' + L.length, '', R.trip || 0, R.uj || 0, R.setor || 0, R.setorUj || 0, R.belum || 0, R.belumUj || 0, R.lain || 0, '']]); }
+    return xlsx([['Per driver', rekap(H2.driver || [], 'Driver', 'Lambung', 'lambung')], ['Per unit', rekap(H2.unit || [], 'Lambung', 'Driver', 'driver')],
+      ['Daftar UJ', [['Tgl ambil', 'Shift', 'ID trip', 'Lambung', 'Driver', 'Rute', 'Uang jalan', 'Kwitansi', 'Setor DO', 'Status Input DO', 'No. SJB', 'Tgl lapor DO']].concat((H2.trip || []).map(function (t) { return [tglIndo(t.tgl), t.shift || '', t.id, t.lambung, t.driver, t.rute || '', t.uj, t.kw || '', ujStatus(t), t.st || '', t.sjb || '', tglIndo(t.lapor)]; }))]]);
+  }
+  function ujNamaBerkas(x) { return 'Riwayat Uang Jalan MURATARA ' + ujRentangTeks().replace(/\//g, '-') + '.' + x; }
+  function ujExcel() { try { simpanLangsung(ujNamaBerkas('xlsx'), keB64(ujBuku()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { roti('Excel gagal dibuat: ' + e.message); } }
+  function ujPdf() {
+    var S = sesi(); UJ.pdf = true; lapis(); roti('Menyiapkan PDF uang jalan…');
+    API.Pusat.panggil('pusatUjRiwayatPdf', [S && S.tokenPusat, UJ.dari, UJ.sampai, UJ.semua], 120000).then(function (h) {
+      UJ.pdf = false; if (lapisEl) lapis();
+      if (!h || !h.ok) { roti((h && h.pesan) || 'PDF belum bisa dibuat.'); return; }
+      simpanLangsung(h.nama || ujNamaBerkas('pdf'), h.b64, 'application/pdf');
+    }, function (e) { UJ.pdf = false; if (lapisEl) lapis(); roti(String((e && e.message) || 'Gagal membuat PDF.')); });
+  }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b || !lapisEl || !lapisEl.contains(b)) return; var n = b.getAttribute('data-d');
     if (n === 'kembali') { kembali(); return; }
-    if (n === 'segar') { if (!memuat) muat(true); return; }
+    if (n === 'segar') { if (tab === 'uj' && ujMtb()) { muatUj(); return; } if (!memuat) muat(true); return; }
     if (n === 'ulang') { muat(false); return; }
     if (n.indexOf('per:') === 0) { periode = n.slice(4); HAL = ''; muat(false); if (R.getar) R.getar(); return; }
-    if (n.indexOf('tab:') === 0) { if (tab === n.slice(4)) return; tab = n.slice(4); AT = tab === 'rekap' ? 1 : -1; lapis(); return; }
+    if (n.indexOf('tab:') === 0) { if (tab === n.slice(4)) return; tab = n.slice(4); AT = tab === 'rekap' ? 1 : -1; if (ujMtb()) { var iB = TABS.indexOf(tab), iL = TABS.indexOf(tabLalu); AT = iB > iL ? 1 : -1; } tabLalu = tab; lapis(); if (tab === 'uj' && ujMtb() && !UJ.H && !UJ.memuat) muatUj(); return; }
     if (n.indexOf('st:') === 0) { fStatus = n.slice(3); lapis(); return; }
     if (n.indexOf('jn:') === 0) { fJenis = n.slice(3); lapis(); return; }
     if (n.indexOf('buka:') === 0) { HAL = 'driver'; KUNCI = n.slice(5); KLIK = b; lapis(); return; }
@@ -316,9 +379,16 @@
     if (n === 'exRiwayat') { if (H) excelRiwayat(); return; } /* kasbon-dokumen-mtb-21des */
     if (n === 'pdfGabung') { if (H && !RW.jalan) pdfGabung(daftarPdf()); return; }
     if (n === 'pdfLanjut') { if (H && !RW.jalan && RW.sisa.length && RW.per === H.periode) pdfGabung(RW.sisa); return; }
+    if (n.indexOf('ujr:') === 0) { UJ.rj = n.slice(4); var rr = ujRentang(UJ.rj); UJ.dari = rr[0]; UJ.sampai = rr[1]; muatUj(); return; } /* riwayat-mtb-21des tahap 2 */
+    if (n.indexOf('ujs:') === 0) { UJ.semua = n.slice(4) === 'semua'; muatUj(); return; }
+    if (n.indexOf('ujl:') === 0) { UJ.lihat = n.slice(4); lapis(); return; }
+    if (n === 'ujUlang') { muatUj(); return; }
+    if (n === 'ujExcel') { if (UJ.H) ujExcel(); return; }
+    if (n === 'ujPdf') { if (UJ.H && !UJ.pdf) ujPdf(); return; }
+    if (n === 'kasjasa') { var KK = window.WHL_KONFIG || {}; if (KK.INPUTDO && CTX && CTX.bukaWeb) CTX.bukaWeb(KK.INPUTDO + '?mode=kasjasa'); else roti('Kas Jasa belum bisa dibuka dari sini.'); return; }
     if (n === 'simpanUlang') { var sv = RW.siap; RW.siap = null; if (sv) simpanLangsung(sv.nama, sv.b64, sv.mime); lapis(); return; }
   }
   function kembali() { if (window.WHL_KASBON && window.WHL_KASBON.tutupBatal && window.WHL_KASBON.tutupBatal()) return true; if (!lapisEl) return false; if (HAL) { HAL = ''; lapis(); return true; } tutup(); return true; }
-  function lupakan() { SIMPAN = {}; H = null; galat = ''; periode = ''; tab = 'ajuan'; fStatus = 'semua'; fJenis = 'semua'; if (lapisEl) tutup(); }
+  function lupakan() { UJ.H = null; UJ.dari = UJ.sampai = ''; tabLalu = 'ajuan'; SIMPAN = {};H = null; galat = ''; periode = ''; tab = 'ajuan'; fStatus = 'semua'; fJenis = 'semua'; if (lapisEl) tutup(); }
   window.WHL_DOKKAS = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, _uji: { xlsx: function () { return H ? keB64(bukuExcel()) : ''; }, csv: function () { return H ? teksCsv() : ''; }, riwayat: function () { return H ? keB64(bukuRiwayat()) : ''; } } }; /* kasbon-dokumen-mtb-21des: + riwayat */
 })();
