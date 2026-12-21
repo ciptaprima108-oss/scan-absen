@@ -151,6 +151,7 @@
 
   function buka(ctx) {
     CTX = ctx || CTX;
+    if (window.WHL_GAJIMTB && window.WHL_GAJIMTB.mtb && window.WHL_GAJIMTB.mtb()) { window.WHL_GAJIMTB.buka({ sesi: sesi, roti: roti, sesiHabis: CTX && CTX.sesiHabis }); return; } /* gaji-mtb-21des susulan-menu: MURATARA -> layar Gaji MTB (angka = Input DO MTB); SERVO tetap */
     if (!boleh()) { roti('Gaji driver khusus admin, pengawas, dan orang yang ditunjuk.'); return; }
     if (!gajiOk()) tab = 'staf'; else if (tab === 'staf' && !stafOk()) tab = 'driver';
     terbuka = {}; tumpukG = []; lapis(); muat(false);
@@ -175,7 +176,7 @@
 
   /** percepat-app-16nov A5: hitung gaji periode berjalan di BELAKANG (server dingin 20-40 dtk). Hasil cuma di memori (aturan gaji.js: angka tidak disimpan di HP). */
   function pramuat(ctx) {
-    CTX = ctx || CTX; if (!boleh()) return;
+    CTX = ctx || CTX; if (!boleh()) return; if (window.WHL_GAJIMTB && window.WHL_GAJIMTB.mtb && window.WHL_GAJIMTB.mtb()) return; /* gaji-mtb-21des susulan-menu: MURATARA tidak pramuat gaji DASHBOARD */
     if (SIMPAN.KINI && Date.now() - SIMPAN.KINI.t < 10 * 60000) return;
     API.Pusat.gajiDriver(sesi(), '', false).then(function (h) {
       if (!h || !h.ok || SIMPAN.KINI && Date.now() - SIMPAN.KINI.t < 10 * 60000) return;
