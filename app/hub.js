@@ -34,13 +34,15 @@
   var ADA = {}, PINDAH = 0, GULIR = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hubDari(id) { for (var i = 0; i < HUB.length; i++) for (var j = 0; j < HUB[i].tab.length; j++) if (HUB[i].tab[j].dari === id) return HUB[i]; return null; }
+  /* gaji-psu-mtb-21des (Reza: "Gaji dan pengajuan Kasbon driver kamu pisah aja bro"): di MURATARA ikon Gaji & Kasbon TIDAK digabung -> Gaji driver, Kasbon, Dokumen jadi ikon sendiri. SERVO tetap. */
+  function pisahMtb() { try { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } catch (e) { return false; } }
   function hubK(k) { for (var i = 0; i < HUB.length; i++) if (HUB[i].k === k) return HUB[i]; return null; }
 
   /** daftar menu [ikon, label, ke, lencana, id] -> anggota kelompok diganti 1 ikon gabungan */
   function gabung(L) {
     var out = [], sudah = {};
     (L || []).forEach(function (x) {
-      var h = x && hubDari(x[4]); if (!h) { out.push(x); return; }
+      var h = x && hubDari(x[4]); if (h && h.k === 'gaji' && pisahMtb()) h = null; /* gaji-psu-mtb-21des */ if (!h) { out.push(x); return; }
       if (sudah[h.k]) return; sudah[h.k] = true;
       var anggota = L.filter(function (y) { return y && hubDari(y[4]) === h; }), tabs = [];
       h.tab.forEach(function (t) { var it = anggota.filter(function (y) { return y[4] === t.dari; })[0]; if (it) tabs.push({ t: t, it: it }); });
@@ -56,7 +58,7 @@
   /** id simpanan Atur ikon lama -> id gabungan; null kalau tidak ada yang berubah */
   function migrasi(ids) {
     if (!Array.isArray(ids)) return null; var b = [], ubah = false;
-    ids.forEach(function (id) { var h = hubDari(id); if (h) { id = h.id; ubah = true; } if (b.indexOf(id) < 0) b.push(id); else ubah = true; });
+    ids.forEach(function (id) { var h = hubDari(id); if (h && h.k === 'gaji' && pisahMtb()) h = null; /* gaji-psu-mtb-21des */ if (id === 'hubGaji' && pisahMtb()) { ['gaji', 'kasbon', 'dokkas'].forEach(function (x) { if (b.indexOf(x) < 0) b.push(x); }); ubah = true; return; } if (h) { id = h.id; ubah = true; } if (b.indexOf(id) < 0) b.push(id); else ubah = true; });
     return ubah ? b : null;
   }
 
