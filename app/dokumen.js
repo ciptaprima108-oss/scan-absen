@@ -68,6 +68,7 @@
     if (H && tab === 'rekap') o.ketHtml = ((H.total || {}).orang || 0) + ' driver';
     if (ujMtb() && tab === 'uj') { var Rq = UJ.H ? UJ.H.ringkas : null; o.label = 'UJ belum setor'; ujRentangTeks(); o.angkaHtml = Rq ? W.rupiah(Rq.belumUj) : '<b>-</b>'; o.ketHtml = Rq ? Rq.belum + ' dari ' + Rq.trip + ' UJ belum setor' : ''; } /* riwayat-mtb-21des tahap 2 */
     if (ujMtb() && tab === 'nota') { o.label = 'Nota jasa CPS dan kas WHL'; o.angkaHtml = '<b>Kas Jasa</b>'; o.ketHtml = ''; }
+    if (ujMtb() && tab === 'gaji') { o.label = 'Gaji driver per driver dan per unit'; o.angkaHtml = '<b>Gaji</b>'; o.ketHtml = ''; } /* gaji-mtb-21des */
     o.kananHtml = '<button type="button" class="w3-bulat' + (memuat ? ' dkPutar' : '') + '" data-d="segar" aria-label="Muat ulang">' + W.ikon('segar') + '</button>';
     pasang(lapisEl, 'utama' + tab, 0, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi w3-naik' + (memuat && H ? ' redup' : '') + '">' + isi() + '</main></div>' + (H && tab === 'rekap' ? W.bawah([{ t: 'Excel', jenis: 'kedua', attr: 'data-d="excel"' }, { t: 'CSV', jenis: 'kedua', attr: 'data-d="csv"' }, { t: 'PDF rekap', attr: 'data-d="rekapPdf"' }]) : H && tab === 'ajuan' && riwayatMtb() ? W.bawah([{ t: 'Excel riwayat', jenis: 'kedua', attr: 'data-d="exRiwayat"' }, { t: 'PDF bukti kasbon', attr: 'data-d="pdfGabung"', mati: RW.jalan }]) : H && tab === 'uj' && ujMtb() && UJ.H ? W.bawah([{ t: 'Excel UJ', jenis: 'kedua', attr: 'data-d="ujExcel"' }, { t: 'PDF UJ', attr: 'data-d="ujPdf"', mati: UJ.pdf }]) : '') /* kasbon-dokumen-mtb-21des + riwayat-mtb-21des tahap 2 */, dari, at);
   }
@@ -106,7 +107,7 @@
   function struk(L, j) { return W.struk(L, j).split('class="rinc"').join('class="rinc tetap"'); }
   function isi() {
     var h = '', per = (H && H.periodes) || [];
-    if (per.length && tab !== 'uj' && tab !== 'nota') h += W.chip(per.slice(0, 6).map(function (p) { return chip('per', p, bulanPendek(p), H.periode); }));
+    if (per.length && tab !== 'uj' && tab !== 'nota' && tab !== 'gaji') h += W.chip(per.slice(0, 6).map(function (p) { return chip('per', p, bulanPendek(p), H.periode); }));
     if (galat && !H) return h + W.gagal({ judul: 'Dokumen belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
     if (!H) return h + W.memuat(4);
     if (galat) h += W.pesan('awas', galat);
@@ -115,6 +116,7 @@
     if (tab === 'rekap') return h + rekapHtml() + '</div></div>';
     if (tab === 'uj' && ujMtb()) return h + ujHtml() + '</div></div>'; /* riwayat-mtb-21des tahap 2 */
     if (tab === 'nota' && ujMtb()) return h + notaHtml() + '</div></div>';
+    if (tab === 'gaji' && ujMtb()) return h + gajiMtbHtml() + '</div></div>'; /* gaji-mtb-21des */
     h += W.chip([chip('st', 'semua', 'Semua status', fStatus)].concat(alurBaru() ? [chip('st', 'pimpinan', 'Menunggu pimpinan', fStatus), chip('st', 'admin', 'Siap ditransfer', fStatus), chip('st', 'setuju', 'Ditransfer', fStatus)]
       : [chip('st', 'admin', 'Menunggu admin', fStatus), chip('st', 'pimpinan', 'Menunggu Pak Fanza', fStatus), chip('st', 'setuju', 'Disetujui', fStatus)], [chip('st', 'tolak', 'Ditolak', fStatus)]));
     h += W.chip([chip('jn', 'semua', 'Semua jenis', fJenis), chip('jn', 'kasbon', 'Kasbon', fJenis), chip('jn', 'hp', 'Cicilan HP', fJenis)].concat(H.bolehStaf ? [chip('jn', 'karyawan', 'Karyawan', fJenis)] : []));
@@ -299,9 +301,9 @@
    * Hanya kalau server punya pusatUjRiwayat (DASHBOARD MURATARA). Tab "Uang jalan": ringkasan + per driver / per unit / daftar belum setor,
    * rentang tanggal ambil UJ, sumber "UJ dari antrean" (bawaan, sama dengan Administrasi MTB) atau "Semua trip". Sudah setor = status SELESAI Input DO.
    * Tab "Nota" membuka layar Kas Jasa yang sudah ada (nota jasa CPS + kas WHL, lihat bukti, export). ---------- */
-  var UJ = { dari: '', sampai: '', rj: 'bulan', semua: false, H: null, memuat: false, galat: '', lihat: 'driver', pdf: false, urut: 0 }, TABS = ['ajuan', 'rekap', 'uj', 'nota'], tabLalu = 'ajuan';
+  var UJ = { dari: '', sampai: '', rj: 'bulan', semua: false, H: null, memuat: false, galat: '', lihat: 'driver', pdf: false, urut: 0 }, TABS = ['ajuan', 'rekap', 'uj', 'nota', 'gaji'], tabLalu = 'ajuan'; /* gaji-mtb-21des: + tab Gaji */
   function ujMtb() { var X = API.Pusat; return !!(X && X.punya && X.punya('pusatUjRiwayat')); }
-  function tabDaftar(A) { var L = [{ t: 'Ajuan', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Rekap potongan', attr: 'data-d="tab:rekap"' }]; return ujMtb() ? [{ t: 'Kasbon', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Potongan', attr: 'data-d="tab:rekap"' }, { t: 'Uang jalan', attr: 'data-d="tab:uj"' }, { t: 'Nota', attr: 'data-d="tab:nota"' }] : L; }
+  function tabDaftar(A) { var L = [{ t: 'Ajuan', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Rekap potongan', attr: 'data-d="tab:rekap"' }]; return ujMtb() ? [{ t: 'Kasbon', n: A.length || '', attr: 'data-d="tab:ajuan"' }, { t: 'Potongan', attr: 'data-d="tab:rekap"' }, { t: 'Uang jalan', attr: 'data-d="tab:uj"' }, { t: 'Nota', attr: 'data-d="tab:nota"' }].concat(window.WHL_GAJIMTB ? [{ t: 'Gaji', attr: 'data-d="tab:gaji"' }] : []) : L; } /* gaji-mtb-21des */
   function tabIndeks() { var i = TABS.indexOf(tab); return ujMtb() ? Math.max(0, i) : (tab === 'rekap' ? 1 : 0); }
   function hariIniW() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
   function geserTgl(t, n) { return new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) + n)).toISOString().slice(0, 10); }
@@ -337,6 +339,11 @@
   function notaHtml() {
     return kotak('<p class="dkKet" style="margin:0 0 10px">Nota jasa CPS dan nota kas WHL MURATARA ada di layar <b>Kas Jasa</b>: daftar per bulan, lihat bukti nota, export PDF dan Excel. Sumbernya satu (tab NOTA dan SALDO KAS Rekap Bayung).</p>'
       + W.baris({ attr: 'data-d="kasjasa"', nama: 'Buka Kas Jasa', ket: 'Nota jasa CPS · nota kas WHL · bukti · export', ikon: 'dokumen', kananHtml: W.ikon('kanan') }), 'Nota');
+  }
+  /* gaji-mtb-21des: tab Gaji membuka layar Gaji driver MURATARA (gaji-mtb.js, server INPUTDO MTB GajiMtbApp.gs; angka = halaman Gaji Input DO) */
+  function gajiMtbHtml() {
+    return kotak('<p class="dkKet" style="margin:0 0 10px">Gaji driver MURATARA per driver dan per unit, pilih bulan, rincian rit, gaji kotor, potongan kasbon / cicilan, sisa gaji. Export Excel dan PDF langsung jadi berkas (sama dengan export Gaji Input DO).</p>'
+      + W.baris({ attr: 'data-d="gajimtb"', nama: 'Buka Gaji driver', ket: 'Per driver · per unit · slip · export', ikon: 'dokumen', kananHtml: W.ikon('kanan') }), 'Gaji');
   }
   function ujBuku() {
     var H2 = UJ.H, R = H2.ringkas || {};
@@ -385,6 +392,7 @@
     if (n === 'ujUlang') { muatUj(); return; }
     if (n === 'ujExcel') { if (UJ.H) ujExcel(); return; }
     if (n === 'ujPdf') { if (UJ.H && !UJ.pdf) ujPdf(); return; }
+    if (n === 'gajimtb') { if (window.WHL_GAJIMTB) window.WHL_GAJIMTB.buka({ sesi: sesi, roti: roti, sesiHabis: CTX && CTX.sesiHabis }); else roti('Layar gaji belum termuat. Tutup lalu buka lagi app.'); return; } /* gaji-mtb-21des */
     if (n === 'kasjasa') { var KK = window.WHL_KONFIG || {}; if (KK.INPUTDO && CTX && CTX.bukaWeb) CTX.bukaWeb(KK.INPUTDO + '?mode=kasjasa'); else roti('Kas Jasa belum bisa dibuka dari sini.'); return; }
     if (n === 'simpanUlang') { var sv = RW.siap; RW.siap = null; if (sv) simpanLangsung(sv.nama, sv.b64, sv.mime); lapis(); return; }
   }
