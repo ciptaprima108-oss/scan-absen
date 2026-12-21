@@ -83,5 +83,27 @@
   }
   /** tanggal hari ini WIB yyyy-mm-dd untuk nama berkas */
   function tglIni() { var d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
-  window.WHL_EKSPOR = { excel: excel, excelServer: excelServer, pdf: pdf, buka: buka, tgl: tglIni, _xlsxB64: function (s) { return keB64(xlsx(s)); } };
+  /* lampiran-nota-mtb-21des (Reza: "saya maunya itu langsung export gitu lho bro.. Samakan yang di servo"): SIMPAN LANGSUNG jadi berkas, tanpa layar pratinjau.
+   * Pola export SERVO (Input DO geUnduh_/geBagikan_): APK Android = AndroidDownloader.simpanFile; iPhone = lembar Bagikan/Simpan iOS (navigator.share berkas);
+   * kalau iPhone menolak karena ketukan sudah lewat (server lama menjawab) -> hasil 'ketuk' -> layar menampilkan tombol "Simpan / kirim" (ketukan baru).
+   * App iPhone tanpa share berkas -> plugin asli (QuickLook). Browser lain = unduh langsung. */
+  function ios() { var u = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
+  function keBlob(b64, mime) { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: mime }); }
+  function unduh(bl, nama, oktet) { var u = URL.createObjectURL(oktet ? new Blob([bl], { type: 'application/octet-stream' }) : bl), l = document.createElement('a'); l.href = u; l.download = nama; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 120000); return 'unduh'; }
+  function simpan(nama, b64, mime) {
+    mime = mime || 'application/pdf'; nama = aman(nama) || 'berkas';
+    try {
+      var a = window.AndroidDownloader;
+      if (a && typeof a.simpanFile === 'function') { a.simpanFile(nama, b64, mime); return Promise.resolve('android'); }
+      var bl = keBlob(b64, mime);
+      if (!ios()) return Promise.resolve(unduh(bl, nama));
+      var f = null; try { f = new File([bl], nama, { type: mime }); } catch (e) { f = null; }
+      if (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] }))
+        return navigator.share({ files: [f], title: nama }).then(function () { return 'bagikan'; }, function (e) { return e && e.name === 'AbortError' ? 'batal' : 'ketuk'; });
+      var C = window.Capacitor, P = C && C.Plugins && C.Plugins.WhlAsli;
+      if (P && P.bukaBerkas) return P.bukaBerkas({ b64: b64, nama: nama, mime: mime }).then(function () { return 'ios'; }, function () { return unduh(bl, nama, true); });
+      return Promise.resolve(unduh(bl, nama, true));
+    } catch (e) { return Promise.reject(new Error('Berkas tidak bisa disimpan: ' + e.message)); }
+  }
+  window.WHL_EKSPOR = { excel: excel, excelServer: excelServer, pdf: pdf, buka: buka, simpan: simpan, MIME_X: MIME_X, tgl: tglIni, _xlsxB64: function (s) { return keB64(xlsx(s)); } };
 })();

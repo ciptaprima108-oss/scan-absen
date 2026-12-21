@@ -3,10 +3,12 @@
  * Data = sheet Rekap DO Harian - Project Bayung (BACA SAJA): DO per blok CPS / F-CPS / BTJ / SLT / DIAS, Nota blok JASA CPS + KAS WHL.
  * Server INPUTDO MTB (EksporBayung.gs) lewat pintu api 'admin' yang sama dengan Administrasi: eksBayOpsi, eksBayData (Excel dibuat di HP), eksBayPdf.
  * Berkas dibuka lewat WHL_EKSPOR.buka -> WHL_BERKAS (APK Android: simpan/buka, iPhone: pratinjau + Bagikan). Rekening / transfer tidak pernah dikirim server.
+ * lampiran-nota-mtb-21des (Dodi 21 Des): PDF / Excel langsung jadi berkas (WHL_EKSPOR.simpan, pola SERVO, tanpa pratinjau). PDF Nota berisi bukti nota
+ *   (gaya SERVO, server lnmPdfBayung_); bukti banyak -> dipecah, tombol "PDF bagian berikut". iPhone menolak (ketukan lewat) -> tombol "Simpan / kirim".
  * Salah manusia: tanggal dicek sebelum kirim (dari <= sampai, maks 93 hari), tombol terkunci saat menyiapkan, blok minimal 1, galat tampil di layar (tanpa alert). */
 (function () {
   'use strict';
-  var J = null, el = null, O = null, galat = '', info = '', sibuk = '', urut = 0;
+  var J = null, el = null, O = null, galat = '', info = '', sibuk = '', urut = 0, HASIL = null, KETUK = false, LANJUT = 0;
   var S = { jenis: 'DO', dari: '', sampai: '', lambung: '', blok: { DO: {}, NOTA: {} } };
   var BLOK_DO = ['CPS', 'F-CPS', 'BTJ', 'SLT', 'DIAS'], BLOK_NOTA = [['JASA', 'Nota Jasa CPS'], ['KAS', 'Nota Kas WHL']], MAKS = 93;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -25,6 +27,7 @@
       + '.ebBlok{display:flex;flex-wrap:wrap;gap:8px}.ebBlok button{min-height:44px;padding:8px 14px;font-size:14px}.ebBlok button.on{background:var(--utama,#2f8ef0);color:#fff;border-color:transparent}'
       + '.ebAksi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.ebAksi button{margin:0;min-height:56px;font-size:17px}.ebAksi button:disabled{opacity:.55}'
       + '.ebKet{font-size:13px;line-height:1.5;color:var(--redup);margin:8px 2px 0}.ebGalat{border-left:5px solid var(--tMerah,#d33);font-weight:700}.ebInfo{border-left:5px solid var(--tHijau,#1a9b5b)}.ebGalat p,.ebInfo p{margin:0;font-size:14.5px;line-height:1.5}'
+      + '.ebBerkas{display:block;width:100%;margin:10px 0 0;min-height:56px;font-size:16px}.ebBerkas.ketuk{outline:3px solid var(--utama,#2f8ef0)}'
       + '@media(max-width:359px){.ebGrid,.ebAksi{grid-template-columns:1fr}}';
     document.head.appendChild(s);
   }
@@ -52,7 +55,9 @@
       + (!DO ? '<p class="ebKet">Nota Kas WHL tidak punya lambung: kalau lambung dipilih, blok itu kosong.</p>' : '') + '</div>'
       + (galat ? '<div class="kartu ebGalat" role="alert"><p>' + esc(galat) + '</p></div>' : '') + (info ? '<div class="kartu ebInfo" aria-live="polite"><p>' + info + '</p></div>' : '')
       + '<div class="ebAksi"><button type="button" class="tKecil" data-e="excel"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'excel' ? 'Menyiapkan…' : 'Excel') + '</button><button type="button" class="tUtama" data-e="pdf"' + (sibuk ? ' disabled' : '') + '>' + (sibuk === 'pdf' ? 'Membuat PDF…' : 'PDF') + '</button></div>'
-      + '<p class="ebKet">Sumber: sheet Rekap DO Harian - Project Bayung (hanya dibaca). Rekening dan transfer tidak ikut. Berkas terbuka di HP: simpan atau bagikan dari sana.</p>';
+      + (HASIL ? '<button type="button" class="tKecil ebBerkas' + (KETUK ? ' ketuk' : '') + '" data-e="berkas">' + (KETUK ? 'Ketuk di sini: simpan / kirim ' : 'Simpan lagi: ') + esc(HASIL.nama) + '</button>' : '')
+      + (LANJUT && S.jenis === 'NOTA' ? '<button type="button" class="tUtama ebBerkas" data-e="lanjut"' + (sibuk ? ' disabled' : '') + '>PDF bagian berikut (bukti ke-' + (LANJUT + 1) + ' dst.)</button>' : '')
+      + '<p class="ebKet">' + (DO ? 'PDF dan Excel langsung tersimpan jadi berkas.' : 'PDF berisi daftar nota + bukti nota (seperti SERVO). Rekening tidak ikut.') + '</p>';
   }
   function gambar() {
     if (!el) return; var g = el.querySelector('.ksnIsi'), y = g ? g.scrollTop : 0;
@@ -77,8 +82,7 @@
     h.blok.forEach(function (b) { ring.push(DO ? [b.nama, b.baris.length, b.rit, b.ton] : [b.nama, b.baris.length, b.total]); tot[0] += b.baris.length; tot[1] += DO ? b.rit : b.total; tot[2] += DO ? b.ton : 0; });
     ring.push(DO ? ['TOTAL', tot[0], tot[1], Math.round(tot[2] * 1000) / 1000] : ['TOTAL', tot[0], tot[1]]);
     ring.push([]); ring.push(['Periode', tglT(h.dari) + ' s/d ' + tglT(h.sampai)]); ring.push(['Lambung', h.lambung ? 'WHL ' + h.lambung : 'Semua']); ring.push(['Dibuat', h.dibuat || '']);
-    ring.push(['Sumber', 'Rekap DO Harian - Project Bayung, tab ' + (DO ? 'REKAP DO' : 'NOTA') + '. Rekening / transfer tidak ikut.']);
-    if (h.tanpaTgl) ring.push(['Catatan', h.tanpaTgl + ' baris tanpa tanggal tidak ikut.']);
+        if (h.tanpaTgl) ring.push(['Catatan', h.tanpaTgl + ' baris tanpa tanggal tidak ikut.']);
     var sheets = [['RINGKASAN', ring]];
     h.blok.forEach(function (b) {
       var rows = [h.kolom.slice()].concat(b.baris), jml = h.kolom.map(function () { return ''; }); jml[0] = 'TOTAL';
@@ -89,6 +93,11 @@
     });
     return sheets;
   }
+  /** simpan langsung (pola SERVO) */
+  function simpanBerkas() {
+    if (!HASIL || !window.WHL_EKSPOR) return; var h = HASIL;
+    window.WHL_EKSPOR.simpan(h.nama, h.b64, h.mime).then(function (c) { if (HASIL !== h) return; var k = c === 'ketuk'; if (k !== KETUK) { KETUK = k; gambar(); } if (!k && c !== 'batal') roti(c === 'android' ? 'Berkas tersimpan: ' + h.nama : 'Berkas siap: ' + h.nama); }, function (e) { roti(e.message); });
+  }
   function selesai(no, pesan, isInfo) { if (no !== urut) return; sibuk = ''; if (isInfo) { info = pesan; galat = ''; } else { galat = pesan; info = ''; } gambar(); }
   function excel() {
     var c = cekIsi(); if (c) { galat = c; info = ''; return gambar(); }
@@ -98,18 +107,18 @@
       if (no !== urut) return;
       if (!h || !h.ok) return selesai(no, (h && h.pesan) || 'Excel belum bisa dibuat.');
       if (!h.jumlah) return selesai(no, 'Tidak ada data di rentang ini.');
-      window.WHL_EKSPOR.excel(h.judul, lembarExcel(h), roti);
+      HASIL = { nama: h.judul + '.xlsx', b64: window.WHL_EKSPOR._xlsxB64(lembarExcel(h)), mime: window.WHL_EKSPOR.MIME_X }; KETUK = false; LANJUT = 0; simpanBerkas();
       selesai(no, 'Excel <b>' + esc(h.judul) + '</b>: ' + h.jumlah + ' baris (' + h.blok.map(function (b) { return esc(b.nama) + ' ' + b.baris.length; }).join(', ') + ').', true);
     }, function (e) { if (e.sesi) { sibuk = ''; return; } selesai(no, galatTeks(e)); });
   }
-  function pdf() {
+  function pdf(lanjut) {
     var c = cekIsi(); if (c) { galat = c; info = ''; return gambar(); }
-    var no = ++urut, q = minta(); sibuk = 'pdf'; galat = info = ''; gambar();
-    panggil('eksBayPdf', q, 150000).then(function (h) {
+    var no = ++urut, q = minta(); q.mulai = lanjut ? LANJUT : 0; sibuk = 'pdf'; galat = info = ''; gambar();
+    panggil('eksBayPdf', q, 240000).then(function (h) {
       if (no !== urut) return;
       if (!h || !h.ok || !h.b64) return selesai(no, (h && h.pesan) || 'PDF belum bisa dibuat.');
-      if (window.WHL_EKSPOR) window.WHL_EKSPOR.buka(h.nama, h.b64, 'application/pdf', roti); else if (window.WHL_BERKAS) window.WHL_BERKAS.buka(h.nama, h.b64, 'application/pdf');
-      selesai(no, 'PDF <b>' + esc(h.nama) + '</b> siap (' + h.jumlah + ' baris).', true);
+      HASIL = { nama: h.nama, b64: h.b64, mime: 'application/pdf' }; KETUK = false; LANJUT = h.lanjut || 0;
+      selesai(no, 'PDF <b>' + esc(h.nama) + '</b> siap (' + h.jumlah + ' baris' + (h.jumlahBukti ? ', ' + h.jumlahBukti + ' nota berbukti' : '') + ').' + (LANJUT ? ' Bukti masih ada: ketuk <b>PDF bagian berikut</b>.' : ''), true); simpanBerkas();
     }, function (e) { if (e.sesi) { sibuk = ''; return; } selesai(no, galatTeks(e)); });
   }
 
@@ -119,12 +128,13 @@
     var b = ev.target.closest('[data-e]'); if (!b || !el || !el.contains(b) || b.disabled) return; var g = b.getAttribute('data-e'), i = g.indexOf(':'), n = i < 0 ? g : g.slice(0, i), v = i < 0 ? '' : g.slice(i + 1);
     if (n === 'tutup') return tutup();
     if (sibuk) return roti('Tunggu, export masih disiapkan.');
+    if (n !== 'berkas' && n !== 'lanjut') { HASIL = null; KETUK = false; if (n !== 'excel' && n !== 'pdf') LANJUT = 0; }
     if (n === 'jenis') { S.jenis = v === 'NOTA' ? 'NOTA' : 'DO'; galat = info = ''; return gambar(); }
     if (n === 'blok') { var p = S.blok[S.jenis]; p[v] = p[v] === false; galat = ''; return gambar(); }
     if (n === 'cepat') { var t = hariIni(); if (v === 'ini') S.dari = S.sampai = t; else if (v === '7') { S.sampai = t; S.dari = geser(t, -6); } else if (v === 'bulan') { S.dari = t.slice(0, 8) + '01'; S.sampai = t; } else { var a = geser(t.slice(0, 8) + '01', -1); S.dari = a.slice(0, 8) + '01'; S.sampai = a; } galat = ''; return gambar(); }
-    if (n === 'excel') return excel(); if (n === 'pdf') return pdf();
+    if (n === 'excel') return excel(); if (n === 'pdf') return pdf(false); if (n === 'lanjut') return pdf(true); if (n === 'berkas') return simpanBerkas();
   }
-  function ubah(ev) { var e = ev.target, k = e.getAttribute('data-v'); if (!k) return; if (k === 'lambung') { if (ev.type === 'change') S.lambung = e.value; return; } S[k] = e.value; if (galat) { galat = ''; var x = el.querySelector('.ebGalat'); if (x) x.remove(); } }
+  function ubah(ev) { var e = ev.target, k = e.getAttribute('data-v'); if (!k) return; if (k === 'lambung') { if (ev.type === 'change') S.lambung = e.value; return; } S[k] = e.value; HASIL = null; LANJUT = 0; if (galat) { galat = ''; var x = el.querySelector('.ebGalat'); if (x) x.remove(); } }
 
   window.WHL_EKSBAY = { buka: buka, tutup: tutup, terbuka: function () { return !!el; }, _uji: { S: S, lembarExcel: lembarExcel, cekIsi: cekIsi } };
 })();
