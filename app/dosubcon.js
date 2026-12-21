@@ -114,24 +114,102 @@
     LB = W.lembar('<h2 class="dsaJ">Foto ' + esc(j) + ' · ' + esc((RC.d && RC.d.sbl) || (RC.o && RC.o.sbl) || RC.id) + '</h2><div class="dsaZm"><img alt="Foto ' + esc(j) + '" src="' + x.src + '"></div><p class="dsaKet" style="margin:8px 0 0">Cubit 2 jari atau ketuk 2x untuk memperbesar.</p><button type="button" class="w3-kedua" style="width:100%;margin-top:12px" data-tutup>Tutup</button>', { tutup: function () { LB = null; } });
     LB.el.addEventListener('click', function (e) { if (e.target.closest('[data-tutup]') && LB) LB.tutup(); }); var z = LB.el.querySelector('.dsaZm'); if (z && window.WHL_ZOOM) window.WHL_ZOOM.pasang(z, x.src.slice(-40));
   }
-  /* ---- Export PDF per hari ---- */
-  function bukaEkspor() { EX = EX || { tanggal: hariIni(), per: '', jalan: false, prog: '', galat: '' }; HAL = 'ekspor'; lapis(); }
-  function isiEkspor() {
-    var P = (D && D.subcon) || [];
-    return kotak('<label class="w3-label" for="dsaExTgl">Tanggal (hari tambang 06.00 sampai 06.00 besoknya)</label><input class="w3-isian" type="date" id="dsaExTgl" data-x="tanggal" value="' + esc(EX.tanggal) + '"' + (EX.jalan ? ' disabled' : '') + '>'
-      + '<label class="w3-label" for="dsaExPer">Perusahaan</label><select class="w3-isian" id="dsaExPer" data-x="per"' + (EX.jalan ? ' disabled' : '') + '><option value="">Semua perusahaan</option>' + P.map(function (s) { return '<option value="' + esc(s.kode) + '"' + (s.kode === EX.per ? ' selected' : '') + '>' + esc(s.kode + (s.nama ? ' · ' + s.nama : '')) + '</option>'; }).join('') + '</select>'
-      + '<p class="dsaKet" style="margin:12px 0 0">Isi PDF: ringkasan (jumlah DO dan total netto per perusahaan), lalu tiap DO dengan rincian dan foto SBL / ISP / PSU. Nama berkas: <b>' + esc(namaPdf()) + '</b></p>'
-      + '<div class="dsaPg" id="dsaExProg" aria-live="polite">' + (EX.jalan ? '<span class="putar"></span><span>' + esc(EX.prog) + '</span>' : '') + '</div>'
-      + (EX.galat ? W.pesan('salah', 'PDF belum jadi', esc(EX.galat)) : ''), 'Export PDF per hari');
+  /* ---- Export DO Subcon (dosubcon-export-21des, Reza: "Exportnya harian mingguan bulanan rentang waktu jg bro sama gasskan jangan harian aja") ----
+   * Pilihan: Hari ini / Minggu ini (Senin s/d hari ini) / Bulan ini (tgl 1 s/d hari ini) / Rentang (dari - sampai, maks 92 hari). PDF + Excel langsung jadi berkas
+   * (WHL_EKSPOR.simpan, pola SERVO / EksporBayung). Batas hari = hari tambang 06.00-06.00 yang SAMA dengan dulu: data diambil per hari lewat doSubconHari
+   * (server INPUTDO MTB TIDAK berubah). PDF = format DO Subcon per hari yang sudah ada + ringkasan per hari / lambung / driver; foto bisa dimatikan. */
+  var EX_MODE = [['hari', 'Hari ini'], ['minggu', 'Minggu ini'], ['bulan', 'Bulan ini'], ['rentang', 'Rentang']], EX_MAKS = 92, EX_FOTO_MAKS = 150;
+  function geser(iso, n) { var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) + n * 864e5); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  function jarak(a, b) { return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5) + 1; }
+  function tglP(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  /** [dari, sampai] hari tambang (yyyy-mm-dd) menurut pilihan */
+  function exPeriode(X) {
+    var t = hariIni(), ok = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); };
+    if (X.mode === 'minggu') { var w = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10))).getUTCDay(); return [geser(t, -((w + 6) % 7)), t]; }
+    if (X.mode === 'bulan') return [t.slice(0, 8) + '01', t];
+    if (X.mode === 'rentang') return [ok(X.dari) ? X.dari : '', ok(X.sampai) ? X.sampai : ''];
+    return [ok(X.tanggal) ? X.tanggal : t, ok(X.tanggal) ? X.tanggal : t];
   }
-  function namaPdf() { var m = String(EX.tanggal || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return 'DO Subcon MURATARA' + (EX.per ? ' ' + EX.per : '') + ' ' + (m ? m[3] + '-' + m[2] + '-' + m[1] : '') + '.pdf'; }
+  function exCek(X) {
+    var p = exPeriode(X); if (!p[0] || !p[1]) return 'Isi tanggal dari dan sampai dulu.'; if (p[0] > p[1]) return 'Tanggal "dari" lewat dari tanggal "sampai".';
+    if (jarak(p[0], p[1]) > EX_MAKS) return 'Rentang paling panjang ' + EX_MAKS + ' hari. Perkecil rentangnya.'; if (p[0] > hariIni()) return 'Tanggalnya belum terjadi.'; return '';
+  }
+  function exSub(X) { var p = exPeriode(X); return p[0] === p[1] ? tgl(p[0]) : tgl(p[0]) + ' - ' + tgl(p[1]); }
+  function exPendek(X) { var p = exPeriode(X); if (!p[0] || !p[1] || p[0] === p[1] || p[0].slice(0, 7) !== p[1].slice(0, 7)) return exSub(X); return (+p[0].slice(8, 10)) + '-' + tgl(p[1]); } /* judul atas: 10-12 Des 2026 */
+  function bukaEkspor() { EX = EX || { mode: 'hari', tanggal: hariIni(), dari: hariIni().slice(0, 8) + '01', sampai: hariIni(), per: '', foto: true, fotoUbah: false, jalan: false, prog: '', galat: '', hasil: null, ketuk: false }; HAL = 'ekspor'; lapis(); }
+  function isiEkspor() {
+    var P = (D && D.subcon) || [], m = EX.mode, mati = EX.jalan ? ' disabled' : '', p = exPeriode(EX), cek = exCek(EX), n = p[0] && p[1] && !cek ? jarak(p[0], p[1]) : 0;
+    var seg = '<div class="dsaSeg" role="tablist" aria-label="Periode export">' + EX_MODE.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (m === x[0]) + '" class="' + (m === x[0] ? 'on' : '') + '" data-d="exMode:' + x[0] + '"' + mati + '>' + x[1] + '</button>'; }).join('') + '</div>';
+    var tg = m === 'hari' ? '<label class="w3-label" for="dsaExTgl">Tanggal (bisa diganti)</label><input class="w3-isian" type="date" id="dsaExTgl" data-x="tanggal" max="' + hariIni() + '" value="' + esc(EX.tanggal) + '"' + mati + '>'
+      : m === 'rentang' ? '<div class="dsaKol"><div><label class="w3-label" for="dsaExDr">Dari</label><input class="w3-isian" type="date" id="dsaExDr" data-x="dari" max="' + hariIni() + '" value="' + esc(EX.dari) + '"' + mati + '></div><div><label class="w3-label" for="dsaExSp">Sampai</label><input class="w3-isian" type="date" id="dsaExSp" data-x="sampai" max="' + hariIni() + '" value="' + esc(EX.sampai) + '"' + mati + '></div></div>'
+      : '<div class="dsaPr"><small>Periode</small><b>' + esc(exSub(EX)) + '</b></div>';
+    return kotak(seg + tg + '<p class="dsaKet" style="margin:8px 0 0">' + (cek ? '<b style="color:#c62828">' + esc(cek) + '</b>' : n + ' hari tambang, tiap hari 06.00 sampai 06.00 besoknya.') + '</p>'
+      + '<label class="w3-label" for="dsaExPer">Perusahaan</label><select class="w3-isian" id="dsaExPer" data-x="per"' + mati + '><option value="">Semua perusahaan</option>' + P.map(function (s) { return '<option value="' + esc(s.kode) + '"' + (s.kode === EX.per ? ' selected' : '') + '>' + esc(s.kode + (s.nama ? ' · ' + s.nama : '')) + '</option>'; }).join('') + '</select>'
+      + '<button type="button" class="dsaCek' + (EX.foto ? ' on' : '') + '" role="switch" aria-checked="' + EX.foto + '" data-d="exFoto"' + mati + '><i aria-hidden="true">' + (EX.foto ? '✓' : '') + '</i><span>Foto DO ikut di PDF<small>' + (EX.foto ? '1 halaman per DO + foto SBL / ISP / PSU (maks ' + EX_FOTO_MAKS + ' DO)' : 'PDF cepat: ringkasan + daftar DO saja') + '</small></span></button>'
+      + '<p class="dsaKet" style="margin:12px 0 0">PDF: ringkasan total (jumlah DO + tonase per perusahaan, per lambung, per driver' + (n > 1 ? ', per hari' : '') + '), daftar DO' + (EX.foto ? ', lalu tiap DO dengan rincian dan foto' : '') + '. Excel: ringkasan + semua kolom DO. Berkas: <b>' + esc(namaEx('pdf')) + '</b></p>'
+      + '<div class="dsaPg" id="dsaExProg" aria-live="polite">' + (EX.jalan ? '<span class="putar"></span><span>' + esc(EX.prog) + '</span>' : '') + '</div>'
+      + (EX.hasil ? '<button type="button" class="w3-kedua dsaBk' + (EX.ketuk ? ' ketuk' : '') + '" data-d="exBerkas">' + (EX.ketuk ? 'Ketuk di sini: simpan / kirim ' : 'Simpan lagi: ') + esc(EX.hasil.nama) + '</button>' : '')
+      + (EX.galat ? W.pesan('salah', 'Export belum jadi', esc(EX.galat)) : ''), 'Export DO Subcon');
+  }
+  function namaEx(jenis) { var p = exPeriode(EX); return 'DO Subcon MURATARA' + (EX.per ? ' ' + EX.per : '') + ' ' + (p[0] === p[1] ? tglP(p[0]) : tglP(p[0]) + ' sd ' + tglP(p[1])) + (jenis === 'xlsx' ? '.xlsx' : '.pdf'); }
+  function namaPdf() { return namaEx('pdf'); }
   function progEx(t) { EX.prog = t; var e = el && el.querySelector('#dsaExProg'); if (e) e.innerHTML = '<span class="putar"></span><span>' + esc(t) + '</span>'; }
+  /** ambil DO subcon tiap hari tambang di periode (doSubconHari, 4 sekaligus, coba ulang 1x) lalu gabung */
+  function ambilPeriode(X, hidup) {
+    var p = exPeriode(X), hari = [], i; for (i = 0; i < jarak(p[0], p[1]); i++) hari.push(geser(p[0], i));
+    var hasil = {}, k = 0, sel = 0;
+    function satu() { if (!hidup()) return Promise.reject(new Error('Dihentikan')); var t = hari[k++]; if (!t) return Promise.resolve();
+      var coba = function (n) { return panggil('doSubconHari', { tanggal: t, per: X.per }, 120000).then(function (h) { if (!h || h.ok === false) { var e = new Error((h && h.pesan) || 'Daftar DO ' + tgl(t) + ' belum bisa diambil.'); e.tolak = true; throw e; } return h; }).catch(function (e) { if (n > 0 && !e.tolak) return coba(n - 1); throw e; }); };
+      return coba(1).then(function (h) { hasil[t] = h; sel++; if (hari.length > 1) progEx('Mengambil daftar DO ' + sel + '/' + hari.length + ' hari…'); return satu(); }); }
+    return Promise.all([satu(), satu(), satu(), satu()]).then(function () {
+      var L = [], rk = {}, jml = 0, lebih = [], akhir = '';
+      hari.forEach(function (t) { var h = hasil[t] || {}; (h.list || []).forEach(function (o) { if (!o.hari) o.hari = t; L.push(o); }); jml += Number(h.jumlah) || 0; if (h.lebih) lebih.push(tgl(t)); if (h.sampai) akhir = String(h.sampai).slice(0, 10);
+        (h.ringkas || []).forEach(function (r) { var q = rk[r.per] || (rk[r.per] = { per: r.per, jumlah: 0, netto: 0 }); q.jumlah += Number(r.jumlah) || 0; q.netto += Number(r.netto) || 0; }); });
+      return { dari: p[0], sampai: p[1], akhir: akhir || geser(p[1], 1), hari: hari, list: L, jumlah: jml, lebih: lebih, ringkas: Object.keys(rk).sort().map(function (x) { return rk[x]; }) };
+    });
+  }
+  /** ringkasan per hari / lambung / driver dari daftar DO */
+  function kelompok(L, kunci, urutAngka) {
+    var o = {}; L.forEach(function (x) { var k = kunci(x) || '-'; var q = o[k] || (o[k] = { per: k, jumlah: 0, netto: 0 }); q.jumlah++; q.netto += Number(x.netto) || 0; });
+    return Object.keys(o).sort(function (a, b) { return urutAngka ? (o[b].netto - o[a].netto) || (a < b ? -1 : 1) : a < b ? -1 : a > b ? 1 : 0; }).map(function (k) { return o[k]; });
+  }
+  function ringkasLain(R) {
+    var L = R.list, T = [];
+    if (R.hari.length > 1) T.push({ judul: 'Per hari tambang', kolom: 'Hari tambang (06.00 - 06.00)', baris: kelompok(L, function (x) { return x.hari; }).map(function (r) { return { per: tgl(r.per), jumlah: r.jumlah, netto: r.netto }; }) });
+    T.push({ judul: 'Per lambung', kolom: 'Lambung', baris: kelompok(L, function (x) { return [x.lambung, x.per].filter(Boolean).join(' · '); }, 1) });
+    T.push({ judul: 'Per driver', kolom: 'Driver', baris: kelompok(L, function (x) { return String(x.driver || '').toUpperCase().trim(); }, 1) });
+    return T;
+  }
+  function exSimpan() {
+    var h = EX && EX.hasil; if (!h) return; var X = EX;
+    if (!window.WHL_EKSPOR || !window.WHL_EKSPOR.simpan) { var a = document.createElement('a'); a.href = 'data:' + h.mime + ';base64,' + h.b64; a.download = h.nama; document.body.appendChild(a); a.click(); a.remove(); return; }
+    window.WHL_EKSPOR.simpan(h.nama, h.b64, h.mime).then(function (c) { if (EX !== X || X.hasil !== h) return; var k = c === 'ketuk'; if (k !== X.ketuk) { X.ketuk = k; lapis(); } if (!k && c !== 'batal') roti((c === 'android' ? 'Berkas tersimpan: ' : 'Berkas siap: ') + h.nama + (h.pesan ? ' · ' + h.pesan : '')); }, function (e) { roti(e.message); });
+  }
+  function exGagal(X, hidup, e) { if (!hidup() && (!e || e.message !== 'Dihentikan')) return; if (EX !== X) return; X.jalan = false; X.prog = ''; X.galat = (e && e.message) || 'Gagal membuat berkas.'; if (el) lapis(); }
+  function buatExcel() {
+    if (EX.jalan) return; var cek = exCek(EX); if (cek) return roti(cek);
+    if (!window.WHL_EKSPOR || !window.WHL_EKSPOR._xlsxB64) { EX.galat = 'Modul Excel belum termuat. Tutup lalu buka lagi app.'; return lapis(); }
+    var g = GEN, X = EX, hidup = function () { return g === GEN && EX === X && el; }; X.jalan = 'excel'; X.galat = ''; X.hasil = null; X.ketuk = false; X.prog = 'Mengambil daftar DO…'; lapis();
+    ambilPeriode(X, hidup).then(function (R) {
+      if (!hidup()) throw new Error('Dihentikan'); if (!R.list.length) throw new Error('Tidak ada DO subcon di ' + exSub(X) + (X.per ? ' untuk ' + X.per : '') + '.');
+      var S0 = sesi(), num = function (v) { var n = Number(v); return isFinite(n) && n ? n : ''; }, tonN = function (kg) { return kg ? Math.round(kg) / 1000 : ''; };
+      var ring = [['DO SUBCON MURATARA'], ['Periode', exSub(X) + ' (hari tambang 06.00 - 06.00)'], ['Perusahaan', X.per || 'Semua'], ['Dibuat', 'App WHL oleh ' + ((S0 && S0.user && S0.user.nama) || '-')]];
+      if (R.lebih.length) ring.push(['PERHATIAN', 'Lebih dari 200 DO di ' + R.lebih.join(', ') + ': daftar hari itu hanya 200 pertama, total di ringkasan perusahaan tetap lengkap (' + R.jumlah + ' DO).']);
+      var tabel = function (judul, kol, B) { var a = 0, b = 0; ring.push([]); ring.push([judul]); ring.push([kol, 'Jumlah DO', 'Netto (kg)', 'Netto (ton)']); B.forEach(function (r) { ring.push([r.per, r.jumlah, Math.round(r.netto), Math.round(r.netto) / 1000]); a += r.jumlah; b += r.netto; }); ring.push(['TOTAL', a, Math.round(b), Math.round(b) / 1000]); };
+      tabel('Per perusahaan', 'Perusahaan', R.ringkas); ringkasLain(R).forEach(function (T) { tabel(T.judul, T.kolom, T.baris); });
+      var kol = ['No', 'Hari tambang', 'Tiket SBL', 'Tanggal SBL', 'Jam SBL', 'Lambung', 'Nopol', 'Perusahaan', 'Driver', 'Rute', 'Bruto (kg)', 'Tara (kg)', 'Netto (kg)', 'Netto (ton)', 'No. ISP', 'Tgl ISP', 'Jam ISP', 'Kode PSU', 'Status', 'Diketik manual', 'Keterangan', 'Diinput oleh', 'Waktu input', 'ID DO'];
+      var rows = [kol], tk = 0; R.list.forEach(function (o, i) { var n = Number(o.netto) || 0; tk += n; rows.push([i + 1, tglP(o.hari), o.sbl || '', tglP(o.tanggal), o.jam || '', o.lambung || '', o.nopol || '', o.per || '', o.driver || '', o.rute || '', num(o.bruto), num(o.tara), num(o.netto), tonN(n), o.isp || '', tglP(o.tglIsp) || o.tglIsp || '', o.jamIsp || '', o.psu || '', [o.cek, o.dok].filter(Boolean).join(' / '), o.manual || '', o.ket || '', o.oleh || '', o.waktu || '', o.id || '']); });
+      var jm = kol.map(function () { return ''; }); jm[0] = 'TOTAL'; jm[2] = R.list.length + ' DO'; jm[12] = Math.round(tk); jm[13] = Math.round(tk) / 1000; rows.push(jm);
+      X.hasil = { nama: namaEx('xlsx'), b64: window.WHL_EKSPOR._xlsxB64([['RINGKASAN', ring], ['DAFTAR DO', rows]]), mime: window.WHL_EKSPOR.MIME_X, pesan: R.list.length + ' DO' }; X.jalan = false; X.prog = ''; lapis(); exSimpan();
+    }).catch(function (e) { exGagal(X, hidup, e); });
+  }
   function buatPdf() {
-    if (EX.jalan) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(EX.tanggal || '')) return roti('Pilih tanggalnya dulu.');
-    var g = GEN, X = EX, hidup = function () { return g === GEN && EX === X && el; }; X.jalan = true; X.galat = ''; X.prog = 'Mengambil daftar DO…'; lapis();
-    var L = null, H = null;
-    Promise.all([panggil('doSubconHari', { tanggal: X.tanggal, per: X.per }, 120000), pustakaPdf()]).then(function (a) {
-      if (!hidup()) throw new Error('Dihentikan'); H = a[0]; if (!H || H.ok === false) throw new Error((H && H.pesan) || 'Daftar DO belum bisa diambil.'); L = H.list || []; if (!L.length) throw new Error('Tidak ada DO subcon di hari itu' + (X.per ? ' untuk ' + X.per : '') + '.');
+    if (EX.jalan) return; var cek = exCek(EX); if (cek) return roti(cek);
+    var g = GEN, X = EX, hidup = function () { return g === GEN && EX === X && el; }; X.jalan = 'pdf'; X.galat = ''; X.hasil = null; X.ketuk = false; X.prog = 'Mengambil daftar DO…'; lapis();
+    var L = null, R = null;
+    Promise.all([ambilPeriode(X, hidup), pustakaPdf()]).then(function (a) {
+      if (!hidup()) throw new Error('Dihentikan'); R = a[0]; L = R.list; if (!L.length) throw new Error('Tidak ada DO subcon di ' + exSub(X) + (X.per ? ' untuk ' + X.per : '') + '.');
+      if (!X.foto) return 0; if (L.length > EX_FOTO_MAKS) throw new Error(L.length + ' DO terlalu banyak untuk PDF dengan foto (maks ' + EX_FOTO_MAKS + '). Matikan "Foto DO ikut di PDF" atau perkecil periodenya.');
       var tugas = []; L.forEach(function (o) { o.foto2 = []; fotoAda(o).forEach(function (j) { tugas.push({ o: o, j: j }); }); });
       var n = 0, gagalF = 0, i = 0; progEx('Mengambil foto 0/' + tugas.length + '…');
       function satu() { if (!hidup()) return Promise.reject(new Error('Dihentikan')); var t = tugas[i++]; if (!t) return Promise.resolve();
@@ -141,16 +219,14 @@
     }).then(function (gagalF) {
       if (!hidup()) throw new Error('Dihentikan'); progEx('Menyusun PDF…');
       return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () {
-        var P = window.WHL_DOS_PDF, S0 = sesi(), u = P.pdf({ judul: 'DO SUBCON MURATARA', sub: 'Hari tambang ' + tgl(X.tanggal) + ' 06.00 - ' + tgl(H.sampai ? String(H.sampai).slice(0, 10) : '') + ' 06.00' + (X.per ? ' · ' + X.per : ''),
-          dibuat: 'Dibuat dari App WHL oleh ' + ((S0 && S0.user && S0.user.nama) || '-') + (gagalF ? '. ' + gagalF + ' foto tidak bisa dimuat.' : '') + (H.lebih ? '. PERHATIAN: lebih dari ' + L.length + ' DO, yang dimuat hanya ' + L.length + ' pertama (total ' + (H.jumlah || '?') + ').' : ''), ringkas: H.ringkas || [],
-          list: L.map(function (o) { var c = {}; Object.keys(o).forEach(function (k) { if (k !== 'foto' && k !== 'foto2') c[k] = o[k]; }); c.foto = o.foto2.map(function (f) { return { jenis: f.jenis, jpg: f.jpg ? P.b64ke(f.jpg) : null }; }); return c; }) });
+        var P = window.WHL_DOS_PDF, S0 = sesi(), satuHari = R.dari === R.sampai, u = P.pdf({ judul: 'DO SUBCON MURATARA', sub: (satuHari ? 'Hari tambang ' + tgl(R.dari) + ' 06.00 - ' + tgl(R.akhir) + ' 06.00' : tgl(R.dari) + ' 06.00 - ' + tgl(R.akhir) + ' 06.00 (' + R.hari.length + ' hari)') + (X.per ? ' · ' + X.per : ''),
+          dibuat: 'Dibuat dari App WHL oleh ' + ((S0 && S0.user && S0.user.nama) || '-') + (gagalF ? '. ' + gagalF + ' foto tidak bisa dimuat.' : '') + (R.lebih.length ? '. PERHATIAN: lebih dari 200 DO di ' + R.lebih.join(', ') + ', daftar hari itu hanya 200 pertama (total ' + R.jumlah + ' DO).' : ''), ringkas: R.ringkas, ringkasLain: ringkasLain(R), tanpaRinci: !X.foto,
+          list: L.map(function (o) { var c = {}; Object.keys(o).forEach(function (k) { if (k !== 'foto' && k !== 'foto2') c[k] = o[k]; }); c.foto = (o.foto2 || []).map(function (f) { return { jenis: f.jenis, jpg: f.jpg ? P.b64ke(f.jpg) : null }; }); return c; }) });
         return { b64: P.keB64(u), gagalF: gagalF, n: L.length };
       });
     }).then(function (r) {
-      if (!hidup()) return; X.jalan = false; X.prog = ''; lapis();
-      var nama = namaPdf(); if (window.WHL_BERKAS && window.WHL_BERKAS.buka) return Promise.resolve(window.WHL_BERKAS.buka(nama, r.b64, 'application/pdf')).then(function () { roti('PDF ' + r.n + ' DO siap' + (r.gagalF ? ', ' + r.gagalF + ' foto gagal dimuat.' : '.')); });
-      var a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + r.b64; a.download = nama; document.body.appendChild(a); a.click(); a.remove();
-    }).catch(function (e) { if (!hidup() && (!e || e.message !== 'Dihentikan')) return; if (EX !== X) return; X.jalan = false; X.prog = ''; X.galat = (e && e.message) || 'Gagal membuat PDF.'; if (el) lapis(); });
+      if (!hidup()) return; X.jalan = false; X.prog = ''; X.hasil = { nama: namaPdf(), b64: r.b64, mime: 'application/pdf', pesan: r.n + ' DO' + (r.gagalF ? ', ' + r.gagalF + ' foto gagal dimuat' : '') }; lapis(); exSimpan();
+    }).catch(function (e) { exGagal(X, hidup, e); });
   }
 
   /* ---------- tampilan ---------- */
@@ -164,7 +240,11 @@
       + '.dsaKn{flex:none;font-weight:800;font-size:16px;white-space:nowrap}.dsaLht{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:16px;background:#000}.dsaPg{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;line-height:1.45;margin-top:14px}.dsaPg .putar{flex:none}.dsaPg:empty{display:none}';
     st.textContent += '.dsaRc{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.dsaRc .r{min-width:0;padding:8px 10px;border-radius:12px;background:var(--w3-kr)}.dsaRc small{display:block;font-size:12px;font-weight:700;color:var(--w3-rd)}.dsaRc b{display:block;font-size:14.5px;overflow-wrap:anywhere}'
       + '.dsaRcF{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}.dsaRcT{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:140px;padding:5px;border-radius:14px;background:var(--w3-kr);overflow:hidden;font-weight:800;font-size:13px}.dsaRcT img{display:block;width:100%;height:120px;object-fit:cover;border-radius:10px;background:#000}.dsaRcT .g{font-size:12px;font-weight:600;text-align:center;color:var(--w3-rd)}'
-      + '.dsaZm{height:62vh;border-radius:14px;overflow:hidden;background:#000}.dsaZm img{display:block;width:100%;height:100%;object-fit:contain}.dsaExB{display:flex;gap:10px;margin:0 4px 12px}.dsaExB>button{flex:1}';
+      + '.dsaZm{height:62vh;border-radius:14px;overflow:hidden;background:#000}.dsaZm img{display:block;width:100%;height:100%;object-fit:contain}.dsaExB{display:flex;gap:10px;margin:0 4px 12px}.dsaExB>button{flex:1}'
+      + '.dsaSeg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}.dsaSeg button{min-height:46px;padding:4px 2px;border-radius:14px;font-weight:800;font-size:13.5px;background:var(--w3-kr);color:inherit;border:1px solid var(--w3-tp)}.dsaSeg button.on{background:#1565c0;color:#fff;border-color:#1565c0}'
+      + '.dsaPr{padding:10px 12px;border-radius:12px;background:var(--w3-kr)}.dsaPr small{display:block;font-size:12px;font-weight:700;color:var(--w3-rd)}.dsaPr b{font-size:15.5px}'
+      + '.dsaCek{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:14px;padding:10px 12px;min-height:56px;border-radius:16px;background:var(--w3-kr);border:1px solid var(--w3-tp);color:inherit;font-weight:800;font-size:14.5px}.dsaCek i{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;border:2px solid var(--w3-tp);background:#fff;color:#fff}.dsaCek.on i{background:#1c9c58;border-color:#1c9c58}.dsaCek small{display:block;font-size:12.5px;font-weight:600;color:var(--w3-rd)}'
+      + '.dsaBk{display:block;width:100%;margin-top:12px;min-height:54px}.dsaBk.ketuk{outline:3px solid #1565c0}'; /* dosubcon-export-21des */
     document.head.appendChild(st);
   }
   function pil(aksi, nilai, teks, on) { return { t: teks, on: on, attr: 'data-d="' + aksi + ':' + esc(nilai) + '"' }; }
@@ -296,7 +376,7 @@
     return h + '</div></div>';
   }
   function isiRiwayat() {
-    return tab() + '<div class="w3-kubus"><div><div class="dsaExB"><button type="button" class="w3-kedua" data-d="ekspor">Export PDF per hari</button></div><h2 class="dsaJ" style="margin:4px 4px 12px">30 DO subcon terakhir</h2>' + (D.riwayat.length ? '<div class="w3-kisi">' + D.riwayat.map(function (o) { return W.baris({ attr: 'data-d="rinci:' + esc(o.idDo || o.sbl || '') + '" aria-label="Rincian DO ' + esc(o.sbl || o.idDo || '') + '"', nama: o.sbl || o.idDo, ket: tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span>' }).replace('</small>', [o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).map(function (x) { return '<br>' + esc(x); }).join('') + '</small>'); }).join('') + '</div>' : W.kosong({ gambar: 'doSaya', ikon: 'dokumen', judul: 'Belum ada DO subcon' })) + '</div></div>';
+    return tab() + '<div class="w3-kubus"><div><div class="dsaExB"><button type="button" class="w3-kedua" data-d="ekspor">Export PDF / Excel</button></div><h2 class="dsaJ" style="margin:4px 4px 12px">30 DO subcon terakhir</h2>' + (D.riwayat.length ? '<div class="w3-kisi">' + D.riwayat.map(function (o) { return W.baris({ attr: 'data-d="rinci:' + esc(o.idDo || o.sbl || '') + '" aria-label="Rincian DO ' + esc(o.sbl || o.idDo || '') + '"', nama: o.sbl || o.idDo, ket: tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span>' }).replace('</small>', [o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).map(function (x) { return '<br>' + esc(x); }).join('') + '</small>'); }).join('') + '</div>' : W.kosong({ gambar: 'doSaya', ikon: 'dokumen', judul: 'Belum ada DO subcon' })) + '</div></div>';
   }
   function isiBaru() {
     var sub = HAL === 'subconBaru';
@@ -316,11 +396,11 @@
     if (HAL === 'sukses') { if (el._lay && el._lay.n === 'sukses') return; pasang(el, 'sukses', 9, W.sukses(SUK)); W.rayakan(el); return; }
     if (utama) { o.judul = 'DO Subcon'; o.gambar = 'doSaya'; o.ikon = 'dokumen'; o.label = 'Kertas sudah difoto'; o.angkaHtml = '<b>' + URUT.filter(function (j) { return S.foto[j]; }).length + '<small> dari 3</small></b>'; if (HAL === 'riwayat' && D) { o.label = 'DO terakhir'; o.angkaHtml = '<b>' + D.riwayat.length + '</b>'; } } else { o.judul = HAL === 'subconBaru' ? 'Subcon baru' : 'Unit baru'; o.pendek = 1; }
     if (HAL === 'rinci' && RC) { o.judul = 'Rincian DO'; o.label = (RC.d && RC.d.per) || (RC.o && RC.o.per) || 'DO subcon'; o.angkaHtml = '<b>' + esc((RC.d && RC.d.sbl) || (RC.o && RC.o.sbl) || RC.id) + '</b>'; o.ikon = 'dokumen'; }
-    if (HAL === 'ekspor' && EX) { o.judul = 'Export PDF'; o.label = 'DO subcon per hari'; o.angkaHtml = '<b>' + esc(tgl(EX.tanggal)) + '</b>'; o.ikon = 'dokumen'; }
+    if (HAL === 'ekspor' && EX) { o.judul = 'Export DO Subcon'; o.label = (EX_MODE.filter(function (x) { return x[0] === EX.mode; })[0] || ['', 'Periode'])[1]; o.angkaHtml = '<b>' + esc(exPendek(EX)) + '</b>'; o.ikon = 'dokumen'; } /* dosubcon-export-21des */
     if (D) isi = HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : HAL === 'rinci' && RC ? isiRinci() : HAL === 'ekspor' && EX ? isiEkspor() : isiBaru(); else isi = memuat ? W.memuat(3) : W.gagal({ judul: 'DO Subcon belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
     if (!D) { if (!memuat) bawah = W.bawah([{ t: 'Buka versi web', jenis: 'kedua', attr: 'data-d="web"' }]); }
     else if (HAL === 'foto') bawah = S.hasil ? W.bawah([{ t: sibuk === 'simpan' ? 'Menyimpan' : 'Simpan DO', attr: 'data-d="simpan"', mati: !!sibuk }]) : W.bawah([{ t: sibuk === 'baca' ? 'Membaca foto' : 'Baca otomatis', attr: 'data-d="baca"', mati: !!sibuk || !S.subcon || !URUT.some(function (j) { return S.foto[j]; }) }]);
-    else if (HAL === 'ekspor') bawah = W.bawah([{ t: EX && EX.jalan ? 'Membuat PDF…' : 'Buat PDF', attr: 'data-d="buatPdf"', mati: !!(EX && EX.jalan) }]);
+    else if (HAL === 'ekspor') bawah = W.bawah([{ t: EX && EX.jalan === 'excel' ? 'Membuat Excel…' : 'Excel', jenis: 'kedua', attr: 'data-d="buatExcel"', mati: !!(EX && EX.jalan) }, { t: EX && EX.jalan === 'pdf' ? 'Membuat PDF…' : 'PDF', attr: 'data-d="buatPdf"', mati: !!(EX && EX.jalan) }]); /* dosubcon-export-21des */
     else if (HAL !== 'riwayat' && HAL !== 'rinci') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan', attr: 'data-d="tambah"', mati: !!sibuk }]);
     pasang(el, HAL, utama ? 0 : 1, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (utama ? ' w3-naik' : '') + '">' + isi + '</main></div>' + bawah, null, at);
   }
@@ -375,7 +455,7 @@
   }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b) return; var s = b.getAttribute('data-d'), i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
-    if (a === 'mundur') { if (LB) return LB.tutup(); if (sibuk && sibuk !== 'baca') return roti('Tunggu, masih menyimpan.'); if (HAL === 'rinci' || HAL === 'ekspor') { if (HAL === 'ekspor' && EX && EX.jalan) { EX = null; roti('Pembuatan PDF dihentikan.'); } RC = null; HAL = 'riwayat'; lapis(); return; } if (HAL !== 'foto') { HAL = 'foto'; lapis(); } else tutup(); return; }
+    if (a === 'mundur') { if (LB) return LB.tutup(); if (sibuk && sibuk !== 'baca') return roti('Tunggu, masih menyimpan.'); if (HAL === 'rinci' || HAL === 'ekspor') { if (HAL === 'ekspor' && EX && EX.jalan) { EX = null; roti('Pembuatan berkas dihentikan.'); } RC = null; HAL = 'riwayat'; lapis(); return; } if (HAL !== 'foto') { HAL = 'foto'; lapis(); } else tutup(); return; }
     if (a === 'ulang') return muat(); if (a === 'web') { if (CTX.lengkap) CTX.lengkap((window.WHL_KONFIG || {}).INPUTDO + '?mode=dosubcon'); return; }
     if (a === 'manual') { NOBACA++; sibuk = ''; return keHasil({ kolom: {}, ragu: KOLOM.slice(), catatan: [], sendiri: true }); }
     if (a === 'baca') return baca(); if (a === 'simpan') return simpan(); if (a === 'tambah') return tambah();
@@ -383,10 +463,15 @@
     if (a === 'kam') return kamera(n); /* dosubcon-livecam-19des */
     if (a === 'rinci') return bukaRinci(n); if (a === 'rcLihat') return lihatFotoRc(n); if (a === 'rcUlang' && RC) { muatFotoRinci(RC.id, n); return gambarFoto(); } if (a === 'rcMuat' && RC) return bukaRinci(RC.id);
     if (a === 'ekspor') return bukaEkspor(); if (a === 'buatPdf') return buatPdf(); /* dosubcon-rinci-19des */
+    if (EX && HAL === 'ekspor') { /* dosubcon-export-21des */
+      if (a === 'buatExcel') return buatExcel(); if (a === 'exBerkas') return exSimpan(); if (EX.jalan) return roti('Tunggu, berkas masih dibuat.');
+      if (a === 'exMode') { if (EX.mode === n) return; EX.mode = n; if (!EX.fotoUbah) EX.foto = n === 'hari'; EX.hasil = null; EX.galat = ''; return lapis(); }
+      if (a === 'exFoto') { EX.foto = !EX.foto; EX.fotoUbah = true; EX.hasil = null; return lapis(); }
+    }
     if (a === 'lihat') return lihatFoto(n); if (a === 'hapusFoto') { delete S.foto[n]; delete S.file[n]; delete S.pra[n]; if (S.hasil) S.basi = true; return lapis(); }
     if (a === 'hal') { var dr = HAL; if (dr === n) return; HAL = n; N = {}; if (/^(foto|riwayat)$/.test(dr) && /^(foto|riwayat)$/.test(n)) return lapis(n === 'riwayat' ? 1 : -1); } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
   }
-  function ketik(ev) { var t = ev.target, k; if (!t.getAttribute) return; if ((k = t.getAttribute('data-x')) && EX) { EX[k] = t.value; if (ev.type === 'change') lapis(); return; } if ((k = t.getAttribute('data-i'))) { S.isi[k] = t.value; } else if ((k = t.getAttribute('data-n'))) N[k] = t.value; else if (t.hasAttribute('data-ket')) S.ket = t.value; }
+  function ketik(ev) { var t = ev.target, k; if (!t.getAttribute) return; if ((k = t.getAttribute('data-x')) && EX) { EX[k] = t.value; if (ev.type === 'change') { EX.hasil = null; EX.galat = ''; lapis(); } return; } if ((k = t.getAttribute('data-i'))) { S.isi[k] = t.value; } else if ((k = t.getAttribute('data-n'))) N[k] = t.value; else if (t.hasAttribute('data-ket')) S.ket = t.value; }
   function ubah(ev) {
     var t = ev.target; ketik(ev); if (t.hasAttribute('data-p')) return ganti(t.getAttribute('data-p'), t.value);
     if (t.id === 'dsaUnit') { S.unit = t.value; if (S.hasil && t.value && !S.isi.lambung) ganti('lambung', t.value); return; }

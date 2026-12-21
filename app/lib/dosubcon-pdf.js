@@ -2,6 +2,7 @@
  * Reza: "sama inii bisaa lah di klik, dan muncul rincian nyaa dan foto nyaa, sama bisa diexport jg per harinya nnti pdf nyaa, beserta foto do nyaa".
  * A4 tegak, Helvetica. Halaman 1 = ringkasan (jumlah DO + total netto per perusahaan). Lalu tiap DO: tabel rincian + foto SBL/ISP/PSU (JPEG apa adanya, DCTDecode).
  *   WHL_DOS_PDF.pdf({judul, sub, dibuat, ringkas:[{per,jumlah,netto}], list:[{...isian, foto:[{jenis, jpg: Uint8Array|base64}]}]}) -> Uint8Array
+ * dosubcon-export-21des: + ringkasLain:[{judul, kolom, baris:[{per,jumlah,netto}]}] (per hari / lambung / driver), tanpaRinci (lewati halaman per DO).
  */
 (function (G) {
   'use strict';
@@ -39,13 +40,23 @@
     R.forEach(function (r) { kotak(M, y, W - 2 * M, 16); tx(kol[0] + 6, y + 11, r.per || '-', { w: 230 }); tx(0, y + 11, String(r.jumlah || 0), { kanan: kol[2] - 6 }); tx(0, y + 11, angka(r.netto), { kanan: kol[3] - 90 }); tx(0, y + 11, ton(r.netto), { kanan: kol[3] - 6 }); tj += Number(r.jumlah) || 0; tn += Number(r.netto) || 0; y += 16; });
     kotak(M, y, W - 2 * M, 18, 1); tx(kol[0] + 6, y + 12, 'TOTAL', { b: 1 }); tx(0, y + 12, String(tj), { b: 1, kanan: kol[2] - 6 }); tx(0, y + 12, angka(tn), { b: 1, kanan: kol[3] - 90 }); tx(0, y + 12, ton(tn), { b: 1, kanan: kol[3] - 6 }); y += 30;
     if (D.dibuat) { tx(M, y, D.dibuat, { sz: 8 }); y += 14; }
+    /* dosubcon-export-21des: ringkasan tambahan (per hari / per lambung / per driver) untuk Minggu ini, Bulan ini, Rentang */
+    (D.ringkasLain || []).forEach(function (T) {
+      var B = T.baris || []; if (!B.length) return; if (y + 70 > H - M - 16) { baru(); kepalaHal(); }
+      tx(M, y + 8, T.judul || 'Ringkasan', { b: 1, sz: 11 }); y += 18;
+      var kep = function () { kotak(M, y, W - 2 * M, 18, 1); tx(kol[0] + 6, y + 12, T.kolom || '-', { b: 1 }); tx(0, y + 12, 'Jumlah DO', { b: 1, kanan: kol[2] - 6 }); tx(0, y + 12, 'Total netto (kg)', { b: 1, kanan: kol[3] - 90 }); tx(0, y + 12, 'Ton', { b: 1, kanan: kol[3] - 6 }); y += 18; };
+      kep(); var a = 0, b = 0;
+      B.forEach(function (r) { if (y + 16 > H - M - 34) { baru(); kepalaHal(); kep(); } kotak(M, y, W - 2 * M, 16); tx(kol[0] + 6, y + 11, r.per || '-', { w: 240 }); tx(0, y + 11, String(r.jumlah || 0), { kanan: kol[2] - 6 }); tx(0, y + 11, angka(r.netto), { kanan: kol[3] - 90 }); tx(0, y + 11, ton(r.netto), { kanan: kol[3] - 6 }); a += Number(r.jumlah) || 0; b += Number(r.netto) || 0; y += 16; });
+      kotak(M, y, W - 2 * M, 18, 1); tx(kol[0] + 6, y + 12, 'TOTAL', { b: 1 }); tx(0, y + 12, String(a), { b: 1, kanan: kol[2] - 6 }); tx(0, y + 12, angka(b), { b: 1, kanan: kol[3] - 90 }); tx(0, y + 12, ton(b), { b: 1, kanan: kol[3] - 6 }); y += 30;
+    });
+    if (y + 60 > H - M - 16 && (D.list || []).length) { baru(); kepalaHal(); }
     /* daftar singkat */
     var L = D.list || [];
     if (L.length) { tx(M, y + 8, 'Daftar DO', { b: 1, sz: 11 }); y += 18; var dk = [M, M + 26, M + 120, M + 190, M + 260, M + 380];
       var kepD = function () { kotak(M, y, W - 2 * M, 16, 1); ['No', 'Tiket SBL', 'Jam', 'Lambung', 'Perusahaan / driver'].forEach(function (t, i) { tx(dk[i] + 4, y + 11, t, { b: 1, sz: 8.5 }); }); tx(0, y + 11, 'Netto (kg)', { b: 1, sz: 8.5, kanan: W - M - 4 }); y += 16; };
       kepD(); L.forEach(function (o, i) { if (y + 15 > H - M - 16) { baru(); kepalaHal(); kepD(); } kotak(M, y, W - 2 * M, 15); tx(dk[0] + 4, y + 10.5, String(i + 1), { sz: 8.5 }); tx(dk[1] + 4, y + 10.5, o.sbl || o.id || '-', { sz: 8.5, w: 90 }); tx(dk[2] + 4, y + 10.5, [o.tanggal ? o.tanggal.slice(8, 10) + '/' + o.tanggal.slice(5, 7) : '', o.jam].filter(Boolean).join(' '), { sz: 8.5, w: 66 }); tx(dk[3] + 4, y + 10.5, o.lambung || '-', { sz: 8.5, w: 66 }); tx(dk[4] + 4, y + 10.5, [o.per, o.driver].filter(Boolean).join(' - '), { sz: 8.5, w: 200 }); tx(0, y + 10.5, angka(o.netto), { sz: 8.5, kanan: W - M - 4 }); y += 15; }); }
-    /* ---- tiap DO ---- */
-    L.forEach(function (o, i) {
+    /* ---- tiap DO ---- (dosubcon-export-21des: tanpaRinci = PDF tanpa foto, cukup ringkasan + daftar DO) */
+    if (!D.tanpaRinci) L.forEach(function (o, i) {
       baru(); kepalaHal();
       tx(M, y + 10, 'DO ' + (i + 1) + ' dari ' + L.length + ' - ' + (o.sbl || o.id || ''), { b: 1, sz: 12, w: W - 2 * M }); y += 22;
       var B = [['Tiket SBL', o.sbl], ['Tanggal / jam', [o.tanggal, o.jam].filter(Boolean).join(' ')], ['Lambung', o.lambung], ['Nopol', o.nopol], ['Perusahaan', o.per], ['Driver', o.driver], ['Rute', o.rute],
