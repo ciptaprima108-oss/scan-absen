@@ -14,10 +14,11 @@
 (function () {
   'use strict';
   var REK = {}, BK = {}, BKL = null, J = null, esc, rp, DSt = 0, memuatD = false, memuatO = false, galatD = '', L = '', O = null, DS = null, F = null, PL = null, BT = null, HS = null, muat = '', galat = '', sibuk = false, pesan = '', salah = '', cid = '', kirimT = '', awal = '', buang = 0, urut = 0, LIHAT = 'saya', putar = null, ARAH = '';
+  var IZB = false, IZ = null, IZL = null, IZT = 0, IZIN_LABEL = 'IZIN GANTUNGAN – PERLU ACC PIMPINAN'; /* uj-gantung-izin-21des: IZB = boleh ACC izin (server), IZ = izin menunggu, IZL = layar ACC izin */
   var STD = 1800000, WAJAR = [500000, 5000000], BATAS = [100000, 10000000];
   var ALASAN = ['Salah input', 'Dobel', 'Driver tidak jadi jalan', 'Ganti unit atau driver'];
   var BANK = ['BCA', 'BRI', 'Mandiri', 'BNI', 'BSI'];
-  var ST = { MENUNGGU: ['Menunggu ACC', 'kuning', ''], DIPROSES: ['Diproses SERVO', 'kuning', ''], ACC: ['ACC - menunggu bukti TF', 'biru', 'biru'], SELESAI: ['SELESAI', 'hijau', 'hijau'], DITRANSFER: ['Ditransfer', 'hijau', 'hijau'], DITOLAK: ['Ditolak', 'merah', 'merah'], DIBATALKAN: ['Dibatalkan', '', 'abu'] };
+  var ST = { MENUNGGU: ['Menunggu ACC', 'kuning', ''], DIPROSES: ['Diproses SERVO', 'kuning', ''], ACC: ['ACC - menunggu bukti TF', 'biru', 'biru'], SELESAI: ['SELESAI', 'hijau', 'hijau'], DITRANSFER: ['Ditransfer', 'hijau', 'hijau'], DITOLAK: ['Ditolak', 'merah', 'merah'], DIBATALKAN: ['Dibatalkan', '', 'abu'], 'MENUNGGU PIMPINAN': ['⛔ IZIN GANTUNGAN – PERLU ACC PIMPINAN', 'merah', 'merah'] }; /* uj-gantung-izin-21des */
   function pasang(j) { J = j; esc = j.esc; rp = j.rp; return api; }
   function W3() { return window.WHL_3D && window.WHL_3D.kepala ? window.WHL_3D : null; }
   function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
@@ -31,6 +32,8 @@
       + '.bayItem .bayAksi{display:flex;gap:8px;margin-top:10px}.bayItem .bayAksi button{flex:1;min-height:46px;margin:0}.bayItem .m b{color:var(--teks)}.bayAlasan{display:block;margin-top:6px;font-size:13px;line-height:1.45;font-weight:700;color:var(--tMerah)}.bayLihat{margin:0 0 10px}.bayLihat button{min-height:44px}'
       + '.bayRek label{display:block;font-size:13px;font-weight:700;color:var(--redup);margin:12px 0 6px}.bayRek .isian{width:100%;box-sizing:border-box}.bayRek #bayNoRek{font-size:18px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums}.bayRek #bayAn{text-transform:uppercase}.bayRek .admSalah{outline:2px solid var(--tMerah)}'
       + '.bayItem .bayBukti{display:block;width:100%;min-height:46px;margin-top:10px}.bayFoto{display:block;width:100%;height:auto;border-radius:12px;background:#0002}'
+      + '.bayGt{border:3px solid var(--tMerah,#dc2626)!important;background:rgba(220,38,38,.13)!important;box-shadow:0 0 0 3px rgba(220,38,38,.16)}.bayGt .gtJd{color:var(--tMerah,#dc2626);font-size:21px;line-height:1.25;font-weight:900;margin:0 0 8px}.bayGt .gtKet{font-size:14.5px;line-height:1.5;margin:0 0 10px}.bayGt .gtTr{display:block;padding:8px 0;border-top:1px solid rgba(220,38,38,.35)}.bayGt .gtTr b{font-size:17px}.bayGt .gtTr small{display:block;font-size:13.5px;line-height:1.45;opacity:.92;overflow-wrap:anywhere}'
+      + '.tUtama.bayIzinT{background:var(--tMerah,#dc2626)!important;border-color:var(--tMerah,#dc2626)!important;color:#fff!important}.bayIzinL{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(220,38,38,.14);border:1.5px solid var(--tMerah,#dc2626);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.bayIzinL b{color:var(--tMerah,#dc2626)}.bayIzinOk{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--tHijau)}.bayIzinTanya .admTanya .bx,.bayIzinTanya [role="alertdialog"]{border:3px solid var(--tMerah,#dc2626)!important;box-shadow:0 0 0 4px rgba(220,38,38,.25)!important}.bayIzinTanya .admTanya .bx>b{color:var(--tMerah,#dc2626)}' /* uj-gantung-izin-21des */
       + '.w3-layar .bayTot{border-color:var(--w3-gr)}@media(max-width:359px){.bayItem .bayAksi{flex-direction:column}}';
     document.head.appendChild(s);
   }
@@ -47,19 +50,19 @@
   }
   /** daftar saja, diam-diam (isian yang sedang diketik tidak terganggu) */
   function segarDaftar() {
-    if (memuatD) return; memuatD = true; J.panggil('baySaya', {}).then(function (h) { memuatD = false; if (!h || h.login === false) return; if (!h.ok) { galatD = h.pesan || 'Daftar permintaan belum bisa dimuat.'; } else { galatD = ''; DS = h.list || []; DSt = Date.now(); } pasangDaftar(); jadwal(); }, function (e) { memuatD = false; galatD = galatTeks(e); pasangDaftar(); jadwal(); });
+    if (memuatD) return; memuatD = true; J.panggil('baySaya', {}).then(function (h) { memuatD = false; if (!h || h.login === false) return; if (!h.ok) { galatD = h.pesan || 'Daftar permintaan belum bisa dimuat.'; } else { galatD = ''; DS = h.list || []; DSt = Date.now(); IZB = !!h.izinBoleh; IZ = h.izinTunggu || []; /* uj-gantung-izin-21des */ } pasangDaftar(); jadwal(); }, function (e) { memuatD = false; galatD = galatTeks(e); pasangDaftar(); jadwal(); });
   }
-  function pasangDaftar() { var d = document.getElementById('bayDaftar'); if (d) d.innerHTML = daftarHtml(); }
+  function pasangDaftar() { var d = document.getElementById('bayDaftar'); if (d) d.innerHTML = izinTab() + daftarHtml(); } /* uj-gantung-izin-21des */
   /** dipanggil adm-uj.js masukTab: daftar permintaan + opsi form (diam-diam) */
   function tabMuat(segar) {
     if (segar || !DS || Date.now() - DSt > 20000) segarDaftar(); else jadwal();
     if (!O && !memuatO) { memuatO = true; J.panggil('bayOpsi', {}).then(function (h) { memuatO = false; if (h && h.ok && !O) O = h; }, function () { memuatO = false; }); }
   }
   /** selama ada yang menunggu ACC dan layar terbuka: cek status tiap 30 detik */
-  function jadwal() { clearTimeout(putar); putar = null; if (document.getElementById('bayDaftar') && DS && DS.some(function (x) { return x.status === 'MENUNGGU' || x.status === 'DIPROSES' || x.status === 'ACC'; })) putar = setTimeout(function () { putar = null; if (document.getElementById('bayDaftar') && !document.hidden) segarDaftar(); }, 30000); }
+  function jadwal() { clearTimeout(putar); putar = null; if (document.getElementById('bayDaftar') && DS && DS.some(function (x) { return x.status === 'MENUNGGU' || x.status === 'DIPROSES' || x.status === 'ACC' || x.status === 'MENUNGGU PIMPINAN'; })) putar = setTimeout(function () { putar = null; if (document.getElementById('bayDaftar') && !document.hidden) segarDaftar(); }, 30000); }
 
   /* ---------- form ---------- */
-  function baruForm() { F = { lambung: '', driver: '', rute: '', rit: 1, borongan: String(rp(O.borongan || STD)), catatan: '', bank: '', bankLain: '', noRek: '', atasNama: '' }; awal = JSON.stringify(F); buang = 0; cid = kirimT = ''; salah = ''; }
+  function baruForm() { F = { lambung: '', driver: '', rute: '', rit: 1, borongan: String(rp(O.borongan || STD)), catatan: '', bank: '', bankLain: '', noRek: '', atasNama: '', alasanIzin: '' }; awal = JSON.stringify(F); buang = 0; cid = kirimT = ''; salah = ''; }
   function berubah() { return !!F && JSON.stringify(F) !== awal; }
   function bor() { return Number(angka(F.borongan)) || 0; }
   function ritMaks() { return Math.max(1, Number(O && O.ritMaks) || 6); }
@@ -93,7 +96,7 @@
     if (pesan) h += '<div class="admInfo m" role="alert">' + esc(pesan) + '</div>';
     h += '<p class="admUji">Masuk antrean, lalu di-ACC admin uang jalan SERVO. Tanpa voucher dan solar: uang borongan ditransfer di depan lalu dipotong dari gaji.</p>';
     h += '<div class="kartu' + (salah === 'lambung' ? ' admSalah' : '') + '" id="bayK_lambung"><div class="admBr"><span class="t"><small>Unit (lambung)</small><span class="n">' + (esc(f.lambung) || 'Belum dipilih') + '</span>' + (u && (u.nopol || u.perusahaan) ? '<small style="margin-top:2px">' + esc([u.nopol, u.perusahaan].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + tb('bayUnit', f.lambung ? 'Ganti' : 'Pilih unit') + '</div><p class="admNota">' + (salah === 'lambung' ? esc(pesanKolom('lambung')) : !f.lambung && !unitCps().length ? 'Belum ada unit CPS' : '') + '</p></div>';
-    var gt = gantungDi(f.lambung); if (gt.length) return '<div class="ujSempit">' + h + gantungHtml(f.lambung, gt) + '</div><div class="admBawah">' + tb('bayKirim', 'Belum bisa minta UJ', 'tUtama', ' disabled aria-disabled="true"') + '</div>'; /* uj-gantung-21des: lambung gantung = tombol mati */
+    var gt = gantungDi(f.lambung); if (gt.length) h += gantungHtml(f.lambung, gt); /* uj-gantung-izin-21des: peringatan keras merah; form tetap bisa diisi tapi tombolnya jadi Minta izin ACC pimpinan */
     if (f.lambung) h += kotak('driver', 'Driver', chips(dr, f.driver, 'bayDrv') + '<button type="button" class="lain" data-g="bayDrvCari">' + (dr.length ? 'Driver lain' : 'Pilih driver') + '</button></div>', salah === 'driver' ? pesanKolom('driver') : '');
     if (f.lambung) h += kotak('rute', 'Rute', chips(rt, f.rute, 'bayRute') + ((O.rute || []).length > rt.length ? '<button type="button" class="lain" data-g="bayRuteCari">Rute lain</button>' : '') + '</div>', salah === 'rute' ? pesanKolom('rute') : '');
     if (f.lambung) h += kotak('rit', 'Jumlah rit', '<div class="ujRit">' + tb('bayRit:-1', '−', 'tKecil', ' aria-label="Kurangi rit"' + (f.rit <= 1 ? ' disabled' : '')) + '<b aria-live="polite">' + f.rit + ' rit</b>' + tb('bayRit:1', '+', 'tKecil', ' aria-label="Tambah rit"' + (f.rit >= ritMaks() ? ' disabled' : '')) + '</div>', salah === 'rit' ? pesanKolom('rit') : '');
@@ -101,18 +104,71 @@
       + '<div id="bayStd">' + stdTombol() + '</div><div class="bayTot"><span>Total = Rp <span id="bayPer">' + rp(bor()) + '</span> × ' + f.rit + ' rit</span><b id="bayTotal">Rp ' + rp(total()) + '</b></div>', salah === 'borongan' ? pesanKolom('borongan') : nb);
     if (f.lambung) h += halRek();
     if (f.lambung) h += kotak('catatan', 'Catatan (boleh kosong)', '<input id="bayCat" class="isian" data-u="bay:catatan" maxlength="200" autocomplete="off" placeholder="mis. ganti driver, rit tambahan" aria-label="Catatan" value="' + esc(f.catatan) + '" style="width:100%">', '');
-    return '<div class="ujSempit">' + h + '</div>' + (f.lambung ? '<div class="admBawah">' + tb('bayKirim', sibuk ? 'Mengirim…' : 'Kirim ke antrean ACC', 'tUtama', sibuk ? ' disabled' : '') + '</div>' : '');
+    if (f.lambung && gt.length) h += izinAlasanHtml(); /* uj-gantung-izin-21des */
+    return '<div class="ujSempit">' + h + '</div>' + (f.lambung ? '<div class="admBawah">' + (gt.length ? tb('bayKirim', sibuk ? 'Mengirim…' : '⛔ Minta izin ACC pimpinan', 'tUtama bayIzinT', sibuk ? ' disabled' : '') : tb('bayKirim', sibuk ? 'Mengirim…' : 'Kirim ke antrean ACC', 'tUtama', sibuk ? ' disabled' : '')) + '</div>' : '');
   }
   /* uj-gantung-21des: Reza "gabisa pencet UJ bro di lambung tsb tulisannya masi ada Tiket / UJ yang belum selesai DO nya". Peta dari bayOpsi (server lama = kosong = tidak ada blok). Server tetap menolak. */
   function gantungDi(l) { var G = (O && O.gantung) || {}, n = norm(l), k = Object.keys(G).filter(function (x) { return norm(x) === n; })[0]; return k && Array.isArray(G[k]) ? G[k] : []; }
-  function gantungHtml(l, gt) {
-    return '<div class="kartu" id="bayK_gantung" role="alert" style="border:1.5px solid var(--tKuning);background:rgba(245,183,0,.10)"><h3 class="admJd" style="color:var(--tKuning)">Masih ada Tiket / UJ yang belum selesai DO-nya</h3>'
-      + '<p class="admUji" style="margin:0 0 8px">' + esc(l) + ' belum bisa minta uang jalan baru. Selesaikan DO-nya dulu di Isi DO, lalu ketuk Cek lagi.</p>'
-      + gt.map(function (t) { return '<div class="admBr" style="padding:6px 0;border-top:1px solid var(--garis)"><span class="t"><span class="n">' + esc(t.id) + '</span><small>' + esc([t.tgl, t.hari ? t.hari + ' hari' : 'hari ini', t.driver, t.status].filter(Boolean).join(' · ')) + '</small></span></div>'; }).join('')
+  function gantungHtml(l, gt) { /* uj-gantung-izin-21des: Reza "harusnya di warning dengan keras dl bro Jika unit tsb masih ada gantungan harus diselesaikan besar2" */
+    return '<div class="kartu bayGt" id="bayK_gantung" role="alert"><p class="gtJd">⛔ UNIT INI MASIH ADA GANTUNGAN – HARUS DISELESAIKAN DULU</p>'
+      + '<p class="gtKet"><b>' + esc(l) + '</b> masih punya ' + gt.length + ' Tiket / UJ yang belum selesai DO-nya. Selesaikan DO-nya dulu di Isi DO, lalu ketuk Cek lagi.</p>'
+      + gt.map(function (t) { return '<span class="gtTr"><b>' + esc(t.id) + '</b><small>' + esc([t.tgl, t.hari ? t.hari + ' hari' : 'hari ini', t.driver, t.status].filter(Boolean).join(' · ')) + '</small></span>'; }).join('')
+      + '<p class="gtKet" style="margin:10px 0 0">Kalau unit harus jalan sekarang: isi form, tulis alasannya, lalu ketuk <b>Minta izin ACC pimpinan</b>. Permintaan masuk antrean berlabel <b>' + IZIN_LABEL + '</b>. Admin SERVO baru bisa bayar sesudah di-ACC pimpinan.</p>'
       + tb('bayUlang', 'Cek lagi', 'tKecil', ' style="margin-top:10px;min-height:46px;width:100%"') + '</div>';
   }
+  function izinAlasan() { return String((F && F.alasanIzin) || '').replace(/\s+/g, ' ').trim(); }
+  function izinAlasanHtml() {
+    var s = salah === 'alasanIzin';
+    return '<div class="kartu bayGt' + (s ? ' admSalah' : '') + '" id="bayK_alasanIzin"><h3 class="admJd" style="color:var(--tMerah,#dc2626)">Alasan minta izin (wajib)</h3><input id="bayIzA" class="isian' + (s ? ' admSalah' : '') + '" data-u="bay:alasanIzin" maxlength="200" autocomplete="off" placeholder="mis. DO sudah di driver, belum sempat diinput" aria-label="Alasan minta izin" value="' + esc(F.alasanIzin || '') + '" style="width:100%"><p class="admNota">' + (s ? esc(pesanKolom('alasanIzin')) : 'Dibaca pimpinan sebelum ACC.') + '</p></div>';
+  }
+  function izinGtTeks(t) { return [t.id, t.tgl, t.hari ? t.hari + ' hari' : 'hari ini', t.driver, t.status].filter(Boolean).join(' · '); }
+  /** tombol kirim saat lambung gantung: alasan wajib, lalu dialog peringatan keras (judul + isi), baru kirim berlabel izin */
+  function periksaIzin(gt) {
+    var f = F, a = izinAlasan(); if (a.replace(/[^A-Za-z]/g, '').length < 5) return tolak('alasanIzin');
+    salah = ''; IZT = Date.now(); document.body.classList.add('bayIzinTanya'); var e = document.getElementById('bayK_gantung'); if (e) e.scrollIntoView({ block: 'start' });
+    J.tanya({ judul: '⛔ UNIT INI MASIH ADA GANTUNGAN – minta izin ACC pimpinan?', isi: gt.map(function (t) { return 'Gantung: ' + izinGtTeks(t); }).concat([
+      'Harus diselesaikan dulu. Ini BUKAN permintaan biasa: masuk antrean berlabel ' + IZIN_LABEL + '.', 'Admin SERVO TIDAK bisa bayar sebelum di-ACC pimpinan.',
+      f.lambung + ' · ' + f.driver + ' · rute ' + f.rute + ', ' + f.rit + ' rit × Rp ' + rp(bor()) + ' = Rp ' + rp(total()), 'Transfer ke ' + bankIsi() + ' ' + noRekIsi() + ' a.n. ' + anIsi() + ' (cek nomornya)', 'Alasan: ' + a]),
+      teksYa: 'Ya, minta izin ACC', ya: kirim });
+  }
+  /* ---------- pimpinan: Perlu ACC pimpinan (izin gantungan) ---------- */
+  function izinTab() {
+    if (!IZB || !IZ || !IZ.length) return '';
+    return '<div class="kartu bayGt" style="margin-bottom:12px"><p class="gtJd" style="font-size:19px">⛔ Perlu ACC pimpinan · ' + IZ.length + '</p><p class="gtKet">Uang jalan untuk unit yang masih ada gantungan. Admin SERVO baru bisa bayar sesudah kamu ACC.</p>'
+      + IZ.map(function (x) { return '<span class="gtTr"><b>' + esc(x.lambung) + ' · ' + esc(x.driver) + '</b><small>Rp ' + rp(x.total) + ' · ' + esc(x.rit) + ' rit · diminta ' + esc(x.diminta) + ' ' + esc(x.waktu) + '</small><small>Gantungan: ' + esc(x.izin) + '</small>' + tb('bayIzinBuka:' + x.id, 'Periksa lalu ACC / tolak', 'tKecil', ' style="margin-top:8px;min-height:46px;width:100%"') + '</span>'; }).join('') + '</div>';
+  }
+  function izinItem(x) {
+    if (!x.izin) return '';
+    if (x.status === 'MENUNGGU PIMPINAN') return '<span class="bayIzinL"><b>⛔ ' + IZIN_LABEL + '</b><br>Gantungan: ' + esc(x.izin) + (x.alasanIzin ? '<br>Alasan: ' + esc(x.alasanIzin) : '') + '</span>';
+    return x.accPimpinan && !/^DITOLAK/i.test(x.accPimpinan) ? '<span class="bayIzinOk">✅ Izin gantungan di-ACC pimpinan ' + esc(x.accPimpinan) + '</span>' : '';
+  }
+  function bukaIzin(id) { var x = (IZ || []).filter(function (y) { return y.id === id; })[0]; if (!x) { J.roti('Izin itu sudah tidak menunggu.'); return segarDaftar(); } IZL = { x: x, tolak: false, alasan: '' }; salah = ''; buka('izin'); }
+  function halIzin() {
+    var x = IZL.x, baris = function (r) { return '<div class="ujTot"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; };
+    return '<div class="ujSempit">' + (pesan ? '<div class="admInfo m" role="alert">' + esc(pesan) + '</div>' : '')
+      + '<div class="kartu bayGt" role="alert"><p class="gtJd">⛔ ' + esc(x.lambung) + ' MASIH ADA GANTUNGAN</p><p class="gtKet">' + esc(x.id) + ' · diminta ' + esc(x.diminta) + ' · ' + esc(x.waktu) + '</p>'
+      + String(x.izin || '').split(' | ').filter(String).map(function (g) { var p = g.split(' '); return '<span class="gtTr"><b>' + esc(p[0]) + '</b><small>' + esc(p.slice(1).join(' ')) + '</small></span>'; }).join('')
+      + '<p class="gtKet" style="margin:10px 0 0"><b>Alasan:</b> ' + esc(x.alasanIzin || '-') + '</p></div>'
+      + '<div class="kartu">' + [['Driver', esc(x.driver)], ['Rute', esc(x.rute)], ['Rit', esc(x.rit) + ' × Rp ' + rp(x.borongan)], ['Total', 'Rp ' + rp(x.total)], ['Rekening', esc(samar(x.rekening || ''))]].map(baris).join('') + '</div>'
+      + (IZL.tolak ? '<div class="kartu" id="bayK_izinAls"><h3 class="admJd">Alasan tolak</h3><input id="bayIzAls" class="isian' + (salah === 'izinAls' ? ' admSalah' : '') + '" data-u="bay:izinAls" maxlength="200" autocomplete="off" aria-label="Alasan tolak" value="' + esc(IZL.alasan) + '" style="width:100%"><p class="admNota">' + (salah === 'izinAls' ? 'Tulis alasan tolak (minimal 3 huruf).' : '') + '</p></div>' : '')
+      + '</div><div class="admBawah">' + (IZL.tolak ? tb('bayIzinTolakYa', sibuk ? 'Mengirim…' : 'Tolak izin ini', 'tUtama bayIzinT', sibuk ? ' disabled' : '')
+        : '<div class="admDua">' + tb('bayIzinTolak', 'Tolak', 'tKecil', sibuk ? ' disabled' : '') + tb('bayIzinYa', sibuk ? 'Mengirim…' : 'ACC izin – boleh dibayar', 'tUtama', sibuk ? ' disabled' : '') + '</div>') + '</div>';
+  }
+  function tanyaIzin() { var x = IZL.x; J.tanya({ judul: 'ACC izin gantungan ' + x.lambung + '?', isi: [x.lambung + ' masih ada gantungan: ' + (x.izin || '-'), 'Sesudah ACC, admin SERVO boleh transfer Rp ' + rp(x.total) + ' ke ' + samar(x.rekening || ''), 'Nama kamu tercatat sebagai pemberi izin.'], teksYa: 'Ya, ACC izin', ya: function () { kirimIzin(true); } }); }
+  function kirimIzin(setuju) {
+    var b = IZL, a, no; if (sibuk || !b) return; a = String(b.alasan || '').replace(/\s+/g, ' ').trim();
+    if (!setuju && a.replace(/[^A-Za-z]/g, '').length < 3) { salah = 'izinAls'; return gambar(); }
+    salah = ''; no = ++urut; sibuk = true; pesan = ''; gambar();
+    J.panggil('bayIzin', { id: b.x.id, setuju: setuju, alasan: a }, 120000).then(function (h) {
+      if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'izin') return; if (J.habisSesi(h)) return;
+      if (!h.ok) { pesan = h.pesan || 'Belum tersimpan.'; return gambar(true); }
+      IZ = (IZ || []).filter(function (y) { return y.id !== b.x.id; }); IZL = null; J.roti(setuju ? 'Izin ' + b.x.id + ' di-ACC. Admin SERVO sekarang bisa transfer.' : 'Izin ' + b.x.id + ' ditolak.'); keluar(); DSt = 0; segarDaftar();
+    }, function (e) { if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'izin') return; pesan = galatTeks(e) + ' Coba lagi.'; gambar(true); });
+  }
+  /** masuk form lagi: peta gantung disegarkan diam-diam (data bayOpsi lama tidak dipakai buta) */
+  function segarGantung() { J.panggil('bayOpsi', {}).then(function (h) { if (!h || !h.ok || !O) return; var lama = JSON.stringify(O.gantung || {}); O.gantung = h.gantung || {}; if (lama !== JSON.stringify(O.gantung) && J.hidup() && L === 'form' && !sibuk) gambar(); }, function () { /* diam */ }); }
   function stdTombol() { var s = O.borongan || STD; return bor() !== s ? tb('bayStd', 'Pakai standar Rp ' + rp(s), 'tKecil', ' style="margin-top:8px;min-height:46px"') : '<p class="admUji" style="margin:8px 0 0">Standar Rp ' + rp(s) + ' per rit. Boleh diubah.</p>'; }
-  function pesanKolom(k) { return { lambung: 'Pilih unitnya.', driver: 'Pilih driver dari daftar.', rute: 'Pilih rutenya.', rit: 'Rit 1 sampai ' + ritMaks() + '.', borongan: notaBor() || 'Cek nominalnya.', bank: 'Isi nama bank tujuan.', noRek: 'No. rekening hanya angka, 6 sampai 20 digit.', atasNama: 'Isi atas nama rekening.' }[k] || ''; }
+  function pesanKolom(k) { return { lambung: 'Pilih unitnya.', driver: 'Pilih driver dari daftar.', rute: 'Pilih rutenya.', rit: 'Rit 1 sampai ' + ritMaks() + '.', borongan: notaBor() || 'Cek nominalnya.', bank: 'Isi nama bank tujuan.', noRek: 'No. rekening hanya angka, 6 sampai 20 digit.', atasNama: 'Isi atas nama rekening.', alasanIzin: 'Tulis alasan minta izin, minimal 5 huruf (mis. DO sudah di driver, belum sempat diinput).' }[k] || ''; }
   /** ganti angka & tanda tanpa menggambar ulang (ketikan tidak hilang) */
   function segarkan() {
     if (L !== 'form' || !F) return; var a = document.getElementById('bayTotal'), p = document.getElementById('bayPer'), n = document.getElementById('bayN_borongan'), s = document.getElementById('bayStd'), k = document.getElementById('bayAngkaK');
@@ -123,7 +179,7 @@
   /** bagian "Permintaan uang jalan" di tab Uang jalan MURATARA (a = gaya A) */
   function tab(a) {
     gaya(); return (a ? '<h3 class="w3-label admJdA">Permintaan uang jalan</h3><p class="w3-ket">' : '<h2 class="bag">Permintaan uang jalan</h2><p class="admUji">') + 'Yang menunggu ACC bisa diketuk untuk dibatalkan.</p>'
-      + '<div class="segmen bayLihat" role="group" aria-label="Tampilkan">' + [['saya', 'Permintaan saya'], ['semua', 'Semua Bayung']].map(function (x) { return '<button type="button" class="' + (LIHAT === x[0] ? 'on' : '') + '" aria-pressed="' + (LIHAT === x[0]) + '" data-g="bayLihat:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="admDaftar" id="bayDaftar" aria-live="polite">' + daftarHtml() + '</div>';
+      + '<div class="segmen bayLihat" role="group" aria-label="Tampilkan">' + [['saya', 'Permintaan saya'], ['semua', 'Semua Bayung']].map(function (x) { return '<button type="button" class="' + (LIHAT === x[0] ? 'on' : '') + '" aria-pressed="' + (LIHAT === x[0]) + '" data-g="bayLihat:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="admDaftar" id="bayDaftar" aria-live="polite">' + izinTab() + daftarHtml() + '</div>';
   }
   function saya() { var S = J.sesi(), u = S && S.user; return u ? norm(u.nama) : ''; }
   function punyaSaya(x) { var s = saya(); return !s || norm(x.diminta) === s; }
@@ -134,13 +190,14 @@
     return D.map(itemHtml).join('');
   }
   function itemHtml(x) {
-    var s = ST[x.status] || [x.status || '-', '', ''], mn = x.status === 'MENUNGGU';
+    var s = ST[x.status] || [x.status || '-', '', ''], mn = x.status === 'MENUNGGU' || x.status === 'MENUNGGU PIMPINAN';
     return (mn ? '<div class="admTrip bayItem" role="button" tabindex="0" data-g="bayBatal:' + esc(x.id) + '" aria-label="' + esc(x.id + ', menunggu ACC. Ketuk untuk membatalkan') + '">' : '<div class="admTrip bayItem" style="cursor:default">') + '<span class="a"><b>' + esc(x.lambung) + ' · ' + esc(x.driver) + '</b><span class="chip ' + s[1] + '">' + esc(s[0]) + '</span></span>'
       + '<span class="m" style="display:block"><b>' + esc(x.rute) + '</b> · ' + esc(x.rit) + ' rit × Rp ' + rp(x.borongan) + ' = <b>Rp ' + rp(x.total) + '</b><br>' + esc(x.id) + ' · ' + esc(x.waktu) + (x.shift ? ' · shift ' + esc(x.shift) : '') + (x.diminta ? '<br>Diminta ' + esc(x.diminta) : '')
       + (x.catatan ? '<br>Catatan: ' + esc(x.catatan) : '') + (x.acc ? '<br>' + (x.status === 'DITOLAK' ? 'Ditolak' : 'ACC') + ' ' + esc(x.acc) + (x.waktuAcc ? ' · ' + esc(x.waktuAcc) : '') : '') + (x.rekening || x.transferKe ? '<br>Rekening ' + esc(samar(x.rekening || x.transferKe)) : '') + (x.idTrip ? '<br>Trip ' + esc(x.idTrip) : '') + '</span>'
       + (x.status === 'DITOLAK' || x.status === 'DIBATALKAN' ? (x.catatanAdmin ? '<span class="bayAlasan">Alasan: ' + esc(x.catatanAdmin) + '</span>' : '') : '')
       + (x.status === 'ACC' && !x.adaBukti ? '<span class="bayAlasan" style="color:var(--tBiru,var(--redup))">Menunggu admin SERVO melampirkan bukti transfer</span>' : '')
       + (x.adaBukti ? '<span class="m" style="display:block;margin-top:4px">Bukti TF' + (x.waktuBukti ? ' ' + esc(x.waktuBukti) : '') + (x.buktiOleh ? ' · ' + esc(x.buktiOleh) : '') + '</span>' + tb('bayBukti:' + x.id, 'Lihat bukti TF', 'tKecil bayBukti') : '')
+      + izinItem(x) /* uj-gantung-izin-21des */
       + (mn ? '<span class="bayAlasan" style="color:var(--tKuning)">Ketuk untuk membatalkan</span></div>' : '</div>');
   }
 
@@ -160,31 +217,32 @@
   function keKotak(k) { var e = document.getElementById('bayK_' + k); if (e) { e.scrollIntoView({ block: 'center' }); var b = e.querySelector('input,button'); if (b) try { b.focus({ preventScroll: true }); } catch (x) { /* */ } } }
   function tolak(k) { salah = k; pesan = ''; gambar(); keKotak(k); }
   function periksa() {
-    var f = F, b = bor(); if (!f.lambung) return tolak('lambung'); if (gantungDi(f.lambung).length) { salah = ''; pesan = ''; gambar(); return keKotak('gantung'); } /* uj-gantung-21des */ if (!f.driver) return tolak('driver'); if (!f.rute) return tolak('rute'); if (!(f.rit >= 1 && f.rit <= ritMaks())) return tolak('rit'); if (!b || b < BATAS[0] || b > BATAS[1]) return tolak('borongan'); var rs = rekSalah(); if (rs) return tolak(rs);
+    var f = F, b = bor(); if (!f.lambung) return tolak('lambung'); if (!f.driver) return tolak('driver'); if (!f.rute) return tolak('rute'); if (!(f.rit >= 1 && f.rit <= ritMaks())) return tolak('rit'); if (!b || b < BATAS[0] || b > BATAS[1]) return tolak('borongan'); var rs = rekSalah(); if (rs) return tolak(rs);
+    var gt = gantungDi(f.lambung); if (gt.length) return periksaIzin(gt); /* uj-gantung-izin-21des */
     salah = ''; var isi = [f.lambung + ' · ' + f.driver, 'Rute ' + f.rute + ', ' + f.rit + ' rit × Rp ' + rp(b), 'Total Rp ' + rp(total()) + ' (ditransfer di depan, dipotong dari gaji)', 'Transfer ke ' + bankIsi() + ' ' + noRekIsi() + ' a.n. ' + anIsi() + ' (cek nomornya)'].concat(f.catatan.trim() ? ['Catatan: ' + f.catatan.trim()] : [], ['Masuk antrean, menunggu ACC admin uang jalan SERVO.']);
     if (b < WAJAR[0] || b > WAJAR[1]) isi.unshift('PERHATIKAN: Rp ' + rp(b) + ' per rit ' + (b < WAJAR[0] ? 'di bawah Rp ' + rp(WAJAR[0]) : 'di atas Rp ' + rp(WAJAR[1])) + '. Standar Rp ' + rp(O.borongan || STD) + '. Sudah benar?');
     J.tanya({ judul: 'Kirim permintaan uang jalan?', isi: isi, teksYa: b < WAJAR[0] || b > WAJAR[1] ? 'Ya, nominal benar' : 'Ya, kirim', ya: kirim });
   }
-  function dataKirim() { return { lambung: F.lambung, driver: F.driver, rute: F.rute, rit: F.rit, borongan: bor(), catatan: F.catatan.replace(/\s+/g, ' ').trim().slice(0, 200), bank: bankIsi(), noRek: noRekIsi(), atasNama: anIsi() }; }
+  function dataKirim() { return { lambung: F.lambung, driver: F.driver, rute: F.rute, rit: F.rit, borongan: bor(), catatan: F.catatan.replace(/\s+/g, ' ').trim().slice(0, 200), bank: bankIsi(), noRek: noRekIsi(), atasNama: anIsi(), izinGantungan: gantungDi(F.lambung).length > 0, alasanIzin: gantungDi(F.lambung).length ? izinAlasan().slice(0, 200) : '' }; } /* uj-gantung-izin-21des */
   /** isi sama = cid sama: kirim ulang sesudah sinyal putus tidak membuat 2 permintaan */
   function kirim() {
     if (sibuk || !F) return; var d = dataKirim(), isi = JSON.stringify(d), no = ++urut; if (kirimT !== isi) { kirimT = isi; cid = J.cidBaru(); } d.cid = cid; sibuk = true; pesan = ''; gambar();
     J.panggil('bayMinta', d, 120000).then(function (h) {
       if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'form') return; if (J.habisSesi(h)) return;
-      if (!h.ok && Array.isArray(h.gantung) && O) { O.gantung = O.gantung || {}; O.gantung[h.lambung || d.lambung] = h.gantung; pesan = ''; salah = ''; gambar(true); return keKotak('gantung'); } /* uj-gantung-21des: ditolak server */
+      if (!h.ok && Array.isArray(h.gantung) && O) { O.gantung = O.gantung || {}; O.gantung[h.lambung || d.lambung] = h.gantung; pesan = h.kolom === 'alasanIzin' || h.izinAda ? (h.pesan || '') : ''; salah = h.kolom === 'alasanIzin' ? 'alasanIzin' : ''; gambar(true); return keKotak(salah || 'gantung'); } /* uj-gantung-izin-21des */ /* uj-gantung-21des: ditolak server */
       if (!h.ok) { pesan = h.pesan || 'Permintaan belum terkirim.'; salah = h.kolom || ''; gambar(true); if (salah) keKotak(salah); return; }
       REK[norm(d.driver)] = { bank: F.bank, bankLain: F.bankLain, noRek: d.noRek, atasNama: d.atasNama }; HS = { id: h.id, total: h.total || d.borongan * d.rit, d: d, status: h.status || 'MENUNGGU' }; kirimT = ''; F = null; DSt = 0; buka('hasil'); segarDaftar();
     }, function (e) { if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'form') return; pesan = galatTeks(e) + ' Isian masih ada. Kirim lagi, tidak akan tercatat dua kali.'; gambar(true); });
   }
   function halHasil() {
-    var h = HS, d = h.d, W = W3(), rinci = [['Unit', esc(d.lambung)], ['Rute', esc(d.rute)], ['Rit', d.rit + ' × Rp ' + rp(d.borongan)], ['Rekening', esc(d.bank + ' ' + samar(d.noRek) + ' a.n. ' + d.atasNama)], ['Status', 'Menunggu ACC admin SERVO, lalu bukti TF']];
-    if (W) return W.sukses({ judul: 'Permintaan terkirim', nama: d.driver, ket: h.id, angkaHtml: W.rupiah(h.total), rinci: rinci, tombolHtml: tb('bayLagi', 'Uang jalan berikutnya', 'w3-taut'), bawah: [{ t: 'Selesai', attr: 'data-g="bayStatus"' }] });
-    return '<div class="ujSempit"><div class="kartu" style="text-align:center"><div style="color:var(--tHijau);font-size:20px;font-weight:800;margin:6px 0">Permintaan terkirim</div><p style="margin:0 0 4px;line-height:1.5">' + esc(d.lambung) + ' · ' + esc(d.driver) + '<br>' + esc(h.id) + '</p></div><div class="kartu">'
+    var h = HS, d = h.d, W = W3(), rinci = [['Unit', esc(d.lambung)], ['Rute', esc(d.rute)], ['Rit', d.rit + ' × Rp ' + rp(d.borongan)], ['Rekening', esc(d.bank + ' ' + samar(d.noRek) + ' a.n. ' + d.atasNama)], ['Status', h.status === 'MENUNGGU PIMPINAN' ? '⛔ IZIN GANTUNGAN – menunggu ACC pimpinan, baru ACC admin SERVO' : 'Menunggu ACC admin SERVO, lalu bukti TF']]; /* uj-gantung-izin-21des */
+    if (W) return W.sukses({ judul: h.status === 'MENUNGGU PIMPINAN' ? 'Izin terkirim ke pimpinan' : 'Permintaan terkirim', nama: d.driver, ket: h.id, angkaHtml: W.rupiah(h.total), rinci: rinci, tombolHtml: tb('bayLagi', 'Uang jalan berikutnya', 'w3-taut'), bawah: [{ t: 'Selesai', attr: 'data-g="bayStatus"' }] });
+    return '<div class="ujSempit"><div class="kartu" style="text-align:center"><div style="color:var(--tHijau);font-size:20px;font-weight:800;margin:6px 0">' + (h.status === 'MENUNGGU PIMPINAN' ? 'Izin terkirim ke pimpinan' : 'Permintaan terkirim') + '</div><p style="margin:0 0 4px;line-height:1.5">' + esc(d.lambung) + ' · ' + esc(d.driver) + '<br>' + esc(h.id) + '</p></div><div class="kartu">'
       + rinci.concat([['Total', 'Rp ' + rp(h.total)]]).map(function (x) { return '<div class="ujTot"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>' + tb('bayLagi', 'Uang jalan berikutnya', 'tKecil', ' style="width:100%;min-height:50px"') + '</div><div class="admBawah">' + tb('bayStatus', 'Selesai', 'tUtama') + '</div>';
   }
 
   /* ---------- batal ---------- */
-  function bukaBatal(id) { var x = (DS || []).filter(function (y) { return y.id === id; })[0]; if (!x || x.status !== 'MENUNGGU') { J.roti('Permintaan itu sudah tidak menunggu ACC.'); return segarDaftar(); } BT = { x: x, alasan: '', lain: '', bukaLain: false, cid: '', kirimT: '' }; buka('batal'); }
+  function bukaBatal(id) { var x = (DS || []).filter(function (y) { return y.id === id; })[0]; if (!x || (x.status !== 'MENUNGGU' && x.status !== 'MENUNGGU PIMPINAN')) { J.roti('Permintaan itu sudah tidak menunggu ACC.'); return segarDaftar(); } BT = { x: x, alasan: '', lain: '', bukaLain: false, cid: '', kirimT: '' }; buka('batal'); }
   function halBatal() {
     var x = BT.x; return '<div class="ujSempit">' + (pesan ? '<div class="admInfo m" role="alert">' + esc(pesan) + '</div>' : '') + '<div class="kartu"><b>' + esc(x.id) + '</b><p class="admUji" style="margin:6px 0 0">' + esc(x.lambung) + ' · ' + esc(x.driver) + ' · ' + esc(x.rute) + '<br>' + esc(x.rit) + ' rit, total Rp ' + rp(x.total) + '. Dikeluarkan dari antrean, tidak jadi ditransfer.</p></div>'
       + '<div class="kartu" id="bayK_alasan"><h3 class="admJd">Alasannya?</h3><div class="ujPil">' + ALASAN.map(function (a) { var on = !BT.bukaLain && BT.alasan === a; return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-g="bayAlasan:' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '<button type="button" class="lain' + (BT.bukaLain ? ' on' : '') + '" data-g="bayAlasanLain">Lainnya, ketik sendiri</button></div>'
@@ -219,14 +277,14 @@
   }
 
   /* ---------- sambungan ke adm-app.js ---------- */
-  var DALAM = { form: 1, pilih: 2, batal: 2, bukti: 2, hasil: 3 };
+  var DALAM = { form: 1, pilih: 2, batal: 2, bukti: 2, izin: 2, hasil: 3 };
   function buka(layar) { ARAH = ARAH || (layar === L ? 'diam' : (DALAM[layar] || 0) >= (DALAM[L] || 0) ? 'maju' : 'mundur'); L = layar; pesan = layar === 'form' && sibuk ? pesan : ''; J.masuk(); gambar(true); }
-  function masuk() { ARAH = 'maju'; L = 'form'; pesan = ''; J.masuk(); gambar(true); muatSemua(false); }
-  function keluar() { ARAH = 'mundur'; L = ''; F = PL = BT = HS = BKL = null; pesan = galat = muat = ''; sibuk = false; urut++; J.keluar(); }
+  function masuk() { var ada = !!O; ARAH = 'maju'; L = 'form'; pesan = ''; J.masuk(); gambar(true); muatSemua(false); if (ada) segarGantung(); } /* uj-gantung-izin-21des */
+  function keluar() { ARAH = 'mundur'; L = ''; F = PL = BT = HS = BKL = IZL = null; pesan = galat = muat = ''; sibuk = false; urut++; J.keluar(); }
   function bagMuat() { return '<div class="kartu" aria-live="polite"><div class="kosong"><span class="putar"></span> Memuat unit, driver, dan rute…</div></div>'; }
   function bagGalat() { return '<div class="kartu" role="alert"><b>Belum bisa dimuat</b><p style="margin:6px 0 12px;line-height:1.5">' + esc(galat) + '</p>' + tb('bayUlang', 'Coba lagi', 'tKecil', ' style="width:100%;min-height:48px"') + '</div>'; }
-  function hal() { gaya(); if (L === 'pilih') return halPilih(); if (L === 'hasil') return halHasil(); if (L === 'batal') return halBatal(); if (L === 'bukti' && BKL) return halBukti(); if (!O || !F) return galat ? bagGalat() : bagMuat(); return (galat ? bagGalat() : '') + halForm(); }
-  function judul() { return L === 'pilih' ? PL.judul : L === 'batal' ? 'Batalkan permintaan' : L === 'bukti' ? 'Bukti transfer' : L === 'hasil' ? 'Masuk antrean ACC' : 'Uang jalan baru'; }
+  function hal() { gaya(); if (IZT && Date.now() - IZT > 400) { IZT = 0; document.body.classList.remove('bayIzinTanya'); } if (L === 'izin' && IZL) return halIzin(); if (L === 'pilih') return halPilih(); if (L === 'hasil') return halHasil(); if (L === 'batal') return halBatal(); if (L === 'bukti' && BKL) return halBukti(); if (!O || !F) return galat ? bagGalat() : bagMuat(); return (galat ? bagGalat() : '') + halForm(); }
+  function judul() { return L === 'pilih' ? PL.judul : L === 'batal' ? 'Batalkan permintaan' : L === 'bukti' ? 'Bukti transfer' : L === 'izin' ? 'ACC izin gantungan' : L === 'hasil' ? 'Masuk antrean ACC' : 'Uang jalan baru'; }
   function w3() {
     var isi = hal(); if (L === 'hasil' && W3()) return { isi: isi, penuh: 1 };
     if (L === 'form' && O && F) return { isi: isi, naik: 1, kepala: { label: 'Uang jalan baru · total', angkaHtml: '<span id="bayAngkaK">' + W3().rupiah(total()) + '</span>', ketHtml: esc([F.lambung, F.driver].filter(Boolean).join(' · ') || 'Antrean ACC admin SERVO'), gambar: 'koin', ikon: 'kasbon' } };
@@ -239,6 +297,7 @@
     if (n === 'bayLihat') { LIHAT = v === 'semua' ? 'semua' : 'saya'; document.querySelectorAll('.bayLihat button').forEach(function (b) { var on = b.getAttribute('data-g') === 'bayLihat:' + LIHAT; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return pasangDaftar(); }
     if (n === 'bayAmbil' && PL) { var p = PL; PL = null; L = 'form'; return p.jadi(p.isi[Number(v)].v); }
     if (n === 'bayBukti') return bukaBukti(v); if (n === 'bayBuktiUlang' && BKL) return muatBukti();
+    if (n === 'bayIzinBuka') return bukaIzin(v); if (IZL && L === 'izin') { if (n === 'bayIzinYa') return tanyaIzin(); if (n === 'bayIzinTolak') { IZL.tolak = true; gambar(); var ia = document.getElementById('bayIzAls'); if (ia) ia.focus(); return; } if (n === 'bayIzinTolakYa') return kirimIzin(false); } /* uj-gantung-izin-21des */
     if (n === 'bayBatal') return bukaBatal(v); if (n === 'bayStatus') { HS = null; return keluar(); } if (n === 'bayLagi') { HS = null; if (O) baruForm(); return buka('form'); }
     if (BT && L === 'batal') { if (n === 'bayAlasan') { BT.alasan = v; BT.bukaLain = false; salah = ''; return gambar(); } if (n === 'bayAlasanLain') { BT.bukaLain = true; gambar(); var e = document.getElementById('bayAls'); if (e) e.focus(); return; } if (n === 'bayBatalYa') return kirimBatal(); }
     if (F && L === 'form') {
@@ -253,8 +312,9 @@
   function ketik(u, e, akhir) {
     var k = u.slice(4), d;
     if (k === 'cari' && PL) { PL.cari = e.value; d = document.getElementById('bayPilih'); if (d) d.innerHTML = daftarPilih(); return; }
-    if (k === 'alasan' && BT) { BT.lain = e.value; return; } if (!F) return;
+    if (k === 'alasan' && BT) { BT.lain = e.value; return; } if (k === 'izinAls' && IZL) { IZL.alasan = e.value; return; } if (!F) return;
     if (k === 'catatan') { F.catatan = e.value; return; }
+    if (k === 'alasanIzin') { F.alasanIzin = e.value; if (salah === 'alasanIzin' && izinAlasan().replace(/[^A-Za-z]/g, '').length >= 5) { salah = ''; e.classList.remove('admSalah'); } return; } /* uj-gantung-izin-21des */
     if (k === 'bankLain') { F.bankLain = e.value; return; }
     if (k === 'noRek') { F.noRek = e.value; if (salah === 'noRek' && /^\d{6,20}$/.test(noRekIsi())) { salah = ''; e.classList.remove('admSalah'); var nn = document.getElementById('bayN_noRek'); if (nn) nn.textContent = ''; } return; }
     if (k === 'atasNama') { F.atasNama = e.value; if (akhir) F.atasNama = e.value = e.value.replace(/\s+/g, ' ').trim().toUpperCase(); if (salah === 'atasNama' && rekSalah() !== 'atasNama') { salah = ''; e.classList.remove('admSalah'); var na = e.parentNode && e.parentNode.querySelector('.admNota'); if (na) na.textContent = ''; } return; }
@@ -263,11 +323,11 @@
   /** true = sudah ditangani di sini */
   function kembali() {
     if (!L) return false; if (sibuk) { J.roti('Masih mengirim, tunggu sebentar.'); return true; } ARAH = 'mundur';
-    if (L === 'pilih') { PL = null; buka('form'); return true; } if (L === 'batal') { BT = null; keluar(); return true; } if (L === 'hasil') { HS = null; keluar(); return true; } if (L === 'bukti') { BKL = null; keluar(); return true; }
+    if (L === 'pilih') { PL = null; buka('form'); return true; } if (L === 'batal') { BT = null; keluar(); return true; } if (L === 'hasil') { HS = null; keluar(); return true; } if (L === 'bukti') { BKL = null; keluar(); return true; } if (L === 'izin') { IZL = null; keluar(); return true; }
     if (berubah() && Date.now() - buang > 4000) { buang = Date.now(); ARAH = ''; J.roti('Permintaan belum dikirim. Tekan Kembali sekali lagi untuk membuangnya.'); return true; }
     F = null; keluar(); return true;
   }
-  function lupakan() { clearTimeout(putar); putar = null; DSt = 0; galatD = ''; memuatD = memuatO = false; O = DS = F = PL = BT = HS = BKL = null; REK = {}; BK = {}; L = galat = muat = pesan = salah = ''; sibuk = false; LIHAT = 'saya'; urut++; }
+  function lupakan() { clearTimeout(putar); putar = null; DSt = 0; galatD = ''; memuatD = memuatO = false; O = DS = F = PL = BT = HS = BKL = IZL = IZ = null; IZB = false; IZT = 0; document.body.classList.remove('bayIzinTanya'); REK = {}; BK = {}; L = galat = muat = pesan = salah = ''; sibuk = false; LIHAT = 'saya'; urut++; }
   var api = { pasang: pasang, tab: tab, tabMuat: tabMuat, hal: hal, w3: w3, arah: arah, kunci: function () { return 'bay-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masuk: masuk, aktif: function () { return !!L; },
     _m: { isi: function () { return { L: L, O: O, F: F, DS: DS }; }, dataKirim: function () { return F ? dataKirim() : null; } } };
   window.WHL_ADMBAY = api;
