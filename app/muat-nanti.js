@@ -26,6 +26,7 @@
     WHL_KATALOG: { berkas: ['katalog.js'], fn: ['buka'] },
     WHL_KU: { berkas: ['kelola-user.js'], fn: ['buka'] },
     WHL_ASISTEN: { berkas: ['laporan-direksi.js', 'asisten.js'], fn: ['buka', 'muat', 'muatAcc', 'milik'], kartu: true },
+    WHL_GENERATOR: { berkas: ['generator.js'], fn: ['buka'] }, /* bersih-bug-23des */
     WHL_LEX: { berkas: ['lib/lembur-ekspor.js'], tanpaPengganti: true }
   };
   var JANJI = {}, JADWAL = {}, SESI_AKHIR = {}, PERBARUI = [];

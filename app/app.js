@@ -399,7 +399,7 @@
     var h = (location.hash || '').replace('#', ''); if (/^(beranda|unit|absen|apps|akun|kotak|aktivitas)$/.test(h)) t0 = h;
     keTab(/^(beranda|unit|absen|apps|akun|kotak|aktivitas)$/.test(t0) ? t0 : 'beranda');
     muatIkonPilih().then(function () { if (tab === 'beranda' && IKON_PILIH) gambar(); }); /* v3.14 ikon Beranda pilihan sendiri */
-    API.Pusat.beranda(SESI); /* v3.20 perf-dashboard-16nov: 1 RPC gabungan (kalau server punya) mengisi simpanan gajiAkses/izin/lembur/KPI; tanpa itu panggilan baca tetap dibagi-pakai (api.js) */
+    KETUK_T = 0; API.Pusat.beranda(SESI, rkBagianSite()); /* v3.20 perf-dashboard-16nov: 1 RPC gabungan (kalau server punya) mengisi simpanan gajiAkses/izin/lembur/KPI; tanpa itu panggilan baca tetap dibagi-pakai (api.js) */
     muatCacheRingkas().then(function () { muatRingkasan(false); }); muatAbsen(); muatProfil(false); muatKsn(); if (window.WHL_KSNW) window.WHL_KSNW.mulai({ sesi: function () { return SESI; }, ctxKsn: ctxKsn, ctxDriver: ctxDriver, roti: roti }); /* kuesioner-wajib-25nov */ if (window.WHL_LSD) window.WHL_LSD.mulai({ sesi: function () { return SESI; }, roti: roti }); /* v3.85 lembur-aju-sendiri-1des: layar absen pulang dulu */ setTimeout(muatForum, 1200);
     setTimeout(function () { if (NOTIF.tiket && bolehUnit()) aturNotif(true); }, 1500); // pastikan jadwal cek latar terpasang
     setTimeout(function () { if (SESI && API.Pusat.asli()) pasangPush(); }, 2500); // notif-push-13nov
@@ -621,7 +621,7 @@
   /* dipanggil MainActivity saat notifikasi diketuk */
   window.WHL_TINDAK = function (lb) {
     if (!SESI || $('layarApp').classList.contains('sembunyi')) return false;
-    keTab('unit'); if (lb === '*') return true;
+    keTab('unit'); muatRingkasan(false); /* bersih-bug-23des: notifikasi diketuk = data selalu diambil lagi */ if (lb === '*') return true;
     var tunggu = function (n) {
       if (!ok('pos')) { if (n < 30) setTimeout(function () { tunggu(n + 1); }, 500); return; }
       gambar(); var i = TINDAK_SEKARANG.map(function (x) { return kunciLb(x.l); }).indexOf(kunciLb(lb));
@@ -819,6 +819,7 @@
 
   /* ---------- muat data ---------- */
   var sedangMuat = false;
+  var KETUK_T = 0, KEMBALI_MS = 90000, rkSegarT = 0, absenT = 0, kembaliTunda = null, absenTunda = null; /* bersih-bug-23des */
   /* v3.9.2: ringkasan terakhir disimpan di HP per akun -> Beranda langsung terisi saat app dibuka, lalu disegarkan di belakang */
   function kunciRingkas() { return 'whlV2Ringkas_' + String((SESI && (SESI.idProfil || SESI.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function muatCacheRingkas() {
@@ -833,6 +834,13 @@
      Sekarang maksimal 3 panggilan, BERGANTIAN (jatah eksekusi serentak Google dipakai bersama semua app): kartu ringan dulu, lalu Target KM, lalu Sub Con + Ritase GPS
      (Sub Con juga membaca sheet trip GPS). Kartu tampil begitu datang; yang gagal tetap data lama + disebut namanya di pita. */
   var RK_SEMUA = 'pos,gps,target,subcon,insiden,do,solar', RK_RINGAN = 'pos,insiden,do,solar', RK_BERAT = ['target', 'subcon,gps'];
+  /* bersih-bug-23des: kartu yang SEMBUNYI/BEKU di site aktif tidak diminta (MURATARA: tinggal pos,subcon). SERVO tetap tujuh kartu. */
+  function rkDaftar() {
+    var mati = function (k) { return !!(SITE && SITE.mati('kartu:' + k)); }, tanpaGps = mati('gps') && mati('ritase');
+    return RK_SEMUA.split(',').filter(function (b) { return b === 'gps' || b === 'target' ? !tanpaGps : b === 'pos' || !mati(b); });
+  }
+  function rkBagianSite() { var d = rkDaftar().join(','); return d === RK_SEMUA ? '' : d; }
+  function rkSaring(teks, ada) { return teks.split(',').filter(function (b) { return ada.indexOf(b) >= 0; }).join(','); }
   var RK_BATAS = 55000, RK_CEPAT = 20000; /* < 60 dtk (batas iPhone) */
   /* permintaan yang belum dijawab dianggap masih dikerjakan server selama ini -> tidak ada permintaan baru untuk kartu itu, juga sesudah app ditutup-buka (dicatat di HP) */
   var RK_TAHAN_RINGAN = 60000, RK_TAHAN_BERAT = 180000;
@@ -840,17 +848,18 @@
   window.addEventListener('pagehide', function () { rkPergi = true; }); window.addEventListener('pageshow', function () { rkPergi = false; });
   function rkKunci() { var s = (window.WHL_KONFIG || {}).SITE; return 'whlV2RkJalan_' + ((s && s.kode) || '') + '_' + kunciRingkas(); }
   function rkCatatan() { try { return JSON.parse(localStorage.getItem(rkKunci()) || '{}') || {}; } catch (e) { return {}; } }
-  function rkCatat(bagian, t) { try { var c = rkCatatan(); if (t) c[bagian] = t; else delete c[bagian]; localStorage.setItem(rkKunci(), JSON.stringify(c)); } catch (e) { /* */ } }
-  function rkSisaTahan(bagian) { var th = bagian === RK_RINGAN ? RK_TAHAN_RINGAN : RK_TAHAN_BERAT, u = Date.now() - (Number(rkCatatan()[bagian]) || 0); return u >= 0 && u < th ? th - u : 0; }
+  function rkCatat(bagian, t) { try { var c = rkCatatan(); bagian.split(',').forEach(function (b) { if (t) c[b] = t; else delete c[b]; }); /* bersih-bug-23des: dicatat per kartu */ localStorage.setItem(rkKunci(), JSON.stringify(c)); } catch (e) { /* */ } }
+  function rkSisaTahan(bagian) { var c = rkCatatan(); return bagian.split(',').reduce(function (n, b) { var th = RK_RINGAN.split(',').indexOf(b) >= 0 ? RK_TAHAN_RINGAN : RK_TAHAN_BERAT, u = Date.now() - (Number(c[b]) || 0); return Math.max(n, u >= 0 && u < th ? th - u : 0); }, 0); }
   function muatRingkasan(paksa) {
     if (!SESI) return Promise.resolve();
     var token = SESI.tokenPusat;
     if (sedangMuat && rkJanji && rkToken === token) return rkRinganLagi ? rkRinganLagi(!!paksa) : rkJanji; /* putaran masih jalan: ikut menunggu; kartu ringan boleh disegarkan lagi kalau sudah selesai */
     paksa = !!paksa && !rkGagal && !D.dariCache; /* sesudah gagal: pakai hasil yang sudah dihitung server, jangan memaksa hitung dari nol lagi */
     var sisa = {}, galat = '', selesai = false, habis = false, awal = !D.serverJam || !!(D.dariCache || D.segarGagal || D.menyegar), pertama = !D.serverJam || D.dariCache;
-    sedangMuat = true; rkToken = token; rkRinganLagi = null; RK_SEMUA.split(',').forEach(function (b) { sisa[b] = 1; });
+    var DAFTAR = rkDaftar(), RINGAN = rkSaring(RK_RINGAN + (DAFTAR.indexOf('gps') < 0 ? ',subcon' : ''), DAFTAR), BERAT = RK_BERAT.map(function (g) { return rkSaring(g, DAFTAR.filter(function (b) { return RINGAN.split(',').indexOf(b) < 0; })); }).filter(Boolean), gabung = null, mulaiT = Date.now(); /* bersih-bug-23des */
+    sedangMuat = true; rkToken = token; rkRinganLagi = null; DAFTAR.forEach(function (b) { sisa[b] = 1; });
     var masih = function () { return !habis && !!SESI && SESI.tokenPusat === token; };
-    var masuk = function (r, bagian) {
+    var masuk = function (r, bagian, basi) { /* bersih-bug-23des: basi = kartu gps/target/subcon salinan server, ditampilkan dengan jamnya & tetap diminta ulang */
       if (!masih()) return;
       if (r && r.login === false) { habis = true; sedangMuat = false; if (SESI && SESI.bio) bioGugur(SESI.idProfil || SESI.idKetik); keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); return; }
       if (!r || !r.serverJam) throw new Error('Jawaban server kosong');
@@ -858,7 +867,9 @@
       var jamLama = D.serverJam ? jamData() : '', lamaD = D.bagianLama || {}, N = D.serverJam ? Object.assign({}, D) : {}, L = {};
       bagian.split(',').forEach(function (b) { N[b] = r[b]; delete sisa[b]; });
       Object.keys(sisa).forEach(function (b) { L[b] = lamaD[b] || jamLama; });
-      N.serverJam = r.serverJam; N.serverEpoch = r.serverEpoch; N.hariTambang = r.hariTambang; N.user = r.user;
+      RK_SEMUA.split(',').forEach(function (b) { if (DAFTAR.indexOf(b) < 0) delete N[b]; }); /* bersih-bug-23des: kartu yang tidak dipakai site ini tidak menyisakan data lama */
+      if (basi && !(D.serverJam && Date.now() - epochData() < 1800000)) basi.split(',').forEach(function (b) { if (b && sisa[b] && r[b] && r[b].ok && r[b].jam) { N[b] = r[b]; L[b] = String(r[b].jam).replace(':', '.'); } });
+      N.serverJam = r.serverJam; N.serverEpoch = r.serverEpoch; N.hariTambang = r.hariTambang; N.user = r.user || D.user;
       var kurang = Object.keys(sisa).length > 0;
       N.bagianLama = L; N.dariCache = false; N.segarGagal = selesai && kurang ? galat : ''; N.menyegar = !selesai && awal && kurang; delete N.galat;
       D = N; if (window.WHL_DASHAPP) window.WHL_DASHAPP.rapikanSite(D); /* dashboard-app-native-11des */
@@ -880,26 +891,28 @@
       });
     };
     var catatGalat = function (e) { galat = String((e && e.message) || e); };
-    var ringan = function (pk) { return minta(RK_RINGAN, pk).catch(function (e) { if (!masih() || (e && e.cepat)) throw e; return minta(RK_RINGAN, false); }); }; /* ulangan otomatis cukup 1x */
+    var ringan = function (pk) { var b = rkSaring(RINGAN, Object.keys(sisa)); if (!b) return Promise.resolve(); return minta(b, pk).catch(function (e) { if (!masih() || (e && e.cepat)) throw e; return minta(b, false); }); }; /* ulangan otomatis cukup 1x */
     var berat = function () {
       var ulang = [], antre = function (L, f) { return L.reduce(function (p, b) { return p.then(function () { return masih() ? f(b) : null; }); }, Promise.resolve()); };
-      return antre(RK_BERAT.slice().sort(function (a, b) { return rkSisaTahan(a) - rkSisaTahan(b); }), function (b) { return minta(b, paksa).catch(function (e) { catatGalat(e); if (!(e && e.cepat)) ulang.push(b); }); })
+      var G = BERAT.map(function (g) { return rkSaring(g, Object.keys(sisa)); }).filter(Boolean), semua = G.join(','), lamaMs = gabung ? semua.split(',').reduce(function (n, b) { return n + (Number(gabung[b]) || Infinity); }, 0) : Infinity; /* bersih-bug-23des: sisa kartu berat 1 panggilan HANYA kalau server menaksir totalnya < 20 dtk (gps pernah 204 dtk); gagal = dipecah lagi seperti dulu */
+      return antre(G.length > 1 && lamaMs < 20000 && !rkSisaTahan(semua) ? [semua] : G.sort(function (a, b) { return rkSisaTahan(a) - rkSisaTahan(b); }), function (b) { return minta(b, paksa).catch(function (e) { catatGalat(e); if (!(e && e.cepat)) ulang = ulang.concat(b === semua ? G : [b]); }); })
         .then(function () { return antre(ulang, function (b) { return minta(b, false).catch(catatGalat); }); });
     };
     /* pusatBeranda (1 panggilan saat app dibuka) kadang sudah membawa ketujuh kartu dari cache server -> tidak perlu meminta lagi */
-    rkJanji = API.Pusat.ringkasanSiap(SESI, RK_SEMUA).then(function (r) {
-      if (!masih()) return;
-      if (r && r.serverJam && !paksa) { masuk(r, RK_SEMUA); return; }
+    rkJanji = Promise.all([API.Pusat.ringkasanSiap(SESI, DAFTAR.join(',')), API.Pusat.ringkasanSebagian()]).then(function (a) {
+      var r = a[0], sb = a[1]; if (!masih()) return;
+      if (r && r.serverJam && !paksa) { masuk(r, DAFTAR.join(',')); return; }
+      if (sb && sb.isi && !paksa) { gabung = sb.taksir || {}; var sg = rkSaring(String(sb.segar || ''), DAFTAR); if (sg && sb.isi.serverJam) masuk(sb.isi, sg, String(sb.basi || '')); }
       return ringan(paksa).then(function () {
         if (!masih()) return;
-        rkRinganLagi = function (pk) { rkRinganLagi = null; var buka = rkRinganLagiAsli; return minta(RK_RINGAN, pk).catch(function () { /* data tadi tetap tampil */ }).then(function () { if (masih() && !selesai) rkRinganLagi = buka; }); };
+        rkRinganLagi = function (pk) { rkRinganLagi = null; var buka = rkRinganLagiAsli; return minta(RINGAN, pk).catch(function () { /* data tadi tetap tampil */ }).then(function () { if (masih() && !selesai) rkRinganLagi = buka; }); };
         var rkRinganLagiAsli = rkRinganLagi;
         return berat();
       }, catatGalat); /* kartu ringan gagal -> kartu berat tidak dikirim */
     }).then(function () {
       if (!masih()) return;
       selesai = true; sedangMuat = false; rkRinganLagi = null; rkGagal = Object.keys(sisa).length > 0;
-      if (!rkGagal) { if (D.menyegar) { D.menyegar = false; gambar(); } return; }
+      if (!rkGagal) { rkSegarT = mulaiT; if (D.menyegar) { D.menyegar = false; gambar(); } return; }
       if (D.serverJam) { D.segarGagal = galat || 'Server lama menjawab'; D.menyegar = false; } else D = { galat: galat || 'Server lama menjawab. Cek sinyal, coba lagi.' };
       gambar(); /* v3.9.2: data lama tidak dibuang saat gagal */
     });
@@ -922,6 +935,7 @@
   function kunciAbsen() { return 'whlV2Absen_' + String((SESI && (SESI.idProfil || SESI.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function hariTambangKe(t) { return Math.floor((t + 3600000) / 864e5); } /* WIB (+7) dikurangi 6 jam = +1 jam UTC */
   function muatAbsen() {
+    var mulaiT = Date.now(); /* bersih-bug-23des */
     if (!SESI || !SESI.tokenAbm) { ABSEN = { tanpa: true }; gambar(); return; }
     var s0 = SESI; /* bersih-bug-23des: jawaban telat milik akun sebelumnya diabaikan */
     if (!ABSEN && location.hash !== '#sukses') Simpan.ambil(kunciAbsen()).then(function (v) {
@@ -935,7 +949,7 @@
         SESI.tokenAbm = ''; SESI.abmPesan = 'Sesi absen habis. Ketuk "Aktifkan absen" lalu isi PIN.'; simpanSesi();
         if (SESI.mode === 'tiruan') { keLogin('Sesi habis. Silakan masuk lagi.'); return; } // di mode sementara sesi absen = sesi app
         ABSEN = { tanpa: true };
-      } else ABSEN = h;
+      } else { ABSEN = h; if (h.ok) absenT = mulaiT; }
       gambar();
     }, function (e) { if (SESI !== s0) return; ABSEN = { galat: e.message }; gambar(); });
   }
@@ -1925,7 +1939,20 @@
   $('inId').addEventListener('focusout', function () { this.value = this.value.trim().toUpperCase(); });
   Array.prototype.forEach.call(document.querySelectorAll('.versi'), function (e) { e.textContent = K.VERSI; });
   setInterval(jalanJam, 10000); jalanJam();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && SESI && !sedangMuat && !(window.WHL_PANTAU && window.WHL_PANTAU.mode(SESI))) { /* peran-pantau-owner-28nov */ muatRingkasan(false); muatAbsen(); setTimeout(pramuatMenu, 4000); } }); /* percepat-app-16nov A5 */
+  /* bersih-bug-23des: kembali ke app. Data < 90 dtk & tidak ada tombol/isian yang disentuh sejak diambil -> tidak diminta lagi sekarang, dijadwalkan tepat di umur 90 dtk.
+     Ada yang disentuh (mungkin mengubah data: tiket, absen, halaman web) -> selalu diambil lagi. Tarik-segarkan & notifikasi tidak lewat sini. */
+  document.addEventListener('click', function (e) { var x = e.target; if (x && x.closest && !x.closest('.nav') && x.closest('button,a,input,select,textarea,label,[data-ke],[data-web],[data-aksi],.lapis,.tirai')) KETUK_T = Date.now(); }, true);
+  function masihBaru(t) { var fk = document.activeElement; return !!t && !(fk && fk.tagName === 'IFRAME') /* sedang mengisi halaman web di dalam app = selalu ambil lagi */ && Date.now() - t < KEMBALI_MS && KETUK_T + 30000 < t; }
+  function bolehSegar() { return !document.hidden && !!SESI && !(window.WHL_PANTAU && window.WHL_PANTAU.mode(SESI)); } /* peran-pantau-owner-28nov */
+  function segarKembali() {
+    clearTimeout(kembaliTunda); clearTimeout(absenTunda);
+    var r0 = rkSegarT, a0 = absenT, sisa = function (x) { return Math.max(500, KEMBALI_MS - (Date.now() - x)); };
+    if (!masihBaru(r0)) muatRingkasan(false);
+    else kembaliTunda = setTimeout(function () { if (bolehSegar() && rkSegarT === r0) muatRingkasan(false); }, sisa(r0));
+    if (!masihBaru(a0) || !ABSEN || !ABSEN.ok || hariTambangKe(a0) !== hariTambangKe(Date.now())) muatAbsen();
+    else absenTunda = setTimeout(function () { if (bolehSegar() && absenT === a0) muatAbsen(); }, sisa(a0));
+  }
+  document.addEventListener('visibilitychange', function () { if (!bolehSegar() || sedangMuat) return; segarKembali(); setTimeout(pramuatMenu, 4000); }); /* percepat-app-16nov A5 */
   if (window.WHL_LAYAR) window.WHL_LAYAR.saatLama(function () { if (SESI && SESI.bio) { tutupLapisSemua(); keLogin('Sudah lebih dari ' + window.WHL_LAYAR.jam + ' jam tidak dibuka. Masuk lagi dengan ' + bioJudul() + '.'); } else kunciPin(); /* v3.34 akun PIN */ }); /* v3.33 layar.js */
   R.pasangTarik(function () { return !!SESI && !$('layarApp').classList.contains('sembunyi') && !$('tirai').classList.contains('buka') && !document.querySelector('.lapis'); }, segarSemua);
 

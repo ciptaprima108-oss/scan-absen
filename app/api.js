@@ -48,7 +48,7 @@
     if (!BACA.test(fn)) { if (/Ajukan|Putus|Batal|Simpan|Hapus|Ganti|Selesai|Ubah/.test(fn)) MEMO = {}; return rpcJaringan(url, api, fn, args, ms); }
     var kunci = fn + '|' + JSON.stringify(args || []), m = MEMO[kunci], kini = Date.now();
     if (m && (m.jalan || ((m.isi || BOLEH_SIMPAN.test(fn)) && kini - m.t < MEMO_MS))) return m.janji;
-    var tunggu = BERANDA && fn !== 'pusatBeranda' ? BERANDA.then(function () { return null; }, function () { return null; }) : null;
+    var tunggu = BERANDA && (BOLEH_SIMPAN.test(fn) || fn === 'ringkasanPusat' || fn === 'pusatPing') /* bersih-bug-23des: hanya yang memang dibawa pusatBeranda; Gaji/Kasbon/Nota/Dokumen langsung jalan */ ? BERANDA.then(function () { return null; }, function () { return null; }) : null;
     var janji = (tunggu || Promise.resolve()).then(function () {
       var m2 = MEMO[kunci]; if (m2 && m2.isi && Date.now() - m2.t < MEMO_MS) return m2.janji; /* sudah diisi pusatBeranda */
       /* kontrak perf-dashboard-16nov: server sibuk (level atas = error, atau hasil.sibuk) -> RPC baca coba ulang 1x sesudah 2,5 dtk */
@@ -172,10 +172,10 @@
     },
     /** v3.20: 1 RPC gabungan pusatBeranda (kontrak Vanesa perf-dashboard-16nov) mengisi simpanan RPC baca yang biasa dipanggil saat buka app.
         Server belum punya = tidak melakukan apa-apa (cara lama). */
-    beranda: function (sesi) {
+    beranda: function (sesi, bagian) { /* bersih-bug-23des: bagian = kartu yang dipakai site ini (kosong = bawaan server) */
       if (!sesi || !sesi.tokenPusat || !Pusat.punya('pusatBeranda')) return Promise.resolve(null);
       var t = sesi.tokenPusat;
-      BERANDA = rpc(K.DASH, 'pusat', 'pusatBeranda', [t], 30000).then(function (h) {
+      BERANDA = rpc(K.DASH, 'pusat', 'pusatBeranda', bagian ? [t, bagian] : [t], 30000).then(function (h) {
         if (!h || h.ok === false) return h;
         if (Array.isArray(h.fn) && h.fn.length) { var lama = pusatFn.slice().sort().join(','); pusatFn = h.fn; cekTerakhir = Date.now(); Simpan.taruh('whlV2Ping', JSON.stringify({ fn: pusatFn, t: Date.now() })); if (lama && pusatFn.slice().sort().join(',') !== lama && Pusat.saatBerubah) setTimeout(Pusat.saatBerubah, 0); }
         var P = { gajiAkses: 'pusatGajiAkses', izinOpsi: 'pusatIzinOpsi', izinSaya: 'pusatIzinSaya', lemburStatus: 'pusatLemburStatus', kpi: 'pusatKpiSaya', kpiSaya: 'pusatKpiSaya' };
@@ -233,6 +233,8 @@
     ringkasanSiap: function (sesi, bagian) {
       return (BERANDA || Promise.resolve()).then(function () { var m = MEMO['ringkasanPusat|' + JSON.stringify([bagian, false, '', sesi.tokenPusat])]; return m && m.isi && Date.now() - m.t < MEMO_MS ? m.janji : null; }, function () { return null; });
     },
+    /** bersih-bug-23des: kartu yang sudah ada di server walau belum lengkap {segar, basi, isi}; server lama = null */
+    ringkasanSebagian: function () { return (BERANDA || Promise.resolve(null)).then(function (h) { return (h && h.kartuSebagian) || null; }, function () { return null; }); },
     ringkasan: function (sesi, bagian, paksa, ms) {
       if (pusatAsli) return rpc(K.DASH, 'pusat', 'ringkasanPusat', [bagian, !!paksa, '', sesi.tokenPusat], ms || 30000); /* v3.9.2: 90 -> 30 dtk; data lama tetap tampil dari cache */
       return new Promise(function (ok) { setTimeout(function () { ok(T.ringkasan(bagian, sesi.user)); }, 250); });
