@@ -229,8 +229,12 @@
     daftar: function () { return pusatFn.slice(); },
     panggil: function (fn, args, ms) { return rpc(K.DASH, 'pusat', fn, args || [], ms || 30000); },
     gantiPin: function (token, lama, baru) { return rpc(K.DASH, 'pusat', 'pusatGantiPin', [token, lama, baru]); },
-    ringkasan: function (sesi, bagian, paksa) {
-      if (pusatAsli) return rpc(K.DASH, 'pusat', 'ringkasanPusat', [bagian, !!paksa, '', sesi.tokenPusat], 30000); /* v3.9.2: 90 -> 30 dtk; data lama tetap tampil dari cache */
+    /** segar-beranda-22des: hasil ringkasan yang sudah dibawa pusatBeranda (tanpa panggilan baru); tidak ada = null */
+    ringkasanSiap: function (sesi, bagian) {
+      return (BERANDA || Promise.resolve()).then(function () { var m = MEMO['ringkasanPusat|' + JSON.stringify([bagian, false, '', sesi.tokenPusat])]; return m && m.isi && Date.now() - m.t < MEMO_MS ? m.janji : null; }, function () { return null; });
+    },
+    ringkasan: function (sesi, bagian, paksa, ms) {
+      if (pusatAsli) return rpc(K.DASH, 'pusat', 'ringkasanPusat', [bagian, !!paksa, '', sesi.tokenPusat], ms || 30000); /* v3.9.2: 90 -> 30 dtk; data lama tetap tampil dari cache */
       return new Promise(function (ok) { setTimeout(function () { ok(T.ringkasan(bagian, sesi.user)); }, 250); });
     },
     /* v2.6 (Reza): app TIDAK menampilkan riwayat/rekap absensi siapa pun -> pusatAbsenRiwayat & pusatAbsenHariIni tidak pernah dipanggil dari app. */

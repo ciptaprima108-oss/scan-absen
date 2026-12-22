@@ -824,16 +824,94 @@
     });
   }
   function simpanCacheRingkas(r) { try { var t = JSON.stringify(r); if (t.length < 1500000) Simpan.taruh(kunciRingkas(), t); } catch (e) { /* */ } }
+  /* segar-beranda-22des: 7 kartu tidak lagi diminta dalam 1 panggilan (server mengerjakan berurutan, sering > 30 dtk = semua dianggap gagal).
+     Sekarang maksimal 3 panggilan, BERGANTIAN (jatah eksekusi serentak Google dipakai bersama semua app): kartu ringan dulu, lalu Target KM, lalu Sub Con + Ritase GPS
+     (Sub Con juga membaca sheet trip GPS). Kartu tampil begitu datang; yang gagal tetap data lama + disebut namanya di pita. */
+  var RK_SEMUA = 'pos,gps,target,subcon,insiden,do,solar', RK_RINGAN = 'pos,insiden,do,solar', RK_BERAT = ['target', 'subcon,gps'];
+  var RK_BATAS = 55000, RK_CEPAT = 20000; /* < 60 dtk (batas iPhone) */
+  /* permintaan yang belum dijawab dianggap masih dikerjakan server selama ini -> tidak ada permintaan baru untuk kartu itu, juga sesudah app ditutup-buka (dicatat di HP) */
+  var RK_TAHAN_RINGAN = 60000, RK_TAHAN_BERAT = 180000;
+  var rkGagal = false, rkJanji = null, rkToken = '', rkRinganLagi = null, rkPergi = false;
+  window.addEventListener('pagehide', function () { rkPergi = true; }); window.addEventListener('pageshow', function () { rkPergi = false; });
+  function rkKunci() { var s = (window.WHL_KONFIG || {}).SITE; return 'whlV2RkJalan_' + ((s && s.kode) || '') + '_' + kunciRingkas(); }
+  function rkCatatan() { try { return JSON.parse(localStorage.getItem(rkKunci()) || '{}') || {}; } catch (e) { return {}; } }
+  function rkCatat(bagian, t) { try { var c = rkCatatan(); if (t) c[bagian] = t; else delete c[bagian]; localStorage.setItem(rkKunci(), JSON.stringify(c)); } catch (e) { /* */ } }
+  function rkSisaTahan(bagian) { var th = bagian === RK_RINGAN ? RK_TAHAN_RINGAN : RK_TAHAN_BERAT, u = Date.now() - (Number(rkCatatan()[bagian]) || 0); return u >= 0 && u < th ? th - u : 0; }
   function muatRingkasan(paksa) {
-    if (!SESI) return Promise.resolve(); sedangMuat = true;
-    return API.Pusat.ringkasan(SESI, 'pos,gps,target,subcon,insiden,do,solar', paksa) /* v2.6: tanpa 'absen' & 'bertugas' (kehadiran orang lain tidak ditampilkan di app) */.then(function (r) {
-      sedangMuat = false;
-      if (r && r.login === false) { if (SESI && SESI.bio) bioGugur(SESI.idProfil || SESI.idKetik); keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); return; }
-      if (r && r.user && SESI.mode === 'asli') { SESI.user = r.user; simpanSesi(); }
-      var pertama = !D.serverJam || D.dariCache, lama = D.pos && D.pos.tiket ? Number(D.pos.tiket.nunggu) || 0 : null;
-      D = r || {}; if (window.WHL_DASHAPP) window.WHL_DASHAPP.rapikanSite(D); /* dashboard-app-native-11des */ if (D.serverJam) simpanCacheRingkas(D); gambar(pertama); cekTindakBaru();
-      var kini = D.pos && D.pos.ok && D.pos.tiket ? Number(D.pos.tiket.nunggu) || 0 : 0;
-    }, function (e) { sedangMuat = false; if (D.serverJam) { D.segarGagal = e.message; D.menyegar = false; } else D = { galat: e.message }; gambar(); }); /* v3.9.2: data lama tidak dibuang saat gagal */
+    if (!SESI) return Promise.resolve();
+    var token = SESI.tokenPusat;
+    if (sedangMuat && rkJanji && rkToken === token) return rkRinganLagi ? rkRinganLagi(!!paksa) : rkJanji; /* putaran masih jalan: ikut menunggu; kartu ringan boleh disegarkan lagi kalau sudah selesai */
+    paksa = !!paksa && !rkGagal && !D.dariCache; /* sesudah gagal: pakai hasil yang sudah dihitung server, jangan memaksa hitung dari nol lagi */
+    var sisa = {}, galat = '', selesai = false, habis = false, awal = !D.serverJam || !!(D.dariCache || D.segarGagal || D.menyegar), pertama = !D.serverJam || D.dariCache;
+    sedangMuat = true; rkToken = token; rkRinganLagi = null; RK_SEMUA.split(',').forEach(function (b) { sisa[b] = 1; });
+    var masih = function () { return !habis && !!SESI && SESI.tokenPusat === token; };
+    var masuk = function (r, bagian) {
+      if (!masih()) return;
+      if (r && r.login === false) { habis = true; sedangMuat = false; if (SESI && SESI.bio) bioGugur(SESI.idProfil || SESI.idKetik); keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); return; }
+      if (!r || !r.serverJam) throw new Error('Jawaban server kosong');
+      if (r.user && SESI.mode === 'asli') { SESI.user = r.user; simpanSesi(); }
+      var jamLama = D.serverJam ? jamData() : '', lamaD = D.bagianLama || {}, N = D.serverJam ? Object.assign({}, D) : {}, L = {};
+      bagian.split(',').forEach(function (b) { N[b] = r[b]; delete sisa[b]; });
+      Object.keys(sisa).forEach(function (b) { L[b] = lamaD[b] || jamLama; });
+      N.serverJam = r.serverJam; N.serverEpoch = r.serverEpoch; N.hariTambang = r.hariTambang; N.user = r.user;
+      var kurang = Object.keys(sisa).length > 0;
+      N.bagianLama = L; N.dariCache = false; N.segarGagal = selesai && kurang ? galat : ''; N.menyegar = !selesai && awal && kurang; delete N.galat;
+      D = N; if (window.WHL_DASHAPP) window.WHL_DASHAPP.rapikanSite(D); /* dashboard-app-native-11des */
+      simpanCacheRingkas(Object.assign({}, D, { menyegar: false })); gambar(pertama); pertama = false;
+      if (bagian.split(',').indexOf('pos') >= 0 && ok('pos')) cekTindakBaru();
+    };
+    /* satu permintaan: menunggu dulu kalau permintaan sebelumnya untuk kartu yang sama belum dijawab */
+    var minta = function (bagian, pk) {
+      var tunda = rkSisaTahan(bagian);
+      return new Promise(function (lanjut) { setTimeout(lanjut, tunda); }).then(function () {
+        if (!masih()) return;
+        var t = Date.now(); rkCatat(bagian, t);
+        return API.Pusat.ringkasan(SESI, bagian, !!pk && !tunda, RK_BATAS).then(function (r) { rkCatat(bagian, 0); masuk(r, bagian); }, function (e) {
+          var ms = Date.now() - t, putus = e instanceof TypeError || /lama menjawab/.test(String(e && e.message)); /* putus = tidak tahu apakah server masih mengerjakan */
+          if (!putus || (ms < 3000 && !rkPergi)) rkCatat(bagian, 0);
+          if (ms < RK_CEPAT && e && typeof e === 'object') e.cepat = 1; /* cepat gagal = tidak ada jaringan / ditolak: langsung beri tahu, tidak diulang sendiri */
+          throw e;
+        });
+      });
+    };
+    var catatGalat = function (e) { galat = String((e && e.message) || e); };
+    var ringan = function (pk) { return minta(RK_RINGAN, pk).catch(function (e) { if (!masih() || (e && e.cepat)) throw e; return minta(RK_RINGAN, false); }); }; /* ulangan otomatis cukup 1x */
+    var berat = function () {
+      var ulang = [], antre = function (L, f) { return L.reduce(function (p, b) { return p.then(function () { return masih() ? f(b) : null; }); }, Promise.resolve()); };
+      return antre(RK_BERAT.slice().sort(function (a, b) { return rkSisaTahan(a) - rkSisaTahan(b); }), function (b) { return minta(b, paksa).catch(function (e) { catatGalat(e); if (!(e && e.cepat)) ulang.push(b); }); })
+        .then(function () { return antre(ulang, function (b) { return minta(b, false).catch(catatGalat); }); });
+    };
+    /* pusatBeranda (1 panggilan saat app dibuka) kadang sudah membawa ketujuh kartu dari cache server -> tidak perlu meminta lagi */
+    rkJanji = API.Pusat.ringkasanSiap(SESI, RK_SEMUA).then(function (r) {
+      if (!masih()) return;
+      if (r && r.serverJam && !paksa) { masuk(r, RK_SEMUA); return; }
+      return ringan(paksa).then(function () {
+        if (!masih()) return;
+        rkRinganLagi = function (pk) { rkRinganLagi = null; var buka = rkRinganLagiAsli; return minta(RK_RINGAN, pk).catch(function () { /* data tadi tetap tampil */ }).then(function () { if (masih() && !selesai) rkRinganLagi = buka; }); };
+        var rkRinganLagiAsli = rkRinganLagi;
+        return berat();
+      }, catatGalat); /* kartu ringan gagal -> kartu berat tidak dikirim */
+    }).then(function () {
+      if (!masih()) return;
+      selesai = true; sedangMuat = false; rkRinganLagi = null; rkGagal = Object.keys(sisa).length > 0;
+      if (!rkGagal) { if (D.menyegar) { D.menyegar = false; gambar(); } return; }
+      if (D.serverJam) { D.segarGagal = galat || 'Server lama menjawab'; D.menyegar = false; } else D = { galat: galat || 'Server lama menjawab. Cek sinyal, coba lagi.' };
+      gambar(); /* v3.9.2: data lama tidak dibuang saat gagal */
+    });
+    return rkJanji;
+  }
+  /* pita di atas Beranda: sebut kartu mana yang masih data lama + jam datanya */
+  function pitaSegar() {
+    if (!D.serverJam || !(D.dariCache || D.segarGagal || D.menyegar)) return '';
+    var NM = { pos: 'Pos Kontrol', gps: 'Ritase GPS', target: 'Target KM', subcon: 'Sub Con', insiden: 'Insiden', 'do': 'DO', solar: 'Solar' }, L = D.bagianLama || {}, K = Object.keys(L), hak = (SESI && SESI.user && SESI.user.kartu) || [];
+    K = K.filter(function (b) { return !(b === 'do' || b === 'solar') || hak.indexOf(b) >= 0; });
+    var jam = function (j) { return (j.length > 5 ? '' : 'jam ') + j; }, per = {}; K.forEach(function (b) { (per[L[b]] = per[L[b]] || []).push(NM[b] || b); });
+    var rinci = Object.keys(per).map(function (j) { return per[j].join(', ') + (j ? ' (data ' + jam(j) + ')' : ''); }).join('; '), lama = 'data ' + (dataBasi() ? 'lama ' : '') + jam(jamData());
+    var teks;
+    if (D.segarGagal) teks = K.length ? 'Belum tersegarkan: ' + rinci + '. Kartu lain data ' + jam(jamData()) + '.' : 'Belum bisa menyegarkan data (' + D.segarGagal + '). Yang tampil ' + lama + '.';
+    else if (D.dariCache) teks = 'Menyegarkan… yang tampil ' + lama + (K.length ? '; ' + rinci : '');
+    else teks = K.length ? 'Masih memuat: ' + rinci + '. Kartu lain sudah terbaru.' : 'Menyegarkan… yang tampil ' + lama;
+    return '<div class="pitaData' + (D.segarGagal ? ' gagal' : '') + '">' + (D.segarGagal ? IK('alarm') : '<span class="putar"></span>') + '<span>' + esc(teks) + '</span>' + (D.segarGagal ? '<button type="button" data-aksi="segar">Coba lagi</button>' : '') + '</div>';
   }
   /* percepat-app-16nov A2: status absen terakhir (HP ini) tampil dulu kalau masih hari tambang yang sama (06.00-06.00 WIB) & < 3 jam, lalu disegarkan */
   function kunciAbsen() { return 'whlV2Absen_' + String((SESI && (SESI.idProfil || SESI.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -1237,7 +1315,7 @@
   function gambarBeranda() {
     var u = SESI.user, kartu = u.kartu || [], h = '';
     /* v2.16 pola super-app: grid layanan -> kartu sorotan geser -> ringkasan. Perlu ditindak ada di kartu sorotan + Aktivitas + Kotak masuk. */
-    if (D.serverJam && (D.dariCache || D.segarGagal || D.menyegar)) h += '<div class="pitaData' + (D.segarGagal ? ' gagal' : '') + '">' + (D.segarGagal ? IK('alarm') + '<span>Belum bisa menyegarkan data (' + esc(D.segarGagal) + '). Yang tampil data ' + (dataBasi() ? 'lama ' : '') + (jamData().length > 5 ? '' : 'jam ') + esc(jamData()) + '.</span><button type="button" data-aksi="segar">Coba lagi</button>' : '<span class="putar"></span><span>Menyegarkan… yang tampil data ' + (dataBasi() ? 'lama ' : '') + (jamData().length > 5 ? '' : 'jam ') + esc(jamData()) + '</span>') + '</div>';
+    h += pitaSegar(); /* segar-beranda-22des */
     if (window.WHL_ASISTEN && window.WHL_ASISTEN.boleh(SESI)) h += window.WHL_ASISTEN.kartuHtml(ctxAsisten()); /* v3.39 asisten-fanza-19nov: khusus Pak Fanza */
     if (window.WHL_BANNER) h += window.WHL_BANNER.html(); /* v3.6 banner pengumuman (karusel) */
     if (window.WHL_IZIN && window.WHL_IZIN.berandaHtml) h += window.WHL_IZIN.berandaHtml(); /* cuti-1tahun-bukti-1des: tanda cuti roster H-14 s/d diajukan */
