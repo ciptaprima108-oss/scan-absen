@@ -130,7 +130,9 @@
   function driverPilih() { return F && F.driver && OPSI ? (OPSI.drivers || []).filter(function (d) { return d.driver === F.driver; })[0] || null : null; }
   /** potongan ajuan ini di gaji bulan berjalan: kasbon = nominal; cicilan HP = cicilan ke-1 kalau mulai bulan ini */
   function potonganIni() { if (!F || !OPSI) return 0; if (F.jenis === KASBON) return F.nominal || 0; var r = F.harga > 0 && F.tenor > 0 ? rencana(F.harga, F.tenor) : []; return r.length && F.mulai === OPSI.periode ? r[0] : 0; }
-  function sisaSesudah() { var d = driverPilih(); return d ? d.sisa - potonganIni() : null; }
+  function sisaSesudah() { var d = driverPilih(); return d ? sisaTampil(d) - potonganIni() : null; }
+  /* gaji-minus-mtb-22des: MURATARA, potongan lebih besar dari gaji -> sisa tampil minus (gaji kotor − semua potongan − ajuan menunggu). Server & ACC tidak berubah. */
+  function sisaTampil(d) { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); if (!d || d.sisa == null || !(s && s.kode === 'MTB') || d.gajiKotor == null || d.potongan == null) return d ? d.sisa : null; return Math.min(d.sisa, (Number(d.gajiKotor) || 0) - (Number(d.potongan) || 0) - (Number(d.menunggu) || 0)); }
   /** perkiraan aturan ACC Pak Fanza (info saja; server menghitung ulang). Keputusan Reza 15 Nov: sisa gaji SESUDAH ajuan ini < batas. */
   function perluPimpinan() {
     var A = aturan(), a = [], s = F.untuk === DRV && angkaGaji(driverPilih()) ? sisaSesudah() : null;
@@ -480,12 +482,12 @@
     if (F.untuk === DRV && d && !angkaGaji(d)) {
       h += '<div class="kbInfo"><div class="kecil">Angka gaji driver tidak ditampilkan untuk akunmu. Server tetap memeriksa perkiraan sisa gaji sesudah ajuan untuk aturan ACC Pak Fanza.</div></div>';
     } else if (F.untuk === DRV && d) {
-      var potIni = potonganIni(), stl = d.sisa - potIni;
+      var potIni = potonganIni(), stl = sisaTampil(d) - potIni; /* gaji-minus-mtb-22des */
       if (d.rinci && S3()) h += S3().blok(Object.assign({ ajuanLain: d.menunggu }, d.rinci), { attr: 'data-k="rinciG:form"', buka: !!BUKA_R.form, ini: potIni, sesudah: stl, nama: F.jenis === HP ? 'cicilan' : 'kasbon', ketIni: F.jenis === HP && F.mulai && F.mulai !== OPSI.periode ? 'Cicilan mulai dipotong ' + bulan(F.mulai) : '' });
       else h += '<div class="kbInfo"><div class="br"><span>Gaji kotor ' + esc(bulan(OPSI.periode)) + '</span><b>' + rp(d.gajiKotor) + '</b></div>'
         + '<div class="br"><span>Potongan tercatat (cicilan + kasbon)</span><b>' + rp(-d.potongan) + '</b></div>'
         + (d.menunggu ? '<div class="br"><span>Kasbon ajuan masih proses</span><b>' + rp(-d.menunggu) + '</b></div>' : '')
-        + '<div class="br"><span>Perkiraan sisa gaji sekarang</span><b' + (d.sisa < 0 ? ' class="merah"' : '') + '>' + rp(d.sisa) + '</b></div>'
+        + '<div class="br"><span>Perkiraan sisa gaji sekarang</span><b' + (sisaTampil(d) < 0 ? ' class="merah"' : '') + '>' + (sisaTampil(d) < 0 ? '−' : '') + rp(Math.abs(sisaTampil(d))) + '</b></div>' + (sisaTampil(d) < d.sisa ? '<div class="kecil merah" style="margin-top:2px">Kasbon lebih besar dari gaji: dibayar Rp 0, utang ' + rp(d.sisa - sisaTampil(d)) + ' dipotong gaji bulan depan.</div>' : '')
         + (potIni ? '<div class="br"><span>Ajuan ini ' + (F.jenis === HP ? '(cicilan ke-1)' : '') + '</span><b>' + rp(-potIni) + '</b></div>' : '')
         + '<div class="br tot"><span>Perkiraan sisa setelah ajuan</span><b class="' + (stl < A.batasSisa ? 'merah' : 'hijau') + '">' + rp(stl) + '</b></div>'
         + (stl < 0 ? '<div class="kecil" style="margin-top:4px;color:var(--tKuning)">Yang dibayar Rp 0, kekurangan ' + rp(-stl) + ' dibawa ke bulan depan.</div>' : '')

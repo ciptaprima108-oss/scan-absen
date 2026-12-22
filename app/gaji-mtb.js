@@ -16,6 +16,33 @@
   function bulan(p) { var m = String(p || '').match(/^(\d{4})-(\d{2})$/); return m ? NB[+m[2] - 1] + ' ' + m[1] : String(p || ''); }
   function bulanPendek(p) { var m = String(p || '').match(/^(\d{4})-(\d{2})$/); return m ? NB[+m[2] - 1].slice(0, 3) + ' ' + m[1].slice(2) : String(p || ''); }
   function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  /* gaji-minus-mtb-22des (Reza: "Ohh tapi kok ga masuk -100?" · "- 100 kasi merah gitu"). HANYA TAMPILAN: cara potong, tutup bulan, cekGajiRilis, export server tidak berubah.
+     Sisa gaji tampil = bersih − terbawa (kasbon App lebih besar dari gaji -> minus MERAH). Harus dibayar = bersih (tidak dikurangi minus driver lain),
+     utang kasbon = terbawa (dipotong gaji bulan depan). Unit "-" -> unit dari trip gantung driver itu (bayOpsi, baca saja), kalau tidak ada "Belum ada unit". */
+  var GT = null, GT_NO = 0, TANPA_UNIT = 'Belum ada unit';
+  function sisaT(o) { return (Number(o && o.bersih) || 0) - (Number(o && o.terbawa) || 0); }
+  function blnDep() { var m = String((H && H.periode) || '').match(/^(\d{4})-(\d{2})$/); if (!m) return ''; var y = +m[1], b = +m[2] + 1; if (b > 12) { b = 1; y++; } return y + '-' + ('0' + b).slice(-2); }
+  function ketMinus(o) { var k = (Number(o.dipotong) || 0) + (Number(o.terbawa) || 0); return o.driver + ': kasbon ' + rp(k) + ', ' + ((Number(o.gajiKotor) || 0) > 0 ? 'gaji kurang (gaji ' + rp(o.gajiKotor) + ')' : 'gaji belum ada'); }
+  function lmbGantung(o) { return (!o.lambung && GT && GT[norm(o.driver)]) || ''; }
+  function lmbLabel(o) { return o.lambung || (lmbGantung(o) ? lmbGantung(o) + ' (trip gantung)' : TANPA_UNIT); }
+  function muatGantung(no) {
+    panggil('bayOpsi', {}, 60000).then(function (h) {
+      if (no !== GT_NO || !h || !h.ok) return; var G = h.gantung || {}, P = {};
+      Object.keys(G).forEach(function (l) { (Array.isArray(G[l]) ? G[l] : []).forEach(function (x) { var k = norm(x && x.driver); if (k && !P[k]) P[k] = l; }); });
+      GT = P; if (el && H) gambar();
+    }, function () { /* tanpa peta gantung: tampil "Belum ada unit" */ });
+  }
+  function unitList() {
+    var U = [], by = {};
+    (H.unit || []).forEach(function (u) { if (u.lambung === '-' && !u.rit) return; var c = {}; for (var k in u) c[k] = u[k]; c.utama = null; U.push(c); by[norm(u.lambung)] = c; });
+    (H.driver || []).forEach(function (o) {
+      var l = o.lambung || lmbGantung(o) || TANPA_UNIT, u = by[norm(l)];
+      if (!u) { u = by[norm(l)] = { lambung: l, rit: 0, ton: 0, borongan: 0, uj: 0, gajiRit: 0, bonusKm: 0, km: 0, driver: [], utama: null, buatan: true, gantung: l !== TANPA_UNIT }; U.push(u); }
+      var x = u.utama || (u.utama = { n: 0, gajiKotor: 0, dipotong: 0, bersih: 0, terbawa: 0, minus: [] });
+      x.n++; x.gajiKotor += Number(o.gajiKotor) || 0; x.dipotong += Number(o.dipotong) || 0; x.bersih += Number(o.bersih) || 0; x.terbawa += Number(o.terbawa) || 0; if (o.terbawa > 0) x.minus.push(ketMinus(o));
+    });
+    return U;
+  }
   /* gaji-psu-mtb-21des: dasar gaji = mulai sistem App + rekonsil PSU (server gjPsuRingkas_, layar unggah gaji-psu.js) */
   function psuDrv(o) { var P = H && H.psu && H.psu.dibawa; if (!P) return null; var k = norm(o.driver); for (var n in P) if (norm(n) === k) return P[n]; return null; }
   function psuHtml() {
@@ -46,7 +73,7 @@
       + '.gjmRing{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gjmRing div{background:var(--sel,rgba(127,127,127,.08));border-radius:12px;padding:10px 12px}.gjmRing small{display:block;font-size:12.5px;color:var(--redup);font-weight:700}.gjmRing b{font-size:17px}.gjmRing .lebar{grid-column:1/-1}.gjmRing .lebar b{font-size:22px}'
       + '.gjmSeg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.gjmSeg button{min-height:48px;font-size:15px}'
       + '.gjmBaris{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--garis,rgba(127,127,127,.2));padding:12px 2px;font:inherit;color:inherit;min-height:56px;cursor:pointer}.gjmBaris:first-child{border-top:0}'
-      + '.gjmBaris span{flex:1 1 auto;min-width:0}.gjmBaris span b{display:block;font-size:15.5px;overflow-wrap:anywhere}.gjmBaris span small{display:block;font-size:12.5px;color:var(--redup);margin-top:2px}.gjmBaris em{font-style:normal;font-weight:800;white-space:nowrap;font-size:15px}.gjmMinus{color:var(--tMerah,#d33)}'
+      + '.gjmBaris span{flex:1 1 auto;min-width:0}.gjmBaris span b{display:block;font-size:15.5px;overflow-wrap:anywhere}.gjmBaris span small{display:block;font-size:12.5px;color:var(--redup);margin-top:2px}.gjmBaris em{font-style:normal;font-weight:800;white-space:nowrap;font-size:15px}.gjmMinus{color:var(--tMerah,#d33)!important;font-weight:800}.gjmMinusKet{display:block;font-size:13px;line-height:1.45;color:var(--tMerah,#d33);font-weight:700;margin-top:3px}'
       + '.gjmRinci{background:var(--sel,rgba(127,127,127,.06));border-radius:12px;padding:8px 12px;margin:0 0 10px}.gjmR{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;border-bottom:1px dashed var(--garis,rgba(127,127,127,.2))}.gjmR:last-child{border-bottom:0}.gjmR small{display:block;color:var(--redup);font-size:12px}.gjmR b{white-space:nowrap}.gjmR.t{font-weight:800}.gjmSub{font-size:12.5px;font-weight:800;color:var(--redup);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.04em}'
       + '.gjmAksi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.gjmAksi button{margin:0;min-height:54px;font-size:15.5px}.gjmAksi button:disabled,.gjmKecil button:disabled{opacity:.55}.gjmKecil{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gjmKecil button{flex:1 1 auto;min-height:44px;font-size:14px}'
       + '.gjmKet{font-size:13px;line-height:1.5;color:var(--redup);margin:8px 2px 0}.gjmGalat{border-left:5px solid var(--tMerah,#d33);font-weight:700}.gjmInfo{border-left:5px solid var(--tHijau,#1a9b5b)}.gjmGalat p,.gjmInfo p{margin:0;font-size:14.5px;line-height:1.5}'
@@ -59,7 +86,7 @@
     var no = ++urut; memuat = true; galat = ''; gambar();
     panggil('gjMtbData', { periode: periode, segar: !!segar }, 120000).then(function (h) {
       if (no !== urut) return; memuat = false;
-      if (h && h.ok) { H = h; periode = h.periode; } else galat = (h && h.pesan) || 'Gaji belum bisa dimuat.';
+      if (h && h.ok) { H = h; periode = h.periode; GT = null; muatGantung(++GT_NO); } else galat = (h && h.pesan) || 'Gaji belum bisa dimuat.'; /* gaji-minus-mtb-22des */
       gambar();
     }, function (e) { if (no !== urut) return; memuat = false; galat = e.message || 'Gagal memuat.'; gambar(); });
   }
@@ -88,7 +115,7 @@
       + r('Borongan', rp(o.borongan)) + r('Uang jalan', rp(-o.uj)) + r('Solar', rp(-o.solar)) + (o.bonus ? r('Bonus rit', rp(o.bonus)) : '') + (o.bonusKm ? r('Bonus KM unit', rp(o.bonusKm)) : '')
       + (o.returVcr ? r('Retur / voucher solar', rp(o.returVcr)) : '') + (o.beban ? r('Beban', rp(-o.beban)) : '') + r('Gaji kotor', rp(o.gajiKotor), '', 't')
       + '<div class="gjmSub">Potongan</div>' + (o.potong.length ? o.potong.map(function (p) { return r(p.label, rp(-p.jumlah), [p.ket, p.teks].filter(String).join(' · ')); }).join('') : r('Kasbon', rp(-o.kasbon)) + r('Cicilan HP', rp(-o.cicilan)) + (o.masuk ? r('Terbawa bulan lalu', rp(-o.masuk)) : ''))
-      + r('Dipotong dari gaji', rp(-o.dipotong), '', 't') + r('Sisa gaji', rp(o.bersih), '', 't') + (o.terbawa > 0 ? r('Belum terpotong (terbawa ke bulan depan)', rp(o.terbawa)) : '')
+      + r('Dipotong dari gaji', rp(-o.dipotong), '', 't') + r('Sisa gaji', rp(sisaT(o)), o.terbawa > 0 ? ketMinus(o) : '', 't') + (o.terbawa > 0 ? r('Harus dibayar bulan ini', rp(o.bersih)) + r('Utang kasbon', rp(-o.terbawa), 'dipotong dari gaji ' + bulan(blnDep())) : '') /* gaji-minus-mtb-22des */
       + (psuDrv(o) ? r('Trip belum rekonsil PSU (dibawa ke bulan depan)', num(psuDrv(o).n) + ' trip', 'ke gaji ' + bulan(psuDrv(o).ke) + ' · ' + psuDrv(o).id.slice(0, 8).join(', ')) : '') /* gaji-psu-mtb-21des */
       + (o.tunggu ? r('UJ belum lapor DO', num(o.tunggu) + ' trip · ' + rp(o.tungguUj), 'belum dihitung gaji') : '')
       + r('Rekening', o.rek ? (o.bank || 'BANK') + ' ' + o.rek : 'belum ada', o.nik || '')
@@ -99,17 +126,17 @@
     var L = H.driver.filter(function (o) { return cocok(o, o.driver, [o.lambung].concat(o.lambungList.map(function (l) { return l[0]; }))); });
     if (!L.length) return '<p class="gjmKet">' + (cari ? 'Tidak ada yang cocok.' : 'Belum ada gaji driver di bulan ini.') + '</p>';
     return L.map(function (o) { var k = 'd:' + o.driver;
-      return '<button type="button" class="gjmBaris" data-m="buka:' + esc(k) + '" aria-expanded="' + !!buka[k] + '"><span><b>' + esc(o.driver) + '</b><small>' + esc((o.lambung || '-') + ' · ' + num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + (o.dipotong ? ' · potong ' + rp(o.dipotong) : '') + (psuDrv(o) ? ' · ' + psuDrv(o).n + ' trip belum rekonsil PSU' : '')) + '</small></span><em' + (o.bersih < 0 ? ' class="gjmMinus"' : '') + '>' + esc(rp(o.bersih)) + '</em></button>' + (buka[k] ? rinciDriver(o) : ''); }).join('');
+      return '<button type="button" class="gjmBaris" data-m="buka:' + esc(k) + '" aria-expanded="' + !!buka[k] + '"><span><b>' + esc(o.driver) + '</b><small>' + esc(lmbLabel(o) + ' · ' + num(o.rit) + ' rit · kotor ' + rp(o.gajiKotor) + (o.dipotong ? ' · potong ' + rp(o.dipotong) : '') + (psuDrv(o) ? ' · ' + psuDrv(o).n + ' trip belum rekonsil PSU' : '')) + '</small></span><em' + (sisaT(o) < 0 ? ' class="gjmMinus"' : '') + '>' + esc(rp(sisaT(o))) + '</em></button>' + (buka[k] ? rinciDriver(o) : ''); }).join('');
   }
   function daftarUnit() {
-    var L = H.unit.filter(function (u) { return cocok(u, u.lambung, u.driver.map(function (x) { return x[0]; })); });
+    var L = unitList().filter(function (u) { return cocok(u, u.lambung, u.driver.map(function (x) { return x[0]; }).concat(u.utama ? H.driver.filter(function (o) { return (o.lambung || lmbGantung(o) || TANPA_UNIT) === u.lambung; }).map(function (o) { return o.driver; }) : [])); }); /* gaji-minus-mtb-22des */
     if (!L.length) return '<p class="gjmKet">' + (cari ? 'Tidak ada yang cocok.' : 'Belum ada unit di bulan ini.') + '</p>';
     return L.map(function (u) { var k = 'u:' + u.lambung, U = u.utama;
-      return '<button type="button" class="gjmBaris" data-m="buka:' + esc(k) + '" aria-expanded="' + !!buka[k] + '"><span><b>' + esc(u.lambung) + '</b><small>' + esc(num(u.rit) + ' rit · ' + u.driver.length + ' driver · gaji rit ' + rp(u.gajiRit)) + '</small></span><em>' + esc(U ? rp(U.bersih) : '-') + '</em></button>'
+      return '<button type="button" class="gjmBaris" data-m="buka:' + esc(k) + '" aria-expanded="' + !!buka[k] + '"><span><b>' + esc(u.lambung) + '</b><small>' + esc(u.buatan ? (u.gantung ? 'unit dari trip gantung (DO belum masuk) · ' : 'driver tanpa trip & tanpa trip gantung · ') + U.n + ' driver' : num(u.rit) + ' rit · ' + u.driver.length + ' driver · gaji rit ' + rp(u.gajiRit)) + '</small></span><em' + (U && sisaT(U) < 0 ? ' class="gjmMinus"' : '') + '>' + esc(U ? rp(sisaT(U)) : '-') + '</em></button>'
         + (buka[k] ? '<div class="gjmRinci">' + r('Rit', num(u.rit) + ' rit') + r('Ton dibayar', num(u.ton, 2) + ' t') + r('Borongan', rp(u.borongan)) + r('Uang jalan', rp(-u.uj)) + r('Gaji rit (borongan − UJ − solar)', rp(u.gajiRit)) + (u.bonusKm ? r('Bonus KM', rp(u.bonusKm), num(u.km) + ' km') : '')
           + '<div class="gjmSub">Driver yang membawa</div>' + u.driver.map(function (x) { return r(x[0], num(x[1]) + ' rit', 'gaji rit ' + rp(x[2])); }).join('')
-          + (U ? '<div class="gjmSub">Driver dengan unit utama ini (' + U.n + ')</div>' + r('Gaji kotor', rp(U.gajiKotor)) + r('Dipotong', rp(-U.dipotong)) + r('Sisa gaji', rp(U.bersih), '', 't') + (U.terbawa > 0 ? r('Terbawa ke bulan depan', rp(U.terbawa)) : '') : '')
-          + '<div class="gjmKecil">' + tombol('unitpdf', u.lambung, 'PDF unit') + tombol('unitxlsx', u.lambung, 'Excel unit') + '</div></div>' : ''); }).join('');
+          + (U ? '<div class="gjmSub">Driver dengan unit utama ini (' + U.n + ')</div>' + r('Gaji kotor', rp(U.gajiKotor)) + r('Dipotong', rp(-U.dipotong)) + r('Sisa gaji', rp(sisaT(U)), '', 't') + (U.terbawa > 0 ? r('Harus dibayar bulan ini', rp(U.bersih)) + r('Utang kasbon', rp(-U.terbawa), U.minus.join(' · ') + ' · dipotong dari gaji ' + bulan(blnDep())) : '') : '') /* gaji-minus-mtb-22des */
+          + (u.buatan ? '' : '<div class="gjmKecil">' + tombol('unitpdf', u.lambung, 'PDF unit') + tombol('unitxlsx', u.lambung, 'Excel unit') + '</div>') + '</div>' : ''); }).join(''); /* gaji-minus-mtb-22des: unit buatan (gantung / belum ada unit) tidak punya export unit */
   }
   function hal() {
     var h = '';
@@ -118,12 +145,12 @@
     if (galat) h += '<div class="kartu gjmGalat" role="alert"><p>' + esc(galat) + '</p>' + (!H ? '<button type="button" class="tKecil" data-m="ulang" style="margin-top:10px;min-height:44px;width:100%">Coba lagi</button>' : '') + '</div>';
     if (!H) return h + (memuat ? '<div class="kartu"><p class="gjmKet" style="margin:0">Menghitung gaji… (pertama kali bisa 20–40 detik)</p></div>' : '');
     var T = H.total;
-    h += '<div class="kartu"><div class="gjmRing"><div class="lebar"><small>Sisa gaji ' + esc(bulan(H.periode)) + (H.tutupBuku ? ' · tutup buku' : ' · draf') + '</small><b' + (T.bersih < 0 ? ' class="gjmMinus"' : '') + '>' + esc(rp(T.bersih)) + '</b></div>'
+    h += '<div class="kartu"><div class="gjmRing"><div class="lebar"><small>Sisa gaji ' + esc(bulan(H.periode)) + (H.tutupBuku ? ' · tutup buku' : ' · draf') + '</small><b' + (sisaT(T) < 0 ? ' class="gjmMinus"' : '') + '>' + esc(rp(sisaT(T))) + '</b></div>'
       + '<div><small>Driver</small><b>' + num(T.driver) + '</b></div><div><small>Rit</small><b>' + num(T.rit) + '</b></div><div><small>Gaji kotor</small><b>' + esc(rp(T.gajiKotor)) + '</b></div><div><small>Dipotong (kasbon + cicilan)</small><b>' + esc(rp(T.dipotong)) + '</b></div>'
-      + (T.terbawa ? '<div class="lebar"><small>Belum terpotong, terbawa ke bulan depan</small><b>' + esc(rp(T.terbawa)) + '</b></div>' : '') + '</div>'
+      + (T.terbawa ? '<div><small>Harus dibayar ke driver</small><b>' + esc(rp(T.bersih)) + '</b></div><div><small>Utang kasbon (dipotong gaji ' + esc(bulan(blnDep())) + ')</small><b class="gjmMinus">' + esc(rp(-T.terbawa)) + '</b></div>' + '<div class="lebar"><small>Kasbon lebih besar dari gaji</small><span class="gjmMinusKet">' + H.driver.filter(function (o) { return o.terbawa > 0; }).map(function (o) { return esc(ketMinus(o)); }).join('<br>') + '</span></div>' : '') + '</div>' /* gaji-minus-mtb-22des */
       + '<p class="gjmKet">Hitungan = halaman Gaji Input DO MURATARA' + (H.cek && H.cek.tunggu ? ' · ' + num(H.cek.tunggu) + ' trip belum lapor DO belum dihitung' : '') + ' · diambil ' + esc(H.diambil || '') + (memuat ? ' · memuat ulang…' : '') + ' · <button type="button" class="tKecil" data-m="segar" style="min-height:34px;padding:4px 10px"' + (memuat ? ' disabled' : '') + '>Muat ulang</button></p></div>';
     h += psuHtml(); /* gaji-psu-mtb-21des */
-    h += '<div class="gjmSeg" role="tablist">' + [['driver', 'Per driver (' + H.driver.length + ')'], ['unit', 'Per unit (' + H.unit.length + ')']].map(function (x) { return '<button type="button" role="tab" aria-selected="' + (lihat === x[0]) + '" class="tKecil' + (lihat === x[0] ? ' on' : '') + '" data-m="lihat:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="gjmSeg" role="tablist">' + [['driver', 'Per driver (' + H.driver.length + ')'], ['unit', 'Per unit (' + unitList().length + ')']].map(function (x) { return '<button type="button" role="tab" aria-selected="' + (lihat === x[0]) + '" class="tKecil' + (lihat === x[0] ? ' on' : '') + '" data-m="lihat:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     h += '<input class="isian" type="search" id="gjmCari" placeholder="Cari driver atau lambung" aria-label="Cari" value="' + esc(cari) + '" style="margin-bottom:10px">';
     h += '<div class="kartu" id="gjmDaftar">' + (lihat === 'unit' ? daftarUnit() : daftarDriver()) + '</div>';
     if (info) h += '<div class="kartu gjmInfo" aria-live="polite"><p>' + info + '</p></div>';
@@ -161,5 +188,5 @@
   }
   function tutup() { if (window.WHL_GAJIPSU && window.WHL_GAJIPSU.terbuka()) return window.WHL_GAJIPSU.tutup(); /* gaji-psu-mtb-21des */ if (sibuk) { roti('Tunggu, berkas masih disiapkan.'); return true; } if (!el) return false; var e = el; el = null; urut++; memuat = false; e.classList.remove('tampil'); setTimeout(function () { e.remove(); }, 260); return true; }
 
-  window.WHL_GAJIMTB = { buka: bukaLayar, tutup: tutup, terbuka: function () { return !!el; }, mtb: mtb, _uji: { hal: hal, set: function (h) { H = h; periode = h.periode; }, lihat: function (x) { lihat = x; } } };
+  window.WHL_GAJIMTB = { buka: bukaLayar, tutup: tutup, terbuka: function () { return !!el; }, mtb: mtb, _uji: { hal: hal, set: function (h) { H = h; periode = h.periode; }, lihat: function (x) { lihat = x; }, gantung: function (p) { GT = p; }, unitList: function () { return unitList(); } } };
 })();
