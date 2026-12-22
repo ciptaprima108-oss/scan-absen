@@ -266,6 +266,64 @@
       return urut.reduce(function (p, j) { return p.then(function () { if (!file3[j]) return; return bacaFoto(file3[j], { jenis: j, kon: opsi.kon, ocrServer: opsi.ocrServer, prog: opsi.prog, ocrJanji: awal[j] }).then(function (h) { per[j] = h; }); }); }, Promise.resolve())
         .then(function () { var c = cocokkan({ SBL: per.SBL && per.SBL.kolom, ISP: per.ISP && per.ISP.kolom, PSU: per.PSU && per.PSU.kolom }, opsi.kon); c.perKertas = per; return c; });
     }
+    /* ---------- isido-baca-cepat-22des (Isi DO MURATARA; DO Subcon & GASPOL tidak memakai ini) ----------
+     * bacaCepat(file, { jenis, kon, ocrServer, hidup }) -> { janji: Promise<{jenis, kolom, lapis, ms}>, batal() } : satu kertas, dipanggil begitu fotonya diambil.
+     * Beda dengan bacaFoto: 2 pembaca jalan bersamaan, mulai dari potongan tempat nomornya, berhenti begitu semua kolom kertas itu yakin
+     * (bacaFoto selalu menghabiskan 8 cara di SBL / ISP karena menunggu no. lambung yang tidak diminta di sini).
+     * Aturan yakin nomor (SBL / ISP / PSU) DIPERKETAT: unggul minimal 2 suara dari bacaan lain, PSU 3 suara (angka 6 cap PSU sering terbaca 8). Kurang dari itu = dikosongkan, diketik admin. */
+    var KOLAM = null, NOMOR = { sbl: 2, isp: 2, psu: 3 }, ATAS = [0, 0.15, 1, 0.62], KIRI = [0, 0, 0.65, 0.45];
+    var URUT = {
+      SBL: [['utuh kontras kecil', { olah: 'kontras', lebar: 1200 }], ['utuh', {}], ['utuh kontras', { olah: 'kontras' }], ['utuh latar', { olah: 'latar' }], ['utuh kontras besar', { olah: 'kontras', lebar: 2000 }]],
+      ISP: [['atas', { potong: ATAS, lebar: 1600 }], ['atas kontras', { potong: ATAS, olah: 'kontras', lebar: 1300 }], ['utuh', {}], ['utuh kontras besar', { olah: 'kontras', lebar: 2000 }], ['utuh latar', { olah: 'latar' }]],
+      PSU: [['kiri latar', { potong: KIRI, olah: 'latar', lebar: 1400 }], ['kiri besar', { potong: KIRI, lebar: 1900 }], ['kiri kontras', { potong: KIRI, olah: 'kontras', lebar: 1400 }], ['utuh', {}], ['utuh latar', { olah: 'latar' }]] };
+    var PUTAR = [['putar 90', { putar: 90, olah: 'kontras' }], ['putar 270', { putar: 270, olah: 'kontras' }], ['putar 180', { putar: 180, olah: 'kontras' }]];
+    function kolam() {
+      if (KOLAM) return KOLAM; var hemat = (navigator.deviceMemory && navigator.deviceMemory < 3) || (navigator.hardwareConcurrency || 4) < 4, K = KOLAM = { maks: hemat ? 1 : 2, bebas: [], antre: [], mati: '' };
+      var masuk = function (p) { K.bebas.push(p); giliran(); };
+      siapOcr().then(function (p) { masuk(p); if (K.maks > 1) Tesseract.createWorker('eng').then(function (q) { return q.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }).then(function () { masuk(q); }); }).catch(function () { K.maks = 1; }); },
+        function (e) { KOLAM = null; K.mati = (e && e.message) || 'gagal'; K.antre.splice(0).forEach(function (a) { a.ok(''); }); });
+      return K;
+    }
+    function giliran() {
+      var K = KOLAM; if (!K) return; while (K.bebas.length && K.antre.length) { (function (a, p) {
+        var usai = function (t) { a.ok(t || ''); K.bebas.push(p); giliran(); }, c = null; if (!a.perlu()) return usai('');
+        try { c = a.gambar(); } catch (e) { return usai(''); } p.recognize(c).then(function (r) { usai(r.data.text); }, function () { usai(''); });
+      })(K.antre.shift(), K.bebas.shift()); }
+    }
+    function antreBaca(gambarKan, perlu) { return new Promise(function (ok) { var K = kolam(); if (K.mati) return ok(''); K.antre.push({ gambar: gambarKan, perlu: perlu, ok: ok }); giliran(); }); }
+    function hitungSuara(varian) { var S = {}; varian.forEach(function (x) { Object.keys(x.h || {}).forEach(function (k) { var v = x.h[k]; (S[k] = S[k] || {})[v.v] = (S[k][v.v] || 0) + (v.ragu ? 0.5 : 1); }); }); return S; }
+    function unggul(S, k) { var c = Object.keys(S[k] || {}).map(function (v) { return [v, S[k][v]]; }).sort(function (a, b) { return b[1] - a[1]; }); return { v: c[0] ? c[0][0] : '', n: c[0] ? c[0][1] : 0, beda: c[0] ? c[0][1] - (c[1] ? c[1][1] : 0) : 0 }; }
+    /* cap PSU: angka 6 terbaca 8 berulang kali di pembaca HP -> kode ber-angka 8 hanya dipakai kalau pembaca server membaca sama */
+    function psuRawan(v, varian) { return /8/.test(v) && !varian.some(function (x) { return x.lapis === 'OCR server' && x.h.psu && x.h.psu.v === v; }); }
+    function sudahCukup(jenis, varian, nLapis) {
+      var S = hitungSuara(varian), nomor = function (k) { return unggul(S, k).beda >= NOMOR[k]; }, jam = function (k) { var u = unggul(S, k); return u.beda >= 2 || (nLapis >= 3 && u.n >= 1 && u.beda >= 1); }, tgl = function (k) { return unggul(S, k).beda >= 1; };
+      if (jenis === 'PSU') return nomor('psu') && !psuRawan(unggul(S, 'psu').v, varian); if (jenis === 'ISP') return nomor('isp') && tgl('tglIsp') && jam('jamIsp');
+      var b = Number(unggul(S, 'bruto').v), t = Number(unggul(S, 'tara').v), n = Number(unggul(S, 'netto').v); return nomor('sbl') && tgl('tanggal') && jam('jam') && b > 0 && t > 0 && b - t === n;
+    }
+    function bacaCepat(file, opsi) {
+      var jenis = opsi.jenis, kon = opsi.kon || {}, varian = [], lapis = [], batal = false, beres = false, t0 = Date.now(), selesai, L = URUT[jenis].slice(), no = 0, jalan = 0, nLapis = 0, server = opsi.ocrServer ? 'jalan' : 'tidak';
+      var hidup = function () { return !batal && !beres && (!opsi.hidup || opsi.hidup()); };
+      var janji = new Promise(function (ok) { selesai = ok; }), tamat = function () {
+        if (beres) return; beres = true; clearTimeout(batas); var g = gabung(varian), S = hitungSuara(varian);
+        Object.keys(NOMOR).forEach(function (k) { if (!g[k]) return; var u = unggul(S, k); g[k].nilai = u.v; g[k].yakin = u.beda >= NOMOR[k] ? Math.max(0.9, g[k].yakin) : Math.min(0.4, g[k].yakin); });
+        if (g.psu && psuRawan(g.psu.nilai, varian)) g.psu.yakin = Math.min(0.4, g.psu.yakin);
+        selesai({ jenis: jenis, kolom: g, lapis: lapis, ms: Date.now() - t0, batal: batal });
+      }, batas = setTimeout(tamat, 60000), img = null;
+      function periksa() { if (!hidup()) return tamat(); if (sudahCukup(jenis, varian, nLapis)) return tamat(); maju(); }
+      function maju() {
+        if (!img) return; if (no >= L.length && !jalan && L.length === URUT[jenis].length && !varian.some(function (v) { return Object.keys(v.h).length > 0; })) L = L.concat(PUTAR); /* tidak ada yang terbaca = mungkin foto rebah */
+        while (hidup() && jalan < 2 && no < L.length) satu(L[no++]);
+        if (!jalan && no >= L.length && server !== 'jalan') tamat();
+      }
+      function satu(x) { jalan++; antreBaca(function () { return kanvas(img, x[1]); }, hidup).then(function (t) { jalan--; if (beres) return; nLapis++; lapis.push(x[0]); if (t) varian.push({ lapis: x[0], h: parse(jenis, t, kon) }); periksa(); }); }
+      if (opsi.ocrServer) API.ocrAwal(file, opsi.ocrServer).then(function (t) { return t || ''; }, function () { return ''; }).then(function (t) { server = 'usai'; if (beres) return; if (t) { lapis.push('server'); varian.push({ lapis: 'OCR server', h: parse(jenis, t, kon) }, { lapis: 'OCR server', h: parse(jenis, t, kon) }); } periksa(); });
+      gambar(file).then(function (i) {
+        img = i; maju(); if (jenis !== 'ISP') return;
+        barcode(kanvas(img, {})).then(function (r) { if (beres) return; r.forEach(function (b) { var t = bersih(b), h = { isp: { v: 'ISP-' + t.replace(/\D/g, '') } }; if (/^ISP-?\d{6}$/.test(t)) { lapis.push('barcode'); varian.push({ lapis: 'barcode', h: h }, { lapis: 'barcode', h: h }, { lapis: 'barcode', h: h }); } }); periksa(); });
+      }, tamat);
+      return { janji: janji, batal: function () { batal = true; tamat(); } };
+    }
+    API.bacaCepat = bacaCepat; API.siapkan = function () { kolam(); };
     API.bacaFoto = bacaFoto; API.bacaTiga = bacaTiga; API.kanvas = kanvas; API.keDataUrl = keDataUrl;
     /** cepat-muaratara-20des: foto -> JPEG 1600 px 0,8 (sama dengan kecilkan) -> kirim(dataUrl) ke OCR server. Hasil = apa pun yang dikembalikan kirim. */
     API.ocrAwal = function (file, kirim) { return gambar(file).then(function (i) { return kirim(kanvas(i, { lebar: 1600 }).toDataURL('image/jpeg', 0.8)); }); };
