@@ -406,6 +406,31 @@
     CPS_J.forEach(function (j) { if (c.foto[j]) f[j] = c.foto[j]; }); o.foto = f; return o;
   }
   function cpsSidik(o) { return o ? JSON.stringify([o.bruto, o.tara, o.isp, o.psu, o.tglIsp, o.jamIsp].concat(CPS_J.map(function (j) { return o.foto[j] ? o.foto[j].length + o.foto[j].slice(-24) : ''; }))) : ''; }
+  /* isido-foto-besar-22des: server menolak SELURUH kiriman Administrasi di atas 200.000 huruf (AdmApp.gs ADMAPP_ISI_MAKS), jadi foto dikecilkan bertahap sampai muat.
+     Yang paling besar dikecilkan dulu; mutu lalu lebar. Foto asli di layar & pembaca di HP tidak berubah. */
+  var CPS_MUAT = 185000, CPS_TAHAP = [[1600, 0.7], [1600, 0.5], [1400, 0.42], [1300, 0.34], [1200, 0.28], [1100, 0.26], [1000, 0.26], [900, 0.26], [800, 0.26], [700, 0.26]];
+  function cpsUbah(u, t) {
+    return new Promise(function (ok, gagal) {
+      var i = new Image(); i.onerror = function () { gagal(new Error('Foto tidak bisa dibuka. Hapus lalu ambil ulang fotonya.')); };
+      i.onload = function () {
+        try {
+          var s = Math.min(1, t[0] / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), x; c.width = Math.max(1, Math.round(i.naturalWidth * s)); c.height = Math.max(1, Math.round(i.naturalHeight * s));
+          x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', t[1]));
+        } catch (e) { gagal(e); }
+      }; i.src = u;
+    });
+  }
+  /** foto {PSU,ISP,SBL} -> salinan yang jumlah hurufnya <= ruang. Tidak muat = galat yang menyebut fotonya. */
+  function cpsMuatkan(foto, ruang) {
+    var J = Object.keys(foto || {}), asal = {}, kini = {}, tk = {}; J.forEach(function (j) { asal[j] = kini[j] = foto[j]; tk[j] = -1; });
+    var langkah = function () {
+      var jml = J.reduce(function (a, j) { return a + kini[j].length; }, 0); if (!J.length || jml <= ruang) return Promise.resolve(kini);
+      var urut = J.filter(function (j) { return tk[j] < CPS_TAHAP.length - 1; }).sort(function (a, b) { return kini[b].length - kini[a].length; }), j = urut[0];
+      if (!j) { j = J.slice().sort(function (a, b) { return kini[b].length - kini[a].length; })[0]; return Promise.reject(Object.assign(new Error('Foto ' + (CPS_NM[j] || [j])[0] + ' masih terlalu besar untuk dikirim. Ambil ulang lebih dekat ke kertasnya, atau hapus fotonya (×) lalu simpan; angka yang sudah terisi tetap ada.'), { foto: j })); }
+      tk[j]++; return cpsUbah(asal[j], CPS_TAHAP[tk[j]]).then(function (u) { if (/^data:image\/jpeg/.test(u) && u.length < kini[j].length) kini[j] = u; return langkah(); });
+    };
+    return langkah();
+  }
   function cpsMesin() { var X = window.WHL_DOSUBCON; return X && X.mesin ? X.mesin() : Promise.reject(new Error('Pembaca foto belum termuat. Muat ulang App.')); }
   function cpsFoto(j, file) {
     var f = F, c = cpsC(); c.baca = 'Menyiapkan foto…'; gambar();
@@ -422,7 +447,7 @@
     var f = F, c = cpsC(), file = {}; CPS_J.forEach(function (j) { if (c.file[j]) file[j] = c.file[j]; }); if (!Object.keys(file).length || c.sibuk) return;
     c.sibuk = 'baca'; c.baca = 'Menyiapkan pembaca foto…'; c.dobel = ''; gambar();
     var prog = function (t) { if (F !== f) throw new Error('Dihentikan'); c.baca = t; var e = document.getElementById('admCpsProg'); if (e) e.textContent = t; };
-    cpsMesin().then(function (m) { return m.bacaTiga(file, { kon: { unit: [], hariIni: isoTgl(new Date()), cariDo: function () { return null; } }, prog: prog, ocrAwal: true /* cepat-muaratara-20des: 3 foto dikirim ke OCR server sekaligus di awal, Tesseract HP cadangan */, ocrServer: function (d) { return F !== f ? Promise.resolve('') : panggil('cpsOcr', { foto: d }, 60000).then(function (r) { return r && r.ok ? r.teks || '' : ''; }, function () { return ''; }); } }); }).then(function (h) {
+    cpsMesin().then(function (m) { return m.bacaTiga(file, { kon: { unit: [], hariIni: isoTgl(new Date()), cariDo: function () { return null; } }, prog: prog, ocrAwal: true /* cepat-muaratara-20des: 3 foto dikirim ke OCR server sekaligus di awal, Tesseract HP cadangan */, ocrServer: function (d) { return F !== f ? Promise.resolve('') : cpsMuatkan({ foto: d }, CPS_MUAT).then(function (k) { return panggil('cpsOcr', { foto: k.foto }, 60000); }) /* isido-foto-besar-22des: satu foto per panggilan, di bawah batas server */.then(function (r) { return r && r.ok ? r.teks || '' : ''; }, function () { return ''; }); } }); }).then(function (h) {
       if (F !== f) return; var k = h.kolom || {}, nilai = function (x) { return k[x] && k[x].nilai ? String(k[x].nilai).replace(/\?/g, '') : ''; }, isi = 0;
       CPS_K.forEach(function (x) { var v = nilai(x); if (!v || (String(c.v[x] || '').trim() && c.asal[x] !== 'foto')) return; c.v[x] = x === 'psu' ? ('000000' + v.replace(/\D/g, '')).slice(-6) : x === 'jamIsp' ? (jam24(v) || v) : x === 'isp' ? v.toUpperCase() : x === 'bruto' || x === 'tara' ? cpsAngka(v) : v; c.asal[x] = 'foto'; isi++; });
       var sbl = nilai('sbl').replace(/\D/g, ''), tg = nilai('tanggal'), jm = jam24(nilai('jam')), nt = cpsNetto();
@@ -644,11 +669,12 @@
   function kirim(h) {
     var f = F, cpsD = cpsData(), isi = JSON.stringify([f.r.id, f.r.sidik, h.d, h.yakinTonase].concat(cpsD ? [cpsSidik(cpsD)] : [])); /* isido-cps-mtb-19des */ if (f.kirim !== isi) { f.kirim = isi; f.cid = cidBaru(); } /* isi sama = cid sama: kirim ulang sesudah sinyal putus tidak mencatat dua kali */
     f.sibuk = true; gambar();
-    panggil('simpanDo', { id: f.r.id, periode: f.periode, sidik: f.r.sidik, data: h.d, yakinTonase: h.yakinTonase, cid: f.cid, cps: cpsD || undefined }, 120000).then(function (j) {
+    var kirimD = { id: f.r.id, periode: f.periode, sidik: f.r.sidik, data: h.d, yakinTonase: h.yakinTonase, cid: f.cid, cps: cpsD || undefined }, fotoK = (cpsD && cpsD.foto) || {}; if (cpsD) cpsD.foto = {};
+    cpsMuatkan(fotoK, CPS_MUAT - JSON.stringify(kirimD).length - 1500).then(function (k) { if (cpsD) cpsD.foto = k; return panggil('simpanDo', kirimD, 120000); }) /* isido-foto-besar-22des */.then(function (j) {
       f.sibuk = false; if (habisSesi(j)) return; if (F !== f || !el) return;
       if (!j.ok) { f.pesan = j.pesan || 'Gagal menyimpan.'; f.bentrok = !!j.bentrok; gambar(true); return; }
       HASIL = j; F = null; SUB = 'hasil'; pasangHasil(j); if (UJM) UJM.basi(); gambar(true); if (!j.trip) { if (D) D.antre = D.antre.filter(function (x) { return x.id !== f.r.id; }); muatDiam(); } /* trip bulan lain yang selesai tidak ikut daftar bulan ini */
-    }, function (e) { f.sibuk = false; if (F !== f || !el) return; f.pesan = e.message + ' Isian masih ada di sini; ketuk Simpan DO lagi, tidak akan tercatat dua kali.'; gambar(true); });
+    }, function (e) { f.sibuk = false; if (F !== f || !el) return; f.pesan = e.foto ? e.message : /terlalu besar/i.test(e.message) ? 'Kiriman masih terlalu besar untuk server. Hapus fotonya (×) lalu simpan; angka yang sudah terisi tetap ada.' /* isido-foto-besar-22des: mengetuk lagi tidak menolong */ : e.message + ' Isian masih ada di sini; ketuk Simpan DO lagi, tidak akan tercatat dua kali.'; gambar(true); });
   }
   function cidBaru() { try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* */ } return 'adm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
   function pasangHasil(j) {
