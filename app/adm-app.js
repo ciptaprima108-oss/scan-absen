@@ -162,7 +162,7 @@
     return panggil(fn, data).then(function (h) { if (no !== urut || !el) return; memuat = ''; if (habisSesi(h)) return; if (!h.ok) { galat = h.pesan || 'Gagal memuat.'; } else { PERIODE = h.periode || PERIODE; jadi(h); } gambar(); },
       function (e) { if (no !== urut || !el) return; memuat = ''; galat = e.message; gambar(); });
   }
-  function muatAntre(segar) { return ambil('awal', { periode: PERIODE, segar: !!segar }, function (h) { D = h; }); }
+  function muatAntre(segar) { return ambil('awal', { periode: PERIODE, segar: !!segar }, function (h) { D = h; rkpMuat(segar); /* rekap-bayung-hilang-22des */ }); }
   function muatRiwayat(hal, segar) { return ambil('riwayat', { periode: PERIODE, saring: SR, hal: hal || 0, segar: !!segar }, function (h) { if (hal && RW) h.trip = RW.trip.concat(h.trip); RW = h; }); }
   function muatLihat(j, segar) { LH = LH && LH.jenis === j ? LH : { jenis: j, d: null }; return ambil('lihat', { periode: PERIODE, jenis: j, segar: !!segar }, function (h) { LH = { jenis: j, d: h }; }); }
   function muatUlang(segar) { if (SUB === 'lihat') return muatLihat(LH.jenis, segar); if (TAB === 'uj') return UJ().masukTab(segar); if (TAB === 'riwayat') return muatRiwayat(0, segar); return muatAntre(segar); }
@@ -217,7 +217,7 @@
   function daftarAntre() { var L = saringAntre(); return L.length ? L.map(kartuAntre).join('') : kosong(antreL().length ? 'Tidak ada yang cocok dengan pencarian / saringan.' : mulaiBaru() ? 'Belum ada trip dari antrean yang menunggu DO.' : 'Semua trip sudah lapor DO.'); }
   function halAntre() {
     if (!D) return galat ? bagGalat() : bagMuat(); var h = hitungD();
-    return (galat ? bagGalat() : '') + '<div class="admHit">' + [['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return '<button type="button" data-g="saring:' + x[0] + '" aria-pressed="' + (SARING === x[0]) + '" class="' + (SARING === x[0] ? 'on' : '') + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div>'
+    return (galat ? bagGalat() : '') + rkpKotak() + '<div class="admHit">' + [['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return '<button type="button" data-g="saring:' + x[0] + '" aria-pressed="' + (SARING === x[0]) + '" class="' + (SARING === x[0] ? 'on' : '') + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div>'
       + '<input class="isian" type="search" data-s="cari" placeholder="Cari lambung, driver, trip, kwitansi, voucher" aria-label="Cari trip" value="' + esc(CARI) + '" style="margin-bottom:12px"><div class="admDaftar" id="admAntre">' + daftarAntre() + '</div>';
   }
   function pilihan(k, L, semua) { return '<select class="isian" data-s="' + k + '">' + '<option value="">' + semua + '</option>' + L.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (SR[k] === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>'; }
@@ -411,20 +411,72 @@
   function cpsPeriksa(d) {
     if (!cpsIsi()) return ''; var c = cpsC().v, b = cpsAngka(c.bruto), t = cpsAngka(c.tara), p = String(c.psu || '').replace(/\D/g, ''), isp = String(c.isp || '').replace(/\D/g, '');
     if (String(d.sjb || '').replace(/\D/g, '').length !== 7) return 'Unit CPS: No. SJB harus No. Tiket Timbang (SBL) 7 angka supaya masuk Rekap Bayung.';
-    if (!b || !t) return 'Isi Bruto dan Tara (kg) dari tiket timbang SBL.';
-    if (Number(b) <= Number(t)) return 'Bruto (' + b + ' kg) harus lebih besar dari Tara (' + t + ' kg). Cek lagi tiket SBL.';
-    var n = Number(b) - Number(t); if (n < 5000 || n > 80000) return 'Netto ' + n + ' kg tidak wajar (bruto ' + b + ', tara ' + t + '). Cek angka di tiket SBL, mungkin kurang / lebih satu angka.';
+    if (isp && isp.length !== 6) return 'No. ISP harus 6 angka, sekarang ' + isp.length + ' angka. Cek kertasnya.'; /* rekap-bayung-hilang-22des */
+    if (c.tglIsp && d.tglBongkar && c.tglIsp > d.tglBongkar) return 'Tanggal ISP (' + tglPendek(c.tglIsp) + ') lewat dari tanggal tiket SBL (' + tglPendek(d.tglBongkar) + ').';
+    var LM = cpsC().lama || {}, hl = CPS_K.filter(function (k) { return LM[k] && !String(c[k] || '').trim(); }); if (hl.length) return CPS_L[hl[0]] + ' sudah tersimpan ' + LM[hl[0]] + '. Tidak bisa dikosongkan, ketik angka yang benar.';
+    if (b && t && Number(b) <= Number(t)) return 'Bruto (' + b + ' kg) harus lebih besar dari Tara (' + t + ' kg). Cek lagi tiket SBL.';
+    var n = Number(b) - Number(t); if (b && t && (n < 5000 || n > 70000)) return 'Netto ' + n + ' kg tidak wajar (bruto ' + b + ', tara ' + t + '). Cek angka di tiket SBL, mungkin kurang / lebih satu angka.';
     if (p.length > 6) return 'Kode PSU paling banyak 6 angka (nol di depan ikut).';
     if (String(c.isp || '').trim() && !isp) return 'No. ISP harus berisi angka, mis. ISP-378571.';
     if (!!c.tglIsp !== !!c.jamIsp) return 'Tgl dan Jam Keluar ISP diisi dua-duanya, atau dua-duanya kosong.';
-    var tb = bacaDes(d.tonBongkar); if (tb !== '' && Math.abs(tb * 1000 - n) > 1000) return 'Tonase bongkar ' + des(tb) + ' t beda jauh dengan Netto tiket SBL ' + (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' t. Cek salah satunya.';
+    var tb = bacaDes(d.tonBongkar); if (b && t && tb !== '' && Math.abs(tb * 1000 - n) > 1000) return 'Tonase bongkar ' + des(tb) + ' t beda jauh dengan Netto tiket SBL ' + (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' t. Cek salah satunya.';
     if ((cpsAdaFoto() && !cpsC().cocok) || (adaFoto() && !F.cocok)) { F.salah = 'cocok'; return 'Centang dulu di bawah: semua yang bertanda “dari foto” sudah dicocokkan dengan kertasnya.'; } /* isido-3foto-mtb-22des */
     return '';
+  }
+  /* ---------- rekap-bayung-hilang-22des (Reza: "di mtb udh upload tapi gaada di spreadsheet") ----------
+     Angka salah ditolak. Angka kosong boleh disimpan sebagai draf, tapi jelas BELUM masuk Rekap Bayung. Sesudah simpan App menanyakan hasil sebenarnya ke server. */
+  var RKP = { list: null, muat: false, galat: '', buka: false, mati: false, no: 0 };
+  function cpsKurang(d) {
+    if (!String(d.sjb || '').trim()) return []; var c = cpsC(), K = [];
+    if (!d.tglBongkar) K.push('Tanggal tiket SBL'); if (!d.jamBongkar) K.push('Jam tiket SBL'); if (c.lamaGagal && !cpsIsi()) return K;
+    if (!cpsAngka(c.v.bruto)) K.push('Bruto'); if (!cpsAngka(c.v.tara)) K.push('Tara'); return K;
+  }
+  /** Angka tiket yang sudah tersimpan dimunculkan lagi waktu "Ubah data DO". Ketikan & hasil foto baru tidak ditimpa. */
+  function cpsMuatLama() {
+    var f = F, c = cpsC(); if (RKP.mati || !f.r.sjb) return; c.muat = true;
+    panggil('cpsIsi', { idTrip: f.r.id }, 45000).then(function (h) {
+      if (F !== f) return; c.muat = false; if (!h || !h.ok) { c.lamaGagal = true; return cpsSantai(); } if (!h.ada) return cpsSantai();
+      c.lama = h.v || {}; c.fotoLama = h.foto || []; CPS_K.forEach(function (k) { if (c.lama[k] && !String(c.v[k] || '').trim()) c.v[k] = c.lama[k]; }); cpsKelompok(true); cpsSantai();
+    }, function (e) { if (F !== f) return; c.muat = false; c.lamaGagal = true; if (e && e.belum && /tidak dikenal/i.test(e.message)) RKP.mati = true; cpsSantai(); });
+  }
+  function rkpMuat(segar) {
+    if (!cpsMtb() || RKP.mati || !isiBoleh()) return; var no = ++RKP.no; RKP.muat = true;
+    panggil('rekapBelum', { segar: !!segar }, 60000).then(function (h) { if (no !== RKP.no) return; RKP.muat = false; if (h && h.ok) { RKP.list = h.list || []; RKP.galat = ''; } else RKP.galat = (h && h.pesan) || 'Belum bisa dicek.'; rkpGambar(); },
+      function (e) { if (no !== RKP.no) return; RKP.muat = false; if (e && e.belum && /tidak dikenal/i.test(e.message)) RKP.mati = true; else RKP.galat = e.message; rkpGambar(); });
+  }
+  function rkpGambar() { var b = el && el.querySelector('#admRkp'); if (b) b.innerHTML = rkpIsi(); }
+  function rkpKotak() { return cpsMtb() && !RKP.mati && isiBoleh() ? '<div id="admRkp">' + rkpIsi() + '</div>' : ''; }
+  function rkpIsi() {
+    var L = RKP.list; if (!L) return RKP.galat ? '<div class="admInfo k">Rekap Bayung belum bisa dicek. ' + esc(RKP.galat) + ' <button type="button" class="tKecil" data-g="rkpSegar" style="min-height:44px">Cek lagi</button></div>' : '';
+    if (!L.length) return '<div class="admInfo h">Semua DO sudah masuk Rekap Bayung.</div>';
+    var n = L.filter(function (x) { return x.st !== 'beda'; }).length, m = L.length - n;
+    return '<div class="admInfo m" style="padding:10px 12px"><b style="display:block;font-size:15.5px">' + [n ? n + ' DO belum masuk Rekap Bayung' : '', m ? m + ' DO isinya beda dengan sheet' : ''].filter(Boolean).join(', ') + '</b>'
+      + '<div class="admDua" style="margin-top:8px"><button type="button" class="tKecil" data-g="rkpBuka" aria-expanded="' + RKP.buka + '" style="min-height:44px">' + (RKP.buka ? 'Tutup daftar' : 'Lihat daftar') + '</button><button type="button" class="tKecil" data-g="rkpSegar" style="min-height:44px"' + (RKP.muat ? ' disabled' : '') + '>' + (RKP.muat ? 'Mengecek…' : 'Cek lagi') + '</button></div>'
+      + (RKP.buka ? '<div class="admDaftar" style="margin-top:10px">' + L.map(function (x, i) { return '<button type="button" class="admTrip" style="padding:11px 12px" data-g="rkpIsi:' + i + '"><span class="a"><b>' + esc(x.lambung || '-') + ' · ' + esc(x.driver || '-') + '</b><span class="chip">' + (x.st === 'beda' ? 'Baris ' + x.baris : x.st === 'tunggu' ? 'Antre' : 'Belum masuk') + '</span></span><span class="m" style="display:block">' + esc(x.sbl || 'Tanpa No. SBL') + ' · ' + esc(x.per) + (x.tanggal ? ' · ' + tglPendek(x.tanggal) : '') + '</span><span class="admTanda ' + (x.st === 'tunggu' ? 'k' : 'm') + '" style="display:block">' + x.alasan.map(esc).join('<br>') + '</span></button>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function rkpBukaDo(x) {
+    if (!x) return; if (x.sumber === 'SUBCON') { var X = window.WHL_DOSUBCON; return X && X.rinci ? X.rinci(CTX, x.id) : roti('Buka DO Subcon untuk memperbaiki DO ini.'); }
+    if (!x.idTrip) return roti('DO ini belum punya nomor trip. Cek di Riwayat.');
+    roti('Membuka ' + x.idTrip + '…'); panggil('trip', { id: x.idTrip, periode: String(x.tanggal || '').slice(0, 7), segar: true }, 60000).then(function (h) { if (!el || habisSesi(h)) return; if (!h.ok || !h.trip) return roti(h.pesan || 'Trip tidak ditemukan. Cari di Riwayat.'); bukaIsi(h.trip); }, function (e) { roti(e.message); });
+  }
+  /** hasil sebenarnya sesudah Simpan DO */
+  function rkpHasil(h) {
+    if (!cpsMtb() || RKP.mati || !h || !h.id || (h.trip && !h.trip.sjb)) return; h.rkp = { st: 'cek' };
+    panggil('rekapStatus', { idTrip: h.id }, 90000).then(function (r) { h.rkp = r && r.ok ? r.rekap : { st: 'gagal' }; }, function (e) { if (e && e.belum && /tidak dikenal/i.test(e.message)) { RKP.mati = true; h.rkp = null; } else h.rkp = { st: 'gagal' }; }).then(function () { if (HASIL === h && SUB === 'hasil') gambar(); rkpMuat(true); });
+  }
+  function rkpHasilHtml(x) {
+    if (!x || x.st === 'lewat') return ''; var A = (x.alasan || []).map(esc).join('<br>');
+    if (x.st === 'cek') return '<div class="admInfo" role="status"><span class="putar"></span> Mengecek Rekap Bayung…</div>';
+    if (x.st === 'masuk') return '<div class="admInfo h" role="status"><b>Sudah masuk Rekap Bayung, baris ' + x.baris + '.</b></div>';
+    if (x.st === 'beda') return '<div class="admInfo m" role="alert"><b>Ada di Rekap Bayung baris ' + x.baris + ', tapi isinya beda:</b><br>' + A + '<br>Cocokkan dengan kertas. Baris di sheet tidak diubah otomatis.</div>';
+    if (x.st === 'belum' || x.st === 'hapus') return '<div class="admInfo m" role="alert"><b>BELUM masuk Rekap Bayung.</b><br>' + A + '<br><button type="button" class="tKecil" data-g="rkpBetul" style="margin-top:8px;min-height:44px">Lengkapi sekarang</button></div>';
+    if (x.st === 'tunggu') return '<div class="admInfo k" role="status"><b>Belum masuk Rekap Bayung.</b><br>' + A + '</div>';
+    return '<div class="admInfo k" role="status">DO tersimpan, tapi Rekap Bayung belum bisa dicek. Lihat daftarnya di Isi DO.</div>';
   }
   function cpsData() {
     if (!cpsAktif() || !cpsIsi()) return null; var c = cpsC(), o = {}, f = {};
     CPS_K.forEach(function (k) { o[k] = String(c.v[k] == null ? '' : c.v[k]).trim(); }); o.psu = o.psu.replace(/\D/g, ''); if (o.psu) o.psu = ('000000' + o.psu).slice(-6); o.isp = o.isp.toUpperCase();
-    CPS_J.forEach(function (j) { if (c.foto[j]) f[j] = c.foto[j]; }); o.foto = f; return o;
+    CPS_J.forEach(function (j) { if (c.foto[j]) f[j] = c.foto[j]; }); o.foto = f; o.draf = !!F.draf; o.cekUrut = !F.yakinUrut; /* rekap-bayung-hilang-22des */ return o;
   }
   function cpsSidik(o) { return o ? JSON.stringify([o.bruto, o.tara, o.isp, o.psu, o.tglIsp, o.jamIsp].concat(CPS_J.map(function (j) { return o.foto[j] ? o.foto[j].length + o.foto[j].slice(-24) : ''; }))) : ''; }
   /* isido-foto-besar-22des: server menolak SELURUH kiriman Administrasi di atas 200.000 huruf (AdmApp.gs ADMAPP_ISI_MAKS), jadi foto dikecilkan bertahap sampai muat.
@@ -485,7 +537,7 @@
     if (isi && (a.tagName === 'SELECT' || n < 8)) { if (n === 0 || n % 4 === 0) { var e = document.getElementById('admCpsProg'); if (e) e.textContent = cpsKabar(); } clearTimeout(f._cpsT); f._cpsT = setTimeout(function () { if (F === f) cpsSantai(n + 1); }, 600); return; }
     clearTimeout(f._cpsT); gambar();
   }
-  function cpsKabar() { var c = cpsC(), P = cpsProses(); return P.length ? 'Membaca ' + P.map(function (j) { return CPS_NM[j][0]; }).join(', ') + '… Sambil menunggu, isi yang di bawah.' : c.baca; }
+  function cpsKabar() { var c = cpsC(), P = cpsProses(); if (!P.length && c.muat) return 'Memuat angka tiket yang tersimpan…'; if (!P.length && !c.baca && c.fotoLama && c.fotoLama.length) return 'Foto tersimpan: ' + c.fotoLama.join(', ') + '. Tidak perlu difoto ulang.'; /* rekap-bayung-hilang-22des */ return P.length ? 'Membaca ' + P.map(function (j) { return CPS_NM[j][0]; }).join(', ') + '… Sambil menunggu, isi yang di bawah.' : c.baca; }
   function cpsBaca() { var c = cpsC(); CPS_J.forEach(function (j) { if (c.file[j]) cpsMulai(j); }); }
   function cpsTerapkan(m) {
     var f = F, c = cpsC(), per = c.per || {}, h = m.cocokkan({ SBL: per.SBL && per.SBL.kolom, ISP: per.ISP && per.ISP.kolom, PSU: per.PSU && per.PSU.kolom }, { unit: [], hariIni: isoTgl(new Date()) }); h.perKertas = per;
@@ -542,7 +594,7 @@
       + (bol ? '<div class="admBawah"><button type="button" class="tUtama" data-g="simpan"' + (F.sibuk ? ' disabled' : '') + '>' + (F.sibuk ? 'Menyimpan…' : 'Simpan DO') + '</button></div>' : '<div class="admInfo k">Akun kamu hanya bisa melihat. Yang mengisi DO: admin yang punya akun Input DO.</div>');
   }
   function halHasil() {
-    var r = HASIL.trip; return '<div class="kartu" style="text-align:center"><div style="color:var(--tHijau);font-size:20px;font-weight:800;margin:6px 0">DO tersimpan</div><p style="margin:0 0 4px">' + esc(HASIL.id) + (r ? ' · ' + esc(r.lambung) + ' · ' + esc(r.driver) : '') + '</p></div>' + (HASIL.peringatan ? '<div class="admInfo k">' + esc(HASIL.peringatan) + '</div>' : '')
+    var r = HASIL.trip; return '<div class="kartu" style="text-align:center"><div style="color:var(--tHijau);font-size:20px;font-weight:800;margin:6px 0">DO tersimpan</div><p style="margin:0 0 4px">' + esc(HASIL.id) + (r ? ' · ' + esc(r.lambung) + ' · ' + esc(r.driver) : '') + '</p></div>' + rkpHasilHtml(HASIL.rkp) + (HASIL.peringatan ? '<div class="admInfo k">' + esc(HASIL.peringatan) + '</div>' : '')
       + (r && r.kej === 'PENDING' && !cpsMtb() ? '<div class="admInfo m">Kejadian trip ini masih pending. Selesaikan di halaman web (centang kondisi & jarak).<br><button type="button" class="tKecil" data-g="web" style="margin-top:8px;min-height:44px">Buka versi web</button></div>' : '')
       + (r ? '<div class="kartu"><div class="admRinci" style="margin:0">' + kotak('No. SJB', esc(r.sjb || '-')) + kotak('Tonase bongkar', ton(r.tonBongkar)) + kotak('Selisih', des(r.selisih) + ' t') + kotak('Total borongan', 'Rp ' + rp(r.kej === 'DRIVER' ? 0 : r.totalBorongan)) + kotak('Harga solar', 'Rp ' + rp(r.hargaSolar)) + kotak('Est. gaji', estTeks(r)) + '</div></div>' : '') + '<div class="admBawah"><button type="button" class="tUtama" data-g="kembali">Selesai</button></div>';
   }
@@ -612,7 +664,7 @@
       + (ADMIN && UJ() ? [] : [['Uang jalan & voucher', 'Input uang jalan, cetak kwitansi & voucher, edit / batal trip']]).concat([['Retur & kejadian', 'Catat retur, kejadian, dan biaya tambahan'], ['HP jadi scanner', 'Scan kamera & foto sudah ada di Isi DO'], ['Kasbon & cicilan HP', 'Input admin. Ajuan & persetujuan sudah ada di menu Kasbon app']].filter(function (x) { return !(kb && /^Kasbon/.test(x[0])); }).concat([['Gaji, tutup buku & buku besar', 'Hitung gaji, slip, status bayar, bonus BSR-107'], ['Nota kas & jasa', 'Bayar, revisi, laporan. Ajuan sudah ada di menu Nota app'], ['Export & laporan shift', 'Excel dan PDF']])).map(function (x) { return pintuA('web', x[0], x[1]); }).join('') + '</div><p class="w3-ket">Halaman web membuka login admin seperti biasa.</p>';
   }  function halAntreA() {
     if (!D) return galat ? galatA() : muatA(); var h = hitungD();
-    return (galat ? galatA() : '') + W3().chip([['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return { t: x[2], n: x[1], attr: 'data-g="saring:' + x[0] + '"', on: SARING === x[0] }; }))
+    return (galat ? galatA() : '') + rkpKotak() + W3().chip([['', h.tunggu, 'Menunggu DO'], ['lama', h.lama, '3 hari atau lebih'], ['foto', h.foto, 'Ada foto DO'], ['pending', h.pending, 'Kejadian pending']].map(function (x) { return { t: x[2], n: x[1], attr: 'data-g="saring:' + x[0] + '"', on: SARING === x[0] }; }))
       + '<input class="w3-isian admCariA" id="admCariA" type="search" data-s="cari" placeholder="Cari lambung, driver, trip, kwitansi, voucher" aria-label="Cari trip" value="' + esc(CARI) + '"><div id="admAntre">' + daftarAntreA() + '</div>';
   }
   var DEPAN = {
@@ -649,6 +701,7 @@
     var f = r.foto; if (f && f.barcode && !r.sjb) { /* DO yang sudah terisi tidak ditimpa barcode foto */ if (terimaDari(f.barcode, 'foto')) F.dariDriver.push('barcode'); }
     if (f && f.isian) { var I = f.isian; [['tglMuat', 'tgl muat'], ['jamMuat', 'jam muat'], ['tglBongkar', 'tgl bongkar'], ['jamBongkar', 'jam bongkar'], ['tonMuat', 'tonase muat'], ['sjb', 'No. SJB'], ['tonBongkar', 'tonase bongkar']].concat(r.opsi ? [['noDoManual', 'No. DO manual'], ['room', 'ROOM']] : []).forEach(function (x) { var v = I[x[0]]; if (v === '' || v == null || String(F.v[x[0]]).trim() !== '') return; F.v[x[0]] = keIsian(x[0], v); if (/^jam/.test(x[0])) F.v[x[0]] = jam24(F.v[x[0]]) || F.v[x[0]]; F.oto[x[0]] = 1; F.asal[x[0]] = 'foto'; F.dariDriver.push(x[1] + ' ' + (/^tgl/.test(x[0]) ? String(v).split('-').reverse().join('/') : String(v).replace('.', ','))); }); }
     ikutiTanggal(); F.awal = JSON.stringify(F.v); SUB = 'isi'; YAKIN = ''; gambar(true); cekSjb();
+    if (cpsAktif() && isiBoleh()) cpsMuatLama(); /* rekap-bayung-hilang-22des */
     if (cpsAktif() && isiBoleh()) cpsMesin().then(function (m) { if (m.siapkan) m.siapkan(); }, function () { /* dicoba lagi waktu foto diambil */ }); /* isido-baca-cepat-22des: pembaca disiapkan duluan */
   }
   /** terima() + catat asal nilainya: 'foto' (foto driver, wajib dicek) atau 'scan' (barcode dibaca admin dari kertas). */
@@ -706,10 +759,11 @@
     var h = periksa(F.r, dataIsian(), F.scan, F.cekTon, F.shift);
     if (h.galat) { F.pesan = h.galat; F.salah = h.kolom || ''; if (h.isi) Object.keys(h.isi).forEach(function (k) { F.v[k] = h.isi[k]; F.oto[k] = 1; F.asal[k] = 'oto'; }); gambar(true); keKolom(F.salah); return; }
     var cg = cpsAktif() ? cpsPeriksa(h.d) : ''; if (cg) { F.pesan = cg; gambar(true); if (F.salah === 'cocok') { roti(cg); keKolom('cocok'); } /* selain itu tetap di atas, pesannya terlihat */ return; } /* isido-cps-mtb-19des */
+    if (cpsAktif() && cpsC().muat) return roti('Angka tiket yang tersimpan masih dimuat, tunggu sebentar.'); var kr = cpsAktif() ? cpsKurang(h.d) : []; F.draf = kr.length > 0; if (kr.length) h.ragu.unshift('Masih kosong: ' + kr.join(', ') + '. DO tersimpan, tapi BELUM masuk Rekap Bayung sampai dilengkapi.'); /* rekap-bayung-hilang-22des */
     if (adaFoto() && !F.cocok) { F.salah = 'cocok'; gambar(); keKolom('cocok'); roti('Cocokkan dulu yang kuning dengan kertas DO, lalu centang.'); return; }
     if (lewatMalam()) h.ragu.push('Jam bongkar ' + h.d.jamBongkar + ' lebih awal dari jam muat ' + h.d.jamMuat + ' di tanggal yang sama. Kalau lewat tengah malam, ketuk Periksa lagi lalu pilih tanggalnya.');
     if (F.pakai && F.pakai.sjb === kunciSjb(h.d.sjb)) h.ragu.push('No. SJB ' + h.d.sjb + ' sudah dipakai di trip ' + F.pakai.id + ' (' + F.pakai.siapa + '). Server akan menolaknya.');
-    if (h.ton.length || h.ragu.length) { TANYA = { judul: h.ton.length ? 'Cek tonase ' + F.r.id : 'Periksa lagi sebelum simpan', isi: h.ton.concat(h.ton.length ? ['Kemungkinan koma bergeser atau salah ketik. Angka di kertas DO memang begitu?'] : [], h.ragu), ya: function () { kirim(h); } }; gambar(); return; }
+    if (h.ton.length || h.ragu.length) { TANYA = { judul: h.ton.length ? 'Cek tonase ' + F.r.id : F.draf ? 'BELUM bisa masuk Rekap Bayung' : 'Periksa lagi sebelum simpan', teksYa: F.draf ? 'Simpan draf' : '', isi: h.ton.concat(h.ton.length ? ['Kemungkinan koma bergeser atau salah ketik. Angka di kertas DO memang begitu?'] : [], h.ragu), ya: function () { kirim(h); } }; gambar(); return; }
     kirim(h);
   }
   function keKolom(k) { var e = document.getElementById('adm_' + k); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); } }
@@ -720,8 +774,9 @@
     var lepas = function (ruang) { if (cpsD) cpsD.foto = {}; return cpsMuatkan(fotoK, ruang - JSON.stringify(kirimD).length - 1500).then(function (k) { if (cpsD) cpsD.foto = k; return panggil('simpanDo', kirimD, 120000); }); }; /* isido-foto-besar-22des */
     lepas(cpsRuang()).then(null, function (e) { if (cpsRuang() > CPS_MUAT && !e.foto && /terlalu besar/i.test(e.message)) return lepas(CPS_MUAT); throw e; }) /* isido-3foto-mtb-22des: server dikembalikan ke versi lama -> kirim lagi yang kecil, kode kiriman sama */.then(function (j) {
       f.sibuk = false; if (habisSesi(j)) return; if (F !== f || !el) return;
+      if (!j.ok && j.urut) { TANYA = { judul: 'Cek No. tiket SBL', isi: [j.pesan], teksYa: 'Sudah benar', ya: function () { if (F !== f) return; f.yakinUrut = true; kirim(h); } }; return gambar(); } /* rekap-bayung-hilang-22des */
       if (!j.ok) { f.pesan = j.pesan || 'Gagal menyimpan.'; f.bentrok = !!j.bentrok; gambar(true); return; }
-      HASIL = j; F = null; SUB = 'hasil'; pasangHasil(j); if (UJM) UJM.basi(); gambar(true); if (!j.trip) { if (D) D.antre = D.antre.filter(function (x) { return x.id !== f.r.id; }); muatDiam(); } /* trip bulan lain yang selesai tidak ikut daftar bulan ini */
+      HASIL = j; F = null; SUB = 'hasil'; rkpHasil(j); /* rekap-bayung-hilang-22des */ pasangHasil(j); if (UJM) UJM.basi(); gambar(true); if (!j.trip) { if (D) D.antre = D.antre.filter(function (x) { return x.id !== f.r.id; }); muatDiam(); } /* trip bulan lain yang selesai tidak ikut daftar bulan ini */
     }, function (e) { f.sibuk = false; if (F !== f || !el) return; f.pesan = e.foto ? e.message : /terlalu besar/i.test(e.message) ? 'Kiriman masih terlalu besar untuk server. Hapus fotonya (×) lalu simpan; angka yang sudah terisi tetap ada.' /* isido-foto-besar-22des: mengetuk lagi tidak menolong */ : e.message + ' Isian masih ada di sini; ketuk Simpan DO lagi, tidak akan tercatat dua kali.'; gambar(true); });
   }
   function cidBaru() { try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* */ } return 'adm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
@@ -754,6 +809,7 @@
     if (n === 'saring') { SARING = v; return gambar(); } if (n === 'segar') return muatUlang(true); if (n === 'ulang') return muatUlang(false); if (n === 'web') return web();
     if (n === 'saringBuka') { srBuka = !srBuka; return gambar(); } if (n === 'saringPakai') { srBuka = false; return muatRiwayat(0); } if (n === 'saringHapus') { SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: SR.cari }; return muatRiwayat(0); }
     if (n === 'lagi') return muatRiwayat(RW.hal + 1); if (n === 'lihat') { if (lainSembunyi()) return; SUB = 'lihat'; LH = null; gambarLihat(v); return; }
+    if (n === 'rkpBuka') { RKP.buka = !RKP.buka; return rkpGambar(); } if (n === 'rkpSegar') { rkpMuat(true); return rkpGambar(); } if (n === 'rkpIsi') return rkpBukaDo(RKP.list && RKP.list[Number(v)]); if (n === 'rkpBetul') { if (HASIL && HASIL.trip) bukaIsi(HASIL.trip); return; } /* rekap-bayung-hilang-22des */
     if (n === 'isi') { var r = cariTrip(v); if (r) bukaIsi(r); return; } if (n === 'rinci') { RC = cariTrip(v); if (RC) { SUB = 'rinci'; gambar(true); } return; } if (n === 'isiRinci') return bukaIsi(RC);
     if (n === 'isiUlang') { var id = F.r.id, pr = F.periode; F.sibuk = true; gambar(); panggil('trip', { id: id, periode: pr, segar: true }).then(function (h) { if (!el || !F || F.r.id !== id) return; if (habisSesi(h)) return; if (!h.ok) { F.sibuk = false; F.pesan = h.pesan; return gambar(true); } pasangHasil({ trip: h.trip }); bukaIsi(h.trip); }, function (e) { if (F) { F.sibuk = false; F.pesan = e.message; gambar(true); } }); return; }
     if (n === 'cps') { if (F && SUB === 'isi') cpsKlik(v); return; } /* isido-cps-mtb-19des */
@@ -795,7 +851,7 @@
     return tutup();
   }
   function buka(c) { CTX = c || CTX; var S = sesi(), id = S && S.user ? String(S.user.nrp || S.user.nama || '') + '|' + (S.site || '') : ''; if (id !== SIAPA) lupakan(); SIAPA = id; TAB = 'antre'; SUB = ''; galat = ''; if (!boleh(S)) { web(); return; } gambar(true); muatAntre(); }
-  function lupakan() { UK = null; ADMIN = false; D = RW = LH = F = RC = HASIL = TANYA = null; PERIODE = ''; CARI = ''; SARING = ''; SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: '' }; SIAPA = ''; tutup(); }
+  function lupakan() { RKP.no++; RKP.list = null; RKP.muat = RKP.buka = RKP.mati = false; RKP.galat = ''; /* rekap-bayung-hilang-22des */ UK = null; ADMIN = false; D = RW = LH = F = RC = HASIL = TANYA = null; PERIODE = ''; CARI = ''; SARING = ''; SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: '' }; SIAPA = ''; tutup(); }
   function cocok(u, S) { return !!u && u === K.INPUTDO && boleh(S); } /* alamat Administrasi site ini -> layar app */
   window.WHL_ADMAPP = { boleh: boleh, cocok: cocok, buka: buka, kembali: kembali, lupakan: lupakan,
     _uji: { periksa: periksa, jam24: jam24, parseBarcode1: parseBarcode1, parseBarcode2: parseBarcode2, unitScanBeda: unitScanBeda, raguTonase: raguTonase, shiftKerja: shiftKerja, bacaDes: bacaDes, selisih: selisih, scanMip: scanMip, isi: function () { return F; } } };

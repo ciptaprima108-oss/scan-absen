@@ -54,7 +54,7 @@
     var g = GEN, kirim = function () { if (g !== GEN) throw new Error('Akun berganti.'); var x = { token: TOKEN }; Object.keys(p || {}).forEach(function (k) { x[k] = p[k]; }); return API.Pusat.doSubcon(fn, x, ms); };
     return (TOKEN ? Promise.resolve() : masuk()).then(kirim).then(function (h) {
       if (h && h.error === 'LOGIN' && !ulangi) { TOKEN = ''; tokenTaruh(''); return panggil(fn, p, ms, true); }
-      if (!h || h.error) { var e = new Error((h && (h.pesan || h.error)) || 'Server belum menjawab.'); e.tolak = !!h; throw e; }
+      if (!h || h.error) { var e = new Error((h && (h.pesan || h.error)) || 'Server belum menjawab.'); e.tolak = !!h; e.urut = !!(h && h.urut); /* rekap-bayung-hilang-22des */ throw e; }
       return h;
     });
   }
@@ -105,7 +105,7 @@
     var B = [['Tiket SBL', v('sbl')], ['Tanggal / jam', [v('tanggal') ? tgl(v('tanggal')) : '', v('jam')].filter(Boolean).join(' ')], ['Lambung', v('lambung')], ['Nopol', v('nopol')], ['Perusahaan', v('per')], ['Driver', v('driver')], ['Rute', v('rute')],
       ['Bruto (kg)', rk(d.bruto)], ['Tara (kg)', rk(d.tara)], ['Netto (kg)', d.netto ? rk(d.netto) + ' (' + (Number(d.netto) / 1000).toFixed(2).replace('.', ',') + ' t)' : (o.ton ? o.ton + ' t' : '')], ['No. ISP', v('isp')], ['Tgl / jam ISP', [v('tglIsp') ? tgl(v('tglIsp')) : '', v('jamIsp')].filter(Boolean).join(' ')], ['Kode PSU', v('psu')],
       ['Status', [v('cek'), v('dok')].filter(Boolean).join(' / ')], ['Diketik manual', v('manual')], ['Keterangan', v('ket')], ['Diinput', [v('oleh'), v('waktu')].filter(Boolean).join(' · ')]];
-    return (RC.muat ? W.memuat(2) : (RC.galat ? W.pesan('awas', 'Rincian lengkap belum bisa dimuat', esc(RC.galat) + (RC.o ? ' Yang tampil di bawah adalah data dari daftar.' : ''), '<button type="button" class="w3-kecilT" data-d="rcMuat" style="margin-top:8px">Coba lagi</button>') : '')
+    return (RC.rekap === 'cek' ? W.pesan('awas', 'Mengecek Rekap Bayung…', '') : RC.rekap !== undefined ? rekapPesan(RC.rekap, RC.id).replace(/<button[\s\S]*?<\/button>/, '') : '') + (RC.d ? '<div class="dsaExB"><button type="button" class="w3-kedua" data-d="perbaiki">Perbaiki data DO</button></div>' : '') /* rekap-bayung-hilang-22des */ + (RC.muat ? W.memuat(2) : (RC.galat ? W.pesan('awas', 'Rincian lengkap belum bisa dimuat', esc(RC.galat) + (RC.o ? ' Yang tampil di bawah adalah data dari daftar.' : ''), '<button type="button" class="w3-kecilT" data-d="rcMuat" style="margin-top:8px">Coba lagi</button>') : '')
       + kotak('<div class="dsaRc">' + B.map(function (b) { return '<div class="r"><small>' + b[0] + '</small><b>' + (esc(b[1]) || '-') + '</b></div>'; }).join('') + '</div>', 'Rincian DO')
       + kotak('<div id="dsaRcFoto">' + fotoRinciHtml() + '</div>', 'Foto DO'));
   }
@@ -371,12 +371,59 @@
         + (dobel ? W.pesan('awas', 'Nomor ini sudah ada di database', esc(dobel.nilai) + '. Foto dan kolom kosong dilengkapi, data lama tidak ditimpa.') : '') + kotak('<div class="dsaKol">'
         + KOLOM.map(function (k) { var rg = r.indexOf(k) > -1, tipe = k === 'tanggal' || k === 'tglIsp' ? 'date' : /^jam/.test(k) ? 'time' : 'text'; return '<div class="' + (rg && !H.sendiri ? 'r' : '') + '"><label class="w3-label" for="dsa_' + (k === 'lambung' || k === 'driver' ? 'p_' : '') + k + '">' + LABEL[k] + (rg && !H.sendiri ? ' <span class="ky">cek</span>' : '') + '</label>' + (k === 'lambung' || k === 'driver' ? pilih(k) : '<input class="w3-isian dsaKap" id="dsa_' + k + '" data-i="' + k + '" type="' + tipe + '"' + (/bruto|tara|netto/.test(k) ? ' inputmode="numeric"' : '') + ' maxlength="60" autocomplete="off" value="' + esc(S.isi[k] || '') + '">') + '</div>'; }).join('')
         + '</div><label class="w3-label" for="dsa_p_ket">Keterangan (opsional)</label>' + pilih('ket'), '3. Cek isian')
-        + (S.kosongOk ? W.pesan('awas', 'Masih ada yang kosong', esc(S.kosongOk) + '. Kalau memang tidak ada di kertas, tekan <b>Simpan DO</b> sekali lagi.') : '') + '</div>';
+        + (S.salah ? W.pesan('salah', 'Angka belum benar', esc(S.salah)) : '') + (S.urutTeks && S.urutOk === String(S.isi.sbl || '').trim().toUpperCase() + '|' + S.isi.tanggal ? W.pesan('awas', 'Cek No. tiket SBL', esc(S.urutTeks) + ' Kalau di kertas memang begitu, tekan <b>Simpan DO</b> sekali lagi.') : '') /* rekap-bayung-hilang-22des */
+        + (S.kosongOk ? W.pesan('awas', wajibKosong(S.isi) ? 'BELUM bisa masuk Rekap Bayung' : 'Masih ada yang kosong', (wajibKosong(S.isi) ? 'Wajib: ' + esc(wajibKosong(S.isi)) + '.<br>Kosong: ' : '') + esc(S.kosongOk) + '. Kalau memang tidak ada di kertas, tekan <b>Simpan DO</b> sekali lagi.') : '') + '</div>';
     }
     return h + '</div></div>';
   }
+  /* ---------- rekap-bayung-hilang-22des: angka salah ditolak, status masuk Rekap Bayung, daftar belum masuk, perbaiki DO tersimpan ---------- */
+  var BL = null, BLm = false, PB = null, TUJU = '';
+  function wajibKosong(i) { return ['sbl', 'tanggal', 'jam', 'lambung', 'bruto', 'tara'].filter(function (k) { return !String(i[k] || '').trim() && !(k === 'lambung' && S && S.unit); }).map(function (k) { return LABEL[k]; }).join(', '); }
+  function salahAngka(i) {
+    var d = function (v) { return String(v || '').replace(/\D/g, ''); }, b = Number(d(i.bruto)), t = Number(d(i.tara)), n = Number(d(i.netto));
+    if (i.sbl && d(i.sbl).length !== 7) return 'No. tiket SBL harus 7 angka, sekarang ' + d(i.sbl).length + ' angka.';
+    if (i.isp && d(i.isp).length !== 6) return 'No. ISP harus 6 angka, sekarang ' + d(i.isp).length + ' angka.';
+    if (i.psu && d(i.psu).length > 6) return 'Kode PSU paling banyak 6 angka.';
+    if (b && t && b <= t) return 'Bruto harus lebih besar dari tara.'; if (b && t && n && b - t !== n) return 'Netto ' + n + ' tidak sama dengan bruto dikurangi tara (' + (b - t) + ').';
+    if (i.tglIsp && i.tanggal && i.tglIsp > i.tanggal) return 'Tanggal ISP (' + tgl(i.tglIsp) + ') lewat dari tanggal SBL (' + tgl(i.tanggal) + ').'; return '';
+  }
+  function rekapPesan(x, id) {
+    var A = ((x && x.alasan) || []).map(esc).join('<br>'); if (x && x.st === 'lewat') return '';
+    if (!x) return W.pesan('awas', 'Rekap Bayung belum bisa dicek', 'DO sudah tersimpan. Cek lagi di DO terakhir.');
+    if (x.st === 'masuk') return W.pesan('baik', 'Sudah masuk Rekap Bayung, baris ' + x.baris, '');
+    if (x.st === 'beda') return W.pesan('awas', 'Ada di Rekap Bayung baris ' + x.baris + ', isinya beda', A + '<br>Cocokkan dengan kertas. Baris di sheet tidak diubah otomatis.');
+    if (x.st === 'tunggu') return W.pesan('awas', 'Belum masuk Rekap Bayung', A);
+    return W.pesan('salah', 'BELUM masuk Rekap Bayung', A, '<button type="button" class="w3-kecilT" data-d="rinci:' + esc(id) + '" style="margin-top:8px">Perbaiki</button>');
+  }
+  function rekapTanda(id, x) { var e = el && el.querySelector('#dsaRkp'); if (e && e.getAttribute('data-id') === id) e.innerHTML = rekapPesan(x, id); BL = null; }
+  function muatBelum(segar) { if (BLm) return; var g = GEN; BLm = true; panggil('doSubconBelum', { segar: !!segar }, 60000).then(function (r) { if (g !== GEN) return; BLm = false; BL = r.list || []; belumGambar(); }, function (e) { if (g !== GEN) return; BLm = false; BL = /tidak dikenal/i.test(e.message) ? 0 : e.message || 'Belum bisa dicek.'; belumGambar(); }); }
+  function belumGambar() { var b = el && el.querySelector('#dsaBelum'); if (b) b.innerHTML = belumIsi(); }
+  function belumIsi() {
+    if (BL === 0) return ''; if (BL === null) return '<p class="dsaKet" style="margin:0 4px 12px">Mengecek Rekap Bayung…</p>';
+    if (typeof BL === 'string') return W.pesan('awas', 'Rekap Bayung belum bisa dicek', esc(BL), '<button type="button" class="w3-kecilT" data-d="belumUlang" style="margin-top:8px">Cek lagi</button>');
+    if (!BL.length) return W.pesan('baik', 'Semua DO subcon sudah masuk Rekap Bayung', '');
+    return kotak('<div class="w3-kisi">' + BL.map(function (x) { return W.baris({ attr: 'data-d="rinci:' + esc(x.id) + '"', nama: x.sbl || x.id, ket: x.lambung + ' · ' + x.per + (x.driver ? ' · ' + x.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (x.st === 'beda' ? 'Brs ' + x.baris : x.st === 'tunggu' ? 'Antre' : 'Belum') + '</span>' }).replace('</small>', x.alasan.map(function (y) { return '<br>' + esc(y); }).join('') + '</small>'); }).join('') + '</div>', BL.length + ' DO perlu dicek di Rekap Bayung');
+  }
+  function bukaPerbaiki() {
+    var d = RC && RC.d; if (!d) return roti('Rincian belum termuat.'); PB = { id: d.id, isi: {}, galat: '', urutOk: '', kirim: '' };
+    KOLOM.forEach(function (k) { PB.isi[k] = d[k] == null || d[k] === 0 ? '' : String(d[k]); }); HAL = 'perbaiki'; lapis();
+  }
+  function isiPerbaiki() {
+    return kotak('<p class="dsaKet" style="margin:0 0 10px">Samakan dengan kertas. Nilai lama tetap tercatat di keterangan DO.</p><div class="dsaKol">' + KOLOM.filter(function (k) { return k !== 'netto'; }).map(function (k) { var tp = k === 'tanggal' || k === 'tglIsp' ? 'date' : /^jam/.test(k) ? 'time' : 'text'; return '<div><label class="w3-label" for="dsaPb_' + k + '">' + LABEL[k] + '</label><input class="w3-isian dsaKap" id="dsaPb_' + k + '" data-pb="' + k + '" type="' + tp + '"' + (/bruto|tara/.test(k) ? ' inputmode="numeric"' : '') + ' maxlength="60" autocomplete="off" value="' + esc(PB.isi[k]) + '"' + (sibuk ? ' disabled' : '') + '></div>'; }).join('') + '</div>'
+      + (PB.galat ? W.pesan('salah', 'Belum tersimpan', esc(PB.galat) + (PB.tanya ? ' Kalau di kertas memang begitu, tekan <b>Simpan perbaikan</b> sekali lagi.' : '')) : ''), 'Perbaiki data DO') + kotak('<div id="dsaRcFoto">' + fotoRinciHtml() + '</div>', 'Foto DO');
+  }
+  function simpanPerbaiki() {
+    if (sibuk) return; var g = GEN, X = PB, i = {}; KOLOM.forEach(function (k) { if (k !== 'netto') i[k] = String(X.isi[k] || '').trim().toUpperCase(); });
+    X.tanya = false; X.galat = salahAngka(i); if (X.galat) return lapis(); var ku = i.sbl + '|' + i.tanggal, cap = JSON.stringify(i); if (X.cap !== cap) { X.cap = cap; X.kirim = acak(16); }
+    sibuk = 'simpan'; lapis();
+    panggil('doSubconPerbaiki', { id: X.id, isi: i, yakinUrut: X.urutOk === ku, kirim: X.kirim }, 90000).then(function (r) {
+      if (g !== GEN) return; sibuk = ''; if (r.riwayat) D.riwayat = r.riwayat; PB = null; BL = null; roti(r.ubah ? 'Perbaikan tersimpan.' : 'Tidak ada yang berubah.'); bukaRinci(X.id); if (!r.ubah || !RC) return;
+      var R = RC; R.rekap = 'cek'; panggil('doSubconRekap', { idDo: X.id }, 90000).then(function (q) { R.rekap = q.rekap || null; }, function () { R.rekap = null; }).then(function () { if (g === GEN && RC === R && HAL === 'rinci') lapis(); });
+    }, function (e) { if (g !== GEN) return; sibuk = ''; if (PB !== X) return; X.galat = e.tolak ? e.message : 'Sinyal putus, belum pasti tersimpan. Tekan Simpan perbaikan lagi.'; if (e.urut) { X.urutOk = ku; X.tanya = true; } lapis(); });
+  }
   function isiRiwayat() {
-    return tab() + '<div class="w3-kubus"><div><div class="dsaExB"><button type="button" class="w3-kedua" data-d="ekspor">Export PDF / Excel</button></div><h2 class="dsaJ" style="margin:4px 4px 12px">30 DO subcon terakhir</h2>' + (D.riwayat.length ? '<div class="w3-kisi">' + D.riwayat.map(function (o) { return W.baris({ attr: 'data-d="rinci:' + esc(o.idDo || o.sbl || '') + '" aria-label="Rincian DO ' + esc(o.sbl || o.idDo || '') + '"', nama: o.sbl || o.idDo, ket: tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span>' }).replace('</small>', [o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).map(function (x) { return '<br>' + esc(x); }).join('') + '</small>'); }).join('') + '</div>' : W.kosong({ gambar: 'doSaya', ikon: 'dokumen', judul: 'Belum ada DO subcon' })) + '</div></div>';
+    if (BL === null) muatBelum();
+    return tab() + '<div class="w3-kubus"><div><div id="dsaBelum">' + belumIsi() + '</div><div class="dsaExB"><button type="button" class="w3-kedua" data-d="ekspor">Export PDF / Excel</button></div><h2 class="dsaJ" style="margin:4px 4px 12px">30 DO subcon terakhir</h2>' + (D.riwayat.length ? '<div class="w3-kisi">' + D.riwayat.map(function (o) { return W.baris({ attr: 'data-d="rinci:' + esc(o.idDo || o.sbl || '') + '" aria-label="Rincian DO ' + esc(o.sbl || o.idDo || '') + '"', nama: o.sbl || o.idDo, ket: tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span>' }).replace('</small>', [o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).map(function (x) { return '<br>' + esc(x); }).join('') + '</small>'); }).join('') + '</div>' : W.kosong({ gambar: 'doSaya', ikon: 'dokumen', judul: 'Belum ada DO subcon' })) + '</div></div>';
   }
   function isiBaru() {
     var sub = HAL === 'subconBaru';
@@ -395,11 +442,12 @@
     if (!el) return; var utama = !D || HAL === 'foto' || HAL === 'riwayat', o = { kembali: 'data-d="mundur" data-w3-kembali', kecil: (D && D.pengguna) || 'MURATARA' }, isi, bawah = '';
     if (HAL === 'sukses') { if (el._lay && el._lay.n === 'sukses') return; pasang(el, 'sukses', 9, W.sukses(SUK)); W.rayakan(el); return; }
     if (utama) { o.judul = 'DO Subcon'; o.gambar = 'doSaya'; o.ikon = 'dokumen'; o.label = 'Kertas sudah difoto'; o.angkaHtml = '<b>' + URUT.filter(function (j) { return S.foto[j]; }).length + '<small> dari 3</small></b>'; if (HAL === 'riwayat' && D) { o.label = 'DO terakhir'; o.angkaHtml = '<b>' + D.riwayat.length + '</b>'; } } else { o.judul = HAL === 'subconBaru' ? 'Subcon baru' : 'Unit baru'; o.pendek = 1; }
-    if (HAL === 'rinci' && RC) { o.judul = 'Rincian DO'; o.label = (RC.d && RC.d.per) || (RC.o && RC.o.per) || 'DO subcon'; o.angkaHtml = '<b>' + esc((RC.d && RC.d.sbl) || (RC.o && RC.o.sbl) || RC.id) + '</b>'; o.ikon = 'dokumen'; }
+    if ((HAL === 'rinci' || HAL === 'perbaiki') && RC) { o.judul = HAL === 'rinci' ? 'Rincian DO' : 'Perbaiki DO'; o.label = (RC.d && RC.d.per) || (RC.o && RC.o.per) || 'DO subcon'; o.angkaHtml = '<b>' + esc((RC.d && RC.d.sbl) || (RC.o && RC.o.sbl) || RC.id) + '</b>'; o.ikon = 'dokumen'; }
     if (HAL === 'ekspor' && EX) { o.judul = 'Export DO Subcon'; o.label = (EX_MODE.filter(function (x) { return x[0] === EX.mode; })[0] || ['', 'Periode'])[1]; o.angkaHtml = '<b>' + esc(exPendek(EX)) + '</b>'; o.ikon = 'dokumen'; } /* dosubcon-export-21des */
-    if (D) isi = HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : HAL === 'rinci' && RC ? isiRinci() : HAL === 'ekspor' && EX ? isiEkspor() : isiBaru(); else isi = memuat ? W.memuat(3) : W.gagal({ judul: 'DO Subcon belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
+    if (D) isi = HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : HAL === 'perbaiki' && PB ? isiPerbaiki() : HAL === 'rinci' && RC ? isiRinci() : HAL === 'ekspor' && EX ? isiEkspor() : isiBaru(); else isi = memuat ? W.memuat(3) : W.gagal({ judul: 'DO Subcon belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
     if (!D) { if (!memuat) bawah = W.bawah([{ t: 'Buka versi web', jenis: 'kedua', attr: 'data-d="web"' }]); }
     else if (HAL === 'foto') bawah = S.hasil ? W.bawah([{ t: sibuk === 'simpan' ? 'Menyimpan' : 'Simpan DO', attr: 'data-d="simpan"', mati: !!sibuk }]) : W.bawah([{ t: sibuk === 'baca' ? 'Membaca foto' : 'Baca otomatis', attr: 'data-d="baca"', mati: !!sibuk || !S.subcon || !URUT.some(function (j) { return S.foto[j]; }) }]);
+    else if (HAL === 'perbaiki') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan perbaikan', attr: 'data-d="simpanPb"', mati: !!sibuk }]); /* rekap-bayung-hilang-22des */
     else if (HAL === 'ekspor') bawah = W.bawah([{ t: EX && EX.jalan === 'excel' ? 'Membuat Excel…' : 'Excel', jenis: 'kedua', attr: 'data-d="buatExcel"', mati: !!(EX && EX.jalan) }, { t: EX && EX.jalan === 'pdf' ? 'Membuat PDF…' : 'PDF', attr: 'data-d="buatPdf"', mati: !!(EX && EX.jalan) }]); /* dosubcon-export-21des */
     else if (HAL !== 'riwayat' && HAL !== 'rinci') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan', attr: 'data-d="tambah"', mati: !!sibuk }]);
     pasang(el, HAL, utama ? 0 : 1, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (utama ? ' w3-naik' : '') + '">' + isi + '</main></div>' + bawah, null, at);
@@ -428,8 +476,9 @@
     if (sibuk) return; var g = GEN, isi = {}, manual = [], kosong = [];
     KOLOM.forEach(function (k) { var v = String(S.isi[k] || '').trim().toUpperCase(); isi[k] = v; if (v && v !== String((S.hasil.kolom[k] || {}).nilai || '').toUpperCase()) manual.push(k); if (!v) kosong.push(LABEL[k]); });
     if (!isi.sbl && !isi.psu && !isi.isp) return roti('Isi minimal satu nomor: SBL, PSU, atau ISP.');
+    var sl = salahAngka(isi); S.salah = sl; if (sl) { S.kosongOk = ''; roti(sl); lapis(); return; } /* rekap-bayung-hilang-22des */
     var kt = kosong.join(', '); if (kt && S.kosongOk !== kt) { S.kosongOk = kt; lapis(); return; }
-    var p = { subcon: S.subcon, lambung: isi.lambung || S.unit, foto: {}, isi: isi, manual: manual, ket: S.ket.toUpperCase(), rekapNanti: true }, X = S;
+    var p = { subcon: S.subcon, lambung: isi.lambung || S.unit, foto: {}, isi: isi, manual: manual, ket: S.ket.toUpperCase(), rekapNanti: true, cekRekap: true, yakinUrut: S.urutOk === isi.sbl + '|' + isi.tanggal /* rekap-bayung-hilang-22des */ }, X = S;
     /* kunci kirim ulang dihitung dari ISI + foto (bukan cara kirimnya), jadi kirim ulang sesudah sinyal putus tetap kunci sama = tidak dobel */
     var cap = JSON.stringify([p.subcon, p.lambung, isi, manual, p.ket, URUT.map(function (j) { return S.foto[j] ? S.foto[j].length + S.foto[j].slice(-40) : ''; })]); if (S._cap !== cap) { S._cap = cap; S._kirim = acak(16); } p.kirim = S._kirim;
     sibuk = 'simpan'; lapis();
@@ -440,11 +489,11 @@
       URUT.forEach(function (j) { if (!S.foto[j]) return; var o = praOk(j); p.foto[j] = o && o.hasil && o.hasil.pra ? 'pra:' + o.hasil.pra : S.foto[j]; });
       return panggil('doSubconSimpan', p, 120000);
     }).then(function (r) { if (g !== GEN) return; sibuk = ''; D.riwayat = r.riwayat || D.riwayat; ulang(S.subcon); HAL = 'sukses';
-      if (r.rekapNanti) panggil('doSubconRekap', {}, 90000).catch(function () { /* cadangan: pemicu 15 menit */ });
+      var idR = r.idDo; panggil('doSubconRekap', { idDo: idR }, 90000).then(function (q) { rekapTanda(idR, q.rekap); }, function () { rekapTanda(idR, null); /* cadangan: pemicu 15 menit */ }); /* rekap-bayung-hilang-22des */
       SUK = { judul: 'DO tersimpan', nama: p.lambung || p.subcon, ket: p.subcon + (isi.driver ? ' · ' + isi.driver : ''), rinci: [['No. DO', esc(r.idDo)]].concat(isi.sbl ? [['Tiket timbang', esc(isi.sbl)]] : [], isi.netto ? [['Netto', esc(isi.netto) + ' kg']] : [], r.baru ? [] : [['Catatan', 'Melengkapi data lama']]),
-        tombolHtml: r.beda && r.beda.length ? W.pesan('awas', 'Beda dengan data lama, tidak ditimpa', esc(r.beda.join('; '))) : '', bawah: [{ t: 'DO terakhir', jenis: 'kedua', attr: 'data-d="hal:riwayat"' }, { t: 'Foto DO lagi', attr: 'data-d="mundur" data-w3-kembali' }] };
+        tombolHtml: '<div id="dsaRkp" data-id="' + esc(r.idDo) + '">' + W.pesan('awas', 'Mengecek Rekap Bayung…', '') + '</div>' /* rekap-bayung-hilang-22des */ + (r.beda && r.beda.length ? W.pesan('awas', 'Beda dengan data lama, tidak ditimpa', esc(r.beda.join('; '))) : ''), bawah: [{ t: 'DO terakhir', jenis: 'kedua', attr: 'data-d="hal:riwayat"' }, { t: 'Foto DO lagi', attr: 'data-d="mundur" data-w3-kembali' }] };
       lapis(); },
-      function (e) { if (g !== GEN) return; sibuk = ''; if (e && e.message === 'Dihentikan') return lapis(); roti(e.tolak ? e.message : 'Sinyal putus, belum pasti tersimpan. Tekan Simpan DO lagi; tidak akan tercatat dobel.'); lapis(); });
+      function (e) { if (g !== GEN) return; sibuk = ''; if (e && e.message === 'Dihentikan') return lapis(); if (e && e.urut && X === S) { S.urutOk = isi.sbl + '|' + isi.tanggal; S.urutTeks = e.message; roti('Cek dulu No. tiket SBL.'); lapis(); return; } /* rekap-bayung-hilang-22des */ roti(e.tolak ? e.message : 'Sinyal putus, belum pasti tersimpan. Tekan Simpan DO lagi; tidak akan tercatat dobel.'); lapis(); });
   }
   function tambah() {
     if (sibuk) return; var g = GEN, sub = HAL === 'subconBaru', kode = String(N.kode || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (sub && kode.length < 2) return roti('Kode subcon minimal 2 huruf.'); if (!sub && !/^\d{4}$/.test(String(N.lambung || '').trim())) return roti('No. lambung harus 4 angka.');
@@ -455,12 +504,13 @@
   }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b) return; var s = b.getAttribute('data-d'), i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
-    if (a === 'mundur') { if (LB) return LB.tutup(); if (sibuk && sibuk !== 'baca') return roti('Tunggu, masih menyimpan.'); if (HAL === 'rinci' || HAL === 'ekspor') { if (HAL === 'ekspor' && EX && EX.jalan) { EX = null; roti('Pembuatan berkas dihentikan.'); } RC = null; HAL = 'riwayat'; lapis(); return; } if (HAL !== 'foto') { HAL = 'foto'; lapis(); } else tutup(); return; }
+    if (a === 'mundur') { if (LB) return LB.tutup(); if (sibuk && sibuk !== 'baca') return roti('Tunggu, masih menyimpan.'); if (HAL === 'perbaiki') { PB = null; HAL = 'rinci'; lapis(); return; } if (HAL === 'rinci' && TUJU) { TUJU = ''; RC = null; tutup(); return; } /* rekap-bayung-hilang-22des */ if (HAL === 'rinci' || HAL === 'ekspor') { if (HAL === 'ekspor' && EX && EX.jalan) { EX = null; roti('Pembuatan berkas dihentikan.'); } RC = null; HAL = 'riwayat'; lapis(); return; } if (HAL !== 'foto') { HAL = 'foto'; lapis(); } else tutup(); return; }
     if (a === 'ulang') return muat(); if (a === 'web') { if (CTX.lengkap) CTX.lengkap((window.WHL_KONFIG || {}).INPUTDO + '?mode=dosubcon'); return; }
     if (a === 'manual') { NOBACA++; sibuk = ''; return keHasil({ kolom: {}, ragu: KOLOM.slice(), catatan: [], sendiri: true }); }
     if (a === 'baca') return baca(); if (a === 'simpan') return simpan(); if (a === 'tambah') return tambah();
     if (sibuk) return roti('Tunggu sebentar, masih ' + (sibuk === 'baca' ? 'membaca foto.' : 'menyimpan.'));
     if (a === 'kam') return kamera(n); /* dosubcon-livecam-19des */
+    if (a === 'perbaiki') return bukaPerbaiki(); if (a === 'simpanPb') return simpanPerbaiki(); if (a === 'belumUlang') { BL = null; belumGambar(); return muatBelum(true); } /* rekap-bayung-hilang-22des */
     if (a === 'rinci') return bukaRinci(n); if (a === 'rcLihat') return lihatFotoRc(n); if (a === 'rcUlang' && RC) { muatFotoRinci(RC.id, n); return gambarFoto(); } if (a === 'rcMuat' && RC) return bukaRinci(RC.id);
     if (a === 'ekspor') return bukaEkspor(); if (a === 'buatPdf') return buatPdf(); /* dosubcon-rinci-19des */
     if (EX && HAL === 'ekspor') { /* dosubcon-export-21des */
@@ -471,7 +521,7 @@
     if (a === 'lihat') return lihatFoto(n); if (a === 'hapusFoto') { delete S.foto[n]; delete S.file[n]; delete S.pra[n]; if (S.hasil) S.basi = true; return lapis(); }
     if (a === 'hal') { var dr = HAL; if (dr === n) return; HAL = n; N = {}; if (/^(foto|riwayat)$/.test(dr) && /^(foto|riwayat)$/.test(n)) return lapis(n === 'riwayat' ? 1 : -1); } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
   }
-  function ketik(ev) { var t = ev.target, k; if (!t.getAttribute) return; if ((k = t.getAttribute('data-x')) && EX) { EX[k] = t.value; if (ev.type === 'change') { EX.hasil = null; EX.galat = ''; lapis(); } return; } if ((k = t.getAttribute('data-i'))) { S.isi[k] = t.value; } else if ((k = t.getAttribute('data-n'))) N[k] = t.value; else if (t.hasAttribute('data-ket')) S.ket = t.value; }
+  function ketik(ev) { var t = ev.target, k; if (!t.getAttribute) return; if ((k = t.getAttribute('data-pb')) && PB) { PB.isi[k] = t.value; return; } /* rekap-bayung-hilang-22des */ if ((k = t.getAttribute('data-x')) && EX) { EX[k] = t.value; if (ev.type === 'change') { EX.hasil = null; EX.galat = ''; lapis(); } return; } if ((k = t.getAttribute('data-i'))) { S.isi[k] = t.value; } else if ((k = t.getAttribute('data-n'))) N[k] = t.value; else if (t.hasAttribute('data-ket')) S.ket = t.value; }
   function ubah(ev) {
     var t = ev.target; ketik(ev); if (t.hasAttribute('data-p')) return ganti(t.getAttribute('data-p'), t.value);
     if (t.id === 'dsaUnit') { S.unit = t.value; if (S.hasil && t.value && !S.isi.lambung) ganti('lambung', t.value); return; }
@@ -479,15 +529,16 @@
     mesin().then(function (m) { return m.kecilkan(f); }).then(function (d) { if (g !== GEN || X !== S) return; S.file[j] = f; S.foto[j] = d; praMulai(j, d); if (S.hasil) S.basi = true; lapis(); }, function (e) { roti((e && e.message) || 'Foto tidak bisa dibuka.'); });
   }
   function tutup() { if (!el) return false; kamTutup(); if (LB) LB.tutup(); if (sibuk === 'baca') { NOBACA++; sibuk = ''; } var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
-  function bersih() { GEN++; TOKEN = ''; SIAPA = ''; D = null; RC = EX = null; FOTO_C = {}; N = {}; galat = ''; HAL = 'foto'; sibuk = ''; memuat = false; ulang(''); }
+  function bersih() { GEN++; TOKEN = ''; SIAPA = ''; D = null; RC = EX = PB = BL = null; BLm = false; /* rekap-bayung-hilang-22des */ FOTO_C = {}; N = {}; galat = ''; HAL = 'foto'; sibuk = ''; memuat = false; ulang(''); }
   function buka(ctx) {
     CTX = ctx || CTX; var k = akun(sesi()); if (k !== SIAPA || !S) { bersih(); SIAPA = k; TOKEN = tokenLama(); } /* cepat-muaratara-20des */
-    if (!sibuk) HAL = 'foto';
+    if (!sibuk) HAL = 'foto'; if (!arguments[1]) TUJU = '';
     if (!el) {
       gaya(); var d = el = document.createElement('div'); el.className = 'lapis ksnLapis dsaLapis w3-layar'; document.body.appendChild(el); requestAnimationFrame(function () { d.classList.add('tampil'); });
       el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('change', ubah);
     }
-    if (sibuk) lapis(); else muat();
+    if (sibuk) lapis(); else { var mt = muat(), tj = TUJU; if (tj) (D ? Promise.resolve() : mt).then(function () { if (D && el && TUJU === tj) bukaRinci(tj); }); }
   }
-  window.WHL_DOSUBCON = { kamera: function (j, cb, galeri) { return typeof cb === 'function' && kamera(j, cb, galeri) !== false; }, mesin: mesin, /* isido-cps-mtb-19des */ buka: buka, tutup: tutup, lupakan: function () { tutup(); bersih(); lupaSemua(); } };
+  function bukaRinciDari(ctx, id) { TUJU = String(id || ''); buka(ctx, true); } /* rekap-bayung-hilang-22des: dari daftar di Administrasi */
+  window.WHL_DOSUBCON = { kamera: function (j, cb, galeri) { return typeof cb === 'function' && kamera(j, cb, galeri) !== false; }, mesin: mesin, /* isido-cps-mtb-19des */ buka: function (c) { return buka(c); }, rinci: bukaRinciDari /* rekap-bayung-hilang-22des */, tutup: tutup, lupakan: function () { tutup(); bersih(); lupaSemua(); } };
 })();
