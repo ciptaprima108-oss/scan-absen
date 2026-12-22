@@ -3,6 +3,7 @@
  * Polos hitam-putih (teks merah "KEKURANGAN" di xlsx dibuat hitam). Kolom TTD dibiarkan KOSONG (TTD basah Adel HRD + Pak Steven).
  * perdin-ttd-app-17des: D.ttd = JPEG base64 TTD pemohon dari App (ditempel di kolom Diajukan); D.verif {nama,jabatan,id,waktu} = cap DIVERIFIKASI di kolom Diperiksa;
  *   D.belum = pratinjau bertanda BELUM DIVERIFIKASI; D.ttdLampiran = TTD lama berupa lampiran terpisah. Kolom Disetujui (Direktur) tetap kosong untuk TTD Pak Steven.
+ * perdin-ttd-pdf-22des: D.lampiran = JPEG base64 lampiran TTD (foto yang diunggah pemohon) -> halaman 2 apa adanya; D.susulWaktu = waktu TTD App yang menyusul sesudah verifikasi.
  * perdin-sambung-absen-13des: bagian biaya, total, dan cara pembayaran dibuang; kolom TTD naik, bingkai diperpendek.
  *   WHL_PDN_PDF.pdf(D) -> Uint8Array
  */
@@ -62,9 +63,11 @@
     /* perdin-ttd-app-17des: TTD pemohon dari App + cap verifikasi HRD (polos hitam-putih) */
     var ttdU = null, kz2 = null; if (D.ttd) { try { ttdU = b64ke(String(D.ttd).replace(/^data:[^,]*,/, '')); kz2 = ttdU.length > 4 && ttdU[0] === 0xFF && ttdU[1] === 0xD8 ? jpeg(ttdU) : null; } catch (e) { kz2 = null; } }
     if (kz2 && kz2.w > 0 && kz2.h > 0) { var sk = Math.min((C.F - 6) / kz2.w, 52 / kz2.h), iw = kz2.w * sk, ih = kz2.h * sk; isi.push('q ' + f(iw) + ' 0 0 ' + f(ih) + ' ' + f(X((C.F - iw) / 2)) + ' ' + f(Y(331)) + ' cm /Im1 Do Q'); } else kz2 = null;
-    if (!kz2 && D.ttdLampiran) tx(C.A, 306, '(TTD pada lampiran)', { c: C.F, sz: 7 });
+    var lpU = null, kz3 = null; if (D.lampiran && !kz2) { try { lpU = b64ke(String(D.lampiran).replace(/^data:[^,]*,/, '')); kz3 = lpU.length > 4 && lpU[0] === 0xFF && lpU[1] === 0xD8 ? jpeg(lpU) : null; } catch (e) { kz3 = null; } if (kz3 && !(kz3.w > 0 && kz3.h > 0)) kz3 = null; } /* perdin-ttd-pdf-22des */
+    if (!kz2 && D.ttdLampiran) tx(C.A, 306, kz3 ? '(TTD pada lampiran, hal. 2)' : '(TTD pada lampiran)', { c: C.F, sz: 7, fit: C.F - 4 });
     function kotak(x1, y1, x2, y2) { gr(x1, y1, x2, y1, 0.9); gr(x2, y1, x2, y2, 0.9); gr(x2, y2, x1, y2, 0.9); gr(x1, y2, x1, y1, 0.9); }
     var vk = function (t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] + ' WIB' : ''; };
+    if (kz2 && D.susulWaktu) tx(C.A, 276, 'TTD App ' + vk(D.susulWaktu), { c: C.F, sz: 6, fit: C.F - 2 }); /* perdin-ttd-pdf-22des: jujur, TTD menyusul sesudah verifikasi */
     if (D.verif && !D.belum) {
       kotak(C.J + 6, 274, C.P - 6, 329);
       tx(C.J, 285, 'DIVERIFIKASI', { c: C.P, b: true, sz: 9 });
@@ -84,7 +87,18 @@
     var nI1 = kz2 ? tb(gabung([latin('<< /Type /XObject /Subtype /Image /Width ' + kz2.w + ' /Height ' + kz2.h + ' /ColorSpace /' + (kz2.k === 1 ? 'DeviceGray' : 'DeviceRGB') + ' /BitsPerComponent 8 /Filter /DCTDecode /Length ' + ttdU.length + ' >>\nstream\n'), ttdU, latin('\nendstream')])) : 0; /* perdin-ttd-app-17des */
     var s = latin(isi.join('\n')), nS = tb(gabung([latin('<< /Length ' + s.length + ' >>\nstream\n'), s, latin('\nendstream')]));
     var nPg = tb(latin('<< /Type /Page /Parent ' + nP + ' 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Contents ' + nS + ' 0 R /Resources << /Font << /F1 ' + nF1 + ' 0 R /F2 ' + nF2 + ' 0 R >>' + (nI || nI1 ? ' /XObject << ' + (nI ? '/Im0 ' + nI + ' 0 R ' : '') + (nI1 ? '/Im1 ' + nI1 + ' 0 R ' : '') + '>>' : '') + ' >> >>'));
-    obj[nK - 1] = latin('<< /Type /Catalog /Pages ' + nP + ' 0 R >>'); obj[nP - 1] = latin('<< /Type /Pages /Kids [' + nPg + ' 0 R] /Count 1 >>');
+    /* perdin-ttd-pdf-22des: halaman 2 = lampiran TTD apa adanya (tidak dipotong) */
+    var kids = nPg + ' 0 R', nHal = 1;
+    if (kz3) {
+      var nI2 = tb(gabung([latin('<< /Type /XObject /Subtype /Image /Width ' + kz3.w + ' /Height ' + kz3.h + ' /ColorSpace /' + (kz3.k === 1 ? 'DeviceGray' : 'DeviceRGB') + ' /BitsPerComponent 8 /Filter /DCTDecode /Length ' + lpU.length + ' >>\nstream\n'), lpU, latin('\nendstream')]));
+      isi = []; var LW = W - OX * 2, LH = H - OY - 40 - 36, s3 = Math.min(LW / kz3.w, LH / kz3.h), lw = kz3.w * s3, lh = kz3.h * s3;
+      tx(0, 0, 'LAMPIRAN TANDA TANGAN PEMOHON', { b: true, sz: 11 }); tx(LW, 0, 'No. ' + (D.id || ''), { r: true, sz: 7.5 });
+      tx(0, 14, bersih(D.nama) + (D.lampiranDiunggah ? ' - diunggah di App WHL ' + vk(D.lampiranDiunggah) : ''), { sz: 8 }); gr(0, 22, LW, 22, 0.9);
+      isi.push('q ' + f(lw) + ' 0 0 ' + f(lh) + ' ' + f(OX + (LW - lw) / 2) + ' ' + f(Y(36 + lh)) + ' cm /Im2 Do Q');
+      var s2 = latin(isi.join('\n')), nS2 = tb(gabung([latin('<< /Length ' + s2.length + ' >>\nstream\n'), s2, latin('\nendstream')]));
+      kids += ' ' + tb(latin('<< /Type /Page /Parent ' + nP + ' 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Contents ' + nS2 + ' 0 R /Resources << /Font << /F1 ' + nF1 + ' 0 R /F2 ' + nF2 + ' 0 R >> /XObject << /Im2 ' + nI2 + ' 0 R >> >> >>')) + ' 0 R'; nHal = 2;
+    }
+    obj[nK - 1] = latin('<< /Type /Catalog /Pages ' + nP + ' 0 R >>'); obj[nP - 1] = latin('<< /Type /Pages /Kids [' + kids + '] /Count ' + nHal + ' >>');
     var nInfo = tb(latin('<< /Title (' + esc('Formulir Perjalanan Dinas ' + (D.id || '')) + ') /Producer (App WHL) >>'));
     var parts = [latin('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')], pos = parts[0].length, xr = [];
     obj.forEach(function (b, i) { xr.push(pos); var a = latin((i + 1) + ' 0 obj\n'), z = latin('\nendobj\n'); parts.push(a, b, z); pos += a.length + b.length + z.length; });
