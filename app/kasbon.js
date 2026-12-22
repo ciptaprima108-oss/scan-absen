@@ -113,7 +113,8 @@
   }
   /** server sudah memakai alur baru (pimpinan dulu -> admin transfer + bukti)? dikenali dari field adaBukti di daftar; belum terbaca = anggap baru */
   var ALUR_BARU = true;
-  function cekAlur(L) { if (L && L.length) ALUR_BARU = L.some(function (x) { return x && x.adaBukti !== undefined; }); }
+  var PIMP_SIAP = false; /* acc-dari-beranda-22des */
+  function cekAlur(L) { PIMP_SIAP = true; if (L && L.length) ALUR_BARU = L.some(function (x) { return x && x.adaBukti !== undefined; }); }
   function bukaTautan(u) {
     if (!/^https:\/\//.test(String(u || ''))) return;
     if (CTX && CTX.bukaWeb) { CTX.bukaWeb(u); return; }
@@ -436,7 +437,7 @@
     memutus = id; gambarAcc();
     API.Pusat.kasbonPutus(sesi(), id, keputusan, alasan || '').then(function (h) {
       memutus = '';
-      if (h && h.ok) { tolakId = ''; tolakAlasan = ''; R.bunyi && R.bunyi('sukses'); R.getar && R.getar('sukses'); roti(keputusan === 'ACC' ? (h.status === 'MENUNGGU ADMIN' ? 'Di-ACC. Menunggu transfer admin.' : 'Disetujui. Mulai dipotong dari gaji.') : 'Ajuan ditolak.'); OPSI_T = 0; daftar('acc'); return; }
+      if (h && h.ok) { PIMP = PIMP.filter(function (z) { return z.id !== id; }); /* acc-dari-beranda-22des */ tolakId = ''; tolakAlasan = ''; R.bunyi && R.bunyi('sukses'); R.getar && R.getar('sukses'); roti(keputusan === 'ACC' ? (h.status === 'MENUNGGU ADMIN' ? 'Di-ACC. Menunggu transfer admin.' : 'Disetujui. Mulai dipotong dari gaji.') : 'Ajuan ditolak.'); OPSI_T = 0; daftar('acc'); return; }
       R.bunyi && R.bunyi('gagal'); roti((h && h.pesan) || 'Keputusan belum tersimpan.'); gambarAcc();
     }, function (e) { memutus = ''; R.bunyi && R.bunyi('gagal'); roti('Belum terkirim: ' + ((e && e.message) || 'cek sinyal') + ' Coba lagi.'); gambarAcc(); });
   }
@@ -732,8 +733,9 @@
   }
   /** untuk tombol Back HP (MainActivity -> WHL_KEMBALI menekan .ksnKp .kb lapis paling atas) */
   function kembali() { if (window.WHL_PEMILIH && window.WHL_PEMILIH.tutup()) return true; if (tutupBatal()) return true; if (ttdEl) { tutupTtd(); return true; } if (!lapisEl) return false; if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); daftar('daftar'); } else tutup(); return true; }
-  function lupakan() { BUKA_R = {}; HITUNG = false; OPSI = null; OPSI_T = 0; LIST = null; PIMP = []; BOLEHACC = false; F = null; if (lapisEl) tutup(); }
+  function lupakan() { BUKA_R = {}; HITUNG = false; OPSI = null; OPSI_T = 0; LIST = null; PIMP = []; PIMP_SIAP = false; BOLEHACC = false; F = null; if (lapisEl) tutup(); }
   window.WHL_KASBON = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, kirimAntrean: kirimAntrean, kembali: kembali, lupakan: lupakan, pramuat: pramuat, /* percepat-app-16nov A5 */
+    jumlahAcc: function () { return PIMP_SIAP ? PIMP.length : null; }, /* acc-dari-beranda-22des */
     batalModal: batalModal, bisaBatal: bisaBatal, tutupBatal: tutupBatal,
     _uji: { rencana: rencana, isi: function () { return F; }, setDriver: setDriver } };
 })();

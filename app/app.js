@@ -1292,6 +1292,7 @@
     API.Pusat.panggil('pusatHariIniPengawas', [SESI.tokenPusat], 20000).then(function (h) {
       HI_JALAN = false;
       if (h && h.login === false) return;
+      if (h && h.nungguAcc && ACC_BARU && Date.now() - ACC_BARU.t < HI_MS && JSON.stringify(h.nungguAcc) === ACC_BARU.lama) h.nungguAcc = JSON.parse(ACC_BARU.baru); /* acc-dari-beranda-22des */
       if (h && h.ok !== false) HI = { d: h, t: Date.now() }; else if (!HI) HI = { d: null, t: Date.now() };
       if (SESI && tab === 'beranda') gambar();
     }, function () { HI_JALAN = false; if (!HI) HI = { d: null, t: Date.now() }; else HI.t = Date.now(); });
@@ -1301,16 +1302,42 @@
     var U = d.unit, P = d.p2h, A = d.nungguAcc, G = d.tiketGantung, tg = G ? Number(G.angka) : null;
     if (!U && !P && !A && !G) return [];
     return [{ l: 'Unit jalan', v: U ? U.jalan : null, dari: U ? U.total : null, w: 'biru' }, { l: 'P2H', v: P ? P.masuk : null, dari: P ? P.total : null, w: 'toska' },
-      { l: A && A.mode === 'saya' ? 'Ajuanku' : 'Nunggu ACC', v: A && A.ok !== false ? A.angka : null, w: 'kuning' }, { l: 'Tiket gantung', v: tg, w: tg > 0 ? 'merah' : '' }];
+      { l: A && A.mode === 'saya' ? 'Ajuanku' : 'Nunggu ACC', v: A && A.ok !== false ? A.angka : null, w: 'kuning', acc: !!tujuanAcc(A).length /* acc-dari-beranda-22des */ }, { l: 'Tiket gantung', v: tg, w: tg > 0 ? 'merah' : '' }];
+  }
+  /* acc-dari-beranda-22des (Reza: "Tulisannya nunggu bro tapi gada yang bisa di acc"): kotak Nunggu ACC / Ajuanku langsung membuka daftarnya */
+  function tujuanAcc(A) {
+    if (!A || A.ok === false || !(Number(A.angka) > 0)) return []; var saya = A.mode === 'saya', L = [], n = function (x) { return Number(x && x[saya ? 'saya' : 'perluAcc']) || 0; };
+    var kb = !!(window.WHL_KASBON && window.WHL_KASBON.boleh(SESI)); if (kb && n(A.kasbon)) L.push(['kasbon', 'Kasbon dan cicilan HP', n(A.kasbon)]);
+    if (n(A.izin) && ((window.WHL_IZIN && window.WHL_IZIN.aktif()) || /^https/.test(String(K.ABSEN || '')))) L.push(['izin', 'Izin dan cuti', n(A.izin)]);
+    if (!L.length && kb && !A.kasbon && !A.izin) L.push(['kasbon', 'Kasbon dan cicilan HP', Number(A.angka)]);
+    return L;
+  }
+  /* server menyimpan hitungan ini 5 menit: sesudah ACC / Tolak, angka Beranda ikut jumlah antrean yang baru dibaca layarnya */
+  var ACC_BARU = null, ACC_DARI = '';
+  function sesuaikanAcc(j) {
+    var A = HI && HI.d && HI.d.nungguAcc, IZ = window.WHL_IZIN && window.WHL_IZIN.ringkas(), n = j === 'kasbon' ? window.WHL_KASBON.jumlahAcc() : IZ && IZ.bolehAcc ? IZ.menungguAcc : null; if (!A || !A[j] || n == null || n === A[j].perluAcc) return;
+    var lama = ACC_BARU && Date.now() - ACC_BARU.t < HI_MS ? ACC_BARU.lama : JSON.stringify(A); A[j].perluAcc = n; A.angka = (Number(A.kasbon && A.kasbon.perluAcc) || 0) + (Number(A.izin && A.izin.perluAcc) || 0); ACC_BARU = { t: Date.now(), lama: lama, baru: JSON.stringify(A) };
+  }
+  function bukaTujuanAcc(j) {
+    var A = HI && HI.d && HI.d.nungguAcc, saya = !!A && A.mode === 'saya', c = j === 'izin' ? ctxIzin() : ctxNota(); ACC_DARI = saya ? '' : j; /* dihitung lagi saat Beranda digambar sesudah layarnya ditutup */
+    if (j === 'kasbon') window.WHL_KASBON.buka(c, saya ? 'daftar' : 'acc');
+    else if (window.WHL_IZIN && window.WHL_IZIN.aktif()) window.WHL_IZIN.buka(c, saya ? 'saya' : 'acc'); else bukaWeb(K.ABSEN + '?mode=izin');
+  }
+  function bukaNungguAcc() {
+    var A = HI && HI.d && HI.d.nungguAcc, L = tujuanAcc(A), saya = !!A && A.mode === 'saya'; if (!L.length) return; if (L.length === 1) { bukaTujuanAcc(L[0][0]); return; }
+    bukaLembar((W3 ? W3.puncak({ label: saya ? 'Ajuan saya' : 'Nunggu ACC', angkaHtml: String(A.angka), ketHtml: 'Pilih yang mau dibuka', gambar: 'lonceng' }) : '<h3>' + (saya ? 'Ajuan saya' : 'Nunggu ACC') + '</h3>')
+      + L.map(function (x) { return '<button type="button" class="app" data-nacc="' + x[0] + '"><span class="ik">' + window.WHL_ILUS(x[0] === 'izin' ? 'jadwal' : x[0]) + '</span><span class="tx"><b>' + x[1] + '</b><small>' + x[2] + (saya ? ' ajuan belum diputus' : ' menunggu keputusan') + '</small></span>' + IK('kanan', 'kmP') + '</button>'; }).join('')
+      + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
   }
   function kartuHariIni() {
     if (!SESI || SESI.user.peran === 'driver' || !API.Pusat.asli() || !API.Pusat.punya('pusatHariIniPengawas')) return '';
     if (!HI || Date.now() - HI.t > HI_MS) muatHariIni();
     var d = HI && HI.d; if (!d) return '';
+    if (ACC_DARI) { sesuaikanAcc(ACC_DARI); if (!document.querySelector('body > .lapis.tampil')) ACC_DARI = ''; } /* acc-dari-beranda-22des */
     var L = angkaHariIni(d); if (!L.length) return '';
     var ke = bolehUnit() ? ' data-ke="tab:unit"' : '';
     return '<div class="kartu hiKartu"' + ke + ' role="group" aria-label="Ringkasan hari ini"><div class="hiBar"><b>Hari ini</b><span>' + (d.dibangun ? 'update ' + esc(String(d.dibangun).replace(':', '.')) : 'hari tambang 06.00–06.00') + (ke ? ' ›' : '') + '</span></div>'
-      + '<div class="hiStrip" style="grid-template-columns:repeat(' + L.length + ',1fr)">' + L.map(function (a) { var n = a.v == null || a.v === '' ? NaN : Number(a.v), ada = isFinite(n); return '<div class="hs ' + esc(a.w) + '"><small>' + esc(a.l) + '</small><b>' + (ada ? esc(n.toLocaleString('id-ID')) : '–') + (ada && a.dari != null && a.dari !== '' ? '<em>/' + esc(a.dari) + '</em>' : '') + '</b></div>'; }).join('') + '</div></div>';
+      + '<div class="hiStrip" style="grid-template-columns:repeat(' + L.length + ',1fr)">' + L.map(function (a) { var n = a.v == null || a.v === '' ? NaN : Number(a.v), ada = isFinite(n); return (a.acc ? '<button type="button" data-nacc="buka" aria-label="' + esc(a.l) + ' ' + n + ', buka daftarnya" style="border:0;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer;outline:2px solid var(--tKuning);outline-offset:-2px"' : '<div') /* acc-dari-beranda-22des */ + ' class="hs ' + esc(a.w) + '"><small' + (a.acc ? ' style="white-space:normal;line-height:1.15"' : '') + '>' + esc(a.l) + '</small><b>' + (ada ? esc(n.toLocaleString('id-ID')) : '–') + (ada && a.dari != null && a.dari !== '' ? '<em>/' + esc(a.dari) + '</em>' : '') + (a.acc ? '<em> ›</em></b></button>' : '</b></div>'); }).join('') + '</div></div>';
   }
   function gambarBeranda() {
     var u = SESI.user, kartu = u.kartu || [], h = '';
@@ -1823,6 +1850,7 @@
     b = t.closest('[data-kt]'); if (b) { R.getar(); lembarTopik(b.getAttribute('data-kt')); return; }
     if (t.closest('#btnTema')) { var tb = document.documentElement.getAttribute('data-tema') === 'gelap' ? 'terang' : 'gelap'; if (SN) SN.aturMode(tb); pasangTema(tb); Simpan.taruh(KUNCI_TEMA, tb); gambar(); return; }
     if (t.closest('#btnSuara')) { R.aturSetel('suara', !R.setel.suara); pasangSuara(); if (R.setel.suara) R.bunyi('notifikasi'); if (tab === 'akun') gambar(); return; }
+    b = t.closest('[data-nacc]'); if (b) { var jA = b.getAttribute('data-nacc'); R.getar(); if (jA === 'buka') bukaNungguAcc(); else { tutupLembar(); bukaTujuanAcc(jA); } return; } /* acc-dari-beranda-22des */
     b = t.closest('[data-ke]'); if (b) { var ke = b.getAttribute('data-ke'); if (b.closest('#lembar') && ke !== 'lainnya') tutupLembar(); if (ke === 'drvProfil' || ke === 'drvDo' || ke === 'drvDok' || ke === 'drvP2h') { if (window.WHL_DRIVER) window.WHL_DRIVER.buka(ctxDriver(), ke === 'drvDo' ? 'do' : ke === 'drvDok' ? 'dok' : ke === 'drvP2h' ? 'p2h' : 'profil'); } else if (ke === 'nota') window.WHL_NOTA.buka(ctxNota()); else if (ke === 'ga') { if (window.WHL_GA) window.WHL_GA.buka(ctxNota()); } /* ceklis-ga-hardi-11des */ else if (ke === 'inv') { if (window.WHL_INV) window.WHL_INV.buka(ctxNota()); } /* inventaris-ke-app-11des */ else if (ke === 'laba') window.WHL_LABA.buka(ctxNota()); else if (ke === 'arusDana' && window.WHL_ARUSDANA) window.WHL_ARUSDANA.buka(ctxNota()); /* arus-dana-cps-21des */ else if (ke === 'katalog') window.WHL_KATALOG.buka(ctxNota()); /* katalog-unit-16nov */ else if (ke === 'karyawan') window.WHL_KARYAWAN.buka(ctxNota()); /* karyawan-baru-21nov */ else if (ke === 'kelolaUser') window.WHL_KU.buka(ctxDriver()); /* app-kelola-user-24nov */ else if (ke === 'database') window.WHL_PDB.buka(ctxDriver()); /* app-pusat-database-25nov */ else if (ke === 'posKontrol') window.WHL_PK.buka(ctxDriver(), { lb: b.getAttribute('data-pklb') || '' }); /* pk-4-jenis-petugas-26nov */ /* app-poskontrol-25nov */ else if (ke === 'p2hIsi') window.WHL_P2H.buka(ctxDriver()); /* app-p2h-harian-26nov */ else if (window.WHL_POIN && window.WHL_POIN.buka(ke, ctxDriver())) { /* app-tahap36 C: poin, poinKatalog, poinAcc, poinRekap, peringkat */ } else if (ke === 'gaji') window.WHL_GAJI.buka(ctxNota()); else if (ke === 'aturBeranda') bukaAturBeranda(); else if (ke === 'kasbon') window.WHL_KASBON.buka(ctxNota()); else if (ke === 'dokkas') window.WHL_DOKKAS.buka(ctxNota()); else if (ke === 'lainnya') lembarLainnya(); else if (ke === 'kelolaBanner') { window.WHL_BANNER.pasang(ctxBanner()); window.WHL_BANNER.kelola(); } else if (ke === 'proyeksi') { keTab('beranda'); setTimeout(function () { var pq = document.querySelector('.proy'); if (pq) pq.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); } else if (ke === 'lapor') lembarLapor(); else if (ke === 'forum') window.WHL_FORUM.buka(ctxForum()); else if (ke === 'ksn') window.WHL_KSN.buka(ctxKsn()); else if (ke === 'k3') window.WHL_KSN.bukaK3(ctxKsn()); else if (ke.indexOf('tab:') === 0) keTab(ke.slice(4)); else if (ke.indexOf('web:') === 0) bukaWeb(ke.slice(4)); return; }
     b = t.closest('[data-web]'); if (b) { var u = b.getAttribute('data-web'); if (u) bukaWeb(u); else roti('Link belum tersedia.'); return; }
     b = t.closest('[data-saring]'); if (b) { saringUnit = b.getAttribute('data-saring'); gambar(); return; }

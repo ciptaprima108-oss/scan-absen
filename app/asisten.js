@@ -27,6 +27,15 @@
   function punya() { try { return API.Pusat.asli() && API.Pusat.punya('pusatAsistenFanza'); } catch (e) { return false; } }
   function milik(S) { S = S || sesi(); var u = S && S.user; if (!u || u.peran === 'driver') return false; return [S.idProfil, S.idKetik, u.nrp, u.id].some(function (x) { return x && MILIK.indexOf(rapat(x)) >= 0; }); }
   function boleh(S) { return milik(S) && punya(); }
+  /* acc-dari-beranda-22des: server bilang {mati:true} = tidak dipakai di site ini -> kartu hilang, tanpa teks server, tidak ditanya lagi sampai app dibuka ulang */
+  var MATI = false;
+  function siteLain() { try { return !!(window.WHL_SITE && window.WHL_SITE.lain && window.WHL_SITE.lain()); } catch (e) { return false; } }
+  function tandaiMati(h) {
+    if (!h || h.mati !== true) return false;
+    MATI = true; DATA = null; DATA_T = 0; GALAT = ''; try { localStorage.removeItem(KUNCI); } catch (e) { /* */ }
+    if (TERBUKA) { tutup(); roti('Asisten Saya belum dipakai di site ini.'); }
+    return true;
+  }
   function panggil(req, ms) { var S = sesi(); return API.Pusat.panggil('pusatAsistenFanza', [S && S.tokenPusat, req], ms || 60000); }
   function angka(n) { return n == null || n === '' || !isFinite(Number(n)) ? '–' : Number(n).toLocaleString('id-ID'); }
 
@@ -41,6 +50,7 @@
     MUAT = panggil({ aksi: 'data' }, 150000).then(function (h) { /* asisten-acc-langsung-20nov: hitung penuh server bisa 60-90 dtk -> jangan putus di 60 dtk */
       MUAT = null;
       if (h && h.login === false) { if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return null; }
+      if (tandaiMati(h)) return null; /* acc-dari-beranda-22des */
       if (!h || h.ok === false) { GALAT = (h && h.pesan) || 'Asisten belum bisa dimuat.'; return DATA; }
       var accBaru = DATA && ACC_T > mulai ? { acc: DATA.acc, accGagal: DATA.accGagal, accJam: DATA.accJam } : null; /* antrean dari aksi 'acc' lebih baru */
       DATA = h; DATA_T = Date.now(); GALAT = ''; if (accBaru) { DATA.acc = accBaru.acc; DATA.accGagal = accBaru.accGagal; DATA.accJam = accBaru.accJam; } saringHilang(); simpanLokal(); return DATA;
@@ -54,6 +64,7 @@
     MUAT_ACC = panggil({ aksi: 'acc', paksa: !!paksa }, 60000).then(function (h) {
       MUAT_ACC = null;
       if (h && h.login === false) { if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return; }
+      if (tandaiMati(h)) { if (CTX && CTX.perbarui) CTX.perbarui(); return; } /* acc-dari-beranda-22des */
       if (!h || h.ok === false || !Array.isArray(h.acc)) return;
       if (!DATA) DATA = { ok: true, sebagian: true, label: '', acc: [] };
       DATA.acc = h.acc; DATA.accGagal = h.accGagal || {}; DATA.accJam = h.accJam || ''; ACC_T = Date.now(); saringHilang(); if (!DATA.sebagian) simpanLokal();
@@ -104,10 +115,11 @@
 
   /* ---------- kartu Beranda (paling atas untuk Fanza) ---------- */
   function kartuHtml(ctx) {
-    CTX = ctx || CTX; if (!boleh()) return ''; gaya(); pasangKlikGlobal();
+    CTX = ctx || CTX; if (MATI || !boleh()) return ''; gaya(); pasangKlikGlobal(); /* acc-dari-beranda-22des */
     if (!DATA) ambilLokal();
     if (!DATA || Date.now() - DATA_T > SEGAR_MS) muat();
     var d = DATA;
+    if (!d && siteLain()) return ''; /* acc-dari-beranda-22des */
     if (!d) return '<div class="kartu afKartu" data-af-buka="acc">' + W.gambar('lonceng', '') + '<div class="afAtas"><div class="afJd"><b>Asisten Saya</b><small>' + (GALAT ? esc(GALAT) : 'Memuat antrean ACC dan briefing…') + '</small></div></div></div>';
     var acc = d.acc || [], lama = acc.filter(function (a) { return (a.menitTunggu || 0) >= 120; }).length, U = d.unit || {}, J = d.jadwal || {};
     var sub = acc.length ? acc.length + ' ACC menunggu, paling lama ' + esc(acc[0].lama || '') : 'Tidak ada ACC yang menunggu';
@@ -122,7 +134,7 @@
 
   /* ---------- lapis ---------- */
   function buka(ctx, tab) {
-    CTX = ctx || CTX; if (!boleh()) { roti('Asisten Saya khusus Pak Fanza.'); return; } gaya(); pasangKlikGlobal();
+    CTX = ctx || CTX; if (!boleh()) { roti('Asisten Saya khusus Pak Fanza.'); return; } if (MATI) { roti('Asisten Saya belum dipakai di site ini.'); return; } /* acc-dari-beranda-22des */ gaya(); pasangKlikGlobal();
     if (tab) TAB = tab; TERBUKA = true; if (!DATA) ambilLokal(); saringHilang(); gambarUlang(); muat(!DATA || Date.now() - DATA_T > 60000); if (Date.now() - ACC_T > 30000) muatAcc(false); /* asisten-acc-langsung-20nov */
   }
   function tutup() { TERBUKA = false; if (!lapisEl) return false; var d = lapisEl; lapisEl = null; VENDOR = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
@@ -528,7 +540,7 @@
   }
   function simpanTeks() { var ta = lapisEl && lapisEl.querySelector('#afVCat'); if (ta && VENDOR) VENDOR.catatan = ta.value; }
   function ganti(ev) { var t = ev.target; if (t.id === 'afVKam' || t.id === 'afVGal') { simpanTeks(); tambahFoto(t.files); t.value = ''; } }
-  function lupakan() { DATA = null; DATA_T = 0; GALAT = ''; VENDOR = null; SIBUK_ACC = {}; ACC_UI = {}; HILANG = {}; ACC_T = 0; tutup(); try { localStorage.removeItem(KUNCI); } catch (e) { /* */ } }
+  function lupakan() { MATI = false; DATA = null; DATA_T = 0; GALAT = ''; VENDOR = null; SIBUK_ACC = {}; ACC_UI = {}; HILANG = {}; ACC_T = 0; tutup(); try { localStorage.removeItem(KUNCI); } catch (e) { /* */ } }
 
   window.WHL_ASISTEN = { boleh: boleh, milik: milik, kartuHtml: kartuHtml, buka: buka, muat: muat, muatAcc: muatAcc, kembali: kembali, tutup: tutup, lupakan: lupakan,
     _uji: { data: function () { return DATA; }, atur: function (d) { DATA = d; DATA_T = Date.now(); gambarUlang(); }, tab: function (t) { TAB = t; gambarUlang(); }, sub: SUB } };

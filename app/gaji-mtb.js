@@ -45,6 +45,11 @@
   }
   /* gaji-psu-mtb-21des: dasar gaji = mulai sistem App + rekonsil PSU (server gjPsuRingkas_, layar unggah gaji-psu.js) */
   function psuDrv(o) { var P = H && H.psu && H.psu.dibawa; if (!P) return null; var k = norm(o.driver); for (var n in P) if (norm(n) === k) return P[n]; return null; }
+  /* gaji-mudah-mtb-22des: keadaan rekonsil dari server (sama dengan halaman Gaji Input DO) */
+  function gmHtml(Ps, nb, nm) {
+    var G = Ps.gm, n = G.n || {}, ada = Ps.file && Ps.file.length; if (Ps.nyala === false) return '<p class="gjmKet">Rekonsil PSU sedang dimatikan.</p>'; if (!ada) return '<p class="gjmKet">Belum ada file PSU bulan ini. Angka di layar ini masih sementara.</p>';
+    return '<p class="gjmKet"><b>' + (G.ditutup ? 'Bulan sudah ditutup' : G.klop ? 'Klop sampai tanggal ' + (+String(G.klop.sampai).slice(8, 10)) : 'Belum klop') + '</b> · file sampai tanggal ' + G.sampai + '</p><p class="gjmKet">Klop ' + num(n.K) + ' · Beda ' + num(n.B) + (n.S ? ' · Beda, dibiarkan ' + num(n.S) : '') + ' · Belum di rekap ' + num(n.N) + (n.D ? ' · DO belum balik ' + num(n.D) : '') + (nb ? ' · Terbawa ke bulan depan ' + num(nb) : '') + (nm ? ' · Masuk dari bulan lalu ' + num(nm) : '') + '</p>' + (!G.ditutup && (n.B || n.N) ? '<p class="gjmKet">Angka di layar ini masih sementara: DO yang belum ada di file PSU ikut dihitung sampai bulannya ditutup.</p>' : '');
+  }
   function psuHtml() {
     var Ps = H.psu, M = H.mulai, nb = 0, nm = 0, k; if (!Ps && !M) return '';
     if (Ps && Ps.dibawa) for (k in Ps.dibawa) nb += Ps.dibawa[k].n; if (Ps && Ps.masuk) for (k in Ps.masuk) nm += Ps.masuk[k].n;
@@ -52,8 +57,8 @@
     return '<div class="kartu"><span class="gjmSub" style="display:block;margin-top:0">Dasar gaji ' + esc(bulan(H.periode)) + '</span>'
       + (M && M.aktif ? '<p class="gjmKet">Hanya trip yang UJ-nya diambil lewat sistem App (antrean UJ Bayung, borongan 1.800.000) mulai ' + esc(tg ? +tg[2] + ' ' + NB[+tg[1] - 1] + ' ' + tg[0] : '') + '. Trip & kasbon di luar App tidak dihitung; trip yang DO-nya belum masuk menunggu.</p>' : '')
       + (Ps && Ps.berlaku === false ? '<p class="gjmKet">Rekonsil PSU berlaku mulai gaji ' + esc(bulan(Ps.mulai)) + ' (bulan ini tidak memakai PSU).</p>' : '')
-      + (Ps && !Ps.galat && Ps.berlaku !== false ? '<p class="gjmKet">Rekonsil PSU: ' + (Ps.file && Ps.file.length ? Ps.file.length + ' file' + (Ps.lengkap ? ' · LENGKAP' : ' · belum lengkap (trip belum dipindah)') : 'belum ada file bulan ini') + (nb ? ' · <b>' + num(nb) + ' trip belum rekonsil PSU dibawa ke bulan depan</b>' : '') + (nm ? ' · ' + num(nm) + ' trip masuk dari bulan lalu' : '') + (Ps.nyala === false ? ' · rekonsil DIMATIKAN' : '') + '</p>' : '')
-      + '<button type="button" class="tKecil" data-m="psu" style="width:100%;min-height:44px">Rekonsil PSU (unggah / lihat file)</button></div>';
+      + (Ps && Ps.gm ? gmHtml(Ps, nb, nm) : Ps && !Ps.galat && Ps.berlaku !== false ? '<p class="gjmKet">Rekonsil PSU: ' + (Ps.file && Ps.file.length ? Ps.file.length + ' file' + (Ps.lengkap ? ' · LENGKAP' : ' · belum lengkap (trip belum dipindah)') : 'belum ada file bulan ini') + (nb ? ' · <b>' + num(nb) + ' trip belum rekonsil PSU dibawa ke bulan depan</b>' : '') + (nm ? ' · ' + num(nm) + ' trip masuk dari bulan lalu' : '') + (Ps.nyala === false ? ' · rekonsil DIMATIKAN' : '') + '</p>' : '')
+      + '<button type="button" class="tKecil" data-m="psu" style="width:100%;min-height:44px">Rekonsil PSU</button></div>';
   }
   function mtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); }
   function sesi() { return J && J.sesi ? J.sesi() : null; }
