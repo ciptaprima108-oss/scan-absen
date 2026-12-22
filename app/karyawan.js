@@ -222,6 +222,7 @@
     if (!OPSI) muatOpsi();
     if (bolehDriver() && !DOPSI) muatDriverOpsi(); /* app-tambah-driver-29nov */
     if (awal === 'baru') setTimeout(bukaBaru, 50);
+    if (awal && awal.baru) setTimeout(function () { bukaBaru(awal.baru); }, 50); /* dokumen-ol-22des: dari Offering Letter yang diterima; hanya mengisi form, tidak menyimpan */
     if (awal === 'driver') setTimeout(function () { bukaDriver('baru'); }, 50);
     if (window.WHL_SIDIK) setTimeout(function () { window.WHL_SIDIK.otomatis(sesi(), roti); }, 1500); /* absen-foto-karyawan-baru-24nov */
   }
@@ -500,8 +501,9 @@
     if (o.darHp === undefined) return ''; var n = kdHp(o.darHp), e = String(o.email || '').trim();
     return kotak('hp', 'Email & kontak darurat', kdTaut('Email', e, /^[^\s@?&]+@[^\s@?&]+$/.test(e) ? 'mailto:' + e : '') + baris('Nama', o.darNama) + baris('Hubungan', o.darHub) + kdTaut('No kontak darurat', n, /^0\d{8,13}$/.test(n) ? 'tel:' + n : ''));
   }
-  function bukaBaru() {
+  function bukaBaru(dari) {
     FORM = { mode: 'baru', isi: { tglMasuk: (OPSI && OPSI.hariIni) || '', vendor: 'PT.WHL' }, ai: {}, foto: {}, prev: {}, proses: {}, st: {}, mini: '', orangBeda: false, kirim: false, galat: '' };
+    if (dari && dari.nama) ['nama', 'jabatan', 'lokasi', 'tglMasuk'].forEach(function (k) { if (dari[k]) FORM.isi[k] = dari[k]; FORM.dari = dari; }); /* dokumen-ol-22des */
     layar = 'form'; lapis(); if (!OPSI) muatOpsi().then(function () { if (FORM && !FORM.isi.tglMasuk && OPSI) FORM.isi.tglMasuk = OPSI.hariIni; if (lapisEl && layar === 'form') lapis(); });
   }
   function bukaLengkapi() {

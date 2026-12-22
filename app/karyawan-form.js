@@ -204,6 +204,7 @@
     if (U && U.foto) Object.keys(FOTO_K).forEach(function (j) { if (U.foto[FOTO_K[j]] === 'ada') K.foto[FOTO_K[j]] = true; });
     BPJS.forEach(function (k) { f.isi[k] = ''; });
     Object.keys(f.isi).forEach(function (k) { K.asal[k] = teks(f.isi[k]); K.lama[k] = U && U.o && U.o[k] !== undefined ? teks(U.o[k]) : K.asal[k]; }); /* asal = isi form waktu dibuka; lama = nilai di server waktu itu */
+    if (!f.id && f.dari && f.dari.lokasi) f.isi.lokasi = f.dari.lokasi; /* dokumen-ol-22des: penempatan dari Offering Letter, dihitung sebagai isian baru */
     if (!f.id && !driver(f)) K.buka = 'ktp';
     else { X.f = f; var b = SEKSI.filter(function (S) { return S[2].some(function (k) { return !BPJS.concat(['_ingat']).some(function (z) { return z === k; }) && perlu(f, k) && !terisi(f, k); }); })[0]; K.buka = b ? b[0] : 'ktp'; }
     kirim(f, { kfl: 'buka', orang: orang(f) }).then(function (h) {
@@ -249,7 +250,7 @@
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-kf]') : null; if (!b || !X || X.c.form() !== X.f) return; var a = b.getAttribute('data-kf').split(':'), f = X.f, K = f._kf;
     if (a[0] === 'sek') { if (K.buka === a[1] || b.classList.contains('kfKp') || K.buka) buka(a[1]); return; }
     if (a[0] === 'sama') { var e = X.el.querySelector('#kbF_alamatDom'); f.isi.alamatDom = f.isi.alamat || ''; if (e) e.value = f.isi.alamatDom; segar(); tunda(); return; }
-    if (a[0] === 'pakaiDraf') { var d = K.draf; K.draf = null; if (d.form && !f.id) K.kode = d.form; Object.keys(d.isi).forEach(function (k) { if (!sama(f.isi[k], K.asal[k])) return; f.isi[k] = d.isi[k]; K.lama[k] = d.kini[k] || ''; }); Object.keys(d.foto).forEach(function (k) { if (!f.foto[k]) f.foto[k] = d.foto[k]; }); K.nf = undefined; X.c.lapis(); return; }
+    if (a[0] === 'pakaiDraf') { var d = K.draf; K.draf = null; if (f.dari) { f.isi.lokasi = K.asal.lokasi; f.dari = null; } /* dokumen-ol-22des: draf orang lain tidak tercampur isian Offering Letter */ if (d.form && !f.id) K.kode = d.form; Object.keys(d.isi).forEach(function (k) { if (!sama(f.isi[k], K.asal[k])) return; f.isi[k] = d.isi[k]; K.lama[k] = d.kini[k] || ''; }); Object.keys(d.foto).forEach(function (k) { if (!f.foto[k]) f.foto[k] = d.foto[k]; }); K.nf = undefined; X.c.lapis(); return; }
     if (a[0] === 'pakaiBaru' || a[0] === 'pakaiSaya') { var B = K.bentrok; if (!B) return; K.bentrok = null; f.galat = ''; B.bentrok.forEach(function (x) {
       if (x.k.indexOf('foto:') === 0) { var j = x.k.slice(5); if (K.tanda) K.tanda[j] = x.tanda || ''; if (a[0] === 'pakaiBaru') { delete f.foto[j]; buangPratinjau(f, j); } return; }
       K.lama[x.k] = x.kini || ''; K.asal[x.k] = teks(x.kini); if (a[0] === 'pakaiBaru') f.isi[x.k] = x.kini || ''; });
