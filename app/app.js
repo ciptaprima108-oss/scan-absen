@@ -1047,7 +1047,7 @@
     if (KSN && (KSN.ada || KSN.perluPin) && SESI.user.peran !== 'driver') tambah(['kuesioner', 'Kuesioner', 'ksn', KSN.ada && KSN.buka ? KSN.sisa : 0, 'ksn']);
     tambah(['profil', 'Nilai saya', 'tab:akun', 0, 'profil']);
     if (window.WHL_KASBON && window.WHL_KASBON.boleh(SESI)) tambah(['kasbon', 'Ajuan kasbon', 'kasbon', 0, 'kasbon']); /* gaji-driver-app-15nov: semua staf (cicilan HP diri sendiri) */
-    if (window.WHL_DOKKAS && window.WHL_DOKKAS.boleh(SESI)) tambah(['dokKasbon', 'Dokumen kasbon', 'dokkas', 0, 'dokkas']); /* v3.15: arsip ajuan + rekap potongan (admin/pimpinan/Fanza/Reza) */
+    if (window.WHL_DOKKAS && window.WHL_DOKKAS.boleh(SESI)) tambah(['dokKasbon', (window.WHL_DOKKAS.nama ? window.WHL_DOKKAS.nama() : 'Dokumen kasbon'), 'dokkas', 0, 'dokkas']); /* dokumen-semua-mtb-22des */ /* v3.15: arsip ajuan + rekap potongan (admin/pimpinan/Fanza/Reza) */
     if (window.WHL_POIN) window.WHL_POIN.menu(SESI).forEach(function (x) { tambah(x); }); /* app-tahap36 C: Poin WHL, Peringkat, ACC & Rekap tukar poin */
     appsSaya().forEach(function (a) { if (a.ke === 'posKontrol' && window.WHL_PK && window.WHL_PK.boleh(SESI)) return; /* pk-4-jenis-petugas-26nov */ tambah([a.ik || IKON_DIV[a.d] || 'web', a.n.replace(/ WHL$/, '').replace(/^Live Monitor /, '').replace(/^Dashboard /, ''), 'web:' + alamat(a), 0, 'app:' + a.n]); });
     /* tambahan yang biasanya cuma di "Lainnya" (boleh dipasang di Beranda juga) */
@@ -1172,7 +1172,7 @@
     if (window.WHL_JALAN && window.WHL_JALAN.boleh(SESI)) { window.WHL_JALAN.pasang(ctxDriver()); A.push(['jalan', 'Kondisi jalan', 'jalan', 0, 'jalan']); } if (window.WHL_HAZARD && window.WHL_HAZARD.boleh(SESI)) { window.WHL_HAZARD.pasang(ctxDriver()); A.push(['hazard', 'Lapor hazard', 'hazard', 0, 'hazard']); if (window.WHL_HAZARD.bolehValidasi(SESI)) A.push(['hazardCek', 'Validasi hazard', 'hazardCek', window.WHL_HAZARD.jumlahTunggu(), 'hazardCek']); } /* tahap36-17nov B */
     if (window.WHL_GAJI && window.WHL_GAJI.boleh(SESI)) A.push(['gaji', window.WHL_GAJI.judul(SESI), 'gaji', 0, 'gaji']); /* gaji-driver-app-15nov */
     if (window.WHL_KASBON && window.WHL_KASBON.boleh(SESI)) A.push(['kasbon', 'Ajuan kasbon', 'kasbon', 0, 'kasbon']); /* gaji-driver-app-15nov */
-    if (window.WHL_DOKKAS && window.WHL_DOKKAS.boleh(SESI)) A.push(['dokKasbon', 'Dokumen kasbon', 'dokkas', 0, 'dokkas']); /* v3.15 */
+    if (window.WHL_DOKKAS && window.WHL_DOKKAS.boleh(SESI)) A.push(['dokKasbon', (window.WHL_DOKKAS.nama ? window.WHL_DOKKAS.nama() : 'Dokumen kasbon'), 'dokkas', 0, 'dokkas']); /* v3.15 */ /* dokumen-semua-mtb-22des */
     if (window.WHL_POIN) window.WHL_POIN.menu(SESI).forEach(function (x) { A.push(x); }); /* app-tahap36 C */
     A.push(['kotak', 'Kotak masuk', 'tab:kotak', kotakBelum(), 'kotak']);
     if (hitungProyeksi() && !adalahDriver()) A.push(['proyeksi', 'Proyeksi target', 'proyeksi', 0, 'proyeksi']);

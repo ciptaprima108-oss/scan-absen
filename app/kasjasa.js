@@ -72,8 +72,8 @@
   function kotak(h) { return '<div class="w3-kotak" data-w3u>' + h + '</div>'; }
   function uang(o) { var plus = o.masuk > 0; return '<span class="' + (plus ? 'kjaM' : 'kjaK') + '">' + (plus ? '+ ' : '- ') + rp(plus ? o.masuk : o.keluar) + '</span>'; }
   var NAMA_T = { DEPOSIT: 'Deposit masuk', KAS: 'Nota kas', KASBON: 'Kasbon', JASA: 'Nota jasa CPS', KASCPS: 'Kas CPS' };
-  function baris(o, id) {
-    var h = W.baris({ attr: 'data-k="rinci:' + id + '"', nama: o.ket || NAMA_T[o.t] || '-', ket: tgl(o.tgl) + ' · ' + (o.t === 'KASCPS' ? 'Kas CPS' + (o.kode ? ' · ' + o.kode : '') : (o.kode || NAMA_T[o.t] || o.t)) + (o.lambung ? ' · ' + o.lambung : '') + ((o.foto || []).length + (o.tf || []).length ? ' · ada bukti' : '') + (o.batal ? ' · BATAL' : ''), ikon: o.t === 'DEPOSIT' ? 'centang' : o.t === 'JASA' ? 'truk' : o.t === 'KASBON' || o.t === 'KASCPS' ? 'dompet' : 'kotak', kananHtml: uang(o) });
+  function baris(o, id, pfx) {
+    var h = W.baris({ attr: (pfx || 'data-k') + '="rinci:' + id + '"', nama: o.ket || NAMA_T[o.t] || '-', ket: tgl(o.tgl) + ' · ' + (o.t === 'KASCPS' ? 'Kas CPS' + (o.kode ? ' · ' + o.kode : '') : (o.kode || NAMA_T[o.t] || o.t)) + (o.lambung ? ' · ' + o.lambung : '') + ((o.foto || []).length + (o.tf || []).length ? ' · ada bukti' : '') + (o.batal ? ' · BATAL' : ''), ikon: o.t === 'DEPOSIT' ? 'centang' : o.t === 'JASA' ? 'truk' : o.t === 'KASBON' || o.t === 'KASCPS' ? 'dompet' : 'kotak', kananHtml: uang(o) });
     return o.batal ? h.replace('class="w3-baris"', 'class="w3-baris kjaBt"') : h;
   }
   function cari(id) { var L = id.charAt(0) === 'C' ? D.cps : D.riwayat; return L ? L[+id.slice(1)] : null; }
@@ -99,18 +99,18 @@
     }
     return h + '</div></div>';
   }
-  function isiRinci(o) {
+  function isiRinci(o, pfx) {
     return '<div class="w3-kotak w3-nominal' + (o.batal ? ' kjaBt' : '') + '" data-w3u><small>' + (o.masuk > 0 ? 'Masuk' : 'Keluar') + ' · ' + esc(NAMA_T[o.t] || o.t) + '</small>' + uang(o) + '<p>' + esc(o.ket || '-') + '</p></div>'
       + (o.batal ? W.pesan('salah', 'Nota BATAL', 'Tidak dihitung.') : '')
       + kotak(W.struk([['Tanggal', tgl(o.tgl)], ['Tanggal nota', o.tglNota && o.tglNota !== o.tgl ? tgl(o.tglNota) : ''], ['Kode', o.kode], ['No. Lambung', o.lambung], ['Toko', o.toko], ['PJ', o.pj], ['Diminta oleh', o.minta], ['Oleh', o.oleh], ['Status', o.status]]
         .filter(function (x) { return x[1]; }).map(function (x) { return [x[0], esc(x[1])]; })).split('class="rinc"').join('class="rinc tetap"'))
-      + kotak(buktiHtml(o));
+      + kotak(buktiHtml(o, pfx));
   }
   /* ---------- bukti nota (lampiran-nota-mtb-21des) ---------- */
-  function buktiHtml(o) {
+  function buktiHtml(o, pfx) {
     var L = (o.foto || []).map(function (id, i, a) { return ['Bukti nota' + (a.length > 1 ? ' ' + (i + 1) : ''), id]; }).concat((o.tf || []).map(function (id, i, a) { return ['Bukti transfer' + (a.length > 1 ? ' ' + (i + 1) : ''), id]; }));
     if (!L.length) return '<b class="kjaJ2">Bukti nota</b><div class="kjaKet">' + (o.t === 'KAS' || o.t === 'JASA' || o.t === 'KASCPS' ? 'Belum ada bukti untuk nota ini.' : 'Catatan ini tidak punya bukti nota.') + '</div>';
-    return '<b class="kjaJ2">Bukti nota</b><div class="kjaBukti">' + L.map(function (x) { return '<button type="button" class="w3-kecilT" data-k="bukti:' + esc(x[1]) + '">Lihat ' + esc(x[0].toLowerCase()) + '</button>'; }).join('') + '</div>';
+    return '<b class="kjaJ2">Bukti nota</b><div class="kjaBukti">' + L.map(function (x) { return '<button type="button" class="w3-kecilT" ' + (pfx || 'data-k') + '="bukti:' + esc(x[1]) + '">Lihat ' + esc(x[0].toLowerCase()) + '</button>'; }).join('') + '</div>';
   }
   var FOTO = null;
   function tutupFoto() { if (!FOTO) return false; var f = FOTO; FOTO = null; f.remove(); return true; }
@@ -165,7 +165,12 @@
   function eksporExcel() {
     var g = GEN, j = eksporData(false); if (!j) return;
     j.then(function (h) {
-      if (g !== GEN) return; var t = function (s) { var a = String(s || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : s; }, lembar = [], nb = function (o) { var n = (o.foto || []).length + (o.tf || []).length; return n ? n + ' foto' : ''; };
+      if (g !== GEN) return; var E = window.WHL_EKSPOR, lembar = lembarNota(h); X.hasil = { nama: h.judul + '.xlsx', b64: E._xlsxB64(lembar), mime: E.MIME_X }; X.lanjut = 0; X.ketuk = false; sibuk = false; lapis(); bukaHasil();
+    }).catch(function (e) { selesaiX(g, e.message || 'Excel gagal dibuat.'); });
+  }
+  /** dokumen-semua-mtb-22des: lembar Excel Kas Jasa dari hasil kasJasaBayungEkspor (dipakai layar Kas Jasa dan Dokumen Semua) */
+  function lembarNota(h) {
+    { var t = function (s) { var a = String(s || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : s; }, lembar = [], nb = function (o) { var n = (o.foto || []).length + (o.tf || []).length; return n ? n + ' foto' : ''; };
       if (h.whl) {
         var R = h.whl.rekap, w = h.whl.baris.map(function (o, i) { return [i + 1, t(o.tgl), NAMA_T[o.t] || o.t, o.kode, o.lambung, o.ket, o.toko, o.pj, o.batal ? '' : o.masuk || '', o.batal ? '' : o.keluar || '', o.batal ? 'BATAL' : o.status, o.tglNota && o.tglNota !== o.tgl ? t(o.tglNota) : '', nb(o)]; });
         w.unshift(['NO', 'TANGGAL', 'JENIS', 'KODE', 'LAMBUNG', 'KETERANGAN', 'TOKO', 'PJ / OLEH', 'MASUK', 'KELUAR', 'STATUS', 'TGL NOTA', 'BUKTI']);
@@ -178,8 +183,7 @@
         lembar.push(['CPS', c]);
       }
       if (!lembar.length || (!(h.whl && h.whl.baris.length) && !(h.cps && h.cps.baris.length))) throw new Error('Tidak ada catatan di rentang ini.');
-      var E = window.WHL_EKSPOR; X.hasil = { nama: h.judul + '.xlsx', b64: E._xlsxB64(lembar), mime: E.MIME_X }; X.lanjut = 0; X.ketuk = false; sibuk = false; lapis(); bukaHasil();
-    }).catch(function (e) { selesaiX(g, e.message || 'Excel gagal dibuat.'); });
+      return lembar; }
   }
   /** gambar ulang layar. nama sama = tempat gulir tetap; tingkat naik = gerak maju, turun = mundur; arahTab +1/-1 = putar isi tab */
   function pasang(d, nama, tingkat, h, dari, arahTab) {
@@ -236,5 +240,14 @@
     }
     if (sibuk) lapis(); else muat(false);
   }
-  window.WHL_KASJASA = { buka: buka, tutup: tutup, lupakan: function () { tutup(); bersih(); try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KC) === 0) localStorage.removeItem(k); }); } catch (e) { /* */ } } };
+  /* dokumen-semua-mtb-22des: mesin Kas Jasa untuk layar Dokumen Semua (Riwayat MURATARA tab Nota). Token, simpanan HP, server dan hitungan = layar Kas Jasa ini, tidak disalin. */
+  function siapkan(ctx) { if (ctx) CTX = ctx; var k = akun(sesi()); if (k !== SIAPA) { bersih(); SIAPA = k; TOKEN = tokenLama(); } gaya(); }
+  var MESIN = {
+    muat: function (ctx, segar) { siapkan(ctx); return muat(!!segar).then(function () { if (!D) throw new Error(galat || 'Kas Jasa belum bisa dibuka.'); return D; }); },
+    data: function () { return D; }, galat: function () { return galat; }, segarJalan: function () { return segarJalan; },
+    ekspor: function (ctx, o) { siapkan(ctx); return panggil('kasJasaBayungEkspor', { buku: o.buku, dari: o.dari, sampai: o.sampai, pdf: !!o.pdf, mulai: o.pdf ? o.mulai || 0 : 0 }, o.pdf ? 240000 : 60000); },
+    lembar: lembarNota, cari: function (id) { return D ? cari(id) : null; }, baris: function (o, id) { return baris(o, id, 'data-d').replace('data-d="rinci:', 'data-d="ntRinci:'); }, rinci: function (o) { return isiRinci(o, 'data-d'); },
+    bukti: function (id) { lihatBukti(id); }, tutupBukti: tutupFoto, nama: NAMA_T
+  };
+  window.WHL_KASJASA = { mesin: MESIN, buka: buka, tutup: tutup, lupakan: function () { tutup(); bersih(); try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KC) === 0) localStorage.removeItem(k); }); } catch (e) { /* */ } } };
 })();
