@@ -318,10 +318,11 @@
     panggil('daftar', null, 90000).then(function (h) {
       if (saya !== urut) return; memuat = false;
       if (!h || !h.ok) { galat = (h && h.pesan) || 'Daftar belum bisa dimuat.'; if (h && h.login === false && CTX && CTX.sesiHabis) CTX.sesiHabis(); }
-      else { D = h; var ada = {}; h.orang.forEach(function (o) { ada[o.id] = 1; }); Object.keys(PILIH).forEach(function (k) { if (!ada[k]) delete PILIH[k]; }); }
+      else { D = h; var ada = {}; h.orang.forEach(function (o) { ada[o.id] = 1; }); Object.keys(PILIH).forEach(function (k) { if (!ada[k]) { delete PILIH[k]; if (MINTA === k) roti('ID card driver ini belum ada di daftar cetak. Sementara simpan kartunya dari layar ID card.'); } }); MINTA = ''; } /* driver-baru-mtb-22des */
       if (el && langkah === 'pilih') gambar();
     }).catch(function (e) { if (saya !== urut) return; memuat = false; galat = (e && e.message) || 'Sinyal putus. Coba lagi.'; if (el) gambar(); });
   }
+  var MINTA = ''; /* driver-baru-mtb-22des: satu orang yang diminta dari layar ID card */
   function buangKartu(id) { var k = KARTU[id]; if (!k) return; try { URL.revokeObjectURL(k.urlD); URL.revokeObjectURL(k.urlB); } catch (e) { /* */ } delete KARTU[id]; }
   function majukan(teks, n, dari) { PROSES = { teks: teks, n: n, dari: dari }; if (el && langkah === 'cetak') gambar(); }
   /** Ambil foto yang belum ada (bertahap), lalu rakit kartu yang belum ada. */
@@ -423,7 +424,7 @@
     if (!adaPintu()) { roti('Cetak ID card belum dipasang di server.'); return; }
     if (!opsi.hrd && !boleh()) { roti('Cetak ID card khusus yang boleh membuka Data karyawan.'); return; }
     bacaOpsi(); langkah = 'pilih'; galat = ''; F.cari = ''; F.jenis = 'SEMUA'; F.tanpa = false; PILIH = {};
-    (opsi.ids || []).forEach(function (id) { PILIH[id] = 1; });
+    (opsi.ids || []).forEach(function (id) { PILIH[id] = 1; }); MINTA = (opsi.ids || []).length === 1 ? opsi.ids[0] : ''; /* driver-baru-mtb-22des */
     gambar(); muat();
   }
   /** Keluar / ganti akun: buang semua dari memori. */

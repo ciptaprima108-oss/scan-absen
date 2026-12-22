@@ -166,7 +166,7 @@
     }, function (e) { if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'izin') return; pesan = galatTeks(e) + ' Coba lagi.'; gambar(true); });
   }
   /** masuk form lagi: peta gantung disegarkan diam-diam (data bayOpsi lama tidak dipakai buta) */
-  function segarGantung() { J.panggil('bayOpsi', {}).then(function (h) { if (!h || !h.ok || !O) return; var lama = JSON.stringify(O.gantung || {}); O.gantung = h.gantung || {}; if (lama !== JSON.stringify(O.gantung) && J.hidup() && L === 'form' && !sibuk) gambar(); }, function () { /* diam */ }); }
+  function segarGantung() { J.panggil('bayOpsi', {}).then(function (h) { if (!h || !h.ok || !O) return; var sidikO = function () { return JSON.stringify([O.gantung || {}, O.driver, O.lambung, O.rute]); }, lama = sidikO(); O.gantung = h.gantung || {}; ['driver', 'lambung', 'rute'].forEach(function (k) { if (Array.isArray(h[k]) && h[k].length) O[k] = h[k]; }); /* driver-baru-mtb-22des: driver & unit baru ikut segar tiap form dibuka */ if (lama !== sidikO() && J.hidup() && L === 'form' && !sibuk) gambar(); }, function () { /* diam */ }); }
   function stdTombol() { var s = O.borongan || STD; return bor() !== s ? tb('bayStd', 'Pakai standar Rp ' + rp(s), 'tKecil', ' style="margin-top:8px;min-height:46px"') : '<p class="admUji" style="margin:8px 0 0">Standar Rp ' + rp(s) + ' per rit. Boleh diubah.</p>'; }
   function pesanKolom(k) { return { lambung: 'Pilih unitnya.', driver: 'Pilih driver dari daftar.', rute: 'Pilih rutenya.', rit: 'Rit 1 sampai ' + ritMaks() + '.', borongan: notaBor() || 'Cek nominalnya.', bank: 'Isi nama bank tujuan.', noRek: 'No. rekening hanya angka, 6 sampai 20 digit.', atasNama: 'Isi atas nama rekening.', alasanIzin: 'Tulis alasan minta izin, minimal 5 huruf (mis. DO sudah di driver, belum sempat diinput).' }[k] || ''; }
   /** ganti angka & tanda tanpa menggambar ulang (ketikan tidak hilang) */
@@ -327,6 +327,7 @@
     if (berubah() && Date.now() - buang > 4000) { buang = Date.now(); ARAH = ''; J.roti('Permintaan belum dikirim. Tekan Kembali sekali lagi untuk membuangnya.'); return true; }
     F = null; keluar(); return true;
   }
+  window.addEventListener('whl-driver-ubah', function () { if (!L) O = null; }); /* driver-baru-mtb-22des */
   function lupakan() { clearTimeout(putar); putar = null; DSt = 0; galatD = ''; memuatD = memuatO = false; O = DS = F = PL = BT = HS = BKL = IZL = IZ = null; IZB = false; IZT = 0; document.body.classList.remove('bayIzinTanya'); REK = {}; BK = {}; L = galat = muat = pesan = salah = ''; sibuk = false; LIHAT = 'saya'; urut++; }
   var api = { pasang: pasang, tab: tab, tabMuat: tabMuat, hal: hal, w3: w3, arah: arah, kunci: function () { return 'bay-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masuk: masuk, aktif: function () { return !!L; },
     _m: { isi: function () { return { L: L, O: O, F: F, DS: DS }; }, dataKirim: function () { return F ? dataKirim() : null; } } };

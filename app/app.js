@@ -412,7 +412,7 @@
     if (!SESI || !navigator.onLine || document.hidden || !API.Pusat.asli() || Date.now() - pramuatT < 10 * 60000) return;
     pramuatT = Date.now();
     var coba = function (M, jeda) { setTimeout(function () { try { if (SESI && M && M.pramuat && M.boleh(SESI)) M.pramuat(ctxNota()); } catch (e) { /* abaikan */ } }, jeda); };
-    coba(window.WHL_NOTA, 0); coba(window.WHL_KASBON, 1500); if (K.PRAMUAT_GAJI !== false) coba(window.WHL_GAJI, 3000);
+    coba(window.WHL_NOTA, 0); coba(window.WHL_KASBON, 1500); if (K.PRAMUAT_GAJI !== false) coba(window.WHL_GAJI, 3000); coba({ boleh: function (s) { var m = window.WHL_KARYAWAN; return !!(m && m.pramuat && m.boleh(s)); }, pramuat: function (c) { window.WHL_KARYAWAN.pramuat(c); } }, 9000); /* driver-baru-mtb-22des: Data karyawan (hanya MURATARA) */
   }
   var URUT = ['beranda', 'apps', 'unit', 'absen', 'kotak', 'akun'], AKT = 'unit', RIWAYAT = [], mundur = false, tekanKeluar = 0;
   var NAV_DARI = { beranda: 'beranda', apps: 'beranda', unit: 'aktivitas', absen: 'aktivitas', kotak: 'kotak', akun: 'akun' };

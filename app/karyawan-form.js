@@ -209,7 +209,7 @@
     kirim(f, { kfl: 'buka', orang: orang(f) }).then(function (h) {
       if (c.form() !== f || !h || !h.ok) return;
       if (!h.bpjsGalat) { BPJS.forEach(function (k) { K.asal[k] = K.lama[k] = f.isi[k] = h[k] || ''; }); K.siap = true; }
-      K.tanda = h.tanda || null; K.draf = h.draf ? saringDraf(f, h) : null; c.lapis();
+      K.tanda = h.tanda || null; K.draf = h.draf ? saringDraf(f, h) : null; if (K.draf || f.id || !driver(f)) c.lapis(); /* driver-baru-mtb-22des: driver baru tanpa draf = tidak ada yang berubah, jangan memutus ketikan */
     }, function () { /* BPJS tetap terkunci, sisanya bisa disimpan */ });
   }
   /* Isian draf yang datanya sudah berubah di server sesudah draf itu diketik TIDAK dipakai; yang sudah sama dibuang. */

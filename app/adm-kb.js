@@ -216,7 +216,10 @@
   /* ---------- form kasbon ---------- */
   function mulai(l, o) { F = Object.assign({ l: l, d: {}, buka: {}, foto: '', baca: false }, o); cid = kirimT = ''; sibuk = false; buang = 0; awal = JSON.stringify([F.d, F.foto]); }
   function berubah() { return !!F && JSON.stringify([F.d, F.foto]) !== awal; }
-  function formBaru() { mulai('fk', { d: { tgl: B.hariIni, driver: '', lambung: '', jumlah: 0, ket: '' } }); if (B.kasbon.some(function (k) { return k.jenis === 'KASBON' && k.driver; })) return buka('fk'); L = 'utama'; pilihDriver(true); } /* ada driver terakhir: lingkaran + Cari; belum ada: langsung daftar cari */
+  /* driver-baru-mtb-22des: MURATARA - daftar driver disegarkan di belakang tiap form kasbon baru dibuka */
+  window.addEventListener('whl-driver-ubah', function () { if (!L) B = null; });
+  function segarDriver() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); if (!s || s.kode !== 'MTB') return; J.panggil('kbBahan', { periode: PER }, 90000).then(function (h) { if (h && h.ok && B && B.periode === h.periode && Array.isArray(h.driver)) B.driver = h.driver; }, function () { /* daftar lama */ }); }
+  function formBaru() { segarDriver(); mulai('fk', { d: { tgl: B.hariIni, driver: '', lambung: '', jumlah: 0, ket: '' } }); if (B.kasbon.some(function (k) { return k.jenis === 'KASBON' && k.driver; })) return buka('fk'); L = 'utama'; pilihDriver(true); } /* ada driver terakhir: lingkaran + Cari; belum ada: langsung daftar cari */
   function formUbah(k, pulih) { mulai('fk', { id: k.id, sidik: k.sidik, pulih: pulih, ajuan: k.ajuan, lama: k, d: { tgl: k.tgl, driver: k.driver, lambung: k.lambung, jumlah: k.jumlah, ket: k.ket } }); buka('fk'); }
   function teksSimpan() { var d = F.d; return sibuk ? 'Menyimpan…' : F.pulih ? 'Pulihkan' : F.id ? 'Simpan perubahan' : 'Simpan kasbon' + (d.jumlah ? ' Rp ' + rp(d.jumlah) : ''); }
   function halFk() {

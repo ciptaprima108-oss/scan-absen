@@ -261,6 +261,13 @@
   function tutup() { if (!lapisEl) return; tutupTtd(); var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
   function memuatHtml(t) { return '<div class="kecil" style="text-align:center;padding:24px"><span class="putar"></span> ' + esc(t || 'Memuat...') + '</div>'; }
 
+  window.addEventListener('whl-driver-ubah', function () { OPSI_T = 0; }); /* driver-baru-mtb-22des: driver baru disimpan di HP ini -> daftar dimuat lagi */
+  function diMtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); }
+  /** form dibuka dengan daftar lama: segarkan di belakang (MURATARA), gambar ulang hanya kalau isi daftarnya berubah dan tidak sedang mengetik */
+  function segarOpsi() {
+    if (!diMtb() || !OPSI || Date.now() - OPSI_T < 45000) return; var sidik = function () { return ((OPSI && OPSI.drivers) || []).map(function (d) { return d.driver + '|' + d.lambung; }).join(); }, lama = sidik();
+    muatOpsi(true).then(function () { var a = document.activeElement; if (!lapisEl || tab !== 'baru' || !F || ttdEl || mengirim || lama === sidik() || (a && lapisEl.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; simpanIsian(); rapikan(); gambarForm(); }, function () { /* daftar lama tetap dipakai */ });
+  }
   function muatOpsi(paksa) {
     if (OPSI && !paksa && Date.now() - OPSI_T < 10 * 60000) return Promise.resolve(OPSI);
     return API.Pusat.kasbonOpsi(sesi()).then(function (o) {
@@ -441,7 +448,7 @@
     tab = 'baru'; pesanForm = '';
     lapis(memuatHtml('Memuat data driver...'));
     muatOpsi(false).then(function () {
-      if (tab !== 'baru' || !lapisEl) return;
+      if (tab !== 'baru' || !lapisEl) return; segarOpsi(); /* driver-baru-mtb-22des */
       if (isi) { F = Object.assign(formKosong(), isi); rapikan(); gambarForm(); return; }
       if (F) { rapikan(); gambarForm(); return; }
       Simpan.ambil(kunciDraf()).then(function (v) {

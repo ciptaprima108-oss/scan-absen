@@ -436,6 +436,7 @@
   }
   function lupakan() { DIAM = null; B = S = X = HS = AK = LB = GB = PL = null; L = galat = muat = pesan = ''; sibuk = false; urut++; }
   function terakhirL() { return mtb() && J.saringBaru ? J.saringBaru(B.terakhir) : B.terakhir; } /* mulai-baru-mtb-19des: MURATARA hanya trip antrean (BORONGAN BAY-), saklar MTB_MULAI_BARU di adm-app.js */
+  window.addEventListener('whl-driver-ubah', function () { if (!L) B = DIAM = null; }); /* driver-baru-mtb-22des */
   function masukTab(segar) { if (segar || !B || B.periode !== J.periode()) { B = null; muatBahan(segar); } if (mtb() && J.bayMuat) J.bayMuat(segar); /* antrean-bayung-19des */ }
   var api = { pasang: pasang, gaya: gaya, halTab: halTab, halTabA: halTabA, jumlahTab: function () { return B && B.periode === J.periode() ? terakhirL().length : null; }, hal: hal, w3: w3, arah: arah, kunci: function () { return 'uj-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masukTab: masukTab, basi: function () { B = DIAM = null; }, aktif: function () { return !!L; },
     _m: { baru: baru, bukaTrip: bukaTrip, ubah: ubah, setRit: setRit, vcrTambah: vcrTambah, vcrHapus: vcrHapus, vcrUbah: vcrUbah, tarikUj: tarikUj, kiriman: kiriman, isi: function () { return S; } } };
