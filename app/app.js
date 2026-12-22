@@ -52,13 +52,16 @@
     });
   }
   function keLogin(pesan) {
+    LOGIN_PESAN = pesan || ''; if (/^Sesi habis/.test(LOGIN_PESAN) && SESI && SESI.tokenPusat) TOKEN_TOLAK = SESI.tokenPusat; /* sesi-habis-jelas-23des */
     if (window.WHL_PANTAU) try { window.WHL_PANTAU.lupakan(); } catch (eP) { /* */ } /* peran-pantau-owner-28nov */
     bersihModul(); SESI = null; D = {}; ABSEN = null; KPI = null; PROFIL = null; KSN = null; if (window.WHL_KSN) window.WHL_KSN.lupa(); if (window.WHL_FORUM) window.WHL_FORUM.keluar(); FORUM = null; lepasPush(); simpanSesi();
     $('pesanLogin').textContent = pesan || ''; sibuk(false); layar('layarLogin'); gambarBioLogin(); gambarSiteLogin(); /* pilih-site-appwhl-10des */
   }
 
   /* ---------- v3.9 MASUK BIOMETRIK (Face ID / Touch ID / sidik jari HP) ---------- */
-  var BIO = null, bioGanti = false;
+  var BIO = null, bioGanti = false, LOGIN_PESAN = '', TOKEN_TOLAK = '';
+  /* sesi-habis-jelas-23des: masa berlaku tertulis di token (id|batas|versi); lewat = Face ID tidak memulihkan sesi mati, langsung minta PIN */
+  function tokenLewat(t) { try { var a = String(t || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/'); while (a.length % 4) a += '='; var n = Number(atob(a).split('|')[1]); return n > 0 && n < Date.now(); } catch (e) { return false; } }
   function bioLabel() { return BIO && BIO.label ? BIO.label : 'biometrik HP'; }
   function bioJudul() { return /Face ID/.test(bioLabel()) ? 'Face ID' : 'sidik jari / wajah'; }
   function gambarBioLogin() {
@@ -70,14 +73,16 @@
       el.innerHTML = '<div class="kartu bioKartu"><span class="bioAva">' + esc(inisial(x.nama)) + '</span><div class="kecil">Masuk sebagai</div><b class="bioNama">' + esc(x.nama) + '</b><div class="kecil">' + esc(x.id) + '</div>'
         + '<button type="button" class="tUtama bioTombol" data-bio="masuk">' + IK('absen') + ' Masuk dengan ' + esc(x.mode === 'android' ? 'sidik jari / wajah' : 'Face ID') + '</button>'
         + '<div class="bioBaris"><button type="button" class="tKecil" data-bio="pin">Pakai PIN</button><button type="button" class="tKecil" data-bio="ganti">Ganti akun</button></div>'
-        + '<div class="pesan" id="bioPesan"></div></div>';
+        + '<div class="pesan" id="bioPesan">' + esc(LOGIN_PESAN) + '</div></div>'; /* sesi-habis-jelas-23des: alasan keluar ikut tampil di kartu Face ID */
     });
   }
   function bioMasuk() {
     window.WHL_BIO.daftar().then(function (L) {
       var x = L[0]; if (!x) return; var ps = $('bioPesan'); if (ps) ps.textContent = '';
       window.WHL_BIO.buka(x.id).then(function (teks) {
-        var s = JSON.parse(teks); s.bio = true; SESI = s; simpanSesi(); R.bunyi('sukses'); R.getar('sukses'); mulaiApp();
+        var s = JSON.parse(teks);
+        if (s.tokenPusat && (s.tokenPusat === TOKEN_TOLAK || tokenLewat(s.tokenPusat))) { pesanKunci = 'Sesi masuk sudah habis, masukkan PIN sekali.'; $('inId').value = x.id; bioGanti = true; gambarBioLogin(); lanjut(); return; } /* sesi-habis-jelas-23des */
+        LOGIN_PESAN = ''; s.bio = true; SESI = s; simpanSesi(); R.bunyi('sukses'); R.getar('sukses'); mulaiApp();
       }, function (e) {
         var m = String(e && e.message || e);
         if (/dibatalkan/.test(m)) return;
