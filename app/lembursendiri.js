@@ -10,7 +10,8 @@
 (function () {
   'use strict';
   var API = window.WHL_API, FN = 'pusatLemburSendiri';
-  var O = null, CTX = null, ST = null, cekJalan = false, cekTerakhir = 0, gerbang = null, lapisEl = null, F = null, sibuk = false;
+  var O = null, CTX = null, ST = null, cekJalan = false, cekTerakhir = 0, gerbang = null, lapisEl = null, F = null, sibuk = false, GEN = 0; /* bersih-bug-23des: naik tiap lupakan() */
+  function layarLepas() { if (lapisEl && !document.body.contains(lapisEl)) lapisEl = null; if (infoEl && !document.body.contains(infoEl)) infoEl = null; } /* bersih-bug-23des: layar disapu dari luar -> tombol tidak mati */
   var NB = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sesi() { try { return (O && O.sesi && O.sesi()) || (CTX && CTX.sesi && CTX.sesi()) || null; } catch (e) { return null; } }
@@ -60,7 +61,7 @@
     if (!punya() || !token()) return false;
     var S = sesi(); if (!S || !S.user || S.user.peran === 'driver') return false;
     if (ST && !ST.nyala) return false;
-    gaya();
+    gaya(); layarLepas();
     if (ST && ST.sesi && ST.sesi.bolehAju) { buka(); cek(true); return true; }
     var iSus = ST && ST.susulan ? ST.susulan.map(function (s) { return !!s.boleh; }).indexOf(true) : -1; if (iSus >= 0 && !(ST.sesi && !ST.sesi.sudahSelesai)) { bukaSus(iSus); cek(true); return true; } /* lembur-susulan-6des */
     if (!infoEl) { infoEl = document.createElement('div'); infoEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(infoEl); requestAnimationFrame(function () { if (infoEl) infoEl.classList.add('tampil'); });
@@ -72,13 +73,13 @@
   function cek(segar) {
     if (cekJalan || !punya() || !token()) return;
     var S = sesi(); if (!S || !S.user || S.user.peran === 'driver' || (S.mode && S.mode !== 'asli')) { lepas(); return; }
-    cekJalan = true; cekTerakhir = Date.now();
+    cekJalan = true; cekTerakhir = Date.now(); var g = GEN; /* bersih-bug-23des */ layarLepas();
     panggil('status', segar ? { segar: true } : null, 30000).then(function (h) {
-      cekJalan = false; if (!h || !h.ok) return;
+      if (g !== GEN) return; cekJalan = false; if (!h || !h.ok) return;
       ST = h; if (h.nyala && h.blokir) kunci(h.blokir); else lepas();
       jadwalSelesai(h); if (infoEl) { if (!h.nyala) tutupInfo(); else if (h.sesi && h.sesi.bolehAju && !lapisEl) { tutupInfo(); buka(); } else gambarInfo(); } /* lembur-foto-ajukan-6des */
       perbarui(); if (lapisEl) gambarLapis();
-    }, function () { cekJalan = false; });
+    }, function () { if (g === GEN) cekJalan = false; });
   }
 
   /* ---------- gerbang ---------- */
@@ -117,11 +118,11 @@
       gerbang._jelas = { jp: jp, al: al };
       if (!/^\d{2}:\d{2}$/.test(jp)) { roti('Isi jam pulang sebenarnya.'); return; }
       if (al.length < ((ST && ST.ketMin) || 10)) { roti('Tulis alasan minimal ' + ((ST && ST.ketMin) || 10) + ' huruf.'); return; }
-      sibuk = true; gambarGerbang();
+      sibuk = true; gambarGerbang(); var g = GEN; /* bersih-bug-23des */
       panggil('jelaskan', { jamPulang: jp, alasan: al }, 45000).then(function (h) {
-        sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); lepas(); cek(true); return; }
+        if (g !== GEN) return telat('Penjelasan lupa absen', h); sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); lepas(); cek(true); return; }
         roti((h && h.pesan) || 'Belum terkirim.'); if (gerbang) gambarGerbang();
-      }, function (e) { sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); if (gerbang) gambarGerbang(); });
+      }, function (e) { if (g !== GEN) return telat('Penjelasan lupa absen', null, e); sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); if (gerbang) gambarGerbang(); });
     }
   }
 
@@ -167,7 +168,7 @@
       + '<div class="lsdKt lsdCek" style="margin-top:12px" id="lsdCekIsi">' + cekSusHtml() + '</div>'
       + '<button type="button" class="lsdTb u" data-l="kirim"' + (lengkap() && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim foto + data (±' + Math.max(1, Math.round(String(F.besar || '').length * 0.75 / 1024)) + ' KB)…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Batas lembur susulan shift ini: ' + esc(tglPendek(String(s.batas).slice(0, 10))) + ' jam ' + esc(jamT(String(s.batas).slice(11, 16))) + '. Tetap perlu ACC pimpinan.</div></div>';
   }
-  function bukaSus(i) {
+  function bukaSus(i) { layarLepas(); /* bersih-bug-23des */
     var s = ST && ST.susulan && ST.susulan[i]; if (!s || !s.boleh) return; gaya();
     F = { sus: i, tgl: s.tgl, masuk: s.masuk, jam: s.maksJam, ket: '', besar: '', kecil: '', cid: 'C' + Date.now() + Math.floor(Math.random() * 1000) }; /* fix-lembur-bugi-7des #17 */
     if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
@@ -199,7 +200,9 @@
       + '<div class="lsdKt lsdCek" style="margin-top:12px" id="lsdCekIsi">' + cekHtml() + '</div>'
       + '<button type="button" class="lsdTb u" data-l="kirim"' + (semua && !sibuk ? '' : ' disabled') + '>' + (sibuk ? 'Mengirim foto + data (±' + Math.max(1, Math.round(String((F && F.besar) || '').length * 0.75 / 1024)) + ' KB)…' : 'Kirim ke pimpinan') + '</button><div class="lsdCat">Selama menunggu ACC kamu tetap tercatat bertugas di Pos Kontrol (tidak terkunci).</div></div>';
   }
-  function buka() {
+  /** bersih-bug-23des: kiriman masih jalan waktu akun keluar -> hasilnya tetap diberitahukan, tapi tidak menyentuh layar akun berikut */
+  function telat(apa, h, e) { roti(h && h.ok ? apa + ' tadi sudah terkirim.' : apa + ' tadi BELUM pasti terkirim (' + ((h && h.pesan) || (e && e.message) || 'tanpa jawaban') + '). Masuk lagi lalu cek.'); }
+  function buka() { layarLepas(); /* bersih-bug-23des */
     gaya(); if (!ST || !ST.sesi || !ST.sesi.bolehAju) return;
     F = { jam: 2, ket: '', besar: '', kecil: '', cid: 'C' + Date.now() + Math.floor(Math.random() * 1000) }; /* fix-lembur-bugi-7des #17 */
     if (!lapisEl) { lapisEl = document.createElement('div'); lapisEl.className = 'lapis ksnLapis lsdLapis'; document.body.appendChild(lapisEl); requestAnimationFrame(function () { if (lapisEl) lapisEl.classList.add('tampil'); });
@@ -224,11 +227,11 @@
     if (a === 'tutup') { tutup(); return; }
     if (a === 'foto') { fotoLapis(); return; } /* lembur-aturan-12des */
     if (a === 'kirim' && F && !sibuk) {
-      sibuk = true; gambarLapis();
+      sibuk = true; gambarLapis(); var g = GEN; /* bersih-bug-23des */
       panggil(F.sus != null ? 'susulan' : 'ajukan', F.sus != null ? { kam: 1, jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()), tgl: F.tgl, masuk: F.masuk } : { kam: 1, jam: F.jam, alasan: F.ket, besar: F.besar, kecil: F.kecil, cid: F.cid || ('C' + Date.now()) }, 90000) /* fix-lembur-bugi-7des #17 */ /* lembur-susulan-6des */.then(function (h) {
-        sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); tutup(); cek(true); return; }
+        if (g !== GEN) return telat('Ajuan lembur', h); sibuk = false; if (h && h.ok) { roti(h.pesan || 'Terkirim.'); tutup(); cek(true); return; }
         roti((h && h.pesan) || 'Belum terkirim.'); gambarLapis();
-      }, function (e) { sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); gambarLapis(); });
+      }, function (e) { if (g !== GEN) return telat('Ajuan lembur', null, e); sibuk = false; roti((e && e.message) || 'Gagal. Cek internet.'); gambarLapis(); });
     }
   }
   var klikPasang = false;
@@ -241,6 +244,6 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - cekTerakhir > 3 * 60000) cek(false); });
       setInterval(function () { if (!document.hidden && Date.now() - cekTerakhir > 10 * 60000) cek(false); }, 60000); }
   }
-  function lupakan() { ST = null; F = null; if (window.WHL_LEMBURKAM) window.WHL_LEMBURKAM.tutup(); lepas(); tutup(); if (infoEl) tutupInfo(); if (jadwal) { clearTimeout(jadwal); jadwal = 0; } } /* lembur-foto-ajukan-6des */
+  function lupakan() { GEN++; cekJalan = sibuk = false; cekTerakhir = 0; /* bersih-bug-23des */ ST = null; F = null; if (window.WHL_LEMBURKAM) window.WHL_LEMBURKAM.tutup(); lepas(); tutup(); if (infoEl) tutupInfo(); if (jadwal) { clearTimeout(jadwal); jadwal = 0; } } /* lembur-foto-ajukan-6des */
   window.WHL_LSD = { mulai: mulai, cek: cek, tombol: tombol, buka: buka, lupakan: lupakan, utama: utama /* lembur-foto-ajukan-6des */, _st: function (s) { ST = s; }, _kunci: kunci };
 })();

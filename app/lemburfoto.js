@@ -12,7 +12,7 @@
   'use strict';
   var API = window.WHL_API, R = window.WHL_RASA || {};
   var FN_FOTO = 'pusatLemburFoto', FN_EKS = 'pusatLemburTimEkspor';
-  var CTX = null, lapisEl = null, SAYA = null, galat = '', sibuk = '', yakin = '', CEK = { token: '', jalan: false };
+  var CTX = null, lapisEl = null, SAYA = null, galat = '', sibuk = '', yakin = '', CEK = { token: '', jalan: false }, GEN = 0; /* bersih-bug-23des: GEN naik waktu keluar akun / terkunci */
   var NB = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -29,8 +29,8 @@
   /* ---------- tombol di kartu Lembur ---------- */
   function cekLatar() {
     var t = token(); if (!t || CEK.jalan || CEK.token === t) return;
-    CEK.jalan = true; CEK.token = t;
-    panggil(FN_FOTO, ['saya'], 30000).then(function (h) { CEK.jalan = false; if (h && h.ok) { SAYA = h; perbarui(); } }, function () { CEK.jalan = false; CEK.token = ''; });
+    var c = CEK; c.jalan = true; c.token = t; /* bersih-bug-23des */
+    panggil(FN_FOTO, ['saya'], 30000).then(function (h) { if (c !== CEK) return; CEK.jalan = false; if (h && h.ok) { SAYA = h; perbarui(); } }, function () { c.jalan = false; c.token = ''; });
   }
   function tombol(ctx) {
     CTX = ctx || CTX; pasangKlik();
@@ -66,12 +66,13 @@
   var pesanEks = '', gagalEks = false; /* fix-lembur-ekspor-17des */
   function pesanE(t, gagal) { pesanEks = t || ''; gagalEks = !!gagal; perbaruiLbt(); }
   function ekspor(jenis, bulan) {
-    if (sibuk) return;
+    if (sibuk) return; var gen = GEN; /* bersih-bug-23des */
     pesanEks = (jenis === 'pdf' ? 'Membuat PDF' : 'Membuat Excel') + '. Mengambil data' + (jenis === 'pdf' ? ' dan foto bukti' : '') + ' dari server, bisa sampai 1-2 menit. Layar ini jangan ditutup.'; gagalEks = false; /* fix-lembur-ekspor-17des */
-    if (!window.WHL_LEX && window.WHL_MUAT_NANTI) { sibuk = jenis; perbaruiLbt(); window.WHL_MUAT_NANTI.muat('WHL_LEX').then(function () { sibuk = ''; ekspor(jenis, bulan); }, function (e) { sibuk = ''; pesanE(((e && e.message) || 'Pustaka export gagal dimuat.') + ' Ketuk tombolnya lagi untuk mencoba ulang.', true); roti((e && e.message) || 'Pustaka export gagal dimuat. Cek internet lalu coba lagi.'); }); return; } /* app-lemot-2des */
+    if (!window.WHL_LEX && window.WHL_MUAT_NANTI) { sibuk = jenis; perbaruiLbt(); window.WHL_MUAT_NANTI.muat('WHL_LEX').then(function () { if (gen !== GEN) return; sibuk = ''; ekspor(jenis, bulan); }, function (e) { if (gen !== GEN) return; sibuk = ''; pesanE(((e && e.message) || 'Pustaka export gagal dimuat.') + ' Ketuk tombolnya lagi untuk mencoba ulang.', true); roti((e && e.message) || 'Pustaka export gagal dimuat. Cek internet lalu coba lagi.'); }); return; } /* app-lemot-2des */
     if (!window.WHL_LEX || !window.WHL_BERKAS) { pesanE('Pustaka export belum termuat. Tutup lalu buka lagi app.', true); roti('Pustaka export belum termuat. Tutup lalu buka lagi app.'); return; }
     sibuk = jenis; perbaruiLbt(); getar();
     panggil(FN_EKS, [bulan, jenis], 180000).then(function (D) { /* fix-lembur-ekspor-17des: + jenis (Excel tanpa gambar foto), batas 120 -> 180 dtk */
+      if (gen !== GEN) return; /* bersih-bug-23des: berkas akun lama tidak dibuka di akun berikut */
       if (!D || !D.ok) { sibuk = ''; pesanE(((D && D.pesan) || 'Data export belum bisa diambil.') + ' Ketuk tombolnya lagi untuk mencoba ulang.', true); roti((D && D.pesan) || 'Data export belum bisa diambil.'); return; }
       try {
         var kop = null /* lembur-export-tanpa-kop-1des: Reza minta kop dibuang */, u = jenis === 'pdf' ? window.WHL_LEX.pdf(D, kop) : window.WHL_LEX.xlsx(D, kop);
@@ -81,7 +82,7 @@
         Promise.resolve(window.WHL_BERKAS.buka(nama, window.WHL_LEX.keB64(u), mime)).catch(function (e2) { pesanE('Berkas sudah dibuat tapi tidak bisa dibuka: ' + ((e2 && e2.message) || e2) + '. Coba tombol lain (PDF/Excel) atau buka App di laptop.', true); });
         roti((D.orang && D.orang.length ? D.orang.length + ' orang, ' + String(D.totalJam).replace('.', ',') + ' jam' : 'Belum ada lembur terhitung') + (D.tanpaFoto ? ' · ' + D.tanpaFoto + ' ajuan ACC tanpa foto tidak dihitung' : ''));
       } catch (e) { sibuk = ''; pesanE('Gagal membuat berkas: ' + ((e && e.message) || e) + '. Ketuk tombolnya lagi untuk mencoba ulang.', true); roti('Gagal membuat berkas: ' + ((e && e.message) || e)); }
-    }, function (e) { sibuk = ''; pesanE(((e && e.message) || 'Gagal. Cek internet lalu coba lagi.') + ' Belum ada berkas yang dibuat. Ketuk tombolnya lagi untuk mencoba ulang; kalau tetap gagal, coba Excel dulu (lebih ringan).', true); roti((e && e.message) || 'Gagal. Cek internet lalu coba lagi.'); });
+    }, function (e) { if (gen !== GEN) return; sibuk = ''; pesanE(((e && e.message) || 'Gagal. Cek internet lalu coba lagi.') + ' Belum ada berkas yang dibuat. Ketuk tombolnya lagi untuk mencoba ulang; kalau tetap gagal, coba Excel dulu (lebih ringan).', true); roti((e && e.message) || 'Gagal. Cek internet lalu coba lagi.'); });
   }
   function perbaruiLbt() { /* gambar ulang layar riwayat lembur tim (tombol sibuk) */
     var b = document.querySelectorAll('[data-lfx]'); for (var i = 0; i < b.length; i++) { var j = b[i].getAttribute('data-lfx').split(':')[0]; b[i].disabled = !!sibuk; b[i].textContent = sibuk === j ? (j === 'pdf' ? 'Membuat PDF…' : 'Membuat Excel…') : (j === 'pdf' ? '📄 PDF' : '📊 Excel'); }
@@ -118,27 +119,30 @@
     }).join('') + '</div>';
   }
   function muat() {
-    galat = ''; if (lapisEl) lapis();
+    galat = ''; if (lapisEl) lapis(); var gen = GEN; /* bersih-bug-23des */
     panggil(FN_FOTO, ['saya'], 45000).then(function (h) {
+      if (gen !== GEN) return;
       if (h && h.login === false) galat = 'Sesi habis. Keluar lalu masuk lagi.';
       else if (!h || !h.ok) galat = (h && h.pesan) || 'Belum bisa dimuat.';
       else { SAYA = h; CEK.token = token(); }
       if (lapisEl) lapis(); perbarui();
-    }, function (e) { galat = (e && e.message) || 'Gagal memuat. Cek internet lalu coba lagi.'; if (lapisEl) lapis(); });
+    }, function (e) { if (gen !== GEN) return; galat = (e && e.message) || 'Gagal memuat. Cek internet lalu coba lagi.'; if (lapisEl) lapis(); });
   }
   function buka(ctx) { CTX = ctx || CTX; if (!punya(FN_FOTO)) { roti('Foto bukti lembur belum tersedia di server.'); return; } SAYA = SAYA || null; lapis(); muat(); }
 
   function ambilFoto(id, sl) { /* lembur-aturan-12des: kamera di dalam App, tanpa galeri */
     if (sibuk) return; if (!window.WHL_LEMBURKAM) { roti('Kamera belum termuat. Tutup App lalu buka lagi.'); return; }
+    var gen = GEN; /* bersih-bug-23des: hasil tetap dikabarkan, tapi layarnya tidak dibuka lagi di layar masuk / akun lain */
     window.WHL_LEMBURKAM.ambil({ maks: 1280, mutu: 0.72 }).then(function (b) {
-      if (!b || sibuk || !lapisEl) return null; sibuk = id; lapis();
+      if (!b || sibuk || !lapisEl || gen !== GEN) return null; sibuk = id; lapis();
       var oU = { kam: 1, id: id, besar: b.besar, kecil: b.kecil }; if (sl) oU.slot = sl; /* lembur-foto-wajib-4des */
       return panggil(FN_FOTO, ['unggah', oU], 90000).then(function (h) { return h || {}; });
     }).then(function (h) {
-      if (!h) return; sibuk = '';
+      if (!h) return; if (gen !== GEN) { roti(h.ok ? 'Foto bukti lembur tadi sudah tersimpan ✓' : 'Foto bukti lembur tadi BELUM tersimpan: ' + (h.pesan || 'server menolak.')); return; }
+      sibuk = '';
       if (h && h.ok) { roti('Foto bukti tersimpan ✓'); getar(); muat(); return; }
-      roti((h && h.pesan) || 'Foto belum tersimpan.'); lapis();
-    }, function (e) { sibuk = ''; roti((e && e.message) || 'Gagal mengunggah. Cek internet lalu coba lagi.'); lapis(); });
+      roti((h && h.pesan) || 'Foto belum tersimpan.'); if (lapisEl) lapis();
+    }, function (e) { if (gen !== GEN) { roti('Foto bukti lembur tadi belum pasti tersimpan: ' + ((e && e.message) || 'sinyal putus.') + ' Buka lagi dan cek.'); return; } sibuk = ''; roti((e && e.message) || 'Gagal mengunggah. Cek internet lalu coba lagi.'); if (lapisEl) lapis(); });
   }
   function lihat(id) {
     var box = lapisEl && lapisEl.querySelector('[data-foto="' + id + '"]'); if (!box) return;
@@ -166,7 +170,7 @@
       var bk = t.closest('[data-lfwbuka]'); if (bk) { bukaUrl(bk.getAttribute('data-lfwbuka')); }
     });
   }
-  function lupakan() { SAYA = null; galat = ''; sibuk = ''; CEK = { token: '', jalan: false }; tutup(); }
+  function lupakan() { GEN++; pesanEks = ''; gagalEks = false; /* bersih-bug-23des */ SAYA = null; galat = ''; sibuk = ''; CEK = { token: '', jalan: false }; tutup(); }
 
   /* ===== lembur-foto-wajib-4des (Hesti, 4 Des 2026; Reza "yaa buat pakee bukti fotonya bro") =====
    * Lembur STORING (dari tiket Pos Kontrol) wajib 1-3 foto perbaikan SEBELUM di-ACC. Mekanik: kartu di daftar "Foto bukti lembur" (Foto 1 sebelum, 2 sesudah, 3 bebas).

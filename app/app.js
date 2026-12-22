@@ -9,7 +9,7 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function angka(n) { return Number(n || 0).toLocaleString('id-ID'); }
-  function roti(t) { var r = $('roti'); r.textContent = t; r.classList.add('tampil'); clearTimeout(roti.t); roti.t = setTimeout(function () { r.classList.remove('tampil'); }, 2800); }
+  function roti(t) { var r = $('roti'); r.textContent = t; r.classList.add('tampil'); clearTimeout(roti.t); roti.t = setTimeout(function () { r.classList.remove('tampil'); }, String(t || '').length > 70 ? 7000 : 2800); /* bersih-bug-23des: kabar panjang sempat dibaca */ }
   function inisial(n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); }
   function contoh() { return API.Pusat.asli() ? '' : '<span class="chip contoh">contoh</span>'; }
   function layar(nama) { ['layarMuat', 'layarLogin', 'layarApp'].forEach(function (l) { $(l).classList.toggle('sembunyi', l !== nama); }); }
@@ -47,14 +47,14 @@
     HI = null; /* angka Hari ini */
     try { if (window.WHL_GENERATOR) window.WHL_GENERATOR.lupakan(); } catch (e) { /* */ } /* app-generator-12des */
     try { if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); } catch (e) { /* */ }
-    ['WHL_SOLAR' /* app-solar-12des */, 'WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_ABSENAPP' /* app-absensi-12des */, 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KOMAPP' /* app-commissioning-12des */, 'WHL_KATALOG', 'WHL_POIN', 'WHL_ADMAPP' /* app-administrasi-12des */, 'WHL_INSAPP' /* app-insiden-12des */, 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KASJASA' /* app-kasjasa-12des */, 'WHL_ARUSDANA' /* arus-dana-cps-21des */, 'WHL_OL' /* dokumen-ol-22des */, 'WHL_KARYAWAN', 'WHL_KU', 'WHL_DOSUBCON' /* app-dosubcon-12des */, 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_GPSAPP' /* app-gps-12des */, 'WHL_KS' /* kimper-sementara-app-1des */, 'WHL_KUOTA' /* app-kuota107-12des */, 'WHL_GA' /* ceklis-ga-hardi-11des */, 'WHL_INV' /* inventaris-ke-app-11des */].forEach(function (n) {
+    ['WHL_SOLAR' /* app-solar-12des */, 'WHL_HRD' /* app-peran-hrd-26nov */, 'WHL_DRIVER', 'WHL_P2H', 'WHL_GAJI', 'WHL_KASBON', 'WHL_DOKKAS', 'WHL_GAJIMTB', 'WHL_GAJIPSU', 'WHL_EKSBAY', 'WHL_LSD', 'WHL_LUPA', 'WHL_NOTA_EDIT', 'WHL_LEMBURTIM', 'WHL_BPJS' /* bersih-bug-23des */, 'WHL_ABSENAPP' /* app-absensi-12des */, 'WHL_LEMBUR', 'WHL_LABA', 'WHL_KOMAPP' /* app-commissioning-12des */, 'WHL_KATALOG', 'WHL_POIN', 'WHL_ADMAPP' /* app-administrasi-12des */, 'WHL_INSAPP' /* app-insiden-12des */, 'WHL_PERINGKAT', 'WHL_IZIN', 'WHL_ASISTEN', 'WHL_NOTA', 'WHL_ROSTER', 'WHL_KUIS', 'WHL_KUIS_STAF', 'WHL_POIN_STAF', 'WHL_KSD', 'WHL_KASJASA' /* app-kasjasa-12des */, 'WHL_ARUSDANA' /* arus-dana-cps-21des */, 'WHL_OL' /* dokumen-ol-22des */, 'WHL_KARYAWAN', 'WHL_KU', 'WHL_DOSUBCON' /* app-dosubcon-12des */, 'WHL_PDB', 'WHL_PK', 'WHL_KSNW', 'WHL_GPSAPP' /* app-gps-12des */, 'WHL_KS' /* kimper-sementara-app-1des */, 'WHL_KUOTA' /* app-kuota107-12des */, 'WHL_GA' /* ceklis-ga-hardi-11des */, 'WHL_INV' /* inventaris-ke-app-11des */].forEach(function (n) {
       try { var m = window[n]; if (m && typeof m.lupakan === 'function') m.lupakan(); } catch (e) { /* satu modul gagal, yang lain tetap dibersihkan */ }
     });
   }
   function keLogin(pesan) {
     LOGIN_PESAN = pesan || ''; if (/^Sesi habis/.test(LOGIN_PESAN) && SESI && SESI.tokenPusat) TOKEN_TOLAK = SESI.tokenPusat; /* sesi-habis-jelas-23des */
     if (window.WHL_PANTAU) try { window.WHL_PANTAU.lupakan(); } catch (eP) { /* */ } /* peran-pantau-owner-28nov */
-    bersihModul(); SESI = null; D = {}; ABSEN = null; KPI = null; PROFIL = null; KSN = null; if (window.WHL_KSN) window.WHL_KSN.lupa(); if (window.WHL_FORUM) window.WHL_FORUM.keluar(); FORUM = null; lepasPush(); simpanSesi();
+    var adaSesi = !!SESI; bersihModul(); if (adaSesi) tutupLapisSemua(); /* bersih-bug-23des: layar yang masih terbuka (mis. Gaji MURATARA) tidak menutupi layar masuk; panggilan kedua tidak menyapu keypad PIN */ SESI = null; D = {}; ABSEN = null; KPI = null; PROFIL = null; KSN = null; if (window.WHL_KSN) window.WHL_KSN.lupa(); if (window.WHL_FORUM) window.WHL_FORUM.keluar(); FORUM = null; lepasPush(); simpanSesi();
     $('pesanLogin').textContent = pesan || ''; sibuk(false); layar('layarLogin'); gambarBioLogin(); gambarSiteLogin(); /* pilih-site-appwhl-10des */
   }
 
@@ -589,7 +589,7 @@
   function ctxKsn() { return { sesi: SESI, simpanSesi: simpanSesi, roti: roti, selesai: function (r) { if (r && r.ada) KSN = r; gambar(); } }; }
   function muatKsn() {
     if (!SESI || !window.WHL_KSN || SESI.user.peran === 'driver') { KSN = null; return; } // driver: server menolak (bukan staf) -> pintunya disembunyikan
-    window.WHL_KSN.muat(ctxKsn()).then(function (r) { KSN = r; gambar(); if (window.WHL_KSNW) window.WHL_KSNW.staf(r); }); /* kuesioner-wajib-25nov */
+    var s0 = SESI; window.WHL_KSN.muat(ctxKsn()).then(function (r) { if (SESI !== s0) return; /* bersih-bug-23des */ KSN = r; gambar(); if (window.WHL_KSNW) window.WHL_KSNW.staf(r); }); /* kuesioner-wajib-25nov */
   }
   function kartuKsn() {
     if (!KSN || SESI.user.peran === 'driver') return '';
@@ -822,10 +822,10 @@
   /* v3.9.2: ringkasan terakhir disimpan di HP per akun -> Beranda langsung terisi saat app dibuka, lalu disegarkan di belakang */
   function kunciRingkas() { return 'whlV2Ringkas_' + String((SESI && (SESI.idProfil || SESI.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function muatCacheRingkas() {
-    if (!SESI || D.serverJam) return Promise.resolve();
+    if (!SESI || D.serverJam) return Promise.resolve(); var s0 = SESI; /* bersih-bug-23des */
     return Simpan.ambil(kunciRingkas()).then(function (v) {
       var c = null; try { c = JSON.parse(v || 'null'); } catch (e) { c = null; }
-      if (c && c.serverJam && !D.serverJam && SESI) { D = c; D.dariCache = true; if (window.WHL_DASHAPP) window.WHL_DASHAPP.rapikanSite(D); /* dashboard-app-native-11des */ gambar(true); }
+      if (c && c.serverJam && !D.serverJam && SESI === s0) { D = c; D.dariCache = true; if (window.WHL_DASHAPP) window.WHL_DASHAPP.rapikanSite(D); /* dashboard-app-native-11des */ gambar(true); }
     });
   }
   function simpanCacheRingkas(r) { try { var t = JSON.stringify(r); if (t.length < 1500000) Simpan.taruh(kunciRingkas(), t); } catch (e) { /* */ } }
@@ -923,11 +923,13 @@
   function hariTambangKe(t) { return Math.floor((t + 3600000) / 864e5); } /* WIB (+7) dikurangi 6 jam = +1 jam UTC */
   function muatAbsen() {
     if (!SESI || !SESI.tokenAbm) { ABSEN = { tanpa: true }; gambar(); return; }
+    var s0 = SESI; /* bersih-bug-23des: jawaban telat milik akun sebelumnya diabaikan */
     if (!ABSEN && location.hash !== '#sukses') Simpan.ambil(kunciAbsen()).then(function (v) {
       var c = null; try { c = JSON.parse(v || 'null'); } catch (e) { c = null; }
-      if (c && c.h && c.h.ok && !ABSEN && SESI && Date.now() - c.t < 3 * 3600000 && hariTambangKe(c.t) === hariTambangKe(Date.now())) { ABSEN = c.h; ABSEN.dariHp = true; gambar(); }
+      if (c && c.h && c.h.ok && !ABSEN && SESI === s0 && Date.now() - c.t < 3 * 3600000 && hariTambangKe(c.t) === hariTambangKe(Date.now())) { ABSEN = c.h; ABSEN.dariHp = true; gambar(); }
     });
     API.Absen.status(SESI.tokenAbm).then(function (h) {
+      if (SESI !== s0) return;
       if (h && h.ok) Simpan.taruh(kunciAbsen(), JSON.stringify({ t: Date.now(), h: h }));
       if (h.login === false) {
         SESI.tokenAbm = ''; SESI.abmPesan = 'Sesi absen habis. Ketuk "Aktifkan absen" lalu isi PIN.'; simpanSesi();
@@ -935,22 +937,22 @@
         ABSEN = { tanpa: true };
       } else ABSEN = h;
       gambar();
-    }, function (e) { ABSEN = { galat: e.message }; gambar(); });
+    }, function (e) { if (SESI !== s0) return; ABSEN = { galat: e.message }; gambar(); });
   }
   /* Profil asli (Input DO ?mode=profiljson). KPI ikut di dalam profil; kalau profil gagal, KPI dicoba dari ?mode=kpi. */
   /* percepat-app-16nov A1: profil terakhir disimpan di HP per akun -> Beranda / Akun langsung terisi (Input DO profiljson 2,6-9 dtk), disegarkan di belakang */
   function kunciProfil() { return 'whlV2Profil_' + String((SESI && (SESI.idProfil || SESI.idKetik)) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function muatProfil(paksa) {
-    if (!SESI) return;
+    if (!SESI) return; var s0 = SESI; /* bersih-bug-23des */
     if (!PROFIL || PROFIL.galat) Simpan.ambil(kunciProfil()).then(function (v) {
       var c = null; try { c = JSON.parse(v || 'null'); } catch (e) { c = null; }
-      if (!c || !c.ok || !SESI || (PROFIL && !PROFIL.galat)) return;
+      if (!c || !c.ok || SESI !== s0 || (PROFIL && !PROFIL.galat)) return;
       PROFIL = c; PROFIL.dariHp = true;
       var k0 = c.kpi || null; if (!KPI || KPI.galat) KPI = { bulan: (k0 && k0.bulan) || '', dibuat: (k0 && k0.dibuat) || '', persenBulan: k0 && k0.persenBulan, staf: k0 && !k0.error ? k0 : null, pesan: k0 && k0.error };
       gambar();
     });
     API.Profil.ambil(SESI.idProfil || SESI.idKetik, paksa, (SESI.user && SESI.user.nama) || SESI.namaLengkap || '').then(function (p) {
-      window.WHL_PROFIL_ASAL = (p && p.siteAsalNama) || ''; /* profil-site-driver-19des: dipakai kartu BPJS */
+      if (SESI !== s0) return; window.WHL_PROFIL_ASAL = (p && p.siteAsalNama) || ''; /* profil-site-driver-19des: dipakai kartu BPJS */
       PROFIL = p; try { var tp = JSON.stringify(p); if (tp.length < 400000) Simpan.taruh(kunciProfil(), tp); } catch (eS) { /* penyimpanan penuh: tidak apa-apa */ }
       var k = p.kpi || null;
       KPI = { bulan: (k && k.bulan) || '', dibuat: (k && k.dibuat) || '', persenBulan: k && k.persenBulan, staf: k && !k.error ? k : null, pesan: k && k.error };
@@ -959,20 +961,21 @@
       var nm = p.namaLengkap || p.nama || p.driver; if (nm && SESI) { SESI.namaLengkap = nm; if (p.jabatan) SESI.jabatan = p.jabatan; simpanSesi(); $('tAkun').textContent = inisial(nm); }
       gambar();
     }, function (e) {
-      PROFIL = { galat: e.message }; gambar();
+      if (SESI !== s0) return; PROFIL = { galat: e.message }; gambar();
       if (kpiLewatPusat()) { muatKpiSaya(); return; }
-      API.Kpi.untuk(SESI.idProfil || SESI.idKetik, SESI.namaLengkap || SESI.user.nama, paksa).then(function (k) { KPI = k; gambar(); }, function (e2) { KPI = { galat: e2.message }; gambar(); });
+      API.Kpi.untuk(SESI.idProfil || SESI.idKetik, SESI.namaLengkap || SESI.user.nama, paksa).then(function (k) { if (SESI !== s0) return; KPI = k; gambar(); }, function (e2) { if (SESI !== s0) return; KPI = { galat: e2.message }; gambar(); });
     });
   }
   function kpiLewatPusat() { return API.Pusat.asli() && API.Pusat.punya('pusatKpiSaya'); }
   function muatKpiSaya() {
-    if (!SESI) return;
+    if (!SESI) return; var s0 = SESI; /* bersih-bug-23des */
     API.Kpi.saya(SESI).then(function (k) {
+      if (SESI !== s0) return;
       if (k && k.login === false) { keLogin('Sesi habis. Silakan masuk lagi.'); return; }
       KPI = { bulan: (k && k.bulan) || '', dibuat: (k && k.dibuat) || '', persenBulan: k && k.persenBulan, staf: k && k.ok ? k.kpi : null, pesan: k && k.ok ? k.ket : (k && k.pesan) };
       if (PROFIL && !PROFIL.galat && k && k.ok) PROFIL.kpi = k.kpi;
       gambar();
-    }, function (e) { KPI = { galat: e.message }; gambar(); });
+    }, function (e) { if (SESI !== s0) return; KPI = { galat: e.message }; gambar(); });
   }
   /* Bandingkan lencana/achievement dengan yang terakhir dilihat di HP ini; kalau ada yang baru / naik tingkat -> rayakan. */
   function cekCapaianBaru(p) {
@@ -1295,14 +1298,14 @@
      Simpan 5 menit di memori; tanpa uang. ---------- */
   var HI = null, HI_JALAN = false, HI_MS = 5 * 60000;
   function muatHariIni() {
-    if (HI_JALAN || !SESI || !SESI.tokenPusat) return; HI_JALAN = true;
+    if (HI_JALAN || !SESI || !SESI.tokenPusat) return; HI_JALAN = true; var s0 = SESI; /* bersih-bug-23des */
     API.Pusat.panggil('pusatHariIniPengawas', [SESI.tokenPusat], 20000).then(function (h) {
-      HI_JALAN = false;
+      HI_JALAN = false; if (SESI !== s0) { if (SESI && tab === 'beranda') gambar(); return; } /* bersih-bug-23des */
       if (h && h.login === false) return;
       if (h && h.nungguAcc && ACC_BARU && Date.now() - ACC_BARU.t < HI_MS && JSON.stringify(h.nungguAcc) === ACC_BARU.lama) h.nungguAcc = JSON.parse(ACC_BARU.baru); /* acc-dari-beranda-22des */
       if (h && h.ok !== false) HI = { d: h, t: Date.now() }; else if (!HI) HI = { d: null, t: Date.now() };
       if (SESI && tab === 'beranda') gambar();
-    }, function () { HI_JALAN = false; if (!HI) HI = { d: null, t: Date.now() }; else HI.t = Date.now(); });
+    }, function () { HI_JALAN = false; if (SESI !== s0) return; if (!HI) HI = { d: null, t: Date.now() }; else HI.t = Date.now(); });
   }
   /* kontrak app-tahap12-16nov §1: unit{jalan,total} · p2h{masuk,total} · nungguAcc{angka,mode} · tiketGantung{angka}; bagian gagal = null -> "–" */
   function angkaHariIni(d) {

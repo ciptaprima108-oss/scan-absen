@@ -38,7 +38,9 @@
   function gambar() { if (!el) return; var g = el.querySelector('.ksnIsi'), y = g ? g.scrollTop : 0; el.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-p="tutup" aria-label="Kembali">‹</button><div class="nm">MURATARA<b>Rekonsil PSU</b></div></div><div class="ksnIsi">' + hal() + '</div>'; g = el.querySelector('.ksnIsi'); if (g) g.scrollTop = y; }
   function klik(ev) { var b = ev.target.closest('[data-p]'), n; if (!b || !el || !el.contains(b)) return; n = b.getAttribute('data-p'); if (n === 'tutup') tutup(); else if (n === 'buka') keInputDo(); else if (n === 'ulang') muat(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && el && !memuat) muat(); }); /* kembali dari Input DO: segarkan */
-  function buka(o) { O = o || {}; per = O.periode || per; D = null; galat = ''; if (!el) { el = document.createElement('div'); el.className = 'lapis ksnLapis gjmLapis'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rekonsil PSU'); document.body.appendChild(el); var e = el; requestAnimationFrame(function () { e.classList.add('tampil'); }); el.addEventListener('click', klik); } gambar(); muat(); }
+  function buka(o) { if (el && !document.body.contains(el)) lupakan(); O = o || {}; per = O.periode || per; D = null; galat = ''; if (!el) { el = document.createElement('div'); el.className = 'lapis ksnLapis gjmLapis'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rekonsil PSU'); document.body.appendChild(el); var e = el; requestAnimationFrame(function () { e.classList.add('tampil'); }); el.addEventListener('click', klik); } gambar(); muat(); }
   function tutup() { if (!el) return false; var e = el; el = null; urut++; memuat = false; e.remove(); if (O && O.berubah) O.berubah(); return true; }
-  window.WHL_GAJIPSU = { buka: buka, tutup: tutup, terbuka: function () { return !!el; }, _uji: { hal: hal, set: function (d, x) { D = d; per = x || per; } } };
+  /** bersih-bug-23des: dibuang tanpa memuat ulang layar gaji (O.berubah tidak dipanggil) */
+  function lupakan() { if (el) { el.remove(); el = null; } urut++; memuat = false; O = D = null; per = galat = ''; }
+  window.WHL_GAJIPSU = { buka: buka, tutup: tutup, lupakan: lupakan, terbuka: function () { return !!el; }, _uji: { hal: hal, set: function (d, x) { D = d; per = x || per; } } };
 })();

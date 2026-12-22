@@ -12,7 +12,7 @@
  */
 (function () {
   'use strict';
-  var API = window.WHL_API, W = window.WHL_3D, CTX = null, el = null, SIAPA = '', D = null, galat = '', memuat = false, sibuk = false, GEN = 0, HAL = 'utama', BUKA = -1, KLIK = null, BATAS = 60;
+  var API = window.WHL_API, W = window.WHL_3D, CTX = null, el = null, SIAPA = '', D = null, galat = '', memuat = false, sibuk = false, GEN = 0, URUT = 0 /* bersih-bug-23des */, HAL = 'utama', BUKA = -1, KLIK = null, BATAS = 60;
   var R = { dari: '', sampai: '', cepat: 'bulan' }, F = null, X = null, YAKIN = '', yakinT = null, FOTO = null;
   var NAMA = { DEPOSIT: 'Deposit', UJ: 'Borongan UJ', KASBON: 'Kasbon driver', JASA: 'Nota Jasa CPS', LAIN: 'Pengeluaran lain' };
   var IKON = { DEPOSIT: 'centang', UJ: 'truk', KASBON: 'dompet', JASA: 'kotak', LAIN: 'dokumen' };
@@ -38,15 +38,15 @@
     return API.Pusat.panggil(fn, [S.tokenPusat, p || {}], ms || 45000).then(function (h) {
       if (g !== GEN) throw new Error('Akun berganti.');
       if (h && h.login === false) { tutup(); if (CTX.sesiHabis) CTX.sesiHabis(); throw new Error('Sesi habis. Silakan masuk lagi.'); }
-      if (!h || h.ok === false) throw new Error((h && h.pesan) || 'Server belum menjawab.');
+      if (!h || h.ok === false) { var eS = new Error((h && h.pesan) || 'Server belum menjawab.'); eS.pasti = !!h && !/^Gagal (menyimpan|mengganti)/.test(eS.message); throw eS; } /* bersih-bug-23des: pasti = server menjawab tidak tercatat */
       return h;
     }, function (e) { throw new Error(/tidak dikenal|unknown/i.test(e.message || '') ? 'Server belum dipasang Arus Dana (arus-dana-cps-21des).' : e.message || 'Server belum menjawab.'); });
   }
   function muat(segar) {
-    var g = GEN; galat = ''; memuat = true; lapis();
+    var g = GEN, no = ++URUT; galat = ''; memuat = true; lapis(); /* bersih-bug-23des: hanya permintaan TERAKHIR yang dipakai */
     return panggil('pusatArusDana', { dari: R.dari, sampai: R.sampai, segar: !!segar }).then(function (h) {
-      if (g !== GEN) return; memuat = false; D = h; if (!R.dari) { R.dari = h.dari; R.sampai = h.sampai; } lapis();
-    }, function (e) { if (g !== GEN) return; memuat = false; galat = e.message; if (D) roti('Belum tersegarkan: ' + galat); lapis(); });
+      if (g !== GEN || no !== URUT) return; memuat = false; D = h; if (!R.dari) { R.dari = h.dari; R.sampai = h.sampai; } lapis();
+    }, function (e) { if (g !== GEN || no !== URUT) return; memuat = false; galat = e.message; if (D) roti('Belum tersegarkan: ' + galat); lapis(); });
   }
   function rentang(n) {
     var hi = (D && D.hariIni) || hariIni(), m0 = (D && D.mulai) || '2026-12-20', d = dariIso(hi), y = d.getFullYear(), m = d.getMonth(), r;
@@ -78,7 +78,7 @@
   function uang(o) { var m = o.arah === 'M'; return '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="' + (m ? 'adcM' : 'adcK') + '">' + (m ? '+ ' : '- ') + rp(o.nominal) + '</span><span class="adcS' + (o.saldo < 0 ? ' min' : '') + '">saldo ' + rp(o.saldo) + '</span></span>'; }
   function saldoHtml(n) { return '<span class="' + (n < 0 ? 'adcMin' : '') + '">' + W.rupiah(n) + '</span>'; }
   function tglO(o) { return o.s3 ? o.tglTeks + ' (00.00-06.00)' : tgl(o.tgl); }
-  function periodeKet() { return R.dari === R.sampai ? tgl(R.dari) : tgl(R.dari) + ' s/d ' + tgl(R.sampai); }
+  function periodeKet() { var P = D && D.dari ? D : R; return P.dari === P.sampai ? tgl(P.dari) : tgl(P.dari) + ' s/d ' + tgl(P.sampai); } /* bersih-bug-23des: periode angka yang TERMUAT, bukan pilihan yang belum dimuat */
   function kotakRentang(pref) {
     return kotak('<b class="adcJ2">Periode</b>' + W.chip([pil(pref, 'semua', 'Sejak mulai', R.cepat === 'semua'), pil(pref, 'hari', 'Hari ini', R.cepat === 'hari'), pil(pref, 'kemarin', 'Kemarin', R.cepat === 'kemarin'), pil(pref, 'minggu', 'Minggu ini', R.cepat === 'minggu'), pil(pref, 'bulan', 'Bulan ini', R.cepat === 'bulan'), pil(pref, 'lalu', 'Bulan lalu', R.cepat === 'lalu')].concat(((D && D.bulan) || []).map(function (b) { return pil(pref, 'b:' + b.bulan, b.nama, R.cepat === 'b:' + b.bulan); })))
       + '<div class="adcDua"><div><label class="w3-label" for="adc_dari">Dari</label><input class="w3-isian" type="date" id="adc_dari" data-r="dari" min="' + esc(D.mulai) + '" max="' + esc(D.hariIni) + '" value="' + esc(R.dari) + '"></div><div><label class="w3-label" for="adc_sampai">Sampai</label><input class="w3-isian" type="date" id="adc_sampai" data-r="sampai" min="' + esc(D.mulai) + '" max="' + esc(D.hariIni) + '" value="' + esc(R.sampai) + '"></div></div>'
@@ -204,6 +204,19 @@
       : { mode: 'baru', jenis: jenis, tanggal: D.hariIni, nominal: 0, ket: jenis === 'DEPOSIT' ? 'DEPOSIT DARI FANZA' : '', alasan: '', bukti: '', cid: acak() };
     YAKIN = ''; HAL = 'form'; lapis();
   }
+  /* bersih-bug-23des: kiriman pertama ternyata SUDAH tercatat (kode sama), padahal isian sudah diubah sesudah waktu habis -> jangan bilang tersimpan */
+  function sidik(f) { var b = f.bukti || ''; return [JSON.stringify([f.jenis, f.tanggal, f.nominal, f.ket]), b.length + b.slice(-120)]; }
+  function telanjur(h, bedaBukti) {
+    var f = F, g = GEN; sibuk = true;
+    muat(true).then(function () {
+      if (g !== GEN || F !== f) return; sibuk = false; var x = D && cariInput(h.id);
+      if (!x || x.status !== 'AKTIF') { f.coba = true; f.pesan = 'Kiriman pertama sudah tercatat, tapi perubahan terakhir belum tentu masuk. Kembali, cek catatannya di daftar, lalu pakai Ganti kalau masih salah.'; return lapis(); }
+      if (!bedaBukti && x.tanggal === f.tanggal && Number(x.nominal) === Number(f.nominal) && x.ket === f.ket) { roti('Sudah tercatat.'); F = null; HAL = 'utama'; return lapis(); }
+      F = { mode: 'ganti', id: x.id, jenis: x.jenis, tanggal: f.tanggal, nominal: f.nominal, ket: f.ket, alasan: 'KOREKSI ISIAN', bukti: bedaBukti ? f.bukti : '', buktiNama: bedaBukti ? f.buktiNama : '', cid: acak(), coba: true,
+        pesan: 'Kiriman pertama ternyata sudah tercatat: ' + rp(x.nominal) + ', ' + tgl(x.tanggal) + '. Perubahanmu BELUM masuk. Cek isian di atas lalu ketuk Simpan untuk mengganti catatan itu.' };
+      BUKA = -1; YAKIN = ''; lapis();
+    });
+  }
   function simpan() {
     if (sibuk || !F || F.proses) return; F.ket = String(F.ket || '').toUpperCase().trim(); F.pesan = '';
     if (F.mode === 'batal') {
@@ -218,9 +231,11 @@
     YAKIN = ''; sibuk = true; lapis(); var g = GEN, fn, p;
     if (F.mode === 'batal') { fn = 'pusatArusDanaBatal'; p = { id: F.id, alasan: F.alasan }; }
     else { fn = F.mode === 'ganti' ? 'pusatArusDanaGanti' : 'pusatArusDanaSimpan'; p = { jenis: F.jenis, id: F.id || '', tanggal: F.tanggal, nominal: F.nominal, ket: F.ket, alasan: F.alasan || '', bukti: F.bukti || '', cid: F.cid }; }
+    var sd = sidik(F), kr = F.kirim = F.kirim || []; kr.push(sd); /* bersih-bug-23des */
     panggil(fn, p, 120000).then(function (h) {
-      if (g !== GEN) return; sibuk = false; roti(h.pesan || 'Tersimpan.'); F = null; HAL = 'utama'; muat(true);
-    }, function (e) { if (g !== GEN) return; sibuk = false; if (F) F.pesan = e.message; lapis(); });
+      if (g !== GEN) return; if (h.dobel && F && F.mode !== 'batal' && kr.some(function (x) { return x[0] !== sd[0] || x[1] !== sd[1]; })) return telanjur(h, kr.some(function (x) { return x[1] !== sd[1]; })); /* bersih-bug-23des */
+      sibuk = false; roti(h.pesan || 'Tersimpan.'); F = null; HAL = 'utama'; muat(true);
+    }, function (e) { if (g !== GEN) return; sibuk = false; if (F) { F.pesan = e.message; if (e.pasti) kr.pop(); else F.coba = true; } lapis(); }); /* bersih-bug-23des */
   }
 
   /* ---------- export ---------- */
@@ -259,7 +274,7 @@
   /* ---------- aksi ---------- */
   function klik(ev) {
     var b = ev.target.closest('[data-k]'); if (!b) return; var s = b.getAttribute('data-k'), i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
-    if (a === 'mundur') { if (sibuk) return roti('Tunggu, masih diproses.'); if (HAL === 'form' && F && F.mode !== 'baru' && BUKA >= 0) { F = null; HAL = 'rinci'; } else if (HAL !== 'utama') { F = null; HAL = 'utama'; } else tutup(); return lapis(); }
+    if (a === 'mundur') { if (sibuk) return roti('Tunggu, masih diproses.'); var cb = !!(F && F.coba), dx = HAL === 'ekspor'; if (cb) BUKA = -1; /* bersih-bug-23des */ if (HAL === 'form' && F && F.mode !== 'baru' && BUKA >= 0) { F = null; HAL = 'rinci'; } else if (HAL !== 'utama') { F = null; HAL = 'utama'; } else tutup(); if (HAL === 'utama' && D && (cb || (dx && (R.dari !== D.dari || R.sampai !== D.sampai)))) return void muat(cb); /* bersih-bug-23des: periode diganti di Export -> angka ikut dimuat; kiriman yang belum pasti -> daftar disegarkan */ return lapis(); }
     if (a === 'ulang') return muat(true); if (a === 'segar') return muat(true);
     if (a === 'bukti') return lihatBukti(n);
     if (sibuk) return;
@@ -271,7 +286,7 @@
     if (a === 'lagi') { BATAS += 100; return lapis(); }
     if (a === 'form') { BUKA = -1; return bukaForm(n); }
     if (a === 'ganti' || a === 'batalForm') { var x = cariInput(n); if (x) bukaForm(x.jenis, x, a === 'ganti' ? 'ganti' : 'batal'); return; }
-    if (a === 'jenis' && F) { var lama = F.jenis; F.jenis = n; if (lama !== n && (F.ket === 'DEPOSIT DARI FANZA' || !F.ket)) F.ket = n === 'DEPOSIT' ? 'DEPOSIT DARI FANZA' : ''; return lapis(); }
+    if (a === 'jenis' && F) { if (F.coba && n !== F.jenis) return roti('Jenis tidak bisa diganti sesudah dikirim. Kembali, cek daftar, lalu catat lagi.'); /* bersih-bug-23des */ var lama = F.jenis; F.jenis = n; if (lama !== n && (F.ket === 'DEPOSIT DARI FANZA' || !F.ket)) F.ket = n === 'DEPOSIT' ? 'DEPOSIT DARI FANZA' : ''; return lapis(); }
     if (a === 'buangBukti' && F) { F.bukti = ''; F.buktiNama = ''; return lapis(); }
     if (a === 'simpan') return simpan();
     if (a === 'pdf') return eksporPdf(false); if (a === 'lanjut') return eksporPdf(true); if (a === 'excel') return eksporExcel(); if (a === 'berkas') return bukaHasil();
@@ -296,5 +311,5 @@
     }
     if (sibuk || HAL === 'form') lapis(); else muat(false);
   }
-  window.WHL_ARUSDANA = { boleh: boleh, buka: buka, tutup: tutup, lupakan: function () { tutup(); bersih(); }, _lembarExcel: lembarExcel };
+  window.WHL_ARUSDANA = { boleh: boleh, buka: buka, tutup: tutup, lupakan: function () { tutupFoto(); /* bersih-bug-23des: foto bukti terbuka dulu membuat layarnya tidak ikut tertutup */ tutup(); bersih(); }, _lembarExcel: lembarExcel };
 })();

@@ -8,7 +8,7 @@
   'use strict';
   var SRC = 'https:' + '/' + '/cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js';
   var OPSI = { tryHarder: true, maxNumberOfSymbols: 8, formats: ['Code128', 'Code39', 'Code93', 'Codabar', 'ITF', 'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'QRCode'] };
-  var el = null, O = null, stream = null, giliran = 0, kali = {}, sibuk = false, kotak = null, siapJanji = null, tunggu = {}, no = 0, W3 = window.WHL_3D;
+  var el = null, O = null, stream = null, giliran = 0, kali = {}, sibuk = false, kotak = null, siapJanji = null, tunggu = {}, no = 0, W3 = window.WHL_3D, JAGA = null; /* bersih-bug-23des */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ---------- pembaca ---------- */
@@ -58,7 +58,9 @@
     document.head.appendChild(s);
   }
   function henti() { giliran++; if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* */ } stream = null; } }
-  function tutup() { if (!el) return false; henti(); document.removeEventListener('visibilitychange', tampak); el.remove(); el = null; var o = O; O = null; if (o && o.tutup) o.tutup(); return true; }
+  /* bersih-bug-23des: layar dibuang dari luar (kunci 4 jam / sesi habis) -> kamera ikut mati saat itu juga, tombol Scan hidup lagi */
+  function jagaSapu() { if (!window.MutationObserver) return; JAGA = new MutationObserver(function () { if (el && !document.body.contains(el)) tutup(); }); JAGA.observe(document.body, { childList: true }); }
+  function tutup() { if (!el) return false; if (JAGA) { JAGA.disconnect(); JAGA = null; } henti(); document.removeEventListener('visibilitychange', tampak); el.remove(); el = null; var o = O; O = null; if (o && o.tutup) o.tutup(); return true; }
   function ket(h) { var k = el && el.querySelector('.ascKet'); if (k) k.innerHTML = h; }
   function gagal(e) {
     henti(); if (!el) return; var P = window.WHL_LEMBURKAM && window.WHL_LEMBURKAM.pesan, n = e && e.name, t = e && e.message === 'pustaka' ? 'Pembaca barcode belum termuat. Cek internet, lalu ketuk Coba lagi.' : P && n && n !== 'NotFoundError' ? P(e) : n === 'NotFoundError' ? 'Kamera tidak ditemukan di perangkat ini.' : 'Kamera belum bisa dibuka. Ketuk Coba lagi.';
@@ -96,9 +98,9 @@
   function klik(ev) { var b = ev.target.closest('[data-m]'); if (!b) return; ev.stopPropagation(); var m = b.getAttribute('data-m'); if (m === 'tutup') tutup(); else if (m === 'ulang') nyala(); else if (m === 'jepret') jepret(); }
   function tampak() { if (!el) return; if (document.hidden) henti(); else if (!stream) nyala(); }
   function buka(o) {
-    if (el) return; O = o || {}; gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis ascLapis w3-layar tampil';
+    if (el && !document.body.contains(el)) tutup(); /* bersih-bug-23des */ if (el) return; O = o || {}; gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis ascLapis w3-layar tampil';
     el.innerHTML = W3.kepala({ judul: O.judul || 'Scan kertas DO', kecil: O.judul ? 'Scan kertas DO' : '', kembali: 'data-m="tutup" data-w3-kembali', pendek: 1 }) + '<div class="ascLihat"></div><div class="ascKet" aria-live="polite"></div><div class="ascBwh"></div>';
-    el.addEventListener('click', klik); document.body.appendChild(el); document.addEventListener('visibilitychange', tampak); nyala();
+    el.addEventListener('click', klik); document.body.appendChild(el); jagaSapu(); document.addEventListener('visibilitychange', tampak); nyala();
   }
   window.WHL_ADMSCAN = { buka: buka, tutup: tutup, foto: foto, aktif: function () { return !!el; } };
 })();

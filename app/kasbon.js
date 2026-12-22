@@ -83,6 +83,20 @@
   function kunciDraf() { return 'whlKasbonDraf_' + akun(); }
   function antre() { return Simpan.ambil(kunciAntre()).then(function (v) { try { var a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }); }
   function taruhAntre(a) { return Simpan.taruh(kunciAntre(), a.length ? JSON.stringify(a) : null); }
+  /* bersih-bug-23des #1: Simpan.taruh diam saja kalau penyimpanan HP penuh -> dibaca ulang. true = ajuan benar-benar ada di antrean */
+  function tambahAntre(it) { return antre().then(function (A) { return taruhAntre(A.concat([it])); }).then(antre).then(function (A) { return A.some(function (x) { return x.cid === it.cid; }); }).catch(function () { return false; }); }
+  function sidik(o) { var s = JSON.stringify(o) || '', h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
+  /* bersih-bug-23des #2: tanda tangan berlaku untuk orang + jenis + angka yang ditandatangani, foto driver untuk orangnya. Berubah = gugur; diisi ulang sama persis = tetap. */
+  var TX_TTD = '';
+  function orangF() { return F.untuk + '|' + (F.untuk === DRV ? F.driver : ''); }
+  function isiTtd() { return orangF() + '|' + F.jenis + '|' + (F.jenis === HP ? (F.harga || 0) + '|' + (F.tenor || 0) : (F.nominal || 0)); }
+  function cekTtd() {
+    if (!F) return ''; var t = F.ttd && F.ttdUntuk !== isiTtd(), f = F.fotoDriver && F.fotoUntuk !== orangF(); if (!t && !f) return '';
+    if (t) { F.ttd = ''; F.ttdUntuk = ''; } if (f) { F.fotoDriver = ''; F.fotoUntuk = ''; }
+    TX_TTD = (f ? 'Orangnya berubah: ' + (t ? 'tanda tangan dan ' : '') + 'foto driver harus diulang.' : 'Isi ajuan berubah sesudah tanda tangan: minta ' + (F.untuk === KRY ? 'tanda tangan' : 'driver tanda tangan') + ' ulang.');
+    pesanForm = TX_TTD; roti(TX_TTD); R.getar && R.getar('awas'); simpanDraf(); return TX_TTD;
+  }
+  function ttdHtml() { return F.ttd ? '<img src="' + F.ttd + '" alt="Tanda tangan"><button type="button" class="tKecil" data-k="ttd">Ulangi</button>' : '<button type="button" class="kbTtdKosong" data-k="ttd">✍️ Tanda tangan di HP</button>'; }
 
   /** Jadwal cicilan tanpa DP — SAMA dengan kajRencana_ server: per = ceil(harga/tenor/1000)*1000, tiap bulan min(per, sisa), terakhir = sisa. */
   function rencana(harga, tenor) {
@@ -411,8 +425,8 @@
     if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : '') + '</span><button type="button" data-k="muatUlang">Coba lagi</button></div>';
     if (BOLEHACC && PIMP.length) h += '<button type="button" class="pitaData" data-k="tab:acc" style="width:100%;text-align:left">' + IK('centang') + '<span><b>' + PIMP.length + ' ajuan</b> menunggu ACC kamu.</span></button>';
     if (A.length) h += '<h2 class="bagW">Belum terkirim <span>' + A.length + '</span></h2><div class="kartu daftarKm">' + A.map(function (x, i) {
-      var st = x.salah ? '<em class="notaSt merah">Ditolak server</em>' : '<em class="notaSt kuning">Menunggu sinyal</em>';
-      return '<div class="notaBaris"><div class="tx"><b>' + esc(x.ringkas || '') + '</b><small>' + (x.salah ? esc(x.salah) : 'dikirim otomatis saat sinyal ada') + '</small></div>' + st
+      var st = x.salah ? '<em class="notaSt merah">Ditolak server</em>' : '<em class="notaSt kuning">' + (SESI_HABIS ? 'Menunggu masuk lagi' : 'Menunggu sinyal') + '</em>';
+      return '<div class="notaBaris"><div class="tx"><b>' + esc(x.ringkas || '') + '</b><small>' + (x.salah ? esc(x.salah) : SESI_HABIS ? 'sesi habis, dikirim sesudah masuk lagi' : 'dikirim otomatis saat sinyal ada') + '</small></div>' + st
         + (x.salah ? '<button type="button" class="tKecil" data-k="ubahAntre:' + i + '">Perbaiki</button>' : '<button type="button" class="tKecil" data-k="kirimSekarang">Kirim</button>') + '</div>';
     }).join('') + '</div>';
     var L = LIST || [];
@@ -513,6 +527,7 @@
   }
   function gambarForm() {
     var A = aturan(), mx = (A.tenorMaks || {})[F.untuk] || 3, bd = bolehDrv(), di = bolehDiri(), h = '';
+    cekTtd(); /* bersih-bug-23des #2 */
     if (!bd && !di) { lapis('<div class="kartu kosongKm">' + IK('alarm', 'besar') + '<b>Belum ada hak mengajukan</b><small>Akunmu tidak bisa mengajukan kasbon / cicilan HP.</small></div>'); return; }
     if (F.drafDipulihkan) h += '<div class="pitaData">' + IK('dokumen') + '<span>Draf terakhir dipulihkan.</span><button type="button" data-k="buangDraf">Mulai baru</button></div>';
     h += '<div class="kartu notaForm">';
@@ -547,8 +562,7 @@
         + (F.foto ? '<span><img src="' + F.foto + '" alt="Foto nota"><button type="button" data-k="hapusFoto" aria-label="Hapus foto">✕</button></span>' : '<label class="notaTambah notaKamera">' + IK('absen') + '<small>📷 Kamera</small><input type="file" accept="image/*" capture="environment" data-foto="1" hidden></label><label class="notaTambah notaGaleri">' + IK('kotak') + '<small>🖼️ Galeri</small><input type="file" accept="image/*" data-foto="1" hidden></label>') + '</div>';
     }
     h += '<div id="kbInfo">' + infoHtml() + '</div>';
-    h += '<label class="lb">Tanda tangan ' + esc(F.untuk === KRY ? 'kamu' : 'driver') + ' <i class="wajib">wajib</i></label><div class="kbTtd">'
-      + (F.ttd ? '<img src="' + F.ttd + '" alt="Tanda tangan"><button type="button" class="tKecil" data-k="ttd">Ulangi</button>' : '<button type="button" class="kbTtdKosong" data-k="ttd">✍️ Tanda tangan di HP</button>') + '</div>'
+    h += '<label class="lb">Tanda tangan ' + esc(F.untuk === KRY ? 'kamu' : 'driver') + ' <i class="wajib">wajib</i></label><div class="kbTtd" id="kbTtd">' + ttdHtml() + '</div>'
       + '<div class="kecil" style="margin-top:4px">' + esc(F.untuk === KRY ? 'Kamu' : 'Driver') + ' tanda tangan dengan jari: setuju gaji dipotong sesuai ajuan ini.</div>';
     h += '<div class="pesan" id="kbPesan">' + esc(pesanForm) + '</div><button type="button" class="tUtama" data-k="kirim"' + (mengirim ? ' disabled' : '') + '>' + (mengirim ? '<span class="putar"></span> Mengirim...' : 'Kirim ajuan') + '</button>'
       + '<div class="kecil" style="text-align:center;margin:8px 0 6px">Isian tersimpan otomatis sebagai draf. Kalau sinyal putus, ajuan disimpan di HP dan dikirim otomatis.</div></div>';
@@ -563,7 +577,7 @@
   }
   function lepasFokus(ev) {
     var e = ev.target; if (!F || !e.getAttribute) return; var k = e.getAttribute('data-f'); if (!k) return;
-    if (k === 'nominal' || k === 'harga') { var n = angka(e.value); e.value = n ? rp(n) : ''; }
+    if (k === 'nominal' || k === 'harga') { var n = angka(e.value); e.value = n ? rp(n) : ''; if (cekTtd()) { var kt = document.getElementById('kbTtd'), kp = document.getElementById('kbPesan'); if (kt) kt.innerHTML = ttdHtml(); if (kp) kp.textContent = TX_TTD; } } /* bersih-bug-23des #2: hanya kotak TTD yang digambar ulang, tombol lain tetap bisa diketuk */
     if (k === 'rekNo') { e.value = e.value.replace(/\D/g, ''); setNilai(k, e.value); } /* kasbon-rekening-mtb-20des */
     if (e.classList && e.classList.contains('kapital')) { e.value = e.value.toUpperCase().replace(/\s+/g, ' ').trim(); setNilai(k, e.value); }
     simpanDraf();
@@ -572,8 +586,8 @@
     var e = ev.target; if (!e.getAttribute) return;
     if (e.getAttribute('data-f')) { setNilai(e.getAttribute('data-f'), e.value); if (e.getAttribute('data-f') === 'driver' || e.getAttribute('data-f') === 'rekBank') { simpanIsian(); gambarForm(); if (e.getAttribute('data-f') === 'rekBank' && e.value === 'LAINNYA') { var bl = document.getElementById('kbRekBankLain'); if (bl) bl.focus(); } } simpanDraf(); return; } /* kasbon-rekening-mtb-20des */
     if (e.getAttribute('data-fotodrv') && e.files && e.files[0]) {
-      var bk = e.files[0], pd = document.getElementById('kbPesan'); e.value = ''; simpanIsian(); if (pd) pd.textContent = 'Mengolah foto driver...';
-      fotoKecil(bk).then(function (d) { F.fotoDriver = d; pesanForm = ''; gambarForm(); simpanDraf(); R.getar && R.getar(); }, function (x) { if (pd) pd.textContent = 'Foto driver gagal: ' + x.message; R.bunyi && R.bunyi('gagal'); });
+      var bk = e.files[0], pd = document.getElementById('kbPesan'); e.value = ''; simpanIsian(); if (pd) pd.textContent = 'Mengolah foto driver...'; var orang0 = orangF();
+      fotoKecil(bk).then(function (d) { F.fotoDriver = d; F.fotoUntuk = orang0; /* bersih-bug-23des #2 */ pesanForm = ''; gambarForm(); simpanDraf(); R.getar && R.getar(); }, function (x) { if (pd) pd.textContent = 'Foto driver gagal: ' + x.message; R.bunyi && R.bunyi('gagal'); });
       return;
     }
     if (e.getAttribute('data-foto') && e.files && e.files[0]) {
@@ -582,7 +596,7 @@
     }
   }
   function periksa() {
-    simpanIsian(); var A = aturan(), mx = (A.tenorMaks || {})[F.untuk] || 3, d = driverPilih();
+    simpanIsian(); var A = aturan(), mx = (A.tenorMaks || {})[F.untuk] || 3, d = driverPilih(), gt = cekTtd(); if (gt) { gambarForm(); return gt; } /* bersih-bug-23des #2 */
     if (F.untuk === DRV && !d) return 'Pilih driver dulu.';
     if (F.jenis === KASBON) { if (!(F.nominal > 0)) return 'Isi nominal kasbon.'; if (!String(F.alasan || '').trim()) return 'Isi alasan kasbon.'; if (!/^data:image\/jpeg;base64,/.test(String(F.fotoDriver || ''))) return 'Ambil foto driver dulu.'; var rs = rekSalah(); if (rs) return rs; } /* kasbon-rekening-mtb-20des */
     else {
@@ -605,24 +619,33 @@
   function kirim() {
     var salah = periksa();
     if (salah) { pesanForm = salah; var p = document.getElementById('kbPesan'); if (p) p.textContent = salah; R.bunyi && R.bunyi('gagal'); R.getar && R.getar('awas'); return; }
-    var cid = 'k' + idAcak(), d = paket(cid), item = { cid: cid, waktu: Date.now(), ringkas: ringkas(d), d: d, form: Object.assign({}, F, { drafDipulihkan: false, fotoDriver: '' }) }, perlu = perluPimpinan();
+    var cid = F.cidK || 'k' + idAcak() /* bersih-bug-23des #1: kirim ulang yang belum pasti sampai = kode sama */, d = paket(cid), sd = sidik(d), aman = false, item = { cid: cid, waktu: Date.now(), ringkas: ringkas(d), d: d, form: Object.assign({}, F, { drafDipulihkan: false, fotoDriver: '', cidK: '', lalu: null }), beda: (F.lalu || []).some(function (s) { return s !== sd; }) }, perlu = perluPimpinan();
     mengirim = true; pesanForm = ''; gambarForm();
-    antre().then(function (A) { return taruhAntre(A.concat([item])); }).then(function () { return kirimSatu(item); }).then(function (h) {
+    tambahAntre(item).then(function (ya) { aman = ya; return kirimSatu(item); }).then(function (h) {
       mengirim = false;
       if (h.ok) {
         hapusDraf(); F = null; OPSI_T = 0;
-        R.sukses({ judul: 'Ajuan terkirim', sub: (h.perluPimpinan != null ? h.perluPimpinan : perlu.length) ? 'Menunggu ACC pimpinan, lalu admin transfer.' : 'Menunggu admin transfer (Input DO).', rinci: [['No. ajuan', h.id], ['Untuk', d.untuk === KRY ? 'Saya sendiri' : d.driver], [d.jenis === HP ? 'Cicilan HP' : 'Kasbon', rp(d.jenis === HP ? d.harga : d.nominal)]].concat(d.rekTampil ? [['Rekening', d.rekTampil]] : []), konfeti: false }); /* kasbon-rekening-mtb-20des */
+        if (h.dobel && item.beda) R.sukses({ judul: 'Yang tercatat isian pertama', sub: TX_PERTAMA, rinci: [['No. ajuan', h.id]], konfeti: false }); /* bersih-bug-23des #1 */
+        else R.sukses({ judul: 'Ajuan terkirim', sub: (h.perluPimpinan != null ? h.perluPimpinan : perlu.length) ? 'Menunggu ACC pimpinan, lalu admin transfer.' : 'Menunggu admin transfer (Input DO).', rinci: [['No. ajuan', h.id], ['Untuk', d.untuk === KRY ? 'Saya sendiri' : d.driver], [d.jenis === HP ? 'Cicilan HP' : 'Kasbon', rp(d.jenis === HP ? d.harga : d.nominal)]].concat(d.rekTampil ? [['Rekening', d.rekTampil]] : []), konfeti: false }); /* kasbon-rekening-mtb-20des */
         daftar('daftar'); return;
       }
-      if (h.ditolak) { hapusAntre(cid); pesanForm = 'Server menolak: ' + h.pesan; gambarForm(); R.bunyi && R.bunyi('gagal'); R.getar && R.getar('awas'); return; }
-      hapusDraf(); F = null; roti('Sinyal lemah: ajuan disimpan di HP dan dikirim otomatis.'); daftar('daftar');
+      if (h.ditolak) { hapusAntre(cid); F.cidK = ''; F.lalu = null; pesanForm = 'Server menolak: ' + h.pesan; gambarForm(); R.bunyi && R.bunyi('gagal'); R.getar && R.getar('awas'); return; }
+      if (!aman) { /* bersih-bug-23des #1: tidak tersimpan di HP -> isian, foto & TTD tetap di layar */
+        F.cidK = cid; F.lalu = (F.lalu || []).concat([sd]); simpanDraf();
+        pesanForm = (h.sesi ? 'Sesi habis. ' : 'Sinyal putus. ') + 'Penyimpanan HP penuh, jadi ajuan ini BELUM tersimpan dan BELUM terkirim. Isian tetap di layar ini, jangan tutup app. ' + (h.sesi ? 'Kosongkan penyimpanan HP lalu ketuk Kirim ajuan lagi, baru masuk ulang.' : 'Ketuk Kirim ajuan lagi kalau sinyal sudah bagus.');
+        if (tab === 'baru' && lapisEl) gambarForm(); else roti(pesanForm); R.bunyi && R.bunyi('gagal'); R.getar && R.getar('awas'); return;
+      }
+      hapusDraf(); F = null; roti(h.sesi ? TX_SESI : 'Sinyal lemah: ajuan disimpan di HP dan dikirim otomatis.'); daftar('daftar'); /* bersih-bug-23des #9 */
     }).catch(function (e) { mengirim = false; if (!F) return; pesanForm = 'Gagal menyimpan di HP: ' + (e && e.message); gambarForm(); });
   }
   /** kirim 1 item antrean -> {ok,id,perluPimpinan} | {ditolak,pesan} | {tunda} ; cid sama dipakai ulang -> server tidak menyimpan dobel */
+  var TX_PERTAMA = 'Kiriman pertama ternyata sudah sampai. Perubahan sesudahnya BELUM tercatat: cek di Ajuan saya, kalau salah batalkan lalu ajukan lagi.';
+  var TX_SESI = 'Sesi habis. Ajuan aman di HP, masuk lagi untuk mengirim.', SESI_HABIS = false; /* bersih-bug-23des #9 */
   function kirimSatu(item) {
     return API.Pusat.kasbonAjukan(sesi(), item.d).then(function (h) {
-      if (h && h.ok) return hapusAntre(item.cid).then(function () { return { ok: true, id: h.id, perluPimpinan: h.perluPimpinan }; });
-      if (h && h.login === false) return { tunda: true };
+      SESI_HABIS = !!(h && h.login === false);
+      if (h && h.ok) return hapusAntre(item.cid).then(function () { return { ok: true, id: h.id, perluPimpinan: h.perluPimpinan, dobel: !!h.dobel }; });
+      if (SESI_HABIS) return { tunda: true, sesi: true };
       item.salah = (h && h.pesan) || 'ditolak server'; return ubahAntre(item).then(function () { return { ditolak: true, pesan: item.salah }; });
     }, function () { return { tunda: true }; });
   }
@@ -634,7 +657,7 @@
     sedangAntre = true;
     return antre().then(function (A) {
       var L = A.filter(function (x) { return !x.salah; }), terkirim = 0, ditolak = 0;
-      return L.reduce(function (p, x) { return p.then(function () { return kirimSatu(x).then(function (h) { if (h.ok) terkirim++; if (h.ditolak) ditolak++; }); }); }, Promise.resolve()).then(function () {
+      return L.reduce(function (p, x) { return p.then(function () { return kirimSatu(x).then(function (h) { if (h.ok) terkirim++; if (h.ditolak) ditolak++; if (h.ok && h.dobel && x.beda) setTimeout(function () { roti(TX_PERTAMA); }, 3500); }); }); }, Promise.resolve()).then(function () {
         sedangAntre = false;
         if (terkirim || ditolak) { roti((terkirim ? terkirim + ' ajuan kasbon tertunda terkirim. ' : '') + (ditolak ? ditolak + ' ajuan ditolak server, cek "Belum terkirim".' : '')); if (lapisEl && tab === 'daftar') daftar('daftar'); }
       });
@@ -648,7 +671,7 @@
   function bukaTtd() {
     simpanIsian(); tutupTtd(); pasangGaya();
     ttdEl = document.createElement('div'); ttdEl.className = 'lapis ksnLapis kbTtdLapis'; document.body.appendChild(ttdEl);
-    var nama = namaOrang();
+    var nama = namaOrang(), isi0 = isiTtd(); /* bersih-bug-23des #2: yang tertulis di layar TTD */
     ttdEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-t="tutup" aria-label="Kembali">‹</button><div class="nm">Tanda tangan<b>' + esc(nama) + '</b></div></div>'
       + '<div class="ksnIsi"><div class="kecil" style="margin:0 2px 10px;font-size:13.5px;line-height:1.5">Berikan HP ke <b>' + esc(nama) + '</b>. Tanda tangan dengan jari di kotak putih: setuju gaji dipotong '
       + esc(F.jenis === HP ? rp(F.harga) + ' (' + (F.tenor || '?') + 'x cicilan HP ' + (F.barang || '') + ')' : rp(F.nominal) + ' (kasbon)') + '.</div>'
@@ -661,7 +684,7 @@
       else if (n === 'hapus') bersihKanvas();
       else if (n === 'simpan') {
         if (PANJANG < 80) { var p = document.getElementById('kbTtdPesan'); if (p) p.textContent = 'Tanda tangan terlalu pendek. Coba lagi lebih jelas.'; R.bunyi && R.bunyi('gagal'); return; }
-        F.ttd = KANVAS.toDataURL('image/png'); tutupTtd(); pesanForm = ''; gambarForm(); simpanDraf(); R.getar && R.getar('sukses');
+        F.ttd = KANVAS.toDataURL('image/png'); F.ttdUntuk = isi0; tutupTtd(); pesanForm = ''; gambarForm(); simpanDraf(); R.getar && R.getar('sukses');
       }
     });
   }
@@ -707,9 +730,9 @@
     if (n === 'ttd') { bukaTtd(); return; }
     if (n === 'pilihDriver') { simpanIsian(); bukaPilihDriver(); return; }
     if (n === 'kirim') { if (!mengirim) kirim(); return; }
-    if (n === 'kirimSekarang') { kirimAntrean().then(function () { daftar('daftar'); }); return; }
+    if (n === 'kirimSekarang') { kirimAntrean().then(function () { if (SESI_HABIS) roti(TX_SESI); /* bersih-bug-23des #9 */ daftar('daftar'); }); return; }
     if (n.indexOf('ubahAntre:') === 0) {
-      var ia = +n.slice(10); antre().then(function (A) { var it = A[ia]; if (!it) return; return hapusAntre(it.cid).then(function () { F = null; bukaForm(Object.assign({}, it.form || {}, { fotoDriver: (it.d && it.d.fotoDriver) || '' })); pesanForm = it.salah ? 'Server menolak: ' + it.salah : ''; }); });
+      if (F && F.cidK) { bukaForm(); roti('Selesaikan dulu ajuan yang belum tersimpan ini.'); return; } /* bersih-bug-23des #1 */ var ia = +n.slice(10); antre().then(function (A) { var it = A[ia]; if (!it) return; return hapusAntre(it.cid).then(function () { F = null; bukaForm(Object.assign({}, it.form || {}, { fotoDriver: (it.d && it.d.fotoDriver) || '' })); pesanForm = it.salah ? 'Server menolak: ' + it.salah : ''; }); });
       return;
     }
     if (n.indexOf('pdf:') === 0) {
@@ -733,7 +756,7 @@
   }
   /** untuk tombol Back HP (MainActivity -> WHL_KEMBALI menekan .ksnKp .kb lapis paling atas) */
   function kembali() { if (window.WHL_PEMILIH && window.WHL_PEMILIH.tutup()) return true; if (tutupBatal()) return true; if (ttdEl) { tutupTtd(); return true; } if (!lapisEl) return false; if (tab === 'baru' && F) { simpanIsian(); simpanDraf(); daftar('daftar'); } else tutup(); return true; }
-  function lupakan() { BUKA_R = {}; HITUNG = false; OPSI = null; OPSI_T = 0; LIST = null; PIMP = []; PIMP_SIAP = false; BOLEHACC = false; F = null; if (lapisEl) tutup(); }
+  function lupakan() { BUKA_R = {}; HITUNG = false; OPSI = null; OPSI_T = 0; LIST = null; PIMP = []; PIMP_SIAP = false; BOLEHACC = false; SESI_HABIS = false; F = null; if (lapisEl) tutup(); }
   window.WHL_KASBON = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, kirimAntrean: kirimAntrean, kembali: kembali, lupakan: lupakan, pramuat: pramuat, /* percepat-app-16nov A5 */
     jumlahAcc: function () { return PIMP_SIAP ? PIMP.length : null; }, /* acc-dari-beranda-22des */
     batalModal: batalModal, bisaBatal: bisaBatal, tutupBatal: tutupBatal,

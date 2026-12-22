@@ -31,8 +31,8 @@
   function hrd(S) { S = S || sesi(); return !!(S && S.user && S.user.peran === 'hrd'); }
   function cekLatar() { /* sekali per sesi: tanya server (tanpa baca sheet) apakah orang ini boleh; dipakai untuk konfirmator yang bukan penyetuju ACC */
     var t = tokenKini(); if (!t || CEK.jalan || (CEK.token === t && CEK.boleh !== null)) return;
-    CEK.jalan = true; CEK.token = t;
-    panggil('cek', 20000).then(function (h) { CEK.jalan = false; CEK.boleh = !!(h && h.ok && h.boleh); if (CEK.boleh && CTX && CTX.perbarui) CTX.perbarui(); }, function () { CEK.jalan = false; CEK.boleh = null; CEK.token = ''; });
+    var c = CEK; c.jalan = true; c.token = t; /* bersih-bug-23des: jawaban hak akun lama tidak dipakai akun berikut */
+    panggil('cek', 20000).then(function (h) { if (c !== CEK) return; CEK.jalan = false; CEK.boleh = !!(h && h.ok && h.boleh); if (CEK.boleh && CTX && CTX.perbarui) CTX.perbarui(); }, function () { c.jalan = false; c.boleh = null; c.token = ''; });
   }
   function boleh(L) {
     var S = sesi(); if (!S || !S.user || !aktif()) return false;
@@ -157,8 +157,8 @@
   function rinciUntuk(o) {
     if (!o || !o.nrp || !(o.ajuan || (o.tercatat || []).length)) return null;
     var k = kunciRinci(o); if (RINCI[k]) return RINCI[k];
-    RINCI[k] = { muat: true };
-    panggil('rinci|' + DATA.bulan + '|' + o.nrp, 90000).then(function (h) { RINCI[k] = h && h.ok ? h : { galat: (h && h.pesan) || 'Rincian belum bisa dimuat.' }; if (lapisEl && layar === 'orang') lapis(); }, function (e) { RINCI[k] = { galat: (e && e.message) || 'Gagal memuat rincian.' }; if (lapisEl && layar === 'orang') lapis(); });
+    var P = RINCI; /* bersih-bug-23des */ RINCI[k] = { muat: true };
+    panggil('rinci|' + DATA.bulan + '|' + o.nrp, 90000).then(function (h) { if (P !== RINCI) return; RINCI[k] = h && h.ok ? h : { galat: (h && h.pesan) || 'Rincian belum bisa dimuat.' }; if (lapisEl && layar === 'orang') lapis(); }, function (e) { if (P !== RINCI) return; RINCI[k] = { galat: (e && e.message) || 'Gagal memuat rincian.' }; if (lapisEl && layar === 'orang') lapis(); });
     return RINCI[k];
   }
   function hitT(asli, hit) { return hit > 0 ? angkaJam(hit) + ' j' : (asli > 0 ? '0 j, tidak dihitung (kurang dari 1 jam)' : '0 j'); } /* lembur-per-jam-17des */
@@ -253,7 +253,7 @@
       if (b.getAttribute('data-lbt') === 'buka') { getar(); buka(CTX); }
     });
   }
-  function lupakan() { if (window.WHL_LEMBURFOTO) window.WHL_LEMBURFOTO.lupakan(); /* lembur-export-1des */ DATA = null; galat = ''; CEK = { token: '', boleh: null, jalan: false }; tutup(); }
+  function lupakan() { urutan++; RINCI = {}; cari = ''; pilih = ''; layar = 'daftar'; /* bersih-bug-23des */ if (window.WHL_LEMBURFOTO) window.WHL_LEMBURFOTO.lupakan(); /* lembur-export-1des */ DATA = null; galat = ''; CEK = { token: '', boleh: null, jalan: false }; tutup(); }
 
   window.WHL_LEMBURTIM = { aktif: aktif, boleh: boleh, tombolKehadiran: tombolKehadiran, tombolHrd: tombolHrd, buka: buka, lupakan: lupakan };
 })();

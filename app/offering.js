@@ -125,13 +125,22 @@
     var L = []; ['nama', 'atasan', 'lokasi', 'mulai', 'pokok1', 'pokok2', 'tglGaji', 'tanggal', 'batas', 'hrdNama'].concat(LANJUTAN).forEach(function (k) { if (!String(F.isi[k] || '').trim()) L.push([k, LABEL[k] + ' belum diisi']); }); return L;
   }
   function kirimIsi() { return { id: F.id, rev: F.rev, cid: F.cid, isi: F.isi }; }
+  /* bersih-bug-23des: kode kiriman sama + isian sudah diubah = server menjawab "sudah tersimpan" dengan isian LAMA. dikirim() mencatat isi tiap percobaan. */
+  function dikirim(o, isi) { (o.kirim = o.kirim || []).push(isi); }
+  function gagalKirim(o, e) { if (e.h && !/gagal diproses/i.test(e.message || '')) o.kirim.pop(); else o.coba = true; }
+  function telanjur(o, h, isi) { return !!h.dobel && o.kirim.some(function (x) { return x !== isi; }); }
   function gagalForm(e) { var h = e.h || {}; if (h.id) { F.id = h.id; F.rev = h.rev; } if (h.kurang && h.kurang.length) return tandaiSalah(h.kurang); galat = e.message; }
   function pratinjau() { var L = kosongDulu(); if (L.length) return tandaiSalah(L); F.salah = {}; kerja('pratinjau', function () { return panggil('pratinjau', kirimIsi(), 60000); }, function (h) { P = { dari: 'form', h: h, besar: false }; HAL = 'lihat'; lapis(); }, gagalForm); }
   function simpanDraf(lalu) { kerja('draf', function () { return panggil('simpan', kirimIsi(), 60000); }, function (h) { taruh(h.data); F = null; roti(h.pesan); HAL = 'utama'; lapis(); if (lalu) lalu(); }, gagalForm); }
   function terbit() {
+    var f = F, si = JSON.stringify(F.isi); dikirim(f, si); /* bersih-bug-23des */
     kerja('terbit', function () { return panggil('terbit', kirimIsi(), 90000); }, function (h) {
+      if (F === f && telanjur(f, h, si)) { /* bersih-bug-23des */
+        var x = h.data; taruh(x); f.id = x.id; f.rev = x.rev; f.nomor = x.nomor; f.versi = x.versi; f.cid = acak(); f.kirim = []; f.coba = true; P = null; HAL = 'form';
+        galat = 'Kiriman pertama ternyata sudah jadi PDF ' + x.nomor + ' dengan isian SEBELUM diubah. Jangan dibagikan dulu. Cek isian ini, ketuk Lihat surat lalu Jadikan PDF: jadi versi ' + (x.versi + 1) + ', nomornya tetap.'; return lapis();
+      }
       taruh(h.data); SIAP = h.b64 ? { k: h.id + '|' + h.data.versi + '|pdf', nama: h.nama, b64: h.b64, mime: h.mime } : null; R = { data: h.data }; F = null; P = null; HAL = 'jadi'; lapis(); if (W.rayakan) W.rayakan(el);
-    }, gagalForm);
+    }, function (e) { gagalKirim(f, e); gagalForm(e); }); /* bersih-bug-23des */
   }
 
   /* ---------- pratinjau: gambar perintah dari server ---------- */
@@ -185,7 +194,10 @@
     if (!x.arsip) h += '<div class="olTb" style="justify-content:center;margin:4px 0 16px">' + tb('arsip:1', 'Arsipkan') + '</div>';
     return h;
   }
-  function ubahData(aksi, d) { var x = R.data; kerja(aksi, function () { return panggil(aksi, Object.assign({ id: x.id, rev: x.rev, cid: acak() }, d)); }, function (h) { taruh(h.data); roti(h.pesan); bukaRinci(x.id); }, function (e) { galat = e.message; if (e.h && e.h.beda) muat(); }); }
+  function ubahData(aksi, d) { var x = R.data; kerja(aksi, function () { return panggil(aksi, Object.assign({ id: x.id, rev: x.rev, cid: acak() }, d)); }, function (h) { taruh(h.data); roti(h.pesan); bukaRinci(x.id); }, function (e) {
+    galat = e.message; if (!(e.h && e.h.beda)) return; var g = GEN; /* bersih-bug-23des: rincian ikut dimuat ulang supaya nomor revisinya baru dan bisa dicoba lagi */
+    muat().then(function () { if (g !== GEN || !R || !R.data || R.data.id !== x.id || (HAL !== 'rinci' && HAL !== 'jadi')) return; bukaRinci(x.id); galat = e.message + ' Rincian ini sudah dimuat ulang, cek dulu lalu coba lagi.'; lapis(); });
+  }); }
   function keKaryawan() {
     var x = R.data, i = R.isi || {}, t = tpl(x.tpl), isi = { nama: x.nama, tglMasuk: i.mulai || '' };
     if (t && t.isi.jabatan === i.jabatan && t.kb) isi.jabatan = t.kb; if (t && t.isi.lokasi === i.lokasi && t.kbl) isi.lokasi = t.kbl;
@@ -215,7 +227,14 @@
     if (!U.pdf && !U.docx) { galat = 'Pilih berkas PDF atau Word dulu.'; return lapis(); }
     if (!U.id) { var p = U.jenis === 'CALON' && U.nama.trim().length < 3 ? 'Nama calon belum diisi.' : !U.jabatan.trim() ? 'Jabatan belum diisi.' : !U.tanggal ? 'Tanggal surat belum diisi.' : ''; if (p) { galat = p; return lapis(); } }
     var d = { id: U.id, rev: U.rev, cid: U.cid, jenis: U.jenis, nama: U.nama, jabatan: U.jabatan, nomor: U.nomor, tanggal: U.tanggal, status: U.status, ket: U.ket, pdf: U.pdf ? U.pdf.b64 : '', docx: U.docx ? U.docx.b64 : '' };
-    kerja('unggah', function () { return panggil('unggah', d, 150000); }, function (h) { taruh(h.data); U = null; roti(h.pesan); bukaRinci(h.id); }, function (e) { galat = e.message; });
+    var u = U, si = JSON.stringify([d.jenis, d.nama, d.jabatan, d.nomor, d.tanggal, d.status, d.ket, d.pdf.length, d.pdf.slice(-120), d.docx.length, d.docx.slice(-120)]); dikirim(u, si); /* bersih-bug-23des */
+    kerja('unggah', function () { return panggil('unggah', d, 150000); }, function (h) {
+      var lama = telanjur(u, h, si); taruh(h.data); U = null; if (!lama) roti(h.pesan); bukaRinci(h.id);
+      if (lama) { galat = 'Kiriman pertama ternyata sudah tersimpan dengan berkas / isian SEBELUM diubah. Cek di sini. Berkas salah: Unggah versi baru. Nama atau nomor salah: arsipkan lalu unggah ulang.'; lapis(); } /* bersih-bug-23des */
+    }, function (e) {
+      gagalKirim(u, e); galat = e.message; if (!(e.h && e.h.beda)) return; var g = GEN; /* bersih-bug-23des: bentrok -> revisi terbaru diambil, unggah menambah versi (tidak menimpa) */
+      muat().then(function () { var x = D && D.list.filter(function (y) { return y.id === u.id; })[0]; if (g !== GEN || U !== u || !x) return; u.rev = x.rev; if (R && R.data && R.data.id === x.id) R.data = x; galat = e.message + ' Kalau tetap mau mengunggah versi baru, ketuk Simpan sekali lagi.'; lapis(); });
+    });
   }
 
   /* ---------- gambar layar ---------- */
@@ -248,13 +267,13 @@
     if (LB) return; var isi = '<b class="olJ">Isian belum disimpan</b><p class="olKet" style="margin:4px 0 14px">' + (F.versi ? 'Revisi ini belum dijadikan PDF.' : 'Simpan sebagai draf supaya bisa dilanjutkan nanti.') + '</p>'
       + '<div style="display:grid;gap:10px">' + (F.versi ? '' : '<button type="button" class="w3-utama" data-lb="draf"><span>Simpan draf</span></button>') + '<button type="button" class="w3-kedua" data-lb="lanjut"><span>Lanjut mengisi</span></button><button type="button" class="w3-kedua" data-lb="buang"><span>Buang perubahan</span></button></div>';
     var l = W.lembar(isi, { tutup: function () { if (LB === l) LB = null; } }); LB = l;
-    l.el.addEventListener('click', function (e) { var b = e.target.closest('[data-lb]'); if (!b) return; var a = b.getAttribute('data-lb'); l.tutup(); if (a === 'draf') simpanDraf(); else if (a === 'buang') { F = null; galat = ''; HAL = 'utama'; lapis(); } });
+    l.el.addEventListener('click', function (e) { var b = e.target.closest('[data-lb]'); if (!b) return; var a = b.getAttribute('data-lb'); l.tutup(); if (a === 'draf') simpanDraf(); else if (a === 'buang') { var cb = F && F.coba; F = null; galat = ''; HAL = 'utama'; if (cb) muat(); else lapis(); } }); /* bersih-bug-23des: kiriman yang belum pasti -> daftar disegarkan supaya tidak dibuat dobel */
   }
   function mundur() {
-    if (sibuk) return roti('Tunggu sebentar, masih diproses.'); galat = '';
+    if (sibuk) return roti('Tunggu sebentar, masih diproses.'); galat = ''; var cb = !!((HAL === 'form' && F && F.coba) || (HAL === 'unggah' && U && U.coba)); /* bersih-bug-23des */
     if (HAL === 'lihat') { HAL = P.dari === 'form' ? 'form' : 'rinci'; P = null; } else if (HAL === 'form') { if (JSON.stringify(F.isi) !== F.awal) return tanyaKeluar(); F = null; HAL = 'utama'; }
     else if (HAL === 'unggah') { var id = U.id; U = null; HAL = id && R ? 'rinci' : 'utama'; } else if (HAL !== 'utama') { HAL = 'utama'; R = null; SIAP = null; } else return tutup();
-    lapis();
+    if (cb) return void muat(); lapis(); /* bersih-bug-23des */
   }
   function klik(ev) {
     var b = ev.target.closest('[data-k]'); if (!b || b.disabled) return; var s = b.getAttribute('data-k'), i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);

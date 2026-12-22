@@ -2,7 +2,7 @@
  * Server: pusatLemburSendiri 'lupaAntre' / 'lupaPutus' / 'lupaSaya' (LupaAbsenPutus.gs). Server lama = bagian ini tidak tampil. Isi digambar di kotaknya sendiri supaya ketikan alasan tidak hilang. */
 (function () {
   'use strict';
-  var R = window.WHL_RASA || {}, CTX = null, D = null, FOKUS = '', MUAT = false, GALAT = '', N = 0, yakin = '', tolak = '', TEKS = {}, JALAN = {}, SAYA = null, layar = null;
+  var R = window.WHL_RASA || {}, CTX = null, D = null, FOKUS = '', MUAT = false, GALAT = '', N = 0, yakin = '', tolak = '', TEKS = {}, JALAN = {}, SAYA = null, layar = null, NS = 0; /* bersih-bug-23des: NS = nomor muat layar karyawan */
   var ST = { MENUNGGU: ['kuning', 'Menunggu'], DITERIMA: ['hijau', 'Diterima'], DITOLAK: ['merah', 'Ditolak'] };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function titik(j) { return String(j || '').replace(':', '.'); }
@@ -60,9 +60,9 @@
 
   /* ---------- karyawan: hasil penjelasannya ---------- */
   function saya(ctx) {
-    CTX = ctx || CTX; if (!punya()) return false; SAYA = null; GALAT = '';
+    CTX = ctx || CTX; if (!punya()) return false; SAYA = null; GALAT = ''; var ns = ++NS; if (layar && !document.body.contains(layar)) layar = null; /* bersih-bug-23des: layar disapu dari luar */
     if (!layar) { layar = document.createElement('div'); layar.className = 'lapis ksnLapis lpLapis'; document.body.appendChild(layar); requestAnimationFrame(function () { if (layar) layar.classList.add('tampil'); }); }
-    gambarSaya(); panggil('lupaSaya', null).then(function (h) { if (h && h.ok && h.lupa) SAYA = h.list || []; else GALAT = (h && h.pesan) || 'Belum bisa dimuat.'; gambarSaya(); }, function (e) { GALAT = (e && e.message) || 'Belum bisa dimuat.'; gambarSaya(); });
+    gambarSaya(); panggil('lupaSaya', null).then(function (h) { if (ns !== NS) return; if (h && h.ok && h.lupa) SAYA = h.list || []; else GALAT = (h && h.pesan) || 'Belum bisa dimuat.'; gambarSaya(); }, function (e) { if (ns !== NS) return; GALAT = (e && e.message) || 'Belum bisa dimuat.'; gambarSaya(); });
     return true;
   }
   function gambarSaya() {
@@ -73,6 +73,8 @@
     layar.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-lp="sayaTutup" aria-label="Kembali">‹</button><div class="nm">Kehadiran<b>Lupa absen pulang</b></div></div><div class="ksnIsi">' + h + '</div>';
   }
   function tutup() { if (!layar) return false; var d = layar; layar = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  /** bersih-bug-23des: keluar akun / kunci 4 jam -> data akun lama dibuang, jawaban telat diabaikan */
+  function lupakan() { NS++; N++; mulai(''); MUAT = false; JALAN = {}; SAYA = null; tutup(); }
   /** Tombol di kartu Lembur karyawan (lembursendiri.js). ringkas = ST.lupa dari server: {status, tanggal}. */
   function tombolSaya(x) { return x && x.tanggal ? '<button type="button" class="lsdTb" data-lp="saya">Lupa absen pulang ' + esc(tgl(x.tanggal)) + ': ' + esc((ST[x.status] || ['', x.status])[1]) + '</button>' : ''; }
 
@@ -85,5 +87,5 @@
     else if (n === 'terima') { if (yakin !== id) { yakin = id; tolak = ''; if (R.getar) R.getar(); gambar(); setTimeout(function () { if (yakin === id) { yakin = ''; gambar(); } }, 4000); return; } putus(id, 'TERIMA', ''); }
   });
   document.addEventListener('input', function (ev) { var k = ev.target.getAttribute && ev.target.getAttribute('data-lpteks'); if (k) TEKS[k] = ev.target.value; });
-  window.WHL_LUPA = { khusus: khusus, mulai: mulai, muat: muat, html: html, diAtas: diAtas, saya: saya, tutup: tutup, tombolSaya: tombolSaya };
+  window.WHL_LUPA = { khusus: khusus, mulai: mulai, muat: muat, html: html, diAtas: diAtas, saya: saya, tutup: tutup, lupakan: lupakan, tombolSaya: tombolSaya };
 })();

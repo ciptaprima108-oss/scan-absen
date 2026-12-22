@@ -41,6 +41,8 @@
     document.head.appendChild(st);
   }
   function tutup() { if (!el) return false; if (LB) { LB.tutup(); return true; } var d = el; el = null; E = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
+  /** bersih-bug-23des: keluar akun / kunci 4 jam. tutup() cuma menutup foto dulu, jadi layarnya + isian akun lama tertinggal kalau foto sedang dibuka */
+  function lupakan() { if (LB) LB.tutup(); LB = null; if (el) { el.remove(); el = null; } E = null; FOTO = {}; }
   /** o = { ctx, list, opsi, kompres(file)->Promise<dataUrl>, sesudah() } */
   function buka(id, o) {
     O = o || O; if (!O) return; gaya(); if (LB) LB.tutup(); tutup();
@@ -123,9 +125,9 @@
   function pesan(t) { if (!E) return; E.pesan = t; var p = document.getElementById('nePesan'); if (p) p.textContent = t; }
   function ubah(ev) {
     var x = ev.target; if (!E || !x.getAttribute || !x.getAttribute('data-efoto') || !x.files || !x.files.length) return;
-    var k = x.getAttribute('data-efoto'), L = Array.prototype.slice.call(x.files); x.value = ''; baca(); pesan('Menyiapkan foto...');
-    L.reduce(function (rantai, berkas) { return rantai.then(function () { var f = E.f; if (f.tetap[k].length + f.baru[k].length >= E.maks) return; return O.kompres(berkas).then(function (d) { if (d.length < 8000) throw new Error('foto kosong / putih, ulangi'); f.baru[k].push(d); }); }); }, Promise.resolve())
-      .then(function () { E.pesan = ''; gambar(); try { R.getar(); } catch (e) { /* */ } }, function (e) { gambar(); pesan('Foto gagal: ' + e.message); bunyi('gagal'); });
+    var k = x.getAttribute('data-efoto'), L = Array.prototype.slice.call(x.files); x.value = ''; baca(); pesan('Menyiapkan foto...'); var aku = E; /* bersih-bug-23des: foto tidak nyasar ke ajuan lain / layar yang sudah ditutup */
+    L.reduce(function (rantai, berkas) { return rantai.then(function () { if (E !== aku) return; var f = E.f; if (f.tetap[k].length + f.baru[k].length >= E.maks) return; return O.kompres(berkas).then(function (d) { if (E !== aku) return; if (d.length < 8000) throw new Error('foto kosong / putih, ulangi'); f.baru[k].push(d); }); }); }, Promise.resolve())
+      .then(function () { if (E !== aku) return; E.pesan = ''; gambar(); try { R.getar(); } catch (e) { /* */ } }, function (e) { if (E !== aku) return; gambar(); pesan('Foto gagal: ' + e.message); bunyi('gagal'); });
   }
   function klik(ev) {
     var b = ev.target.closest('[data-e]'); if (!b || !E) return; var n = b.getAttribute('data-e');
@@ -145,12 +147,13 @@
     var d = { id: a.id, cid: E.cid, alasan: f.alasan, tglNota: f.tglNota, toko: f.toko, rekening: f.rekening, hariBayar: f.hariBayar, keperluan: f.keperluan,
       unit: f.unit.map(function (u) { return { id: u.id, uraian: u.uraian, total: u.total }; }),
       fotoTetap: f.tetap.foto, foto: f.baru.foto, kerjaTetap: f.tetap.kerja, kerja: f.baru.kerja, baTetap: f.tetap.ba, ba: f.baru.ba };
-    E.kirim = true; E.pesan = ''; gambar(); var aku = E;
+    E.kirim = true; E.pesan = ''; gambar(); var aku = E, tk = token(); /* bersih-bug-23des */
     API.Pusat.panggil('pusatNotaUbah', [token(), d], 90000).then(function (h) {
-      if (E !== aku) return; E.kirim = false;
+      if (E !== aku) { roti(h && h.ok ? 'Perubahan nota tadi sudah terkirim.' : 'Perubahan nota tadi BELUM terkirim: ' + ((h && h.pesan) || 'ditolak server') + '. Buka lagi ajuannya.'); if (h && h.ok && token() === tk && O.sesudah) O.sesudah(); return; } /* bersih-bug-23des: layar sudah tertutup, hasilnya tetap diberitahukan */
+      E.kirim = false;
       if (h && h.ok) { if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); tutup(); bunyi('sukses'); try { R.getar('sukses'); } catch (e) { /* */ } roti(h.dobel ? 'Sudah terkirim sebelumnya' : h.mode === 'revisi' ? 'Revisi terkirim, menunggu ACC admin' : 'Ajuan diperbarui'); if (O.sesudah) O.sesudah(); return; }
       gambar(); pesan(h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Ditolak server.')); bunyi('gagal');
-    }, function () { if (E !== aku) return; E.kirim = false; gambar(); pesan('Koneksi putus. Ketuk kirim lagi (tidak akan tercatat dobel).'); bunyi('gagal'); });
+    }, function () { if (E !== aku) { roti('Perubahan nota tadi belum pasti terkirim (koneksi putus). Buka lagi ajuannya lalu cek.'); return; } /* bersih-bug-23des */ E.kirim = false; gambar(); pesan('Koneksi putus. Ketuk kirim lagi (tidak akan tercatat dobel).'); bunyi('gagal'); });
   }
-  window.WHL_NOTA_EDIT = { bagian: bagian, tombol: tombol, buka: buka, tutup: tutup, aktif: aktif };
+  window.WHL_NOTA_EDIT = { bagian: bagian, tombol: tombol, buka: buka, tutup: tutup, lupakan: lupakan, aktif: aktif };
 })();

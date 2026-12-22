@@ -7,7 +7,7 @@
  *   ketuk dobel tidak membuat 2 berkas, pindah bulan membatalkan jawaban lama. */
 (function () {
   'use strict';
-  var K = window.WHL_KONFIG || {}, J = null, el = null, H = null, galat = '', info = '', memuat = false, sibuk = '', urut = 0, periode = '', lihat = 'driver', cari = '', buka = {}, HASIL = null, KETUK = false;
+  var K = window.WHL_KONFIG || {}, J = null, el = null, H = null, galat = '', info = '', memuat = false, sibuk = '', urut = 0, urutB = 0 /* bersih-bug-23des */, periode = '', lihat = 'driver', cari = '', buka = {}, HASIL = null, KETUK = false;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function roti(t) { if (J && J.roti) J.roti(t); }
   function rp(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
@@ -67,7 +67,7 @@
     var S = sesi(), habis = new Promise(function (_, g) { setTimeout(function () { g(new Error('Server lama menjawab. Cek sinyal lalu coba lagi.')); }, ms || 90000); });
     return Promise.race([fetch(K.INPUTDO, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', fn: fn, args: [S && S.tokenPusat, data || {}] }), redirect: 'follow', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('Server tidak menjawab (' + r.status + ').'); return r.json(); }, function () { throw new Error('Tidak tersambung. Cek sinyal lalu coba lagi.'); })
-      .then(function (b) { if (b && b.ok && b.hasil) { if (b.hasil.login === false) { var e0 = new Error('Sesi habis. Keluar lalu masuk lagi.'); e0.sesi = true; if (J && J.sesiHabis) J.sesiHabis(); throw e0; } return b.hasil; }
+      .then(function (b) { if (b && b.ok && b.hasil) { if (b.hasil.login === false) { var e0 = new Error('Sesi habis. Keluar lalu masuk lagi.'); e0.sesi = true; if (J && J.sesiHabis && (sesi() || {}).tokenPusat === (S || {}).tokenPusat) J.sesiHabis(); /* bersih-bug-23des: jawaban telat akun lama tidak mengeluarkan akun baru */ throw e0; } return b.hasil; }
         var e = new Error(b && /tidak dikenal/i.test(b.pesan || '') ? 'Gaji MURATARA belum dipasang di server. Coba lagi nanti.' : (b && (b.pesan || b.error)) || 'Server tidak menjawab.'); throw e; }), habis]);
   }
 
@@ -99,16 +99,16 @@
     if (sibuk) return roti('Tunggu, berkas masih disiapkan.');
     if (!H) return; if (!window.WHL_EKSPOR) { galat = 'Modul simpan berkas belum termuat. Tutup lalu buka lagi app.'; return gambar(); }
     var q = { periode: H.periode, jenis: jenis }; if (/^unit/.test(jenis)) q.lambung = x || ''; if (/^slip/.test(jenis)) q.driver = x || '';
-    var no = ++urut; sibuk = jenis + ':' + (x || ''); galat = info = ''; HASIL = null; KETUK = false; gambar();
+    var no = ++urutB; /* bersih-bug-23des: hitungan sendiri, tidak berbagi dengan muat() */ sibuk = jenis + ':' + (x || ''); galat = info = ''; HASIL = null; KETUK = false; gambar();
     panggil('gjMtbBerkas', q, 240000).then(function (h) {
-      if (no !== urut) return; sibuk = '';
-      if (!h || !h.ok || !h.b64) { galat = (h && h.pesan) || 'Berkas belum bisa dibuat.'; return gambar(); }
+      if (no !== urutB) return; sibuk = '';
+      if (!h || !h.ok || !h.b64) { galat = (h && h.pesan) || 'Berkas belum bisa dibuat.'; if (!el) roti(galat); return gambar(); }
       HASIL = { nama: h.nama, b64: h.b64, mime: h.mime }; info = 'Berkas <b>' + esc(h.nama) + '</b> siap (' + h.kb + ' KB).'; gambar(); simpanBerkas();
-    }, function (e) { if (no !== urut) return; sibuk = ''; galat = e.message || 'Gagal.'; gambar(); });
+    }, function (e) { if (no !== urutB) return; sibuk = ''; galat = e.message || 'Gagal.'; if (!el) roti(galat); gambar(); });
   }
   function simpanBerkas() {
     if (!HASIL || !window.WHL_EKSPOR) return; var h = HASIL;
-    window.WHL_EKSPOR.simpan(h.nama, h.b64, h.mime).then(function (c) { if (HASIL !== h) return; var k = c === 'ketuk'; if (k !== KETUK) { KETUK = k; gambar(); } if (!k && c !== 'batal') roti(c === 'android' ? 'Berkas tersimpan: ' + h.nama : 'Berkas siap: ' + h.nama); }, function (e) { roti(e.message); });
+    window.WHL_EKSPOR.simpan(h.nama, h.b64, h.mime).then(function (c) { if (HASIL !== h) return; var k = c === 'ketuk'; if (k !== KETUK) { KETUK = k; gambar(); } if (k && !el) roti('Berkas gaji siap. Buka lagi Gaji driver untuk menyimpannya.'); /* bersih-bug-23des */ if (!k && c !== 'batal') roti(c === 'android' ? 'Berkas tersimpan: ' + h.nama : 'Berkas siap: ' + h.nama); }, function (e) { roti(e.message); });
   }
 
   /* ---------- layar ---------- */
@@ -186,12 +186,19 @@
   }
   function ketik(ev) { if (ev.target && ev.target.id === 'gjmCari') { cari = ev.target.value; var d = el.querySelector('#gjmDaftar'); if (d) d.innerHTML = lihat === 'unit' ? daftarUnit() : daftarDriver(); } }
   function bukaLayar(j) {
+    if (el && !document.body.contains(el)) lupakan(); /* bersih-bug-23des: layar disapu dari luar */
     J = j || J || {}; if (!mtb()) { roti('Gaji ini khusus site MURATARA.'); return; }
     gaya(); galat = ''; info = '';
     if (!el) { el = document.createElement('div'); el.className = 'lapis ksnLapis gjmLapis'; document.body.appendChild(el); var e = el; requestAnimationFrame(function () { e.classList.add('tampil'); }); el.addEventListener('click', klik); el.addEventListener('input', ketik); }
     gambar(); if (!H && !memuat) muat(false);
   }
-  function tutup() { if (window.WHL_GAJIPSU && window.WHL_GAJIPSU.terbuka()) return window.WHL_GAJIPSU.tutup(); /* gaji-psu-mtb-21des */ if (sibuk) { roti('Tunggu, berkas masih disiapkan.'); return true; } if (!el) return false; var e = el; el = null; urut++; memuat = false; e.classList.remove('tampil'); setTimeout(function () { e.remove(); }, 260); return true; }
+  function tutup() { if (window.WHL_GAJIPSU && window.WHL_GAJIPSU.terbuka()) return window.WHL_GAJIPSU.tutup(); /* gaji-psu-mtb-21des */ if (!el) return false; if (sibuk) roti('Berkas tetap disiapkan, tersimpan sendiri kalau sudah jadi.'); /* bersih-bug-23des: layar selalu bisa ditutup */ var e = el; el = null; urut++; memuat = false; e.classList.remove('tampil'); setTimeout(function () { e.remove(); }, 260); return true; }
 
-  window.WHL_GAJIMTB = { buka: bukaLayar, tutup: tutup, terbuka: function () { return !!el; }, mtb: mtb, _uji: { hal: hal, set: function (h) { H = h; periode = h.periode; }, lihat: function (x) { lihat = x; }, gantung: function (p) { GT = p; }, unitList: function () { return unitList(); } } };
+  /** bersih-bug-23des: keluar akun / sesi habis / kunci 4 jam. Layar dibuang saat itu juga, data gaji akun lama dikosongkan, jawaban yang masih jalan diabaikan. */
+  function lupakan() {
+    if (window.WHL_GAJIPSU && window.WHL_GAJIPSU.lupakan) window.WHL_GAJIPSU.lupakan();
+    if (el) { el.remove(); el = null; } urut++; urutB++; GT_NO++; memuat = false; sibuk = ''; J = H = GT = HASIL = null; KETUK = false; galat = info = periode = cari = ''; lihat = 'driver'; buka = {};
+  }
+
+  window.WHL_GAJIMTB = { buka: bukaLayar, tutup: tutup, lupakan: lupakan, terbuka: function () { return !!el; }, mtb: mtb, _uji: { hal: hal, set: function (h) { H = h; periode = h.periode; }, lihat: function (x) { lihat = x; }, gantung: function (p) { GT = p; }, unitList: function () { return unitList(); } } };
 })();

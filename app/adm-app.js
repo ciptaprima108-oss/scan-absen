@@ -150,11 +150,11 @@
   function punya() { return !!(K.INPUTDO && API && API.Pusat && API.Pusat.punya && API.Pusat.punya(FN)); }
   function pengawasMtb(u) { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(u && u.peran === 'pengawas' && s && s.kode === 'MTB'); } /* pengawas-inputdo-mtb-19des: Reza "admin dan pengawas bro" - pengawas ikut, HANYA site MURATARA */
   function boleh(S) { S = S || sesi(); var u = S && S.user; return !!(u && (PERAN.indexOf(u.peran) >= 0 || pengawasMtb(u)) && punya()); }
-  function panggil(fn, data, ms) {
-    var S = sesi(), habis = new Promise(function (_, g) { setTimeout(function () { g(new Error('Server lama menjawab. Cek sinyal lalu coba lagi.')); }, ms || 60000); });
+  function panggil(fn, data, ms, siapa) {
+    var S = siapa || sesi() /* bersih-bug-23des: kiriman tetap atas nama yang mengetuk Simpan */, habis = new Promise(function (_, g) { setTimeout(function () { g(new Error('Server lama menjawab. Cek sinyal lalu coba lagi.')); }, ms || 60000); });
     return Promise.race([fetch(K.INPUTDO, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'admin', fn: fn, args: [S && S.tokenPusat, data || {}] }), redirect: 'follow', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('Server tidak menjawab (' + r.status + ').'); return r.json(); }, function () { throw new Error('Tidak tersambung. Cek sinyal lalu coba lagi.'); })
-      .then(function (b) { if (b && b.ok && b.hasil) return b.hasil; var e = new Error((b && (b.pesan || b.error)) || 'Layar Administrasi belum aktif di server.'); e.belum = !(b && b.sibuk); throw e; }), habis]);
+      .then(function (b) { if (b && b.ok && b.hasil) return b.hasil; var e = new Error((b && (b.pesan || b.error)) || 'Layar Administrasi belum aktif di server.'); e.belum = !(b && b.sibuk); e.pasti = !!(b && (b.sibuk || b.mati || /terlalu besar/i.test(b.pesan || ''))); /* bersih-bug-23des: pasti = server menolak sebelum menyimpan */ throw e; }), habis]);
   }
   function habisSesi(h) { if (h && h.login === false) { tutup(); if (CTX && CTX.sesiHabis) CTX.sesiHabis(); return true; } return false; }
   function ambil(fn, data, jadi) {
@@ -700,6 +700,7 @@
     if (!r.tglLapor) { F.v.tglLapor = sk.tgl; F.oto.tglLapor = 1; F.asal.tglLapor = 'oto'; } if (!r.shiftLapor) { F.v.shiftLapor = ejaanShift(F.shift, sk.shift); F.oto.shiftLapor = 1; F.asal.shiftLapor = 'oto'; }
     var f = r.foto; if (f && f.barcode && !r.sjb) { /* DO yang sudah terisi tidak ditimpa barcode foto */ if (terimaDari(f.barcode, 'foto')) F.dariDriver.push('barcode'); }
     if (f && f.isian) { var I = f.isian; [['tglMuat', 'tgl muat'], ['jamMuat', 'jam muat'], ['tglBongkar', 'tgl bongkar'], ['jamBongkar', 'jam bongkar'], ['tonMuat', 'tonase muat'], ['sjb', 'No. SJB'], ['tonBongkar', 'tonase bongkar']].concat(r.opsi ? [['noDoManual', 'No. DO manual'], ['room', 'ROOM']] : []).forEach(function (x) { var v = I[x[0]]; if (v === '' || v == null || String(F.v[x[0]]).trim() !== '') return; F.v[x[0]] = keIsian(x[0], v); if (/^jam/.test(x[0])) F.v[x[0]] = jam24(F.v[x[0]]) || F.v[x[0]]; F.oto[x[0]] = 1; F.asal[x[0]] = 'foto'; F.dariDriver.push(x[1] + ' ' + (/^tgl/.test(x[0]) ? String(v).split('-').reverse().join('/') : String(v).replace('.', ','))); }); }
+    var lalu = LALU[r.id]; if (lalu && lalu.kabar && lalu.sidik === r.sidik) F.pesan = lalu.kabar; /* bersih-bug-23des */
     ikutiTanggal(); F.awal = JSON.stringify(F.v); SUB = 'isi'; YAKIN = ''; gambar(true); cekSjb();
     if (cpsAktif() && isiBoleh()) cpsMuatLama(); /* rekap-bayung-hilang-22des */
     if (cpsAktif() && isiBoleh()) cpsMesin().then(function (m) { if (m.siapkan) m.siapkan(); }, function () { /* dicoba lagi waktu foto diambil */ }); /* isido-baca-cepat-22des: pembaca disiapkan duluan */
@@ -767,17 +768,27 @@
     kirim(h);
   }
   function keKolom(k) { var e = document.getElementById('adm_' + k); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); } }
+  /* bersih-bug-23des: kiriman terakhir per DO { isi, cid, sidik, jalan, ragu, kabar }. Tetap diingat walau layar terkunci: isi sama = kode kiriman sama,
+     isi beda sesudah hasil yang belum pasti = DO dicek dulu ke server, jadi DO dan fotonya tidak terkirim dobel. Hasil selalu dikabarkan walau isiannya sudah tertutup. */
+  var LALU = {};
+  function kabarkan(f, L, t) { L.kabar = t; roti(t); if (el && D) muatDiam(); }
   function kirim(h) {
-    var f = F, cpsD = cpsData(), isi = JSON.stringify([f.r.id, f.r.sidik, h.d, h.yakinTonase].concat(cpsD ? [cpsSidik(cpsD)] : [])); /* isido-cps-mtb-19des */ if (f.kirim !== isi) { f.kirim = isi; f.cid = cidBaru(); } /* isi sama = cid sama: kirim ulang sesudah sinyal putus tidak mencatat dua kali */
+    var f = F, S = sesi(), lama = LALU[f.r.id], cpsD = cpsData(), isi = JSON.stringify([f.r.id, f.r.sidik, h.d, h.yakinTonase].concat(cpsD ? [cpsSidik(cpsD)] : [])); /* isido-cps-mtb-19des */ if (lama && lama.jalan) { f.pesan = 'Kiriman DO ini yang tadi masih diproses. Tunggu kabarnya sebentar, lalu ketuk Simpan DO lagi.'; gambar(true); return; } /* bersih-bug-23des */ if (f.kirim !== isi) { f.kirim = isi; f.cid = lama && lama.isi === isi ? lama.cid : cidBaru(); } /* isi sama = cid sama: kirim ulang sesudah sinyal putus tidak mencatat dua kali */
+    var cek = !!(lama && lama.ragu && lama.isi !== isi && lama.sidik === f.r.sidik), L = LALU[f.r.id] = { isi: isi, cid: f.cid, sidik: f.r.sidik, jalan: true, ragu: cek, kabar: '' }, nm = 'DO ' + f.r.id + ' tadi '; /* bersih-bug-23des */
     f.sibuk = true; gambar();
     var kirimD = { id: f.r.id, periode: f.periode, sidik: f.r.sidik, data: h.d, yakinTonase: h.yakinTonase, cid: f.cid, cps: cpsD || undefined }, fotoK = (cpsD && cpsD.foto) || {}; if (cpsD) cpsD.foto = {};
-    var lepas = function (ruang) { if (cpsD) cpsD.foto = {}; return cpsMuatkan(fotoK, ruang - JSON.stringify(kirimD).length - 1500).then(function (k) { if (cpsD) cpsD.foto = k; return panggil('simpanDo', kirimD, 120000); }); }; /* isido-foto-besar-22des */
-    lepas(cpsRuang()).then(null, function (e) { if (cpsRuang() > CPS_MUAT && !e.foto && /terlalu besar/i.test(e.message)) return lepas(CPS_MUAT); throw e; }) /* isido-3foto-mtb-22des: server dikembalikan ke versi lama -> kirim lagi yang kecil, kode kiriman sama */.then(function (j) {
-      f.sibuk = false; if (habisSesi(j)) return; if (F !== f || !el) return;
+    var lepas = function (ruang) { if (cpsD) cpsD.foto = {}; return cpsMuatkan(fotoK, ruang - JSON.stringify(kirimD).length - 1500).then(function (k) { if (cpsD) cpsD.foto = k; return panggil('simpanDo', kirimD, 120000, S); }); }; /* isido-foto-besar-22des */
+    (cek ? panggil('trip', { id: f.r.id, periode: f.periode, segar: true }, 60000, S).then(function (t) { /* bersih-bug-23des */
+      if (t && t.login === false) return t; if (t && t.ok && t.trip && t.trip.sidik === f.r.sidik) return lepas(cpsRuang());
+      return { ok: false, bentrok: true, pesan: 'Isian DO ini di server sudah berubah, kiriman sebelumnya kemungkinan sudah masuk. Yang barusan BELUM dikirim. Muat ulang, cek isinya, lalu betulkan kalau perlu.' };
+    }) : lepas(cpsRuang())).then(null, function (e) { if (cpsRuang() > CPS_MUAT && !e.foto && /terlalu besar/i.test(e.message)) return lepas(CPS_MUAT); throw e; }) /* isido-3foto-mtb-22des: server dikembalikan ke versi lama -> kirim lagi yang kecil, kode kiriman sama */.then(function (j) {
+      f.sibuk = false; L.jalan = false; L.ragu = !!(j.ok || j.proses || j.bentrok); /* bersih-bug-23des */
+      if (F !== f || !el) return kabarkan(f, L, j.ok ? nm + 'sudah tersimpan.' + (j.peringatan ? ' ' + j.peringatan : '') : j.proses ? nm + 'belum pasti tersimpan: masih diproses server. Buka lagi DO-nya dan cek.' : nm + 'BELUM tersimpan: ' + (j.login === false ? 'sesi habis.' : j.pesan || 'server menolak.'));
+      if (habisSesi(j)) return kabarkan(f, L, nm + 'BELUM tersimpan: sesi habis. Masuk lagi lalu isi ulang.');
       if (!j.ok && j.urut) { TANYA = { judul: 'Cek No. tiket SBL', isi: [j.pesan], teksYa: 'Sudah benar', ya: function () { if (F !== f) return; f.yakinUrut = true; kirim(h); } }; return gambar(); } /* rekap-bayung-hilang-22des */
       if (!j.ok) { f.pesan = j.pesan || 'Gagal menyimpan.'; f.bentrok = !!j.bentrok; gambar(true); return; }
       HASIL = j; F = null; SUB = 'hasil'; rkpHasil(j); /* rekap-bayung-hilang-22des */ pasangHasil(j); if (UJM) UJM.basi(); gambar(true); if (!j.trip) { if (D) D.antre = D.antre.filter(function (x) { return x.id !== f.r.id; }); muatDiam(); } /* trip bulan lain yang selesai tidak ikut daftar bulan ini */
-    }, function (e) { f.sibuk = false; if (F !== f || !el) return; f.pesan = e.foto ? e.message : /terlalu besar/i.test(e.message) ? 'Kiriman masih terlalu besar untuk server. Hapus fotonya (×) lalu simpan; angka yang sudah terisi tetap ada.' /* isido-foto-besar-22des: mengetuk lagi tidak menolong */ : e.message + ' Isian masih ada di sini; ketuk Simpan DO lagi, tidak akan tercatat dua kali.'; gambar(true); });
+    }, function (e) { f.sibuk = false; L.jalan = false; if (!e.foto && !e.pasti) L.ragu = true; L.kabar = e.foto || e.pasti ? nm + 'BELUM tersimpan: ' + e.message : nm + 'belum pasti tersimpan: ' + e.message + ' Buka lagi DO-nya dan cek.'; if (F !== f || !el) return kabarkan(f, L, L.kabar); /* bersih-bug-23des */ f.pesan = e.foto ? e.message : /terlalu besar/i.test(e.message) ? 'Kiriman masih terlalu besar untuk server. Hapus fotonya (×) lalu simpan; angka yang sudah terisi tetap ada.' /* isido-foto-besar-22des: mengetuk lagi tidak menolong */ : e.message + ' Isian masih ada di sini; ketuk Simpan DO lagi, tidak akan tercatat dua kali.'; gambar(true); });
   }
   function cidBaru() { try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* */ } return 'adm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
   function pasangHasil(j) {
@@ -785,11 +796,11 @@
     if (D) { D.antre = D.antre.filter(function (x) { if (x.id !== t.id) return true; if (t.st !== 'tunggu' && t.kej !== 'PENDING') return false; Object.assign(x, t); x.pending = t.kej === 'PENDING'; return true; }); if (j.hitung) D.hitung = j.hitung; }
     if (RW) RW.trip = RW.trip.map(function (x) { return x.id === t.id ? t : x; }); if (RC && RC.id === t.id) RC = t;
   }
-  function muatDiam() { panggil('awal', { periode: PERIODE }).then(function (h) { if (h && h.ok) { D = h; if (el && !SUB) gambar(); } }, function () { /* daftar lama tetap dipakai */ }); }
+  function muatDiam() { var siapa = SIAPA; panggil('awal', { periode: PERIODE }).then(function (h) { if (siapa !== SIAPA || !el) return; /* bersih-bug-23des */ if (h && h.ok) { D = h; if (el && !SUB) gambar(); } }, function () { /* daftar lama tetap dipakai */ }); }
   function kosongkanFoto() {
     if (YAKIN !== 'foto') { YAKIN = 'foto'; clearTimeout(yakinT); yakinT = setTimeout(function () { YAKIN = ''; if (el && SUB === 'isi' && !F.sibuk) gambar(); }, 4000); gambar(); return; }
-    YAKIN = ''; clearTimeout(yakinT); var f = F; if (f.sibuk) return; f.sibuk = true; f.cidFoto = f.cidFoto || cidBaru(); gambar();
-    panggil('kosongkanFoto', { id: f.r.id, cid: f.cidFoto }, 120000).then(function (j) { f.sibuk = false; if (habisSesi(j) || F !== f || !el) return; if (!j.ok) { f.pesan = j.pesan; gambar(true); return; } roti('Foto DO ' + f.r.id + ' dikosongkan' + (j.catatan ? '. ' + j.catatan : '')); SUB = ''; F = null; muatUlang(); }, function (e) { f.sibuk = false; if (F !== f || !el) return; f.pesan = e.message; gambar(true); });
+    YAKIN = ''; clearTimeout(yakinT); var f = F; if (f.sibuk) return; f.sibuk = true; f.cidFoto = f.cidFoto || cidBaru(); gambar(); var nm = 'Foto DO ' + f.r.id + ' tadi '; /* bersih-bug-23des */
+    panggil('kosongkanFoto', { id: f.r.id, cid: f.cidFoto }, 120000).then(function (j) { f.sibuk = false; if (F !== f || !el) { roti(j.ok ? nm + 'sudah dikosongkan.' : nm + 'BELUM dikosongkan: ' + (j.login === false ? 'sesi habis.' : j.pesan || 'server menolak.')); if (el && D) muatDiam(); return; } if (habisSesi(j)) return roti(nm + 'BELUM dikosongkan: sesi habis.'); if (!j.ok) { f.pesan = j.pesan; gambar(true); return; } roti('Foto DO ' + f.r.id + ' dikosongkan' + (j.catatan ? '. ' + j.catatan : '')); SUB = ''; F = null; muatUlang(); }, function (e) { f.sibuk = false; if (F !== f || !el) return roti(nm + 'belum pasti dikosongkan: ' + e.message + ' Buka lagi DO-nya dan cek.'); f.pesan = e.message; gambar(true); });
   }
 
   /* ---------- ketukan ---------- */
@@ -811,7 +822,7 @@
     if (n === 'lagi') return muatRiwayat(RW.hal + 1); if (n === 'lihat') { if (lainSembunyi()) return; SUB = 'lihat'; LH = null; gambarLihat(v); return; }
     if (n === 'rkpBuka') { RKP.buka = !RKP.buka; return rkpGambar(); } if (n === 'rkpSegar') { rkpMuat(true); return rkpGambar(); } if (n === 'rkpIsi') return rkpBukaDo(RKP.list && RKP.list[Number(v)]); if (n === 'rkpBetul') { if (HASIL && HASIL.trip) bukaIsi(HASIL.trip); return; } /* rekap-bayung-hilang-22des */
     if (n === 'isi') { var r = cariTrip(v); if (r) bukaIsi(r); return; } if (n === 'rinci') { RC = cariTrip(v); if (RC) { SUB = 'rinci'; gambar(true); } return; } if (n === 'isiRinci') return bukaIsi(RC);
-    if (n === 'isiUlang') { var id = F.r.id, pr = F.periode; F.sibuk = true; gambar(); panggil('trip', { id: id, periode: pr, segar: true }).then(function (h) { if (!el || !F || F.r.id !== id) return; if (habisSesi(h)) return; if (!h.ok) { F.sibuk = false; F.pesan = h.pesan; return gambar(true); } pasangHasil({ trip: h.trip }); bukaIsi(h.trip); }, function (e) { if (F) { F.sibuk = false; F.pesan = e.message; gambar(true); } }); return; }
+    if (n === 'isiUlang') { var id = F.r.id, pr = F.periode, fU = F; /* bersih-bug-23des */ F.sibuk = true; gambar(); panggil('trip', { id: id, periode: pr, segar: true }).then(function (h) { if (!el || F !== fU) return; if (habisSesi(h)) return; if (!h.ok) { F.sibuk = false; F.pesan = h.pesan; return gambar(true); } pasangHasil({ trip: h.trip }); bukaIsi(h.trip); }, function (e) { if (el && F === fU) { F.sibuk = false; F.pesan = e.message; gambar(true); } }); return; }
     if (n === 'cps') { if (F && SUB === 'isi') cpsKlik(v); return; } /* isido-cps-mtb-19des */
     if (F && SUB === 'isi' && !F.sibuk) { /* app-isi-do-simpel-13des */
       if (n === 'ubah') { var ks = v.split(','); ks.forEach(function (k) { F.buka[k] = F.tangan[k] = true; }); gambar(); return keKolom(ks[0]); }

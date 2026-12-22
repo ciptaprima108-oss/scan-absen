@@ -5,7 +5,7 @@
  * Tombol Back Android = .ksnKp .kb (app.js WHL_KEMBALI). Tanpa alert/confirm/prompt. Foto hanya di memori. */
 (function () {
   'use strict';
-  var el = null, stream = null, putus = null, OPS = null, HASIL = null, giliran = 0, senter = false, jam = 0;
+  var el = null, stream = null, putus = null, OPS = null, HASIL = null, JAGA = null /* bersih-bug-23des */, giliran = 0, senter = false, jam = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function gaya() {
     if (document.getElementById('lkmGaya')) return; var st = document.createElement('style'); st.id = 'lkmGaya';
@@ -21,7 +21,9 @@
     if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* */ } stream = null; }
     senter = false;
   }
-  function selesai(h) { henti(); document.removeEventListener('visibilitychange', tampak); if (el) { el.remove(); el = null; } HASIL = null; var p = putus; putus = null; if (p) p(h || null); }
+  /* bersih-bug-23des: layar dibuang dari luar (kunci 4 jam / sesi habis) -> kamera ikut mati saat itu juga, tombol Buka kamera hidup lagi */
+  function jagaSapu() { if (!window.MutationObserver) return; JAGA = new MutationObserver(function () { if (el && !document.body.contains(el)) selesai(null); }); JAGA.observe(document.body, { childList: true }); }
+  function selesai(h) { if (JAGA) { JAGA.disconnect(); JAGA = null; } henti(); document.removeEventListener('visibilitychange', tampak); if (el) { el.remove(); el = null; } HASIL = null; var p = putus; putus = null; if (p) p(h || null); }
   function pesanGalat(e) {
     var n = String((e && e.name) || ''), ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
     if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return 'Izin kamera ditolak, jadi foto belum bisa diambil.\n\n' + (ios ? 'iPhone: buka Pengaturan, cari Safari (atau App WHL), lalu Kamera > Izinkan.' : 'Android: Setelan HP > Aplikasi > App WHL (atau Chrome) > Izin > Kamera > Izinkan.') + '\n\nSesudah itu kembali ke sini dan ketuk Coba lagi.';
@@ -85,8 +87,9 @@
   /* App ke latar = kamera dimatikan; kembali = dinyalakan lagi (juga sesudah izin dibuka di Setelan). */
   function tampak() { if (!el || HASIL) return; if (document.hidden) { if (stream) henti(); } else if (!stream && !jam) nyalakan(); }
   function ambil(o) {
+    if (el && !document.body.contains(el)) selesai(null); /* bersih-bug-23des */
     if (el) return Promise.resolve(null);
-    OPS = o || {}; gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis lkmLapis tampil'; el.addEventListener('click', klik); document.body.appendChild(el);
+    OPS = o || {}; gaya(); el = document.createElement('div'); el.className = 'lapis ksnLapis lkmLapis tampil'; el.addEventListener('click', klik); document.body.appendChild(el); jagaSapu();
     document.addEventListener('visibilitychange', tampak);
     return new Promise(function (ok) { putus = ok; nyalakan(); });
   }

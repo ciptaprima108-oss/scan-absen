@@ -8,7 +8,7 @@
  * Salah manusia: tanggal dicek sebelum kirim (dari <= sampai, maks 93 hari), tombol terkunci saat menyiapkan, blok minimal 1, galat tampil di layar (tanpa alert). */
 (function () {
   'use strict';
-  var J = null, el = null, O = null, galat = '', info = '', sibuk = '', urut = 0, HASIL = null, KETUK = false, LANJUT = 0;
+  var J = null, el = null, O = null, galat = '', info = '', sibuk = '', urut = 0, urutO = 0, GEN = 0 /* bersih-bug-23des */, HASIL = null, KETUK = false, LANJUT = 0;
   var S = { jenis: 'DO', dari: '', sampai: '', lambung: '', blok: { DO: {}, NOTA: {} } };
   var BLOK_DO = ['CPS', 'F-CPS', 'BTJ', 'SLT', 'DIAS'], BLOK_NOTA = [['JASA', 'Nota Jasa CPS'], ['KAS', 'Nota Kas WHL']], MAKS = 93;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -65,16 +65,19 @@
     var g2 = el.querySelector('.ksnIsi'); if (g2) g2.scrollTop = y;
   }
   function buka(j) {
+    if (el && !document.body.contains(el)) lupakan(); /* bersih-bug-23des: layar disapu dari luar */
     J = j || J || {}; galat = ''; info = '';
     if (!S.dari) { S.dari = awalBulan(); S.sampai = hariIni(); }
     gaya();
     if (!el) { el = document.createElement('div'); el.className = 'lapis ksnLapis eksBayLapis'; document.body.appendChild(el); var e = el; requestAnimationFrame(function () { e.classList.add('tampil'); }); el.addEventListener('click', klik); el.addEventListener('change', ubah); el.addEventListener('input', ubah); }
     gambar(); if (!O) muatOpsi();
   }
-  function tutup() { if (sibuk) { roti('Tunggu, export masih disiapkan.'); return true; } if (!el) return false; var e = el; el = null; urut++; e.classList.remove('tampil'); setTimeout(function () { e.remove(); }, 260); return true; }
-  function panggil(fn, d, ms) { return J.panggil(fn, d, ms).then(function (h) { if (J.habisSesi && J.habisSesi(h)) { var e = new Error('Sesi habis, silakan masuk lagi.'); e.sesi = true; throw e; } return h; }); }
+  function tutup() { if (sibuk) { roti('Tunggu, export masih disiapkan.'); return true; } if (!el) return false; var e = el; el = null; urut++; urutO++; e.classList.remove('tampil'); setTimeout(function () { e.remove(); }, 260); return true; }
+  /** bersih-bug-23des: keluar akun / sesi habis / kunci 4 jam -> layar dan data dibuang, jawaban telat diabaikan */
+  function lupakan() { if (el) { el.remove(); el = null; } GEN++; urut++; urutO++; sibuk = galat = info = ''; J = O = HASIL = null; KETUK = false; LANJUT = 0; S.dari = S.sampai = S.lambung = ''; }
+  function panggil(fn, d, ms) { var g = GEN; return J.panggil(fn, d, ms).then(function (h) { if (g !== GEN) { var x = new Error('Akun berganti.'); x.sesi = true; throw x; } /* bersih-bug-23des */ if (J.habisSesi && J.habisSesi(h)) { var e = new Error('Sesi habis, silakan masuk lagi.'); e.sesi = true; throw e; } return h; }); }
   function galatTeks(e) { var m = (e && e.message) || 'Gagal.'; return e && e.belum && /tidak dikenal/i.test(m) ? 'Export Bayung belum dipasang di server MURATARA. Coba lagi nanti.' : m; }
-  function muatOpsi() { var no = ++urut; panggil('eksBayOpsi', {}, 45000).then(function (h) { if (no !== urut || !el) return; if (h && h.ok) { O = h; if (h.maksHari) MAKS = h.maksHari; } else if (h && h.mati) galat = h.pesan; gambar(); }, function (e) { if (no !== urut || !el || e.sesi) return; galat = galatTeks(e); gambar(); }); }
+  function muatOpsi() { var no = ++urutO; /* bersih-bug-23des: tidak berbagi dengan export */ panggil('eksBayOpsi', {}, 45000).then(function (h) { if (no !== urutO || !el) return; if (h && h.ok) { O = h; if (h.maksHari) MAKS = h.maksHari; } else if (h && h.mati) galat = h.pesan; gambar(); }, function (e) { if (no !== urutO || !el || e.sesi) return; galat = galatTeks(e); gambar(); }); }
 
   /* ---------- Excel (dibuat di HP) ---------- */
   function lembarExcel(h) {
@@ -109,7 +112,7 @@
       if (!h.jumlah) return selesai(no, 'Tidak ada data di rentang ini.');
       HASIL = { nama: h.judul + '.xlsx', b64: window.WHL_EKSPOR._xlsxB64(lembarExcel(h)), mime: window.WHL_EKSPOR.MIME_X }; KETUK = false; LANJUT = 0; simpanBerkas();
       selesai(no, 'Excel <b>' + esc(h.judul) + '</b>: ' + h.jumlah + ' baris (' + h.blok.map(function (b) { return esc(b.nama) + ' ' + b.baris.length; }).join(', ') + ').', true);
-    }, function (e) { if (e.sesi) { sibuk = ''; return; } selesai(no, galatTeks(e)); });
+    }, function (e) { if (e.sesi) { if (no === urut) sibuk = ''; return; } selesai(no, galatTeks(e)); });
   }
   function pdf(lanjut) {
     var c = cekIsi(); if (c) { galat = c; info = ''; return gambar(); }
@@ -119,7 +122,7 @@
       if (!h || !h.ok || !h.b64) return selesai(no, (h && h.pesan) || 'PDF belum bisa dibuat.');
       HASIL = { nama: h.nama, b64: h.b64, mime: 'application/pdf' }; KETUK = false; LANJUT = h.lanjut || 0;
       selesai(no, 'PDF <b>' + esc(h.nama) + '</b> siap (' + h.jumlah + ' baris' + (h.jumlahBukti ? ', ' + h.jumlahBukti + ' nota berbukti' : '') + ').' + (LANJUT ? ' Bukti masih ada: ketuk <b>PDF bagian berikut</b>.' : ''), true); simpanBerkas();
-    }, function (e) { if (e.sesi) { sibuk = ''; return; } selesai(no, galatTeks(e)); });
+    }, function (e) { if (e.sesi) { if (no === urut) sibuk = ''; return; } selesai(no, galatTeks(e)); });
   }
 
   /* ---------- ketukan ---------- */
@@ -136,5 +139,5 @@
   }
   function ubah(ev) { var e = ev.target, k = e.getAttribute('data-v'); if (!k) return; if (k === 'lambung') { if (ev.type === 'change') S.lambung = e.value; return; } S[k] = e.value; HASIL = null; LANJUT = 0; if (galat) { galat = ''; var x = el.querySelector('.ebGalat'); if (x) x.remove(); } }
 
-  window.WHL_EKSBAY = { buka: buka, tutup: tutup, terbuka: function () { return !!el; }, _uji: { S: S, lembarExcel: lembarExcel, cekIsi: cekIsi } };
+  window.WHL_EKSBAY = { buka: buka, tutup: tutup, lupakan: lupakan, terbuka: function () { return !!el; }, _uji: { S: S, lembarExcel: lembarExcel, cekIsi: cekIsi } };
 })();
