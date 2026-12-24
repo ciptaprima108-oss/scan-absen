@@ -1214,6 +1214,15 @@
     tutup();
   }
   function kembali() { if (LB) { LB.tutup(); return true; } if (tutupPemilih()) return true; if (tutupRetur()) return true; if (tutupDeposit()) return true; if (window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.tutup()) return true; /* nota-edit-ajuan-17nov */ if (!lapisEl) return false; mundur(); return true; }
+  /* nominal-bertitik-24des: titik ribuan muncul SAAT mengetik di semua kolom .notaRp (nota, retur, deposit, ubah nota, kasbon). Pembaca nilai sudah membuang selain angka. */
+  document.addEventListener('input', function (ev) {
+    var e = ev.target; if (!e || !e.classList || !e.classList.contains('notaRp') || ev.isComposing) return;
+    var v = e.value, p = e.selectionStart == null ? v.length : e.selectionStart, kanan = v.slice(p).replace(/\D/g, '').length;
+    var d = v.replace(/\D/g, ''), b = d ? 'Rp ' + d.replace(/\B(?=(\d{3})+$)/g, '.') : '';
+    if (b === v) return;
+    e.value = b; var i = b.length, n = 0; while (i > 3 && n < kanan) { i--; if (b.charAt(i) !== '.') n++; }
+    if (document.activeElement === e) { try { e.setSelectionRange(i, i); } catch (x) { /* */ } }
+  }, true);
   window.WHL_PEMILIH = { buka: pemilih, tutup: tutupPemilih, gaya: gayaNota };
   window.WHL_NOTA = { pasang: function (c) { CTX = c; }, boleh: boleh, buka: buka, deposit: bukaDepositLuar, /* kasjasa-mtb-21des */ kirimAntrean: kirimAntrean, kembali: kembali, pramuat: pramuat, lupakan: lupakan, /* v3.43 */ /* percepat-app-16nov A5 */ _uji: { form: function (isi, m) { formBaru(isi, m); }, isi: function () { return F; } } };
 })();

@@ -361,7 +361,7 @@
     var u = D.unit.filter(function (x) { return x.per === S.subcon; }), ada = URUT.filter(function (j) { return S.foto[j]; }).length, baca = sibuk === 'baca';
     var h = tab() + '<div class="w3-kubus"><div>' + kotak(W.pilihan(D.subcon.map(function (s) { return pil('subcon', s.kode, s.kode, s.kode === S.subcon); }), D.subcon.length > 4 ? 3 : 2)
       + (S.subcon ? '<select class="w3-isian" id="dsaUnit" aria-label="Unit"><option value="">' + (u.length ? 'Unit dibaca dari foto' : 'Belum ada unit ' + esc(S.subcon)) + '</option>' + u.map(function (x) { return '<option value="' + esc(x.lambung) + '"' + (x.lambung === S.unit ? ' selected' : '') + '>' + esc(x.lambung + ' · ' + (x.driver || x.nopol || '-')) + '</option>'; }).join('') + '</select>' : '<div class="dsaKet" style="margin-top:10px">Pilih subcon dulu. DO unit CPS tidak difoto di sini, masuk sendiri dari GASPOL.</div>')
-      + '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="hal:subconBaru">+ Subcon baru</button>' + (S.subcon ? '<button type="button" class="w3-kecilT" data-d="hal:unitBaru">+ Unit baru ' + esc(S.subcon) + '</button>' : '') + '</div>', '1. Subcon dan unit');
+      + '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="hal:subconBaru">+ Subcon baru</button>' + (S.subcon ? '<button type="button" class="w3-kecilT" data-d="hal:unitBaru">+ Unit baru ' + esc(S.subcon) + '</button>' + (u.length ? '<button type="button" class="w3-kecilT" data-d="hal:aturUnit">Hapus / pindah unit</button>' : '') : '') + '</div>', '1. Subcon dan unit');
     h += kotak(URUT.map(slot).join('') + (baca ? '<div class="dsaPg"><span class="putar"></span><span id="dsaProg" role="status">' + esc(prog) + '</span></div>' : '<div class="dsaPg" id="dsaProg" role="status">' + (S.basi ? 'Foto diganti. Tekan Baca ulang atau cek isiannya.' : '') + '</div>')
       + (S.hasil ? '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="baca"' + (sibuk || !ada || !S.subcon ? ' disabled' : '') + '>' + (baca ? 'Membaca foto' : 'Baca ulang') + '</button></div>' : '')
       + (baca ? '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="manual">Berhenti membaca, isi sendiri</button></div>' : ada && S.subcon && !S.hasil ? '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="manual">Isi sendiri tanpa baca otomatis</button></div>' : ''), '2. Foto 3 kertas DO');
@@ -425,6 +425,27 @@
     if (BL === null) muatBelum();
     return tab() + '<div class="w3-kubus"><div><div id="dsaBelum">' + belumIsi() + '</div><div class="dsaExB"><button type="button" class="w3-kedua" data-d="ekspor">Export PDF / Excel</button></div><h2 class="dsaJ" style="margin:4px 4px 12px">30 DO subcon terakhir</h2>' + (D.riwayat.length ? '<div class="w3-kisi">' + D.riwayat.map(function (o) { return W.baris({ attr: 'data-d="rinci:' + esc(o.idDo || o.sbl || '') + '" aria-label="Rincian DO ' + esc(o.sbl || o.idDo || '') + '"', nama: o.sbl || o.idDo, ket: tgl(o.tanggal) + (o.jam ? ' ' + o.jam : '') + ' · ' + o.lambung + ' · ' + o.per + (o.driver ? ' · ' + o.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (o.ton ? esc(o.ton) + ' t' : '-') + '</span>' }).replace('</small>', [o.cek, o.dok, o.manual ? 'diketik: ' + o.manual : ''].filter(String).map(function (x) { return '<br>' + esc(x); }).join('') + '</small>'); }).join('') + '</div>' : W.kosong({ gambar: 'doSaya', ikon: 'dokumen', judul: 'Belum ada DO subcon' })) + '</div></div>';
   }
+  /* ---------- atur-unit-subcon-24des (Fanza: "minta fitur hapus untuk ini bro. Karwna itu yang m ajib harusnya snp"): hapus / pindah unit, selalu ditanya dulu ---------- */
+  var AT = null; /* { l: lambung, aksi: 'hapus' | 'pindah', ke } */
+  function isiAtur() {
+    var u = D.unit.filter(function (x) { return x.per === S.subcon; }), lain = D.subcon.filter(function (s) { return s.kode !== S.subcon; }), kunci = sibuk ? ' disabled' : '';
+    if (!u.length) return kotak('<div class="dsaKet">Tidak ada unit ' + esc(S.subcon) + '.</div>');
+    return u.map(function (x) {
+      var a = AT && AT.l === x.lambung ? AT : null, h = '<b style="font-size:17px">' + esc(x.lambung) + '</b><div class="dsaKet">' + esc([x.driver, x.nopol].filter(String).join(' · ') || '-') + '</div>', at = esc(x.lambung);
+      if (!a) h += '<div class="dsaTb">' + (lain.length ? '<button type="button" class="w3-kecilT" data-d="atPindah:' + at + '"' + kunci + '>Pindah subcon</button>' : '') + '<button type="button" class="w3-kecilT" data-d="atHapus:' + at + '"' + kunci + '>Hapus</button></div>';
+      else if (a.aksi === 'hapus') h += W.pesan('awas', 'Hapus ' + at + ' dari ' + esc(S.subcon) + '?', 'DO yang sudah tersimpan tidak ikut terhapus. Unit bisa ditambah lagi lewat Unit baru.') + '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="atBatal"' + kunci + '>Batal</button><button type="button" class="w3-kecilT" data-d="atYa"' + kunci + '>' + (sibuk ? 'Menghapus' : 'Ya, hapus') + '</button></div>';
+      else h += '<div class="w3-label" style="margin-top:12px">Pindah ke subcon</div>' + W.pilihan(lain.map(function (s) { return pil('atKe', s.kode, s.kode, s.kode === a.ke); }), lain.length > 3 ? 3 : 2) + '<div class="dsaTb"><button type="button" class="w3-kecilT" data-d="atBatal"' + kunci + '>Batal</button>' + (a.ke ? '<button type="button" class="w3-kecilT" data-d="atYa"' + kunci + '>' + (sibuk ? 'Memindahkan' : 'Ya, pindah ke ' + esc(a.ke)) + '</button>' : '') + '</div>';
+      return kotak(h);
+    }).join('');
+  }
+  function aturKirim() {
+    if (sibuk || !AT || (AT.aksi === 'pindah' && !AT.ke)) return; var g = GEN, a = AT, dari = S.subcon; sibuk = 'atur'; lapis();
+    panggil('doSubconUnitAtur', { aksi: a.aksi, lambung: a.l, subcon: dari, ke: a.ke || '' }, 60000).then(function (r) {
+      if (g !== GEN) return; sibuk = ''; AT = null; D.unit = r.unit; if (S.unit === a.l) S.unit = ''; HAL = 'foto';
+      if (a.aksi === 'pindah') { S.subcon = a.ke; S.unit = a.l; } lapis();
+      roti(a.l + (a.aksi === 'pindah' ? ' pindah ke ' + a.ke : ' dihapus dari ' + dari) + '.' + (r.doLama ? ' ' + r.doLama + ' DO lama tetap tercatat ' + dari + '.' : ''));
+    }, function (e) { if (g !== GEN) return; sibuk = ''; roti(/tidak dikenal/i.test(e.message) ? 'Server belum diperbarui. Coba lagi nanti.' : e.message || 'Gagal menyimpan.'); lapis(); });
+  }
   function isiBaru() {
     var sub = HAL === 'subconBaru';
     return kotak(sub ? isian('kode', 'Kode subcon', 'maxlength="12" placeholder="mis. SLT"', 'dsaKap') + isian('nama', 'Nama perusahaan', 'maxlength="60"', 'dsaKap') + isian('ket', 'Keterangan (opsional)', 'maxlength="80"')
@@ -441,15 +462,15 @@
   function lapis(at) {
     if (!el) return; var utama = !D || HAL === 'foto' || HAL === 'riwayat', o = { kembali: 'data-d="mundur" data-w3-kembali', kecil: (D && D.pengguna) || 'MURATARA' }, isi, bawah = '';
     if (HAL === 'sukses') { if (el._lay && el._lay.n === 'sukses') return; pasang(el, 'sukses', 9, W.sukses(SUK)); W.rayakan(el); return; }
-    if (utama) { o.judul = 'DO Subcon'; o.gambar = 'doSaya'; o.ikon = 'dokumen'; o.label = 'Kertas sudah difoto'; o.angkaHtml = '<b>' + URUT.filter(function (j) { return S.foto[j]; }).length + '<small> dari 3</small></b>'; if (HAL === 'riwayat' && D) { o.label = 'DO terakhir'; o.angkaHtml = '<b>' + D.riwayat.length + '</b>'; } } else { o.judul = HAL === 'subconBaru' ? 'Subcon baru' : 'Unit baru'; o.pendek = 1; }
+    if (utama) { o.judul = 'DO Subcon'; o.gambar = 'doSaya'; o.ikon = 'dokumen'; o.label = 'Kertas sudah difoto'; o.angkaHtml = '<b>' + URUT.filter(function (j) { return S.foto[j]; }).length + '<small> dari 3</small></b>'; if (HAL === 'riwayat' && D) { o.label = 'DO terakhir'; o.angkaHtml = '<b>' + D.riwayat.length + '</b>'; } } else { o.judul = HAL === 'subconBaru' ? 'Subcon baru' : HAL === 'aturUnit' ? 'Unit ' + S.subcon : 'Unit baru'; o.pendek = 1; }
     if ((HAL === 'rinci' || HAL === 'perbaiki') && RC) { o.judul = HAL === 'rinci' ? 'Rincian DO' : 'Perbaiki DO'; o.label = (RC.d && RC.d.per) || (RC.o && RC.o.per) || 'DO subcon'; o.angkaHtml = '<b>' + esc((RC.d && RC.d.sbl) || (RC.o && RC.o.sbl) || RC.id) + '</b>'; o.ikon = 'dokumen'; }
     if (HAL === 'ekspor' && EX) { o.judul = 'Export DO Subcon'; o.label = (EX_MODE.filter(function (x) { return x[0] === EX.mode; })[0] || ['', 'Periode'])[1]; o.angkaHtml = '<b>' + esc(exPendek(EX)) + '</b>'; o.ikon = 'dokumen'; } /* dosubcon-export-21des */
-    if (D) isi = HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : HAL === 'perbaiki' && PB ? isiPerbaiki() : HAL === 'rinci' && RC ? isiRinci() : HAL === 'ekspor' && EX ? isiEkspor() : isiBaru(); else isi = memuat ? W.memuat(3) : W.gagal({ judul: 'DO Subcon belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
+    if (D) isi = HAL === 'foto' ? isiFoto() : HAL === 'riwayat' ? isiRiwayat() : HAL === 'perbaiki' && PB ? isiPerbaiki() : HAL === 'rinci' && RC ? isiRinci() : HAL === 'ekspor' && EX ? isiEkspor() : HAL === 'aturUnit' ? isiAtur() : isiBaru(); else isi = memuat ? W.memuat(3) : W.gagal({ judul: 'DO Subcon belum bisa dibuka', ket: galat, tombol: { t: 'Coba lagi', attr: 'data-d="ulang"' } });
     if (!D) { if (!memuat) bawah = W.bawah([{ t: 'Buka versi web', jenis: 'kedua', attr: 'data-d="web"' }]); }
     else if (HAL === 'foto') bawah = S.hasil ? W.bawah([{ t: sibuk === 'simpan' ? 'Menyimpan' : 'Simpan DO', attr: 'data-d="simpan"', mati: !!sibuk }]) : W.bawah([{ t: sibuk === 'baca' ? 'Membaca foto' : 'Baca otomatis', attr: 'data-d="baca"', mati: !!sibuk || !S.subcon || !URUT.some(function (j) { return S.foto[j]; }) }]);
     else if (HAL === 'perbaiki') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan perbaikan', attr: 'data-d="simpanPb"', mati: !!sibuk }]); /* rekap-bayung-hilang-22des */
     else if (HAL === 'ekspor') bawah = W.bawah([{ t: EX && EX.jalan === 'excel' ? 'Membuat Excel…' : 'Excel', jenis: 'kedua', attr: 'data-d="buatExcel"', mati: !!(EX && EX.jalan) }, { t: EX && EX.jalan === 'pdf' ? 'Membuat PDF…' : 'PDF', attr: 'data-d="buatPdf"', mati: !!(EX && EX.jalan) }]); /* dosubcon-export-21des */
-    else if (HAL !== 'riwayat' && HAL !== 'rinci') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan', attr: 'data-d="tambah"', mati: !!sibuk }]);
+    else if (HAL !== 'riwayat' && HAL !== 'rinci' && HAL !== 'aturUnit') bawah = W.bawah([{ t: sibuk ? 'Menyimpan' : 'Simpan', attr: 'data-d="tambah"', mati: !!sibuk }]);
     pasang(el, HAL, utama ? 0 : 1, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (utama ? ' w3-naik' : '') + '">' + isi + '</main></div>' + bawah, null, at);
   }
 
@@ -519,7 +540,8 @@
       if (a === 'exFoto') { EX.foto = !EX.foto; EX.fotoUbah = true; EX.hasil = null; return lapis(); }
     }
     if (a === 'lihat') return lihatFoto(n); if (a === 'hapusFoto') { delete S.foto[n]; delete S.file[n]; delete S.pra[n]; if (S.hasil) S.basi = true; return lapis(); }
-    if (a === 'hal') { var dr = HAL; if (dr === n) return; HAL = n; N = {}; if (/^(foto|riwayat)$/.test(dr) && /^(foto|riwayat)$/.test(n)) return lapis(n === 'riwayat' ? 1 : -1); } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
+    if (a === 'atHapus' || a === 'atPindah') { AT = { l: n, aksi: a === 'atHapus' ? 'hapus' : 'pindah', ke: '' }; return lapis(); } if (a === 'atKe' && AT) { AT.ke = n; return lapis(); } if (a === 'atBatal') { AT = null; return lapis(); } if (a === 'atYa') return aturKirim(); /* atur-unit-subcon-24des */
+    if (a === 'hal') { AT = null; var dr = HAL; if (dr === n) return; HAL = n; N = {}; if (/^(foto|riwayat)$/.test(dr) && /^(foto|riwayat)$/.test(n)) return lapis(n === 'riwayat' ? 1 : -1); } else if (a === 'subcon' && n !== S.subcon) { S.subcon = n; S.unit = ''; } lapis();
   }
   function ketik(ev) { var t = ev.target, k; if (!t.getAttribute) return; if ((k = t.getAttribute('data-pb')) && PB) { PB.isi[k] = t.value; return; } /* rekap-bayung-hilang-22des */ if ((k = t.getAttribute('data-x')) && EX) { EX[k] = t.value; if (ev.type === 'change') { EX.hasil = null; EX.galat = ''; lapis(); } return; } if ((k = t.getAttribute('data-i'))) { S.isi[k] = t.value; } else if ((k = t.getAttribute('data-n'))) N[k] = t.value; else if (t.hasAttribute('data-ket')) S.ket = t.value; }
   function ubah(ev) {
