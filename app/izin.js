@@ -62,7 +62,7 @@
     var a = aktif();
     return { aktif: a, lembur: lemburAktif(), bolehAju: !!(OPSI ? OPSI.bolehAju !== false : a), bolehAcc: !!(a && OPSI && OPSI.bolehAcc), menungguAcc: a && OPSI ? Number(OPSI.menungguAcc) || 0 : 0,
       menungguSaya: a && SAYA && SAYA.ringkas ? Number(SAYA.ringkas.menunggu) || 0 : 0, cuti: OPSI && OPSI.cuti || null,
-      lampiranTeks: lampiranTeks(), chipHtml: chipCuti(), tandaCuti: !!pengingat(), pengingatCuti: pengingat(), cutiTahunan: OPSI && OPSI.cutiTahunan || null }; /* cuti-1tahun-bukti-1des */
+      lampiranTeks: lampiranTeks(), chipHtml: chipCuti(), tandaCuti: !!pengingat(), pengingatCuti: pengingat(), cutiTahunan: OPSI && OPSI.cutiTahunan || null, cuti4x: OPSI && OPSI.cuti4x || null /* cuti-4x-hardi-alna-24des */ }; /* cuti-1tahun-bukti-1des */
   }
 
 

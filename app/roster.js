@@ -149,7 +149,7 @@
   }
   function ganti(ev) { if (ev.target.id === 'rsDari' || ev.target.id === 'rsSampai') { F[ev.target.id === 'rsDari' ? 'dari' : 'sampai'] = ev.target.value; if (F.dari && F.sampai) muatStaf(); return; } /* resign-roster-9des */
     if (ev.target.id === 'rsDivisi') { F.divisi = ev.target.value; muatStaf(); } else if (ev.target.id === 'rsNama') { F.nama = ev.target.value.trim(); muatStaf(); } }
-  function buka(ctx, tab) { CTX = ctx || CTX; if (!boleh()) { roti('Roster belum tersedia di server.'); return; } TAB = tab === 'staf' && punya('pusatRosterStaf') ? 'staf' : 'saya'; gaya(); if (TAB === 'saya') muatSaya(); else muatStaf(); }
+  function buka(ctx, tab, ym) { CTX = ctx || CTX; if (/^\d{4}-\d{2}$/.test(ym || '')) { F.mode = 'pilih'; F.dari = ym + '-01'; F.sampai = ym + '-' + new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate(); F.divisi = F.nama = ''; } /* cuti-4x-hardi-alna-24des: dari notifikasi */ if (!boleh()) { roti('Roster belum tersedia di server.'); return; } TAB = tab === 'staf' && punya('pusatRosterStaf') ? 'staf' : 'saya'; gaya(); if (TAB === 'saya') muatSaya(); else muatStaf(); }
   function kartuHtml() {
     return '<div class="kartu hdK"><div class="hdAtas"><span class="ik">' + (window.WHL_ILUS ? window.WHL_ILUS('jadwal') || window.WHL_ILUS('jam') : '') + '</span><span class="tx"><b>Roster</b><small>Jadwal kerja / OFF / cuti kamu dan seluruh staf.</small></span></div>'
       + '<ul class="hdFitur"><li>Roster saya: kalender bulan ini & bulan depan + jam shift.</li>' + (punya('pusatRosterStaf') ? '<li>Roster staf: tabel semua staf × tanggal, saring divisi / nama, Excel.</li>' : '') + '</ul>'
