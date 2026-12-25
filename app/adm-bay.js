@@ -10,10 +10,13 @@
  * rekening-buktitf-19des (4.42): Reza "yg input rekening admin bayung, admin servo hanya acc dan setelah acc dia melampirkan bukti tf nyaa, baru tiket itu selesai bro".
  *       Form wajib Rekening tujuan (bank, no. rekening angka saja, atas nama) + tampil di konfirmasi. Status: MENUNGGU -> ACC (menunggu bukti TF, biru)
  *       -> SELESAI (hijau, bukti TF terlampir; tombol Lihat bukti TF -> fn bayBukti). Nomor rekening di daftar selalu disamarkan (4 digit terakhir).
- *       Rekening diingat per driver HANYA selama layar terbuka (tidak disimpan di HP). */
+ * uj-rekening-riwayat-mtb-25des: Pak Fanza "waktu ambil UJ no rekeningnya keluar yang sudah pernah ada riwayatnya, tapi nanti bisa diganti juga".
+ *       Pilih driver -> fn bayRek (server) -> rekening terakhir driver itu terisi, bertanda dari riwayat + tanggal terakhir dipakai. Selalu bisa diganti / dikosongkan.
+ *       Ganti driver: isian otomatis driver lama langsung dibuang; ketikan admin tidak ditimpa tapi WAJIB dipilih dulu (pakai riwayat / kosongkan / tetap).
+ *       Nomor hanya di memori selama form terbuka (tidak disimpan di HP). */
 (function () {
   'use strict';
-  var REK = {}, BK = {}, BKL = null, J = null, esc, rp, DSt = 0, memuatD = false, memuatO = false, galatD = '', L = '', O = null, DS = null, F = null, PL = null, BT = null, HS = null, muat = '', galat = '', sibuk = false, pesan = '', salah = '', cid = '', kirimT = '', awal = '', buang = 0, urut = 0, LIHAT = 'saya', putar = null, ARAH = '';
+  var RK = null, BK = {}, BKL = null, J = null, esc, rp, DSt = 0, memuatD = false, memuatO = false, galatD = '', L = '', O = null, DS = null, F = null, PL = null, BT = null, HS = null, muat = '', galat = '', sibuk = false, pesan = '', salah = '', cid = '', kirimT = '', awal = '', buang = 0, urut = 0, LIHAT = 'saya', putar = null, ARAH = '';
   var IZB = false, IZ = null, IZL = null, IZT = 0, IZIN_LABEL = 'IZIN GANTUNGAN – PERLU ACC PIMPINAN'; /* uj-gantung-izin-21des: IZB = boleh ACC izin (server), IZ = izin menunggu, IZL = layar ACC izin */
   var STD = 1800000, WAJAR = [500000, 5000000], BATAS = [100000, 10000000];
   var ALASAN = ['Salah input', 'Dobel', 'Driver tidak jadi jalan', 'Ganti unit atau driver'];
@@ -31,6 +34,7 @@
     s.textContent = '.bayTot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--garis);margin-top:12px;padding-top:10px;font-size:14.5px}.bayTot b{font-size:21px;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}.bayRp{display:flex;align-items:center;gap:8px}.bayRp span{font-weight:800;color:var(--redup)}.bayRp .isian{flex:1;min-width:0;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}'
       + '.bayItem .bayAksi{display:flex;gap:8px;margin-top:10px}.bayItem .bayAksi button{flex:1;min-height:46px;margin:0}.bayItem .m b{color:var(--teks)}.bayAlasan{display:block;margin-top:6px;font-size:13px;line-height:1.45;font-weight:700;color:var(--tMerah)}.bayLihat{margin:0 0 10px}.bayLihat button{min-height:44px}'
       + '.bayRek label{display:block;font-size:13px;font-weight:700;color:var(--redup);margin:12px 0 6px}.bayRek .isian{width:100%;box-sizing:border-box}.bayRek #bayNoRek{font-size:18px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums}.bayRek #bayAn{text-transform:uppercase}.bayRek .admSalah{outline:2px solid var(--tMerah)}'
+      + '.bayRwy{margin:12px 0 0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--garis);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}.bayRwy b{display:block;font-size:14.5px}.bayRwy.ok{border-color:var(--tHijau)}.bayRwy.ok b{color:var(--tHijau)}.bayRwy.awas{border:2px solid var(--tMerah);background:rgba(220,38,38,.1)}.bayRwy.awas b{color:var(--tMerah)}.bayRwy button{display:block;width:100%;min-height:48px;margin-top:8px;text-align:left;overflow-wrap:anywhere;white-space:normal}.bayRwy button small{display:block;opacity:.85;font-weight:500}.bayRwy button[aria-pressed="true"]{outline:2px solid var(--tHijau)}' /* uj-rekening-riwayat-mtb-25des */
       + '.bayItem .bayBukti{display:block;width:100%;min-height:46px;margin-top:10px}.bayFoto{display:block;width:100%;height:auto;border-radius:12px;background:#0002}'
       + '.bayGt{border:3px solid var(--tMerah,#dc2626)!important;background:rgba(220,38,38,.13)!important;box-shadow:0 0 0 3px rgba(220,38,38,.16)}.bayGt .gtJd{color:var(--tMerah,#dc2626);font-size:21px;line-height:1.25;font-weight:900;margin:0 0 8px}.bayGt .gtKet{font-size:14.5px;line-height:1.5;margin:0 0 10px}.bayGt .gtTr{display:block;padding:8px 0;border-top:1px solid rgba(220,38,38,.35)}.bayGt .gtTr b{font-size:17px}.bayGt .gtTr small{display:block;font-size:13.5px;line-height:1.45;opacity:.92;overflow-wrap:anywhere}'
       + '.tUtama.bayIzinT{background:var(--tMerah,#dc2626)!important;border-color:var(--tMerah,#dc2626)!important;color:#fff!important}.bayIzinL{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(220,38,38,.14);border:1.5px solid var(--tMerah,#dc2626);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.bayIzinL b{color:var(--tMerah,#dc2626)}.bayIzinOk{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--tHijau)}.bayIzinTanya .admTanya .bx,.bayIzinTanya [role="alertdialog"]{border:3px solid var(--tMerah,#dc2626)!important;box-shadow:0 0 0 4px rgba(220,38,38,.25)!important}.bayIzinTanya .admTanya .bx>b{color:var(--tMerah,#dc2626)}' /* uj-gantung-izin-21des */
@@ -62,7 +66,7 @@
   function jadwal() { clearTimeout(putar); putar = null; if (document.getElementById('bayDaftar') && DS && DS.some(function (x) { return x.status === 'MENUNGGU' || x.status === 'DIPROSES' || x.status === 'ACC' || x.status === 'MENUNGGU PIMPINAN'; })) putar = setTimeout(function () { putar = null; if (document.getElementById('bayDaftar') && !document.hidden) segarDaftar(); }, 30000); }
 
   /* ---------- form ---------- */
-  function baruForm() { F = { lambung: '', driver: '', rute: '', rit: 1, borongan: String(rp(O.borongan || STD)), catatan: '', bank: '', bankLain: '', noRek: '', atasNama: '', alasanIzin: '' }; awal = JSON.stringify(F); buang = 0; cid = kirimT = ''; salah = ''; }
+  function baruForm() { RK = null; F = { lambung: '', driver: '', rute: '', rit: 1, borongan: String(rp(O.borongan || STD)), catatan: '', bank: '', bankLain: '', noRek: '', atasNama: '', alasanIzin: '', rekUntuk: '', rekAuto: '' }; awal = JSON.stringify(F); buang = 0; cid = kirimT = ''; salah = ''; }
   function berubah() { return !!F && JSON.stringify(F) !== awal; }
   function bor() { return Number(angka(F.borongan)) || 0; }
   function ritMaks() { return Math.max(1, Number(O && O.ritMaks) || 6); }
@@ -73,13 +77,54 @@
   function bankIsi() { return (F.bank === 'Lainnya' ? F.bankLain : F.bank).replace(/\s+/g, ' ').trim(); }
   function noRekIsi() { return String(F.noRek || '').replace(/\s+/g, ''); }
   function anIsi() { return String(F.atasNama || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
-  function rekSalah() { if (bankIsi().replace(/[^A-Za-z]/g, '').length < 2) return 'bank'; if (!/^\d{6,20}$/.test(noRekIsi())) return 'noRek'; if (anIsi().replace(/[^A-Za-z]/g, '').length < 3) return 'atasNama'; return ''; }
+  function rekSalah() { if (rekLain()) return 'rekLain'; if (bankIsi().replace(/[^A-Za-z]/g, '').length < 2) return 'bank'; if (!/^\d{6,20}$/.test(noRekIsi())) return 'noRek'; if (anIsi().replace(/[^A-Za-z]/g, '').length < 3) return 'atasNama'; return ''; }
   /** samarkan nomor: setiap deret angka >4 digit tinggal 4 digit terakhir (******7890) */
   function samar(t) { return String(t == null ? '' : t).replace(/\d{5,}/g, function (d) { return new Array(d.length - 3).join('*') + d.slice(-4); }); }
-  function ingatRek(drv) { var r = REK[norm(drv)]; if (r && F && !F.noRek && !F.bank && !F.atasNama) { F.bank = r.bank; F.bankLain = r.bankLain; F.noRek = r.noRek; F.atasNama = r.atasNama; } }
+  /* ---------- riwayat rekening driver (uj-rekening-riwayat-mtb-25des) ----------
+     F.rekUntuk = driver pemilik isian rekening sekarang, F.rekAuto = sidik isian yang diisi app (sama = belum disentuh admin). RK = {drv, st, L, kembar} */
+  function rekKunci() { return [bankIsi().toUpperCase(), noRekIsi(), anIsi()].join('|'); }
+  function rekAda() { return !!(F.bank || F.bankLain.trim() || F.noRek.trim() || F.atasNama.trim()); }
+  function rekOto() { return !!F.rekAuto && F.rekAuto === rekKunci(); }
+  function rekKosong() { F.bank = F.bankLain = F.noRek = F.atasNama = F.rekAuto = F.rekUntuk = ''; }
+  /** isian rekening diketik untuk driver lain: harus diputuskan admin sebelum kirim */
+  function rekLain() { return !!(F.rekUntuk && F.driver && norm(F.rekUntuk) !== norm(F.driver) && rekAda()); }
+  function rekPasang(r) { var b = BANK.filter(function (x) { return norm(x) === norm(r.bank); })[0]; F.bank = b || 'Lainnya'; F.bankLain = b ? '' : r.bank; F.noRek = r.noRek; F.atasNama = r.atasNama; F.rekUntuk = F.driver; F.rekAuto = rekKunci(); if (/^(bank|noRek|atasNama|rekLain)$/.test(salah)) salah = ''; }
+  function rekTgl(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Number(m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][Number(m[2]) - 1] + ' ' + m[1] : String(s || '-'); }
+  /** riwayat yang sama dengan isian sekarang (bank + nomor), null = beda */
+  function rekCocok() { return RK && RK.st === 'ada' && norm(RK.drv) === norm(F.driver) ? RK.L.filter(function (r) { return norm(r.bank) === norm(bankIsi()) && r.noRek === noRekIsi(); })[0] || null : null; }
+  /** satu-satunya jalan mengganti driver di form */
+  function setDriver(v) {
+    if (norm(v) === norm(F.driver)) return; if (rekOto()) rekKosong(); /* isian otomatis driver lama tidak pernah terbawa */
+    F.driver = v; RK = null; if (v && rekAda() && !F.rekUntuk) F.rekUntuk = v; if (v) muatRek();
+  }
+  function muatRek() {
+    var k = RK = { drv: F.driver, st: 'muat', L: [], kembar: false };
+    J.panggil('bayRek', { driver: k.drv }, 30000).then(function (h) {
+      if (RK !== k || !F || !J.hidup()) return; if (J.habisSesi(h)) return; if (!h.ok) k.st = 'galat';
+      else { k.L = Array.isArray(h.rekening) ? h.rekening : []; k.kembar = !!h.kembar; k.st = k.L.length ? 'ada' : 'kosong'; if (k.L.length && !k.kembar && !rekAda()) rekPasang(k.L[0]); }
+      if (L === 'form' && !sibuk) gambar();
+    }, function (e) { if (RK !== k || !F || !J.hidup()) return; k.st = e && e.belum && /tidak dikenal/i.test(e.message || '') ? 'belum' : 'galat'; if (L === 'form' && !sibuk) gambar(); });
+  }
+  function rekTombol(r, i) { return '<button type="button" class="tKecil" data-g="bayRekPakai:' + i + '" aria-pressed="' + (rekCocok() === r && !rekLain()) + '">' + esc(r.bank + ' ' + r.noRek) + '<small>a.n. ' + esc(r.atasNama) + ' · terakhir ' + esc(rekTgl(r.terakhir)) + (r.kali > 1 ? ' · ' + esc(r.kali) + 'x dipakai' : '') + '</small></button>'; }
+  function rekInfo() {
+    if (!F.driver) return ''; var k = RK && norm(RK.drv) === norm(F.driver) ? RK : null, c = rekCocok(), ada = rekAda(), semua = k && k.st === 'ada' ? k.L.map(rekTombol).join('') : '', kosongkan = ada ? tb('bayRekKosong', 'Kosongkan rekening', 'tKecil') : '';
+    if (rekLain()) return '<div class="bayRwy awas" role="alert"><b>Driver sudah diganti, rekening belum</b>Isian di bawah diketik untuk ' + esc(F.rekUntuk) + ', sekarang drivernya ' + esc(F.driver) + '. Pilih salah satu:' + (k && k.st === 'muat' ? '<br>Mencari riwayat ' + esc(F.driver) + '…' : k && k.st === 'kosong' ? '<br>' + esc(F.driver) + ' belum punya riwayat rekening.' : '') + semua + kosongkan + tb('bayRekTetap', 'Tetap pakai rekening ini untuk ' + esc(F.driver), 'tKecil') + '</div>';
+    if (!k || k.st === 'belum') return '';
+    if (k.st === 'muat') return '<div class="bayRwy" aria-live="polite"><span class="putar"></span> Mencari rekening yang pernah dipakai…</div>';
+    if (k.st === 'galat') return '<div class="bayRwy" role="alert"><b>Riwayat rekening belum bisa dibaca</b>Isi manual, atau coba lagi.' + tb('bayRekUlang', 'Coba lagi', 'tKecil') + '</div>';
+    if (k.st === 'kosong') return '<div class="bayRwy">Belum ada riwayat rekening untuk ' + esc(F.driver) + '. Isi manual, berikutnya keluar sendiri sesudah di-ACC.</div>';
+    if (k.kembar && !c) return '<div class="bayRwy awas" role="alert"><b>Ada lebih dari satu driver bernama ' + esc(F.driver) + '</b>Tidak diisi otomatis. Pastikan orangnya, lalu pilih atau ketik sendiri.' + semua + kosongkan + '</div>';
+    if (c) return '<div class="bayRwy ok" aria-live="polite"><b>Dari riwayat, terakhir dipakai ' + esc(rekTgl(c.terakhir)) + '</b>Cek dulu sebelum dikirim. Boleh diganti.' + (norm(c.atasNama) !== norm(anIsi()) ? '<br>Atas nama beda dari riwayat (' + esc(c.atasNama) + ').' : '') + (k.L.length > 1 ? '<br>' + esc(F.driver) + ' pernah pakai ' + k.L.length + ' rekening:' + semua : '') + kosongkan + '</div>';
+    return '<div class="bayRwy"><b>' + (ada ? 'Beda dari riwayat' : 'Pernah dipakai ' + esc(F.driver)) + '</b>' + (ada ? 'Rekening yang diketik belum pernah dipakai ' + esc(F.driver) + '. Cek nomornya. Untuk kembali ke riwayat, ketuk:' : 'Ketuk untuk mengisi:') + semua + kosongkan + '</div>';
+  }
+  /** ketikan admin: pemilik isian = driver yang sedang dipilih. Isian yang masih milik driver lain tetap harus diputuskan. */
+  function rekMilik() { if (!rekAda() || !F.rekUntuk) F.rekUntuk = F.driver; }
+  function rekSegar() { var e = document.getElementById('bayRwy'); if (e) e.innerHTML = rekInfo(); }
+  /** baris tambahan di kotak konfirmasi kirim */
+  function rekTeks() { var c = rekCocok(); return c ? ['Rekening dari riwayat, terakhir dipakai ' + rekTgl(c.terakhir) + (norm(c.atasNama) !== norm(anIsi()) ? ', TAPI atas nama beda dari riwayat (' + c.atasNama + ')' : '')] : RK && RK.st === 'ada' && norm(RK.drv) === norm(F.driver) ? ['PERHATIKAN: rekening ini BEDA dari riwayat ' + F.driver + ' (terakhir ' + RK.L[0].bank + ' ' + samar(RK.L[0].noRek) + ')'] : []; }
   function halRek() {
     var f = F, lain = f.bank === 'Lainnya', sb = salah === 'bank', sn = salah === 'noRek', sa = salah === 'atasNama';
-    return '<div class="kartu bayRek' + (sb || sn || sa ? ' admSalah' : '') + '" id="bayK_rek"><h3 class="admJd">Rekening tujuan</h3><p class="admUji" style="margin:0">Rekening driver yang menerima transfer. Wajib diisi.</p>'
+    return '<div class="kartu bayRek' + (sb || sn || sa ? ' admSalah' : '') + '" id="bayK_rek"><h3 class="admJd">Rekening tujuan</h3><p class="admUji" style="margin:0">Rekening driver yang menerima transfer. Wajib diisi.</p><div id="bayK_rekLain"><div id="bayRwy">' + rekInfo() + '</div></div>'
       + '<div id="bayK_bank"><label>Bank</label>' + chips(BANK, f.bank, 'bayBank') + '<button type="button" class="lain' + (lain ? ' on' : '') + '" aria-pressed="' + lain + '" data-g="bayBank:Lainnya">Lainnya</button></div>'
       + (lain ? '<input id="bayBankL" class="isian' + (sb ? ' admSalah' : '') + '" data-u="bay:bankLain" maxlength="40" autocomplete="off" placeholder="Nama bank" aria-label="Nama bank lainnya" value="' + esc(f.bankLain) + '" style="margin-top:8px">' : '') + '<p class="admNota">' + (sb ? esc(pesanKolom('bank')) : '') + '</p></div>'
       + '<div id="bayK_noRek"><label for="bayNoRek">No. rekening</label><input id="bayNoRek" class="isian' + (sn ? ' admSalah' : '') + '" data-u="bay:noRek" inputmode="numeric" maxlength="30" autocomplete="off" placeholder="angka saja" value="' + esc(f.noRek) + '"><p class="admNota" id="bayN_noRek">' + (sn ? esc(pesanKolom('noRek')) : '') + '</p></div>'
@@ -128,7 +173,7 @@
     salah = ''; IZT = Date.now(); document.body.classList.add('bayIzinTanya'); var e = document.getElementById('bayK_gantung'); if (e) e.scrollIntoView({ block: 'start' });
     J.tanya({ judul: '⛔ UNIT INI MASIH ADA GANTUNGAN – minta izin ACC pimpinan?', isi: gt.map(function (t) { return 'Gantung: ' + izinGtTeks(t); }).concat([
       'Harus diselesaikan dulu. Ini BUKAN permintaan biasa: masuk antrean berlabel ' + IZIN_LABEL + '.', 'Admin SERVO TIDAK bisa bayar sebelum di-ACC pimpinan.',
-      f.lambung + ' · ' + f.driver + ' · rute ' + f.rute + ', ' + f.rit + ' rit × Rp ' + rp(bor()) + ' = Rp ' + rp(total()), 'Transfer ke ' + bankIsi() + ' ' + noRekIsi() + ' a.n. ' + anIsi() + ' (cek nomornya)', 'Alasan: ' + a]),
+      f.lambung + ' · ' + f.driver + ' · rute ' + f.rute + ', ' + f.rit + ' rit × Rp ' + rp(bor()) + ' = Rp ' + rp(total()), 'Transfer ke ' + bankIsi() + ' ' + noRekIsi() + ' a.n. ' + anIsi() + ' (cek nomornya)'], rekTeks(), ['Alasan: ' + a]),
       teksYa: 'Ya, minta izin ACC', ya: kirim });
   }
   /* ---------- pimpinan: Perlu ACC pimpinan (izin gantungan) ---------- */
@@ -168,7 +213,7 @@
   /** masuk form lagi: peta gantung disegarkan diam-diam (data bayOpsi lama tidak dipakai buta) */
   function segarGantung() { J.panggil('bayOpsi', {}).then(function (h) { if (!h || !h.ok || !O) return; var sidikO = function () { return JSON.stringify([O.gantung || {}, O.driver, O.lambung, O.rute]); }, lama = sidikO(); O.gantung = h.gantung || {}; ['driver', 'lambung', 'rute'].forEach(function (k) { if (Array.isArray(h[k]) && h[k].length) O[k] = h[k]; }); /* driver-baru-mtb-22des: driver & unit baru ikut segar tiap form dibuka */ if (lama !== sidikO() && J.hidup() && L === 'form' && !sibuk) gambar(); }, function () { /* diam */ }); }
   function stdTombol() { var s = O.borongan || STD; return bor() !== s ? tb('bayStd', 'Pakai standar Rp ' + rp(s), 'tKecil', ' style="margin-top:8px;min-height:46px"') : '<p class="admUji" style="margin:8px 0 0">Standar Rp ' + rp(s) + ' per rit. Boleh diubah.</p>'; }
-  function pesanKolom(k) { return { lambung: 'Pilih unitnya.', driver: 'Pilih driver dari daftar.', rute: 'Pilih rutenya.', rit: 'Rit 1 sampai ' + ritMaks() + '.', borongan: notaBor() || 'Cek nominalnya.', bank: 'Isi nama bank tujuan.', noRek: 'No. rekening hanya angka, 6 sampai 20 digit.', atasNama: 'Isi atas nama rekening.', alasanIzin: 'Tulis alasan minta izin, minimal 5 huruf (mis. DO sudah di driver, belum sempat diinput).' }[k] || ''; }
+  function pesanKolom(k) { return { lambung: 'Pilih unitnya.', driver: 'Pilih driver dari daftar.', rute: 'Pilih rutenya.', rit: 'Rit 1 sampai ' + ritMaks() + '.', borongan: notaBor() || 'Cek nominalnya.', bank: 'Isi nama bank tujuan.', rekLain: 'Pilih dulu rekening untuk driver yang baru.', noRek: 'No. rekening hanya angka, 6 sampai 20 digit.', atasNama: 'Isi atas nama rekening.', alasanIzin: 'Tulis alasan minta izin, minimal 5 huruf (mis. DO sudah di driver, belum sempat diinput).' }[k] || ''; }
   /** ganti angka & tanda tanpa menggambar ulang (ketikan tidak hilang) */
   function segarkan() {
     if (L !== 'form' || !F) return; var a = document.getElementById('bayTotal'), p = document.getElementById('bayPer'), n = document.getElementById('bayN_borongan'), s = document.getElementById('bayStd'), k = document.getElementById('bayAngkaK');
@@ -209,8 +254,8 @@
     return T.length ? T.map(function (x) { return '<button type="button" data-g="bayAmbil:' + PL.isi.indexOf(x) + '">' + esc(x.v) + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</button>'; }).join('') + (M.length > T.length ? '<p class="admUji">' + (M.length - T.length) + ' lagi, ketik untuk mencari.</p>' : '') : '<p class="admUji">Tidak ada yang cocok. Yang di luar daftar tidak bisa dipakai.</p>';
   }
   function halPilih() { return '<input class="isian" type="search" id="bayCari" data-u="bay:cari" placeholder="Cari" aria-label="Cari" autocomplete="off" value="' + esc(PL.cari) + '" style="width:100%;margin-bottom:12px"><div class="ujDaftar' + (PL.satu ? ' satu' : '') + '" id="bayPilih">' + daftarPilih() + '</div>'; }
-  function pilihUnit() { pilih('Pilih unit', unitCps().map(function (x) { return { v: x.lambung, s: [x.nopol, x.perusahaan, gantungDi(x.lambung).length ? 'DO belum selesai' : ''].filter(Boolean).join(' · ') }; }), function (v) { if (norm(v) !== norm(F.lambung)) { F.lambung = v; var d = driverUnit(v); F.driver = d.length === 1 ? d[0] : ''; if (F.driver) ingatRek(F.driver); } salah = salah === 'lambung' ? '' : salah; buka('form'); }, false, 'Belum ada unit CPS'); }
-  function pilihDriver() { pilih('Pilih driver', (O.driver || []).map(function (x) { return { v: x.nama, s: x.lambung }; }).filter(function (x, i, A) { return A.map(function (y) { return y.v; }).indexOf(x.v) === i; }), function (v) { F.driver = v; ingatRek(v); if (salah === 'driver') salah = ''; buka('form'); }, true); }
+  function pilihUnit() { pilih('Pilih unit', unitCps().map(function (x) { return { v: x.lambung, s: [x.nopol, x.perusahaan, gantungDi(x.lambung).length ? 'DO belum selesai' : ''].filter(Boolean).join(' · ') }; }), function (v) { if (norm(v) !== norm(F.lambung)) { F.lambung = v; var d = driverUnit(v); setDriver(d.length === 1 ? d[0] : ''); } salah = salah === 'lambung' ? '' : salah; buka('form'); }, false, 'Belum ada unit CPS'); }
+  function pilihDriver() { pilih('Pilih driver', (O.driver || []).map(function (x) { return { v: x.nama, s: x.lambung }; }).filter(function (x, i, A) { return A.map(function (y) { return y.v; }).indexOf(x.v) === i; }), function (v) { setDriver(v); if (salah === 'driver') salah = ''; buka('form'); }, true); }
   function pilihRute() { pilih('Pilih rute', (O.rute || []).map(function (x) { return { v: x }; }), function (v) { F.rute = v; if (salah === 'rute') salah = ''; buka('form'); }, true); }
 
   /* ---------- kirim ---------- */
@@ -219,7 +264,7 @@
   function periksa() {
     var f = F, b = bor(); if (!f.lambung) return tolak('lambung'); if (!f.driver) return tolak('driver'); if (!f.rute) return tolak('rute'); if (!(f.rit >= 1 && f.rit <= ritMaks())) return tolak('rit'); if (!b || b < BATAS[0] || b > BATAS[1]) return tolak('borongan'); var rs = rekSalah(); if (rs) return tolak(rs);
     var gt = gantungDi(f.lambung); if (gt.length) return periksaIzin(gt); /* uj-gantung-izin-21des */
-    salah = ''; var isi = [f.lambung + ' · ' + f.driver, 'Rute ' + f.rute + ', ' + f.rit + ' rit × Rp ' + rp(b), 'Total Rp ' + rp(total()) + ' (ditransfer di depan, dipotong dari gaji)', 'Transfer ke ' + bankIsi() + ' ' + noRekIsi() + ' a.n. ' + anIsi() + ' (cek nomornya)'].concat(f.catatan.trim() ? ['Catatan: ' + f.catatan.trim()] : [], ['Masuk antrean, menunggu ACC admin uang jalan SERVO.']);
+    salah = ''; var isi = [f.lambung + ' · ' + f.driver, 'Rute ' + f.rute + ', ' + f.rit + ' rit × Rp ' + rp(b), 'Total Rp ' + rp(total()) + ' (ditransfer di depan, dipotong dari gaji)', 'Transfer ke ' + bankIsi() + ' ' + noRekIsi() + ' a.n. ' + anIsi() + ' (cek nomornya)'].concat(rekTeks(), f.catatan.trim() ? ['Catatan: ' + f.catatan.trim()] : [], ['Masuk antrean, menunggu ACC admin uang jalan SERVO.']);
     if (b < WAJAR[0] || b > WAJAR[1]) isi.unshift('PERHATIKAN: Rp ' + rp(b) + ' per rit ' + (b < WAJAR[0] ? 'di bawah Rp ' + rp(WAJAR[0]) : 'di atas Rp ' + rp(WAJAR[1])) + '. Standar Rp ' + rp(O.borongan || STD) + '. Sudah benar?');
     J.tanya({ judul: 'Kirim permintaan uang jalan?', isi: isi, teksYa: b < WAJAR[0] || b > WAJAR[1] ? 'Ya, nominal benar' : 'Ya, kirim', ya: kirim });
   }
@@ -231,7 +276,7 @@
       if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'form') return; if (J.habisSesi(h)) return;
       if (!h.ok && Array.isArray(h.gantung) && O) { O.gantung = O.gantung || {}; O.gantung[h.lambung || d.lambung] = h.gantung; pesan = h.kolom === 'alasanIzin' || h.izinAda ? (h.pesan || '') : ''; salah = h.kolom === 'alasanIzin' ? 'alasanIzin' : ''; gambar(true); return keKotak(salah || 'gantung'); } /* uj-gantung-izin-21des */ /* uj-gantung-21des: ditolak server */
       if (!h.ok) { pesan = h.pesan || 'Permintaan belum terkirim.'; salah = h.kolom || ''; gambar(true); if (salah) keKotak(salah); return; }
-      REK[norm(d.driver)] = { bank: F.bank, bankLain: F.bankLain, noRek: d.noRek, atasNama: d.atasNama }; HS = { id: h.id, total: h.total || d.borongan * d.rit, d: d, status: h.status || 'MENUNGGU' }; kirimT = ''; F = null; DSt = 0; buka('hasil'); segarDaftar();
+      RK = null; HS = { id: h.id, total: h.total || d.borongan * d.rit, d: d, status: h.status || 'MENUNGGU' }; kirimT = ''; F = null; DSt = 0; buka('hasil'); segarDaftar();
     }, function (e) { if (no !== urut) return; sibuk = false; if (!J.hidup() || L !== 'form') return; pesan = galatTeks(e) + ' Isian masih ada. Kirim lagi, tidak akan tercatat dua kali.'; gambar(true); });
   }
   function halHasil() {
@@ -280,7 +325,7 @@
   var DALAM = { form: 1, pilih: 2, batal: 2, bukti: 2, izin: 2, hasil: 3 };
   function buka(layar) { ARAH = ARAH || (layar === L ? 'diam' : (DALAM[layar] || 0) >= (DALAM[L] || 0) ? 'maju' : 'mundur'); L = layar; pesan = layar === 'form' && sibuk ? pesan : ''; J.masuk(); gambar(true); }
   function masuk() { var ada = !!O; ARAH = 'maju'; L = 'form'; pesan = ''; J.masuk(); gambar(true); muatSemua(false); if (ada) segarGantung(); } /* uj-gantung-izin-21des */
-  function keluar() { ARAH = 'mundur'; L = ''; F = PL = BT = HS = BKL = IZL = null; pesan = galat = muat = ''; sibuk = false; urut++; J.keluar(); }
+  function keluar() { ARAH = 'mundur'; L = ''; F = PL = BT = HS = BKL = IZL = RK = null; pesan = galat = muat = ''; sibuk = false; urut++; J.keluar(); }
   function bagMuat() { return '<div class="kartu" aria-live="polite"><div class="kosong"><span class="putar"></span> Memuat unit, driver, dan rute…</div></div>'; }
   function bagGalat() { return '<div class="kartu" role="alert"><b>Belum bisa dimuat</b><p style="margin:6px 0 12px;line-height:1.5">' + esc(galat) + '</p>' + tb('bayUlang', 'Coba lagi', 'tKecil', ' style="width:100%;min-height:48px"') + '</div>'; }
   function hal() { gaya(); if (IZT && Date.now() - IZT > 400) { IZT = 0; document.body.classList.remove('bayIzinTanya'); } if (L === 'izin' && IZL) return halIzin(); if (L === 'pilih') return halPilih(); if (L === 'hasil') return halHasil(); if (L === 'batal') return halBatal(); if (L === 'bukti' && BKL) return halBukti(); if (!O || !F) return galat ? bagGalat() : bagMuat(); return (galat ? bagGalat() : '') + halForm(); }
@@ -302,10 +347,11 @@
     if (BT && L === 'batal') { if (n === 'bayAlasan') { BT.alasan = v; BT.bukaLain = false; salah = ''; return gambar(); } if (n === 'bayAlasanLain') { BT.bukaLain = true; gambar(); var e = document.getElementById('bayAls'); if (e) e.focus(); return; } if (n === 'bayBatalYa') return kirimBatal(); }
     if (F && L === 'form') {
       if (n === 'bayUnit') return pilihUnit(); if (n === 'bayDrvCari') return pilihDriver(); if (n === 'bayRuteCari') return pilihRute();
-      if (n === 'bayDrv') { F.driver = v; if (salah === 'driver') salah = ''; return gambar(); } if (n === 'bayRute') { F.rute = v; if (salah === 'rute') salah = ''; return gambar(); }
+      if (n === 'bayRekPakai' && RK && RK.L[Number(v)]) { rekPasang(RK.L[Number(v)]); return gambar(); } if (n === 'bayRekKosong') { rekKosong(); if (salah === 'rekLain') salah = ''; return gambar(); } if (n === 'bayRekTetap') { F.rekUntuk = F.driver; if (salah === 'rekLain') salah = ''; return gambar(); } if (n === 'bayRekUlang') { muatRek(); return gambar(); } /* uj-rekening-riwayat-mtb-25des */
+      if (n === 'bayDrv') { setDriver(v); if (salah === 'driver') salah = ''; return gambar(); } if (n === 'bayRute') { F.rute = v; if (salah === 'rute') salah = ''; return gambar(); }
       if (n === 'bayRit') { F.rit = Math.max(1, Math.min(ritMaks(), F.rit + Number(v))); if (salah === 'rit') salah = ''; return gambar(); }
       if (n === 'bayStd') { F.borongan = rp(O.borongan || STD); if (salah === 'borongan') salah = ''; return gambar(); }
-      if (n === 'bayBank') { F.bank = v; if (salah === 'bank') salah = ''; gambar(); if (v === 'Lainnya') { var bl = document.getElementById('bayBankL'); if (bl) bl.focus(); } return; }
+      if (n === 'bayBank') { rekMilik(); F.bank = v; if (salah === 'bank') salah = ''; gambar(); if (v === 'Lainnya') { var bl = document.getElementById('bayBankL'); if (bl) bl.focus(); } return; }
       if (n === 'bayKirim') return periksa();
     }
   }
@@ -315,9 +361,9 @@
     if (k === 'alasan' && BT) { BT.lain = e.value; return; } if (k === 'izinAls' && IZL) { IZL.alasan = e.value; return; } if (!F) return;
     if (k === 'catatan') { F.catatan = e.value; return; }
     if (k === 'alasanIzin') { F.alasanIzin = e.value; if (salah === 'alasanIzin' && izinAlasan().replace(/[^A-Za-z]/g, '').length >= 5) { salah = ''; e.classList.remove('admSalah'); } return; } /* uj-gantung-izin-21des */
-    if (k === 'bankLain') { F.bankLain = e.value; return; }
-    if (k === 'noRek') { F.noRek = e.value; if (salah === 'noRek' && /^\d{6,20}$/.test(noRekIsi())) { salah = ''; e.classList.remove('admSalah'); var nn = document.getElementById('bayN_noRek'); if (nn) nn.textContent = ''; } return; }
-    if (k === 'atasNama') { F.atasNama = e.value; if (akhir) F.atasNama = e.value = e.value.replace(/\s+/g, ' ').trim().toUpperCase(); if (salah === 'atasNama' && rekSalah() !== 'atasNama') { salah = ''; e.classList.remove('admSalah'); var na = e.parentNode && e.parentNode.querySelector('.admNota'); if (na) na.textContent = ''; } return; }
+    if (k === 'bankLain') { rekMilik(); F.bankLain = e.value; rekSegar(); return; }
+    if (k === 'noRek') { rekMilik(); F.noRek = e.value; rekSegar(); if (salah === 'noRek' && /^\d{6,20}$/.test(noRekIsi())) { salah = ''; e.classList.remove('admSalah'); var nn = document.getElementById('bayN_noRek'); if (nn) nn.textContent = ''; } return; }
+    if (k === 'atasNama') { rekMilik(); F.atasNama = e.value; rekSegar(); if (akhir) F.atasNama = e.value = e.value.replace(/\s+/g, ' ').trim().toUpperCase(); if (salah === 'atasNama' && rekSalah() !== 'atasNama') { salah = ''; e.classList.remove('admSalah'); var na = e.parentNode && e.parentNode.querySelector('.admNota'); if (na) na.textContent = ''; } return; }
     if (k === 'borongan') { F.borongan = e.value; if (akhir && e.value) { var x = angka(e.value); F.borongan = e.value = x === '' ? '' : rp(x); } if (salah === 'borongan' && !notaBor()) { salah = ''; e.classList.remove('admSalah'); } segarkan(); }
   }
   /** true = sudah ditangani di sini */
@@ -328,7 +374,7 @@
     F = null; keluar(); return true;
   }
   window.addEventListener('whl-driver-ubah', function () { if (!L) O = null; }); /* driver-baru-mtb-22des */
-  function lupakan() { clearTimeout(putar); putar = null; DSt = 0; galatD = ''; memuatD = memuatO = false; O = DS = F = PL = BT = HS = BKL = IZL = IZ = null; IZB = false; IZT = 0; document.body.classList.remove('bayIzinTanya'); REK = {}; BK = {}; L = galat = muat = pesan = salah = ''; sibuk = false; LIHAT = 'saya'; urut++; }
+  function lupakan() { clearTimeout(putar); putar = null; DSt = 0; galatD = ''; memuatD = memuatO = false; O = DS = F = PL = BT = HS = BKL = IZL = IZ = null; IZB = false; IZT = 0; document.body.classList.remove('bayIzinTanya'); RK = null; BK = {}; L = galat = muat = pesan = salah = ''; sibuk = false; LIHAT = 'saya'; urut++; }
   var api = { pasang: pasang, tab: tab, tabMuat: tabMuat, hal: hal, w3: w3, arah: arah, kunci: function () { return 'bay-' + L; }, judul: judul, klik: klik, ketik: ketik, kembali: kembali, lupakan: lupakan, masuk: masuk, aktif: function () { return !!L; },
     _m: { isi: function () { return { L: L, O: O, F: F, DS: DS }; }, dataKirim: function () { return F ? dataKirim() : null; } } };
   window.WHL_ADMBAY = api;
