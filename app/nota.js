@@ -941,7 +941,7 @@
     var e = ev.target; if (!e.getAttribute || !F) return; var k = e.getAttribute('data-f'); if (!k) return;
     setNilai(k, e.value);
     if (/total$/.test(k)) {
-      if (F.masukKe === LANGSUNG) { var su = document.getElementById('ntSub'); if (su) su.textContent = rp(F.unitR.reduce(function (a, u) { return a + Number(u.total || 0); }, 0)); return; }
+      if (F.masukKe === LANGSUNG) { var su = document.getElementById('ntSub'); if (su) su.textContent = rp(F.unitR.reduce(function (a, u) { return a + Number(u.total || 0); }, 0)); tandaNyangkut(); return; }
       if (mode === 'banyak') { var s = document.getElementById('ntSub'); if (s) s.textContent = rp(F.baris.reduce(function (a, n) { return a + Number(n.total || 0); }, 0)); }
       else { var su1 = document.getElementById('ntSub'); if (su1) su1.textContent = rp(F.total); var t = document.getElementById('ntTerbilang'); if (t) t.innerHTML = F.total ? rp(F.total) + (F.total > 3000000 && F.masukKe === BENGKEL ? ' · <b class="ntKuning">di atas Rp 3 juta: biasanya lewat Pengajuan &gt; 3 jt</b>' : '') : ''; }
       return;
@@ -1064,10 +1064,25 @@
     SUK = o; RINCI = null; tab = 'daftar'; o.tombolHtml = '<p class="ntSuk">' + esc(o.pesan) + '</p>'; o.bawah = [{ t: 'Selesai', attr: 'data-n="selesai" data-w3-kembali' }];
     lapis('sukses', W.sukses(o)); W.rayakan(lapisEl);
   }
-  function kirim() {
+  /* nota-nyangkut-3jt-25des: Pengajuan langsung di atas Rp 3 juta berhenti dulu (NYANGKUT) sampai pengirim menjawab yakin */
+  var BATAS_NYANGKUT = 3000000;
+  function totalLangsung() { return F && F.masukKe === LANGSUNG ? F.unitR.reduce(function (a, u) { return a + Number(u.total || 0); }, 0) : 0; }
+  function tandaNyangkut() {
+    var n = totalLangsung(), q = document.getElementById('ntPesan'); if (!q || !F || F.masukKe !== LANGSUNG) return;
+    if (n > BATAS_NYANGKUT) q.textContent = TX_NYANGKUT; else if (q.textContent === TX_NYANGKUT) q.textContent = '';
+  }
+  var TX_NYANGKUT = 'NYANGKUT: total lebih dari Rp 3 juta. Yakin lebih dari Rp 3 juta?';
+  function tanyaNyangkut() {
+    var n = totalLangsung(); if (LB) LB.tutup();
+    LB = W.lembar('<h3>NYANGKUT: nota lebih dari Rp 3 juta</h3><p style="text-align:center;font-size:30px;font-weight:800;margin:2px 0 10px;color:#d13b3b">' + rp(n) + '</p><p class="w3-ket"><b>Yakin lebih dari Rp 3 juta?</b> Cek angka nol dan totalnya di nota. Kalau benar, nota di atas Rp 3 juta biasanya lewat jenis <b>Pengajuan &gt; 3 jt</b>.</p><div class="w3-duaB"><button type="button" class="w3-kedua" data-lb="yakin">Yakin, kirim</button><button type="button" class="w3-utama" data-lb="cek"><span>Cek lagi</span></button></div>', { tutup: function () { LB = null; } });
+    var L = LB; L.el.addEventListener('click', function (e) { var b = e.target.closest('[data-lb]'); if (!b || LB !== L) return; var ya = b.getAttribute('data-lb') === 'yakin'; L.tutup(); if (ya && F && !mengirim && totalLangsung() === n) kirim(true); });
+    R.bunyi('gagal'); R.getar('awas');
+  }
+  function kirim(yakin) {
     var salah = periksa(), p = document.getElementById('ntPesan');
     if (salah) { if (mode === 'banyak' && F.cekBukti && F.masukKe !== LANGSUNG) { gambarForm(); p = document.getElementById('ntPesan'); var kb = /^Lampirkan bukti pengerjaan/.test(salah) && lapisEl && lapisEl.querySelector('.notaKurang'); if (kb) kb.scrollIntoView({ block: 'start', behavior: 'smooth' }); } /* nota-banyak-bukti-18nov */
       if (p) p.textContent = salah; R.bunyi('gagal'); R.getar('awas'); return; }
+    if (yakin !== true && totalLangsung() > BATAS_NYANGKUT) { tandaNyangkut(); tanyaNyangkut(); return; } /* nota-nyangkut-3jt-25des */
     var items = buatItem(), aman = false; mengirim = true; gambarForm();
     items.forEach(function (it) { var l = (F.lalu || {})[it.cid], s = sidik(it.d); if (l && l.some(function (y) { return y !== s; })) it.beda = true; });
     tambahAntre(items).then(function (ya) { aman = ya; /* bersih-bug-23des #1: tidak muat di HP -> tetap dicoba kirim, tapi isian tidak dikosongkan */
