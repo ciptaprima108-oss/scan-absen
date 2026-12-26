@@ -132,6 +132,7 @@
       '.pnTitik{display:flex;justify-content:center;gap:6px;margin:-4px 0 14px}.pnTitik i{width:7px;height:7px;border-radius:99px;background:var(--w3-tp);transition:width .25s}.pnTitik i.on{width:20px;background:var(--w3-tt)}',
       /* angka berjajar & kartu 3D */
       '.pnRk{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px;margin-bottom:14px}.pnRk>div{padding:15px 14px;border-radius:22px;min-width:0;background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul)}.w3-kotak .pnRk{margin:8px 0 0}.w3-kotak .pnRk>div{padding:0;background:none;box-shadow:none;border-radius:0}',
+      'html.pntMode .pnS .pnRk b.pj{font-size:clamp(13px,4vw,19px);letter-spacing:-.5px;line-height:1.5}html.pntMode .pnKelG .srK{display:block;margin-top:6px;font-weight:700}html.pntMode .pnKelG .srK b{display:inline!important;font-size:16px!important}.srB{display:grid;gap:10px;margin-bottom:14px}.srB .w3-tab{margin:0!important}.srB .w3-tab button{font-size:13.5px;padding:0 2px}.srN{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px;border-radius:20px;background:var(--w3-kr);box-shadow:var(--w3-timbul)}.srN>b,.srN>label{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:800}.srN .srG{flex:none;width:46px;height:44px;border-radius:15px;font-size:26px;line-height:1;text-align:center;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul)}.srN .srG:disabled{opacity:.3}.srN input,.srN select{width:100%;min-width:0;height:44px;box-sizing:border-box;border:0;background:transparent;color:var(--w3-tk);font-family:inherit;font-size:16px;font-weight:800;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none}.srN select option{color:#0a1b38;background:#fff}html[data-tema=gelap] .srN input,html[data-tema=gelap] .srN select{color-scheme:dark}.srN.dua{padding:8px 12px}.srN.dua small{display:block;font-size:12.5px;font-weight:700;color:var(--w3-rd)}.srP{padding:12px 0;border-top:1px solid var(--w3-gr)}h3+.srP{border-top:0;padding-top:4px}.srP>div{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.srP b{display:block;font-size:15px}.srP small{font-size:13px;color:var(--w3-rd)}.srP strong{font-size:25px;line-height:1;letter-spacing:-.6px;white-space:nowrap}.srP>i{display:block;height:12px;margin:9px 0 7px;border-radius:99px;overflow:hidden;background:rgba(120,140,175,.28);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.srP u{display:block;height:100%;border-radius:99px;background:linear-gradient(180deg,#ffe0a0,#d9a94e 55%,#b98529)}.srP p{display:flex;justify-content:space-between;align-items:center;margin:0;font-size:13.5px;font-weight:700;color:var(--w3-rd)}',
       '.pnRk b{display:block;font-size:25px;line-height:1.1;letter-spacing:-.7px;overflow-wrap:anywhere}.pnRk span{display:block;font-size:13px;color:var(--w3-rd);font-weight:700;margin-top:3px;line-height:1.3}.pnRk em{display:block;font-style:normal;font-size:12.5px;font-weight:600;color:var(--w3-rd);margin-top:6px;line-height:1.35}.pnRk em .w3-lenc{display:inline-block;margin:0 0 4px}',
       '.pnGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px;margin-bottom:14px;perspective:900px}',
       '.pnS .pnKt{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:172px;min-width:0;overflow:hidden;padding:0 14px 15px;border-radius:26px;color:var(--w3-tk);background:linear-gradient(180deg,var(--w3-kr),var(--w3-kr2));box-shadow:var(--w3-timbul);transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s cubic-bezier(.2,.8,.2,1)}',
@@ -238,7 +239,7 @@
   }
   function kelompok(Z) {
     var L = (Z && Z.kelompok) || []; if (!L.length) return '';
-    return '<div class="kartu pnKel"><h3>Trintin WHL dan CPS<small>' + esc((MENU && MENU.label) || '') + '</small></h3><div class="pnKelG">' + L.map(function (k) { return '<div><b>Trintin ' + esc(k.nama) + '</b><strong>' + ang(k.rit) + '<em>rit</em></strong><span>' + ang(k.ton) + ' ton<br>' + ang(k.unit) + ' unit<br>' + 'Bulan ini ' + ang(k.mtdRit) + ' rit</span></div>'; }).join('') + '</div></div>';
+    return '<div class="kartu pnKel"><h3>Trintin WHL dan CPS<small>' + esc((MENU && MENU.label) || '') + '</small></h3><div class="pnKelG">' + L.map(function (k) { return '<div><b>Trintin ' + esc(k.nama) + '</b><strong>' + ang(k.rit) + '<em>rit</em></strong><span>' + ang(k.ton) + ' ton<br>' + ang(k.unit) + ' unit<br>' + 'Bulan ini ' + ang(k.mtdRit) + ' rit</span>' + (k.proyeksiPersen != null ? '<span class="srK">Target KM <b>' + ang(k.proyeksiPersen) + '%</b></span>' : '') + '</div>'; }).join('') + '</div></div>';
   }
   function grid() { return '<div class="kartu kLayanan"><div class="layanan"' + (MENU.menu.length % 3 === 0 || MENU.menu.length === 5 ? ' style="grid-template-columns:repeat(' + (MENU.menu.length === 5 ? 5 : 3) + ',1fr)"' : '') + '>' + MENU.menu.map(function (m) { return '<button type="button" class="ly" data-p="buka:' + esc(m.k) + '"><span style="background:none!important">' + (window.WHL_ILUS ? window.WHL_ILUS(IK[m.k] || 'dokumen') : '') + '</span><b>' + esc(NM[m.k] || m.n) + '</b></button>'; }).join('') + '</div></div>'; }
   var IK = { ringkasan: 'grafik', armada: 'truk', produktivitas: 'proyeksi', solar: 'solar', laba: 'laba', kpi: 'centang', safety: 'insiden', laporan: 'dokumen', gps: 'lokasi', forum: 'forum', poin: 'peringkat' }, NM = { gps: 'GPS', ringkasan: 'Ringkasan', armada: 'Armada', laba: 'Hasil hauling', kpi: 'KPI divisi', laporan: 'Laporan PDF' };
@@ -263,7 +264,7 @@
       var lt = document.createElement('div'); lt.className = 'pnLatar'; lt.setAttribute('data-p', 'tutup');
       var lb = document.createElement('div'); lb.className = 'pnLembar pnS w3-layar'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true');
       document.body.appendChild(lt); document.body.appendChild(lb); lembar = { latar: lt, el: lb }; var td = document.createElement('i'); td.className = 'lapis tampil'; td.style.cssText = 'display:none!important'; document.body.appendChild(td); lembar.tanda = td; /* gambar bergerak di kepala berhenti selama rincian terbuka */
-      lt.addEventListener('click', function () { tutupLembar(); }); lb.addEventListener('click', klik); pasangSeret(lb);
+      lt.addEventListener('click', function () { tutupLembar(); }); lb.addEventListener('click', klik); lb.addEventListener('change', ubahSortir); pasangSeret(lb);
       requestAnimationFrame(function () { requestAnimationFrame(function () { if (!lembar) return; lt.classList.add('buka'); lb.classList.add('buka'); }); });
     }
     gambarLembar(true);
@@ -278,7 +279,7 @@
     var i2 = lb.querySelector('.w3-gulir'); if (i2) i2.scrollTop = y; W.paralaks(lb);
     if (k === 'forum' && atas && i2) setTimeout(function () { i2.scrollTop = i2.scrollHeight; }, 60);
   }
-  function subJudul(k) { var D = DATA[k === 'poin' ? 'poin|' + POIN.minggu : k]; if (k === 'forum') return 'Baca saja, ' + (D && D.dihitung ? 'diperbarui ' + D.dihitung : 'memuat…'); if (k === 'poin') return 'Baca saja, papan yang sama dengan karyawan'; if (D && D.label && /undefined|NaN/.test(D.label)) return D.isi && D.isi.bulan ? 'Bulan ' + D.isi.bulan : 'Ringkasan berkala, lihat saja'; return D && D.label ? 'Hari tambang ' + D.label : 'Ringkasan berkala, lihat saja'; }
+  function subJudul(k) { var D = DATA[k === 'poin' ? 'poin|' + POIN.minggu : k]; if (SRT[k] && D && D.isi && D.isi.harian) return 'Data ' + nmTgl(D.isi.harian.mulai, 1) + ' s/d ' + nmTgl(D.isi.harian.sampai, 1); if (k === 'forum') return 'Baca saja, ' + (D && D.dihitung ? 'diperbarui ' + D.dihitung : 'memuat…'); if (k === 'poin') return 'Baca saja, papan yang sama dengan karyawan'; if (D && D.label && /undefined|NaN/.test(D.label)) return D.isi && D.isi.bulan ? 'Bulan ' + D.isi.bulan : 'Ringkasan berkala, lihat saja'; return D && D.label ? 'Hari tambang ' + D.label : 'Ringkasan berkala, lihat saja'; }
   function tutupLembar() {
     if (!lembar) return; var L = lembar; lembar = null; layar = ''; if (LAP && LAP.gambar) try { URL.revokeObjectURL(LAP.gambar); } catch (e) { /* */ } LAP = null; lapMuat = '';
     L.latar.classList.remove('buka'); L.el.classList.remove('buka'); L.tanda.remove(); setTimeout(function () { try { L.latar.remove(); L.el.remove(); } catch (e) { /* */ } }, tenang() ? 0 : 420);
@@ -312,7 +313,7 @@
     return c.map(function (x) { return ket(esc(x)); }).join('');
   }
   function chip(s) { var x = ST[s] || ST.netral; return W.lencana(x[0], x[1]); }
-  function tile(nilai, label, bawah) { return '<div><b>' + nilai + '</b><span>' + esc(label) + '</span>' + (bawah ? '<em>' + bawah + '</em>' : '') + '</div>'; }
+  function tile(nilai, label, bawah) { return '<div><b' + (String(nilai).length > 7 ? ' class="pj"' : '') + '>' + nilai + '</b><span>' + esc(label) + '</span>' + (bawah ? '<em>' + bawah + '</em>' : '') + '</div>'; }
   function banding(n, b, satuan) { if (b == null || n == null) return ''; var d = n - b; if (!d) return 'sama dengan hari sebelumnya'; return (d > 0 ? 'naik ' : 'turun ') + ang(Math.abs(d), 1) + (satuan || '') + ' dari hari sebelumnya'; }
   /* batang satu warna (satu seri, tanpa legenda), label angka di ujung, garis standar opsional */
   function batang(baris, maks, fmt, std) {
@@ -327,8 +328,95 @@
     var D = DATA[kunci(k)], I = D.isi, X = { ringkasan: isiRingkasan, armada: isiArmada, produktivitas: isiProduktivitas, solar: isiSolar, laba: isiLaba, kpi: isiKpi, safety: isiSafety, forum: isiForum, poin: isiPoin }[k](I, D);
     X.h = s + X.h + catatan(D, I); return X;
   }
-  function stKm(T) { return chip(T.proyeksiPersen >= (T.baik || 85) ? 'hijau' : T.proyeksiPersen >= 70 ? 'kuning' : 'merah'); }
+  function stKm(T) { return chip(T.proyeksiPersen >= (T.baik || 80) ? 'hijau' : T.proyeksiPersen >= 70 ? 'kuning' : 'merah'); }
+  /* ---------- sortir-bos-26des: pilih armada (WHL / CPS) dan waktu (hari, minggu, bulan, rentang). Semua dijumlah di HP dari baris harian, jadi langsung tampil ---------- */
+  var SRT = {}, BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  function geser(t, n) { return new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)) + n * 864e5).toISOString().slice(0, 10); }
+  function jarakHari(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1; }
+  function ujung(ym) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10); }
+  function geserBln(ym, n) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7); }
+  function nmBln(ym) { return BLN[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
+  function nmTgl(t, thn) { return +t.slice(8, 10) + ' ' + BLN[+t.slice(5, 7) - 1].slice(0, 3) + (thn ? ' ' + t.slice(0, 4) : ''); }
+  function jepit(t, H) { return t < H.mulai ? H.mulai : t > H.sampai ? H.sampai : t; }
+  function srt(k, H) {
+    var s = SRT[k]; if (!s) { var bl = geserBln(H.sampai.slice(0, 7), -1); s = SRT[k] = { kel: '', j: k === 'laba' && bl + '-01' >= H.mulai.slice(0, 8) + '01' ? 'bulan' : 'hari', t: k === 'laba' && ujung(bl) >= H.mulai ? ujung(bl) : H.sampai, akhir: H.sampai, a: H.sampai.slice(0, 8) + '01', b: H.sampai }; }
+    if (s.akhir !== H.sampai) { if (s.t === s.akhir) s.t = H.sampai; if (s.b === s.akhir) s.b = H.sampai; s.akhir = H.sampai; }
+    s.t = jepit(s.t, H); s.a = jepit(s.a, H); s.b = jepit(s.b, H); return s;
+  }
+  /** rentang yang dipilih + rentang pembanding yang sama panjang */
+  function rentang(s, H) {
+    var a, b, pa, pb, n; if (s.j === 'hari') { a = b = s.t; n = nmTgl(a, 1); } else if (s.j === 'minggu') { b = s.t; a = geser(b, -6); if (a < H.mulai) a = H.mulai; n = nmTgl(a) + ' – ' + nmTgl(b, 1); }
+    else if (s.j === 'bulan') { a = s.t.slice(0, 8) + '01'; b = jepit(ujung(s.t.slice(0, 7)), H); n = nmBln(a); } else { a = s.a <= s.b ? s.a : s.b; b = s.a <= s.b ? s.b : s.a; n = nmTgl(a, a.slice(0, 4) !== b.slice(0, 4)) + ' – ' + nmTgl(b, 1); }
+    if (s.j === 'bulan') { var pm = geserBln(a.slice(0, 7), -1); pa = pm + '-01'; pb = ujung(pm); if (b < ujung(a.slice(0, 7)) && +pb.slice(8) > +b.slice(8)) pb = pm + b.slice(7); } else { pb = geser(a, -1); pa = geser(pb, 1 - jarakHari(a, b)); }
+    return { a: a, b: b, n: n, hari: jarakHari(a, b), jalan: s.j === 'bulan' && b < ujung(a.slice(0, 7)), pa: pa, pb: pb, padaLalu: pa >= H.mulai, kata: s.j === 'hari' ? 'hari sebelumnya' : s.j === 'minggu' ? '7 hari sebelumnya' : s.j === 'bulan' ? (b < ujung(a.slice(0, 7)) ? 'tanggal yang sama bulan lalu' : 'bulan sebelumnya') : 'rentang sebelumnya' };
+  }
+  function bilahSortir(k, H) {
+    var s = srt(k, H), r = rentang(s, H), J = [['hari', 'Harian'], ['minggu', 'Mingguan'], ['bulan', 'Bulanan'], ['rentang', 'Rentang']], K = [['', 'WHL + CPS'], ['WHL', 'WHL'], ['CPS', 'CPS']], idx = function (L, v) { return L.map(function (x) { return x[0]; }).indexOf(v); };
+    var tb = function (d, mati) { return '<button type="button" class="srG" data-p="sgeser:' + d + '"' + (mati ? ' disabled' : '') + ' aria-label="' + (d < 0 ? 'Mundur' : 'Maju') + '">' + (d < 0 ? '‹' : '›') + '</button>'; }, inp = function (n, v, l) { return '<label><small>' + l + '</small><input type="date" data-s="' + n + '" value="' + v + '" min="' + H.mulai + '" max="' + H.sampai + '"></label>'; }, tengah;
+    if (s.j === 'rentang') return '<div class="srB">' + W.tab(K.map(function (x) { return { t: x[1], attr: 'data-p="skel:' + x[0] + '"' }; }), idx(K, s.kel)) + W.tab(J.map(function (x) { return { t: x[1], attr: 'data-p="sjen:' + x[0] + '"' }; }), 3) + '<div class="srN dua">' + inp('a', s.a, 'Dari') + inp('b', s.b, 'Sampai') + '</div></div>';
+    if (s.j === 'bulan') { var o = '', m = H.sampai.slice(0, 7); for (; m >= H.mulai.slice(0, 7); m = geserBln(m, -1)) o += '<option value="' + m + '"' + (m === s.t.slice(0, 7) ? ' selected' : '') + '>' + nmBln(m) + (m === H.sampai.slice(0, 7) && H.sampai < ujung(m) ? ' (berjalan)' : '') + '</option>'; tengah = '<label><select data-s="bulan" aria-label="Pilih bulan">' + o + '</select></label>'; }
+    else tengah = s.j === 'hari' ? '<label><input type="date" aria-label="Pilih tanggal" data-s="t" value="' + s.t + '" min="' + H.mulai + '" max="' + H.sampai + '"></label>' : '<b>' + r.n + '</b>';
+    return '<div class="srB">' + W.tab(K.map(function (x) { return { t: x[1], attr: 'data-p="skel:' + x[0] + '"' }; }), idx(K, s.kel)) + W.tab(J.map(function (x) { return { t: x[1], attr: 'data-p="sjen:' + x[0] + '"' }; }), idx(J, s.j)) + '<div class="srN">' + tb(-1, r.a <= H.mulai) + tengah + tb(1, r.b >= H.sampai) + '</div></div>';
+  }
+  function bandingLalu(n, b, r, fmt) { if (!r.padaLalu || b == null) return ''; var d = n - b; return d ? (d > 0 ? 'naik ' : 'turun ') + fmt(Math.abs(d)) + ' dari ' + r.kata : 'sama dengan ' + r.kata; }
+  function klikSortir(p) {
+    var H = DATA[layar] && DATA[layar].isi.harian, s = H && srt(layar, H), arah = 0; if (!s) return;
+    if (p[0] === 'skel') { if (s.kel === p[1]) return; s.kel = p[1] || ''; } else if (p[0] === 'sjen') { if (s.j === p[1]) return; s.j = p[1]; }
+    else { arah = +p[1]; s.t = s.j === 'hari' ? geser(s.t, arah) : s.j === 'minggu' ? geser(s.t, arah * 7) : ujung(geserBln(s.t.slice(0, 7), arah)); s.t = jepit(s.t, H); }
+    gambarLembar(false);
+  }
+  function ubahSortir(e) {
+    var i = e.target, n = i.getAttribute && i.getAttribute('data-s'), H = DATA[layar] && DATA[layar].isi && DATA[layar].isi.harian; if (!n || !H || !i.value) return; var s = srt(layar, H);
+    if (n === 'bulan') s.t = jepit(ujung(i.value), H); else s[n] = jepit(i.value, H); gambarLembar(false);
+  }
+  /** jumlah ringkasan satu rentang. target = target KM bulan dibagi rata per hari, lalu menurut jumlah unit armada */
+  function jumlahR(H, a, b, kel) {
+    var o = { bsr: 0, port: 0, lain: 0, ton: 0, km: 0, target: 0, d: 0 }, U = H.unit, bagi = (kel === 'WHL' ? U[0] : kel === 'CPS' ? U[1] : U[0] + U[1]) / (U[0] + U[1]), t, penuh = true;
+    H.baris.forEach(function (x) { if (x[0] < a || x[0] > b || (kel === 'WHL' && x[1]) || (kel === 'CPS' && !x[1])) return; o.bsr += x[2]; o.port += x[3]; o.lain += x[4]; o.ton += x[5]; o.km += x[6]; if (x[7] === 'D') o.d = 1; });
+    for (t = a; t <= b; t = geser(t, 1)) { var m = H.target[t.slice(0, 7)] || 0; if (!m) penuh = false; o.target += m / +ujung(t.slice(0, 7)).slice(8) * bagi; }
+    o.rit = o.bsr + o.port + o.lain; o.pct = penuh && o.target ? Math.round(o.km / o.target * 100) : null; return o;
+  }
+  function kolomRit(H, a, b, kel) {
+    var L = [], n = jarakHari(a, b), t, u; if (n < 7) { a = geser(b, -6); if (a < H.mulai) a = H.mulai; n = 7; }
+    if (n <= 8) for (t = a; t <= b; t = geser(t, 1)) L.push([t, t, '' + +t.slice(8)]);
+    else if (n <= 62) for (t = a; t <= b; t = geser(u, 1)) { u = geser(t, 6); if (u > b) u = b; L.push([t, u, +t.slice(8) + '–' + +u.slice(8)]); }
+    else for (t = a; t <= b; t = geser(u, 1)) { u = ujung(t.slice(0, 7)); if (u > b) u = b; L.push([t, u, BLN[+t.slice(5, 7) - 1].slice(0, 3)]); }
+    return kotak(n <= 8 ? 'Ritase per hari' : n <= 62 ? 'Ritase per 7 hari' : 'Ritase per bulan', W.kolom(L.map(function (x, i) { var r = jumlahR(H, x[0], x[1], kel).rit; return { n: r, t: ang(r), l: x[2], kini: i === L.length - 1 }; }), 'Ritase') + ket(esc(nmTgl(a) + ' sampai ' + nmTgl(b, 1) + '.')));
+  }
+  function isiRingkasanS(I) {
+    var H = I.harian, s = srt('ringkasan', H), r = rentang(s, H), A = jumlahR(H, r.a, r.b, s.kel), Z = r.padaLalu ? jumlahR(H, r.pa, r.pb, s.kel) : null, hr = s.j === 'hari', ta = hr ? r.a.slice(0, 8) + '01' : r.a, T = hr ? jumlahR(H, ta, r.b, s.kel) : A, ym = r.b.slice(0, 7), jh = +ujung(ym).slice(8), sebulan = hr || s.j === 'bulan', jalan = sebulan && r.b < ujung(ym);
+    var nmP = jalan ? 'proyeksi target KM' : 'target KM tercapai', stP = function (p) { return stKm({ proyeksiPersen: p, baik: (I.target || {}).baik || 80 }); };
+    var h = bilahSortir('ringkasan', H) + '<div class="pnRk">' + tile(ang(A.ton), 'ton') + (T.pct != null ? tile(T.pct + '%', nmP, stP(T.pct)) : tile(ang(A.km), 'km tempuh'))
+      + (hr && !s.kel && r.b === H.sampai ? tile(ang(I.hari.bd), 'unit BD (tidak muat)') : hr ? tile(ang(A.km), 'km tempuh') : tile(ang(A.rit / r.hari, 1), 'rit per hari')) + '</div>';
+    var P = ['WHL', 'CPS'].filter(function (k) { return !s.kel || k === s.kel; }).map(function (k) { return { k: k, u: H.unit[k === 'WHL' ? 0 : 1], a: jumlahR(H, r.a, r.b, k), t: jumlahR(H, ta, r.b, k) }; });
+    var bar = function (n, kc, p, v) { return '<div class="srP"><div><span><b>' + n + '</b><small>' + kc + '</small></span><strong>' + (p == null ? v : p + '%') + '</strong></div>' + (p == null ? '' : '<i><u style="width:' + Math.min(100, p) + '%"></u></i><p><span>' + v + '</span>' + stP(p) + '</p>') + '</div>'; };
+    h += kotak(s.kel ? 'Trintin ' + s.kel : 'Trintin WHL dan CPS', P.map(function (x) { return bar('Trintin ' + x.k, ang(x.u) + ' unit, ' + ang(x.a.ton) + ' ton', x.t.pct, ang(x.a.rit) + ' rit'); }).join('') + (!s.kel ? bar('Gabungan', ang(H.unit[0] + H.unit[1]) + ' unit, ' + ang(A.ton) + ' ton', T.pct, ang(A.rit) + ' rit') : '')
+      + (T.pct != null ? ket((jalan ? 'Persen = proyeksi target KM ' + nmBln(ym) + ' kalau rata-rata per hari tetap.' : 'Persen = KM tempuh dibanding target KM ' + (sebulan ? nmBln(ym) : esc(r.n)) + '.') + ' Target dibagi menurut jumlah unit.') : ket('Target KM periode ini belum ada angkanya, jadi persennya tidak dihitung.')));
+    h += kolomRit(H, r.a, r.b, s.kel);
+    var R = [{ n: A.bsr, l: 'BSR-107', t: ang(A.bsr) }, { n: A.port, l: '107-PORT', t: ang(A.port) }]; if (A.lain) R.push({ n: A.lain, l: 'Rute lain', t: ang(A.lain) });
+    h += kotak('Rute', W.donat(R, { judul: 'Rit per rute', ket: 'rit', tengah: ang(A.rit) }) || brs('BSR-107', '', ang(A.bsr)) + brs('107-PORT', '', ang(A.port)));
+    if (T.pct != null) { var pn = sebulan ? T.target / (+r.b.slice(8)) * jh : T.target, se = T.target, sl = Math.round(T.km - se);
+      h += kotak('Target KM ' + (sebulan ? nmBln(ym) : esc(r.n)) + (s.kel ? ', ' + s.kel : ''), W.meter({ persen: Math.min(100, T.km / pn * 100).toFixed(1), kiri: jalan ? 'Tercapai s/d ' + nmTgl(r.b) : 'Tercapai', kanan: Math.round(T.km / pn * 100) + '%', tanda: jalan ? (se / pn * 100).toFixed(1) : null }) + (jalan ? ket('Garis tegak = seharusnya s/d ' + nmTgl(r.b) + '.') : '')
+        + brs('Tercapai', '', ang(T.km) + ' km') + (jalan ? brs('Seharusnya s/d ' + nmTgl(r.b), '', ang(Math.round(se)) + ' km') : '') + brs('Selisih', '', (sl >= 0 ? '+' : '') + ang(sl) + ' km') + brs(sebulan ? 'Target bulan' : 'Target periode', '', ang(Math.round(pn)) + ' km') + (jalan ? brs('Proyeksi akhir bulan', ang(Math.round(T.km / +r.b.slice(8) * jh)) + ' km kalau rata-rata per hari tetap', T.pct + '%', stP(T.pct)) : '')); }
+    if (jalan) { var d = +r.b.slice(8); h += kotak('Bulan berjalan (' + d + ' hari)', '<div class="pnRk">' + tile(ang(T.rit), 'rit total', ang(T.rit / d, 1) + ' rit / hari') + tile(ang(T.ton), 'ton total', ang(T.ton / d) + ' t / hari') + '</div>') + kotak('Perkiraan akhir bulan', '<div class="pnRk">' + tile(ang(Math.round(T.rit / d * jh)), 'rit') + tile(ang(Math.round(T.ton / d * jh)), 'ton') + '</div>' + ket('Kalau rata-rata per hari tetap seperti sekarang, ' + jh + ' hari.')); }
+    if (A.d) h += ket('Sebagian atau semua angka periode ini dari DO.');
+    return { label: 'Ritase' + (s.kel ? ' ' + s.kel : '') + ', ' + r.n, angka: ang(A.rit) + '<i>rit</i>', ket: Z ? esc(bandingLalu(A.rit, Z.rit, r, function (n) { return ang(n) + ' rit'; })) : '', h: h };
+  }
+  function isiLabaS(I) {
+    var H = I.harian, s = srt('laba', H), r = rentang(s, H), ok = function (g) { return !s.kel || H.armada[g].indexOf(s.kel) >= 0; }, nol = function () { return { rit: 0, ton: 0, om: 0, bi: 0 }; };
+    var tb = function (o, x) { o.rit += x[3]; o.ton += x[4]; o.om += x[5]; o.bi += x[6]; }, A = nol(), Z = nol(), G = {}, R = {}, mg = function (o) { return o.om ? (o.om - o.bi) / o.om * 100 : null; };
+    H.baris.forEach(function (x) { if (!ok(x[1])) return; if (x[0] >= r.a && x[0] <= r.b) { tb(A, x); tb(G[x[1]] = G[x[1]] || nol(), x); tb(R[x[2]] = R[x[2]] || nol(), x); } else if (x[0] >= r.pa && x[0] <= r.pb) tb(Z, x); });
+    var B = s.j === 'bulan' ? H.bulan[r.a.slice(0, 7)] : null, u = B && B['k' + s.kel], tutup = r.b < H.sampai.slice(0, 8) + '01', bersih = A.om - A.bi;
+    var h = bilahSortir('laba', H) + '<div class="pnRk">' + tile(rp(A.om), 'pendapatan') + tile(rp(A.bi), 'biaya') + tile(pct(mg(A)), 'margin') + '</div>';
+    if (!A.rit) return { label: 'Laba bersih, ' + r.n, angka: rp(0), teks: 1, ket: '', h: h + W.kosong({ gambar: 'laba', judul: 'Belum ada DO di periode ini' }) };
+    h += kotak('Per armada', Object.keys(G).sort().map(function (g) { var o = G[g]; return brs(H.armada[g], (B && B.g[g] ? ang(B.g[g]) + ' unit, ' : '') + ang(o.rit) + ' rit', rp(o.om - o.bi), 'margin ' + pct(mg(o))); }).join(''), 'pnRapat');
+    h += kotak('Per rute', Object.keys(R).sort(function (a, b) { return R[b].rit - R[a].rit; }).map(function (q) { var o = R[q]; return brs(H.rute[q], ang(o.rit) + ' rit, ' + ang(o.ton) + ' ton', rp(o.om - o.bi), 'laba'); }).join(''), 'pnRapat');
+    var daftar = function (j, L) { return kotak(j, L.map(function (x) { return brs(x[0], H.armada[x[1]] + ', ' + ang(x[2]) + ' rit', rp(x[3]), 'margin ' + pct(x[4])); }).join(''), 'pnRapat'); };
+    h += u && u.n ? daftar('5 unit laba tertinggi', u.atas) + daftar('5 unit laba terendah', u.bawah) + (u.rugi ? ket(ang(u.rugi) + ' dari ' + ang(u.n) + ' unit rugi di bulan ini.') : '') : ket('Daftar unit laba tertinggi dan terendah ada di pilihan Bulanan.');
+    return { label: 'Laba bersih' + (s.kel ? ' ' + s.kel : '') + ', ' + r.n + (tutup ? '' : ' (belum ditutup)'), angka: rp(bersih), teks: 1, ket: Z.rit ? esc(r.kata + ' ' + rp(Z.om - Z.bi)) : '', h: h };
+  }
   function isiRingkasan(I) {
+    if (I.harian && I.harian.baris && I.harian.baris.length) return isiRingkasanS(I);
     var H = I.hari, B = I.banding || {}, T = I.target, M = I.mtd, L = I.tren || [];
     var h = '<div class="pnRk">' + tile(ang(H.ton), H.tonEstimasi ? 'ton (sebagian estimasi)' : 'ton', esc(banding(H.ton, B.ton, ' t')))
       + (T ? tile(ang(T.proyeksiPersen) + '%', 'proyeksi target KM', stKm(T)) : '')
@@ -371,6 +459,7 @@
     return { label: 'Solar 7 hari', angka: ang(K.liter) + '<i>liter</i>', h: h };
   }
   function isiLaba(I) {
+    if (I.harian && I.harian.baris && I.harian.baris.length) return isiLabaS(I);
     var T = I.total, B = I.banding, h = '<div class="pnRk">' + tile(rp(T.omzet), 'pendapatan') + tile(rp(T.biaya), 'biaya') + tile(pct(T.margin), 'margin') + '</div>';
     h += kotak('Per armada', (I.armada || []).map(function (a) { return brs(a.nama, ang(a.unit) + ' unit, ' + ang(a.rit) + ' rit', rp(a.bersih), 'margin ' + pct(a.margin)); }).join(''), 'pnRapat');
     h += kotak('Per rute', (I.rute || []).map(function (r) { return brs(r.rute, ang(r.rit) + ' rit, ' + ang(r.ton) + ' ton', rp(r.bersih), 'laba'); }).join(''), 'pnRapat');
@@ -490,6 +579,7 @@
     if (p[0] === 'papan') { if (POIN.papan === p[1]) return; POIN.papan = p[1]; W.pindahTab(lembar.el, function () { gambarLembar(false); }, p[1] === 'driver' ? -1 : 1); return; }
     if (p[0] === 'buka') { if (MENU && !MENU.menu.some(function (m) { return m.k === p[1]; })) return; if (p[1] === 'gps') { bukaGps(); return; } bukaLembar(p[1]); if (p[1] !== 'laporan') { if (DATA[p[1]] && DATA[p[1]].hp) muat(p[1], true, true); else muat(p[1], false); } return; }
     if (p[0] === 'lap') { bukaLap(p[1]); return; }
+    if (p[0] === 'skel' || p[0] === 'sjen' || p[0] === 'sgeser') { klikSortir(p); return; }
   }
   /** Back HP: true = sudah ditangani. Di beranda pantau = false (app.js yang memutuskan keluar app). */
   function kembali() {
@@ -500,7 +590,7 @@
   }
   function lupakan() {
     if (lembar) { try { lembar.latar.remove(); lembar.el.remove(); lembar.tanda.remove(); } catch (e0) { /* */ } lembar = null; }
-    MENU = null; antre = []; JANJI = {}; tSegar = {}; menuMuat = false; menuGalat = ''; DATA = {}; MUAT = {}; GALAT = {}; if (LAP && LAP.gambar) try { URL.revokeObjectURL(LAP.gambar); } catch (e) { /* */ } LAP = null; lapMuat = ''; layar = ''; POIN = { minggu: 'lalu', papan: 'driver' };
+    MENU = null; antre = []; JANJI = {}; tSegar = {}; menuMuat = false; menuGalat = ''; DATA = {}; MUAT = {}; GALAT = {}; if (LAP && LAP.gambar) try { URL.revokeObjectURL(LAP.gambar); } catch (e) { /* */ } LAP = null; lapMuat = ''; layar = ''; SRT = {}; POIN = { minggu: 'lalu', papan: 'driver' };
     SARING = ''; var H = document.documentElement; if (H.classList.contains('pntMode')) { H.classList.remove('pntMode'); if (el) el.innerHTML = ''; ['sapa', 'subTab'].forEach(function (i) { tulisKe(i, ''); }); if (window.WHL_SUASANA_CUACA && window.WHL_SUASANA_CUACA.pnt) delete window.WHL_SUASANA_CUACA; if (window.WHL_KESIAPAN) window.WHL_KESIAPAN.lupakan(); }
     el = null; /* kepala dan #isi milik App: isinya dikosongkan, elemennya tetap */
   }
