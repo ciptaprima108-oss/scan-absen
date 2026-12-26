@@ -54,9 +54,9 @@ var GM_URL_SKY='https:'+'/'+'/cdn.jsdelivr.net/npm/three@0.147.0/examples/js/obj
 // Posisi stasiun di dunia game (x = timur, z = selatan). Bukan skala asli: 107→PORT dibuat paling panjang.
 // GM_SK = faktor jarak antar tempat (15 Okt 2026: Reza minta dijauhkan → 1.45 → "kurang jauh" → 2.2). Ganti angka ini saja kalau mau digeser lagi.
 var GM_SK=2.2;
-var GM_POS=(function(){ var o={BSR:{x:-72,z:-40},MIP:{x:-72,z:40},'107':{x:-6,z:0},POOL:{x:-6,z:34},ALR:{x:24,z:30},PORT:{x:96,z:0}}; for(var k in o){ o[k].x*=GM_SK; o[k].z*=GM_SK; } return o; })();
+var GM_POS=(function(){ var o={BSR:{x:-72,z:-40},MIP:{x:-72,z:40},'107':{x:-6,z:0},POOL:{x:-6,z:34},ALR:{x:-26.4,z:-1.4},PORT:{x:96,z:0}}; for(var k in o){ o[k].x*=GM_SK; o[k].z*=GM_SK; } return o; })();
 var GM_JALUR=(function(){ var o={'BSR-107':[[-72,-40],[-54,-34],[-34,-18],[-18,-5],[-6,0]],'MIP-107':[[-72,40],[-54,34],[-34,18],[-18,5],[-6,0]],
-  '107-PORT':[[-6,0],[16,-10],[40,-4],[60,10],[80,2],[96,0]],'107-POOL':[[-6,0],[-8,16],[-6,34]],'107-ALR':[[-6,0],[4,12],[14,22],[24,30]]}; for(var k in o) o[k]=o[k].map(function(p){ return [p[0]*GM_SK,p[1]*GM_SK]; }); return o; })();
+  '107-PORT':[[-6,0],[16,-10],[40,-4],[60,10],[80,2],[96,0]],'107-POOL':[[-6,0],[-8,16],[-6,34]],'107-ALR':[[-26,-11.2],[-26.6,-6.5],[-26.4,-1.4]]}; for(var k in o) o[k]=o[k].map(function(p){ return [p[0]*GM_SK,p[1]*GM_SK]; }); return o; })();
 var GM_PT=GM_POS.PORT.x+6; // garis pantai (laut mulai di sini)
 var GM_SUB={BSR:'tambang',MIP:'tambang','107':'stockpile',POOL:'garasi',PORT:'pelabuhan',ALR:'bongkar PORT-ALR'};
 var GM_CAM=(function(){ var o={semua:{p:[10,125,160],t:[8,0,0]},tambang:{p:[-55,62,88],t:[-82,0,0]},'107':{p:[10,32,48],t:[-6,0,4]},port:{p:[96,52,78],t:[116,0,0]}};
@@ -250,7 +250,7 @@ function gmBangun_(rootId){
     sp.position.set(-400+rnd()*900,150+rnd()*80,-380+rnd()*760); var s=140+rnd()*160; sp.scale.set(s,s*.45,1); sc.add(sp); awan.push(sp); }
   sc.userData.awan=awan;
   // bangunan per stasiun
-  gmTambang_(sc,GM_POS.BSR,GM_PIT.BSR,-1); gmTambang_(sc,GM_POS.MIP,GM_PIT.MIP,1); gmStockpile_(sc,GM_POS['107']); gmStockpile_(sc,GM_POS.ALR); gmPool_(sc,GM_POS.POOL); gmPelabuhan_(sc,GM_POS.PORT);
+  gmTambang_(sc,GM_POS.BSR,GM_PIT.BSR,-1); gmTambang_(sc,GM_POS.MIP,GM_PIT.MIP,1); gmStockpile_(sc,GM_POS['107']); (function(){ var gA=new THREE.Group(); gA.userData=sc.userData; gmStockpile_(gA,{x:2,z:17}); gA.scale.setScalar(.62); gA.position.set(GM_POS.ALR.x,0,GM_POS.ALR.z); sc.add(gA); })(); gmPool_(sc,GM_POS.POOL); gmPelabuhan_(sc,GM_POS.PORT);
 
   var G=S.gm={ren:ren,sc:sc,cam:cam,ctl:ctl,kurva:kurva,laut:laut,lautY:lautY,wrap:wrap,lbl:wrap.querySelector('.gmLbl'),truk:{},jalan:false,t0:performance.now(),rootId:rootId,terbang:null,putar:false,
     S:S,kartu:wrap.querySelector('.gmKartu'),pilih:null,ikut:null,ikutLalu:new THREE.Vector3(),panelSt:null,pop:[],ritLalu:null};
@@ -470,7 +470,7 @@ function gmIsiTruk_(rootId){
       tgt={x:pt.x+(-tg.z)*-lajur, z:pt.z+tg.x*-lajur, rot:Math.atan2(-tg.z,tg.x), gerak:true};
     } else if(u.kat==='DI'&&GM_POS[u.sp]){
       var i=(perSt[u.sp]=(perSt[u.sp]||0)+1)-1, P=GM_POS[u.sp], nk=u.sp==='POOL'?8:5, kol=i%nk, bar=Math.floor(i/nk);
-      var dasar={BSR:[-2,-6,0],MIP:[-2,-6,0],'107':[-16,-11,-1],ALR:[-16,-11,-1],POOL:[-3,0,1],PORT:[-6,-8,2]}[u.sp]||[0,0,0];
+      var dasar={BSR:[-2,-6,0],MIP:[-2,-6,0],'107':[-16,-11,-1],ALR:[-7,-9,-1],POOL:[-3,0,1],PORT:[-6,-8,2]}[u.sp]||[0,0,0];
       var arah=dasar[2];
       if(arah===0) tgt={x:P.x+dasar[0]-bar*3.6, z:P.z+dasar[1]+kol*3.2, rot:Math.PI};
       else if(arah===1) tgt={x:P.x+kol*3.4, z:P.z+bar*6.5, rot:Math.PI/2};
