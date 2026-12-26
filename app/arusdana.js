@@ -102,7 +102,7 @@
     (D.catatan || []).forEach(function (c) { h += W.pesan('awas', 'Catatan server', esc(c)); });
     var L = (D.mutasi || []).slice().reverse();
     h += '<div class="adcJ"><span>Mutasi</span><span style="display:flex;gap:8px"><button type="button" class="w3-kecilT" data-k="segar">Segarkan</button><button type="button" class="w3-kecilT" data-k="hal:ekspor">Export</button></span></div>';
-    h += L.length ? L.slice(0, BATAS).map(function (o) { return W.baris({ attr: 'data-k="rinci:' + D.mutasi.indexOf(o) + '"', nama: o.ket || NAMA[o.jenis], ket: tglO(o) + ' · ' + NAMA[o.jenis] + (o.kode ? ' · ' + o.kode : '') + ((o.bukti || []).length ? ' · ada bukti' : ''), ikon: IKON[o.jenis] || 'kotak', kananHtml: uang(o) }); }).join('')
+    h += L.length ? L.slice(0, BATAS).map(function (o) { return W.baris({ attr: 'data-k="rinci:' + D.mutasi.indexOf(o) + '"', nama: o.ket || NAMA[o.jenis], ket: tglO(o) + ' · ' + (o.shift ? 'ketuk untuk ganti nominal' : NAMA[o.jenis]) + (o.kode ? ' · ' + o.kode : '') + ((o.bukti || []).length ? ' · ada bukti' : ''), ikon: IKON[o.jenis] || 'kotak', kananHtml: uang(o) }); }).join('')
       + (L.length > BATAS ? W.baris({ attr: 'data-k="lagi"', nama: 'Tampilkan lebih banyak', ket: (L.length - BATAS) + ' mutasi lagi', ikon: 'kanan' }) : '')
       : W.kosong({ gambar: 'dompet', ikon: 'dokumen', judul: 'Belum ada mutasi', ket: 'Deposit, UJ, kasbon, dan nota jasa CPS tampil di sini.' });
     var I = D.input || [];
@@ -121,10 +121,12 @@
     var B = o.bukti || [];
     h += kotak('<b class="adcJ2">Bukti</b>' + (B.length ? '<div class="adcBukti">' + B.map(function (id, i) { return '<button type="button" class="w3-kecilT" data-k="bukti:' + esc(id) + '">Lihat bukti' + (B.length > 1 ? ' ' + (i + 1) : '') + '</button>'; }).join('') + '</div>' : '<div class="adcKet">' + (o.jenis === 'UJ' ? 'Bukti TF uang jalan belum diunggah admin.' : 'Belum ada bukti.') + '</div>'));
     if (x && x.status === 'AKTIF') h += kotak('<b class="adcJ2">Salah input?</b><div class="adcKet">Ganti = catatan lama ditandai DIGANTI dan diganti catatan baru. Batal = tidak dihitung lagi. Alasan wajib, tidak ada yang dihapus.</div><div class="adcBukti"><button type="button" class="w3-kecilT" data-k="ganti:' + esc(x.id) + '">Ganti</button><button type="button" class="w3-kecilT" data-k="batalForm:' + esc(x.id) + '">Batalkan</button></div>');
+    else if (o.shift && o.jenis === 'ADMIN' && o.arah === 'M') h += kotak('<b class="adcJ2">Nominalnya salah?</b><div class="adcKet">Angka ini dari rekapan admin (FLOW BAYUNG) shift ' + esc(o.shift) + '. Ganti di sini, rekapan admin langsung ikut berubah.</div><div class="adcBukti"><button type="button" class="w3-kecilT" data-k="gantiAdmin">Ganti nominal</button></div>'); /* ganti-saldo-admin-26des */
     else if (!o.logId) h += '<div class="adcKet" style="margin:0 4px">Catatan ini dibaca otomatis dari ' + esc(o.sumber === 'NOTA' ? 'Nota bengkel' : o.sumber === 'KASBON' ? 'kasbon App' : o.sumber === 'REKAPAN ADMIN' ? 'rekapan admin (FLOW BAYUNG)' : 'antrean uang jalan') + '. Perbaikan dilakukan di sana.</div>';
     return h;
   }
   function isiForm() {
+    if (F.mode === 'admin') { var jd = D.saldo - F.lama + (F.nominal || 0); return kotak('<b class="adcJ2">Ganti nominal rekapan admin</b><div class="adcKet">Tambahan saldo ' + esc(tgl(F.tanggal)) + ' shift ' + esc(F.shift) + '</div><div class="adcR"><span>Sekarang<b>' + rp(F.lama) + '</b></span><span>Saldo jadi<b id="adc_jadi"' + (jd < 0 ? ' class="adcX"' : '') + '>' + rp(jd) + '</b></span></div><label class="w3-label" for="adc_nm">Nominal yang benar (Rp)</label><input class="w3-isian" id="adc_nm" data-f="nominal" inputmode="numeric" autocomplete="off" value="' + esc(F.nominal ? titik(F.nominal) : '') + '" placeholder="50.000.000"><div class="adcKet" style="margin-top:8px">Isi totalnya, bukan tambahannya. Kalau nanti dicatat lewat Tambah deposit, isi nominal yang sama supaya tidak dobel.</div>') + (F.pesan ? W.pesan('salah', 'Belum diganti', esc(F.pesan)) : ''); } /* ganti-saldo-admin-26des */
     var g = F.mode === 'ganti', b = F.mode === 'batal', judul = F.jenis === 'DEPOSIT' ? 'Deposit' : 'Pengeluaran lain';
     if (b) return kotak('<b class="adcJ2">Batalkan ' + esc(judul.toLowerCase()) + '</b><div class="adcKet">' + esc(tgl(F.tanggal)) + ' · ' + esc(rp(F.nominal)) + ' · ' + esc(F.ket) + '</div>'
       + '<label class="w3-label" for="adc_al">Alasan batal</label><input class="w3-isian" id="adc_al" data-f="alasan" maxlength="200" value="' + esc(F.alasan) + '" placeholder="mis. salah input, dobel">')
@@ -159,7 +161,7 @@
       o.label = 'Saldo deposit CPS'; o.angkaHtml = saldoHtml(D.saldo); o.ketHtml = (D.saldo < 0 ? '<b style="color:inherit">Minus, pengeluaran lebih dulu dari deposit</b> · ' : '') + 'per ' + esc(tgl(D.hariIni)) + (memuat ? ' · menyegarkan…' : '');
       isi = isiUtama(); bawah = W.bawah([{ t: 'Pengeluaran lain', jenis: 'kedua', attr: 'data-k="form:LAIN"' }, { t: 'Tambah deposit', attr: 'data-k="form:DEPOSIT"' }]);
     } else if (HAL === 'rinci') { o.judul = 'Rincian mutasi'; o.kecil = rc.kode || NAMA[rc.jenis]; o.pendek = 1; isi = isiRinci(rc); }
-    else if (HAL === 'form') { o.judul = F.mode === 'batal' ? 'Batalkan catatan' : F.mode === 'ganti' ? 'Ganti catatan' : 'Catat ' + (F.jenis === 'DEPOSIT' ? 'deposit' : 'pengeluaran'); o.pendek = 1; isi = isiForm(); bawah = W.bawah([{ t: sibuk ? 'Menyimpan…' : F.mode === 'batal' ? (YAKIN === 'batal' ? 'Ketuk lagi untuk membatalkan' : 'Batalkan catatan') : 'Simpan', attr: 'data-k="simpan"', mati: sibuk || F.proses }]); }
+    else if (HAL === 'form') { o.judul = F.mode === 'admin' ? 'Ganti nominal' : F.mode === 'batal' ? 'Batalkan catatan' : F.mode === 'ganti' ? 'Ganti catatan' : 'Catat ' + (F.jenis === 'DEPOSIT' ? 'deposit' : 'pengeluaran'); o.pendek = 1; isi = isiForm(); bawah = W.bawah([{ t: sibuk ? 'Menyimpan…' : F.mode === 'batal' ? (YAKIN === 'batal' ? 'Ketuk lagi untuk membatalkan' : 'Batalkan catatan') : F.mode === 'admin' && YAKIN === 'admin' ? 'Ketuk lagi: ganti jadi ' + rp(F.nominal) : F.mode === 'admin' ? 'Ganti nominal' : 'Simpan', attr: 'data-k="simpan"', mati: sibuk || F.proses }]); }
     else if (HAL === 'ekspor') { o.judul = 'Export Arus Dana'; o.pendek = 1; isi = isiEkspor(); bawah = W.bawah([{ t: 'Excel', jenis: 'kedua', attr: 'data-k="excel"', mati: sibuk }, { t: sibuk ? X.ket || 'Menyiapkan' : 'PDF', attr: 'data-k="pdf"', mati: sibuk }]); }
     pasang(el, HAL, tingkat, '<div class="w3-gulir">' + W.kepala(o) + '<main class="w3-isi' + (o.pendek ? '' : ' w3-naik') + '">' + isi + '</main></div>' + bawah, dari);
   }
@@ -225,7 +227,18 @@
       BUKA = -1; YAKIN = ''; lapis();
     });
   }
+  /* ganti-saldo-admin-26des: angka TAMBAHAN SALDO TF di rekapan admin, server menolak kalau admin sudah mengubahnya */
+  function simpanAdmin() {
+    if (sibuk) return; F.pesan = !(F.nominal > 0) ? 'Isi nominal.' : F.nominal === F.lama ? 'Nominalnya masih sama.' : F.nominal > 2000000000 ? 'Nominal terlalu besar, cek nolnya.' : '';
+    if (F.pesan) { YAKIN = ''; return lapis(); }
+    if (YAKIN !== 'admin') { YAKIN = 'admin'; clearTimeout(yakinT); yakinT = setTimeout(function () { if (YAKIN === 'admin') { YAKIN = ''; lapis(); } }, 5000); return lapis(); }
+    YAKIN = ''; clearTimeout(yakinT); sibuk = true; lapis(); var g = GEN;
+    panggil('pusatArusDanaNominal', { tgl: F.tanggal, shift: F.shift, lama: F.lama, baru: F.nominal }, 90000).then(function (h) {
+      if (g !== GEN) return; sibuk = false; roti(h.pesan || 'Nominal diganti.'); F = null; BUKA = -1; HAL = 'utama'; muat(true);
+    }, function (e) { if (g !== GEN) return; sibuk = false; if (F) { F.pesan = e.message; F.coba = true; } lapis(); });
+  }
   function simpan() {
+    if (F && F.mode === 'admin') return simpanAdmin();
     if (sibuk || !F || F.proses) return; F.ket = String(F.ket || '').toUpperCase().trim(); F.pesan = '';
     if (F.mode === 'batal') {
       if (String(F.alasan || '').trim().length < 5) { F.pesan = 'Isi alasan batal (minimal 5 huruf).'; return lapis(); }
@@ -293,6 +306,7 @@
     if (a === 'input') { var ix = (D.mutasi || []).filter(function (o) { return o.logId === n; })[0]; if (ix) { BUKA = D.mutasi.indexOf(ix); HAL = 'rinci'; KLIK = b; return lapis(); } var x0 = cariInput(n); return roti(x0 && x0.status !== 'AKTIF' ? 'Catatan ini ' + x0.status + (x0.alasan ? ': ' + x0.alasan : '') + '.' : 'Catatan di luar periode yang tampil.'); }
     if (a === 'lagi') { BATAS += 100; return lapis(); }
     if (a === 'form') { BUKA = -1; return bukaForm(n); }
+    if (a === 'gantiAdmin') { var oa = (D.mutasi || [])[BUKA]; if (!oa || !oa.shift) return; F = { mode: 'admin', tanggal: oa.tgl, shift: oa.shift, lama: oa.nominal, nominal: 0 }; YAKIN = ''; HAL = 'form'; return lapis(); } /* ganti-saldo-admin-26des */
     if (a === 'ganti' || a === 'batalForm') { var x = cariInput(n); if (x) bukaForm(x.jenis, x, a === 'ganti' ? 'ganti' : 'batal'); return; }
     if (a === 'jenis' && F) { if (F.coba && n !== F.jenis) return roti('Jenis tidak bisa diganti sesudah dikirim. Kembali, cek daftar, lalu catat lagi.'); /* bersih-bug-23des */ var lama = F.jenis; F.jenis = n; if (lama !== n && (F.ket === 'DEPOSIT DARI FANZA' || !F.ket)) F.ket = n === 'DEPOSIT' ? 'DEPOSIT DARI FANZA' : ''; return lapis(); }
     if (a === 'buangBukti' && F) { F.bukti = ''; F.buktiNama = ''; return lapis(); }
@@ -303,7 +317,7 @@
     var t = ev.target; if (!t.getAttribute) return;
     if (t.type === 'file') { if (ev.type === 'change') pilihBerkas(t); return; }
     var f = t.getAttribute('data-f'), r = t.getAttribute('data-r'), x = t.getAttribute('data-x');
-    if (f && F) { if (f === 'nominal') { F.nominal = angka(t.value); if (ev.type === 'change') t.value = F.nominal ? titik(F.nominal) : ''; } else F[f] = t.value; if (f === 'ket' && ev.type === 'change') { F.ket = t.value.toUpperCase(); t.value = F.ket; } }
+    if (f && F) { if (f === 'nominal') { F.nominal = angka(t.value); if (F.mode === 'admin') { var jd = document.getElementById('adc_jadi'), nj = D.saldo - F.lama + F.nominal; if (jd) { jd.textContent = rp(nj); jd.className = nj < 0 ? 'adcX' : ''; } if (YAKIN === 'admin') { YAKIN = ''; var tb = el.querySelector('[data-k="simpan"]'); if (tb) tb.textContent = 'Ganti nominal'; } } if (ev.type === 'change') t.value = F.nominal ? titik(F.nominal) : ''; } else F[f] = t.value; if (f === 'ket' && ev.type === 'change') { F.ket = t.value.toUpperCase(); t.value = F.ket; } }
     if (r) { R[r] = t.value; R.cepat = ''; if (X) { X.hasil = null; X.lanjut = 0; } }
     if (x === 'lampir' && X) { X.lampir = !!t.checked; X.hasil = null; }
   }
