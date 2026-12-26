@@ -516,6 +516,7 @@
     var x = G[0], w = warnaNota(x), tot = jmlG(G), vid = G.reduce(function (s, y) { return s + (Array.isArray(y.video) ? y.video.length : Number(y.video) || 0); }, 0), T = [];
     var E = window.WHL_NOTA_EDIT && window.WHL_NOTA_EDIT.bagian ? window.WHL_NOTA_EDIT.bagian(G, x) : { status: '', tombol: '' }, st = returHtml(G, x, tot) + E.status;
     if (returAktif() && x.status === 'DIBAYAR' && x.kode && returSisa(G, tot) > 0) T.push({ t: 'Retur', jenis: 'kedua', attr: 'data-n="retur:' + esc(x.id) + '"' });
+    if (E.tombol && window.WHL_NOTA_EDIT.bolehBatal && window.WHL_NOTA_EDIT.bolehBatal(G)) T.push({ t: 'Batalkan ajuan', jenis: 'kedua', attr: 'data-n="batal:' + esc(x.id) + '"' }); /* nota-batal-sendiri-26des */
     if (E.tombol) T.push({ t: E.tombol, attr: 'data-n="edit:' + esc(x.id) + '"' });
     if (buktiBoleh(x)) T.push({ t: 'Lihat bukti TF', jenis: 'kedua', attr: 'data-n="buktiTf:' + esc(x.id) + '"' }); /* nota-bukti-tf-mtb-19des */
     if (x.status === 'DITOLAK') T.push({ t: x.masukKe === LANGSUNG ? 'Ajukan lagi (kode baru)' : 'Perbaiki & ajukan ulang', attr: 'data-n="ulang:' + esc(x.id) + '"' });
@@ -1203,6 +1204,7 @@
     if (n.indexOf('retur:') === 0) { bukaRetur(n.slice(6)); return; } /* nota-retur-16nov */
     if (n.indexOf('buktiTf:') === 0) { bukaBuktiTf(n.slice(8)); return; } /* nota-bukti-tf-mtb-19des */
     if (n === 'kasDeposit') { bukaDeposit(); return; } if (n === 'kasSegar') { muatSaldoKas(true); return; } /* kas-whl-petty-web-20des */
+    if (n.indexOf('batal:') === 0 && window.WHL_NOTA_EDIT) { var gB = kelompok(LIST || []).filter(function (g) { return g.some(function (y) { return y.id === n.slice(6); }); })[0]; if (gB) window.WHL_NOTA_EDIT.batal(gB, { ctx: CTX, opsi: OPSI, kompres: kompres, sesudah: function () { if (lapisEl) daftar(); } }); return; } /* nota-batal-sendiri-26des */
     if (n.indexOf('edit:') === 0 && window.WHL_NOTA_EDIT) { window.WHL_NOTA_EDIT.buka(n.slice(5), { ctx: CTX, opsi: OPSI, kompres: kompres, sesudah: function () { if (lapisEl) daftar(); } }); return; } /* nota-edit-ajuan-17nov */
     if (n.indexOf('ulang:') === 0) {
       var id = n.slice(6), xu = (LIST || []).filter(function (y) { return y.id === id; })[0]; if (!xu) return;

@@ -14,6 +14,7 @@
   function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
   function angka(t) { return Number(String(t || '').replace(/[^0-9]/g, '')) || 0; }
   function besar(t) { return String(t || '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function bisaBatal() { return !!(API && API.Pusat && API.Pusat.punya && API.Pusat.punya('pusatNotaBatal')); } /* nota-batal-sendiri-26des */
   function aktif() { return !!(API && API.Pusat && API.Pusat.punya && API.Pusat.punya('pusatNotaUbah')); }
   function token() { var S = O && O.ctx && O.ctx.sesi && O.ctx.sesi(); return S && S.tokenPusat; }
   function bunyi(x) { try { if (R) R.bunyi(x); } catch (e) { /* */ } }
@@ -36,7 +37,7 @@
   function gaya() {
     if (window.WHL_PEMILIH && window.WHL_PEMILIH.gaya) window.WHL_PEMILIH.gaya(); /* gaya isian dan foto dari nota.js */
     if (document.getElementById('notaEditGaya')) return; var st = document.createElement('style'); st.id = 'notaEditGaya';
-    st.textContent = '.neKap{text-transform:uppercase}.neKap::placeholder{text-transform:none}.neUnit{padding-bottom:16px;margin-bottom:14px;border-bottom:1px solid var(--w3-gr)}.neUnit:last-child{padding:0;margin:0;border:0}'
+    st.textContent = '.w3-utama.nbYa{background:#c93434!important;box-shadow:0 5px 0 #8c1f1f!important;color:#fff}.neKap{text-transform:uppercase}.neKap::placeholder{text-transform:none}.neUnit{padding-bottom:16px;margin-bottom:14px;border-bottom:1px solid var(--w3-gr)}.neUnit:last-child{padding:0;margin:0;border:0}'
       + '.ntFoto .baru{outline:3px solid #1c9c58}.ntFoto .tunggu{display:grid;place-items:center;width:100%;height:100%;font-size:12.5px;font-weight:700;color:var(--w3-rd)}.neRiw{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--w3-gr);font-size:13.5px;line-height:1.45}.ntJ + .neRiw{border-top:0}.neRiw .w3-ik{width:20px;color:var(--w3-rd)}';
     document.head.appendChild(st);
   }
@@ -147,13 +148,43 @@
     var d = { id: a.id, cid: E.cid, alasan: f.alasan, tglNota: f.tglNota, toko: f.toko, rekening: f.rekening, hariBayar: f.hariBayar, keperluan: f.keperluan,
       unit: f.unit.map(function (u) { return { id: u.id, uraian: u.uraian, total: u.total }; }),
       fotoTetap: f.tetap.foto, foto: f.baru.foto, kerjaTetap: f.tetap.kerja, kerja: f.baru.kerja, baTetap: f.tetap.ba, ba: f.baru.ba };
+    if (E.bisa !== 'revisi' && !beda(f, a)) { pesan('Belum ada yang diubah. Kalau ajuannya mau dibatalkan, pakai tombol Batalkan ajuan di rincian nota.'); bunyi('gagal'); return; } /* nota-batal-sendiri-26des */
     E.kirim = true; E.pesan = ''; gambar(); var aku = E, tk = token(); /* bersih-bug-23des */
     API.Pusat.panggil('pusatNotaUbah', [token(), d], 90000).then(function (h) {
+      if (E !== aku && h && !h.ok && /^Tidak ada yang berubah/.test(h.pesan || '')) { roti('Tidak ada yang diubah. Ajuan nota tetap seperti semula.'); return; } /* nota-batal-sendiri-26des */
       if (E !== aku) { roti(h && h.ok ? 'Perubahan nota tadi sudah terkirim.' : 'Perubahan nota tadi BELUM terkirim: ' + ((h && h.pesan) || 'ditolak server') + '. Buka lagi ajuannya.'); if (h && h.ok && token() === tk && O.sesudah) O.sesudah(); return; } /* bersih-bug-23des: layar sudah tertutup, hasilnya tetap diberitahukan */
       E.kirim = false;
       if (h && h.ok) { if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); tutup(); bunyi('sukses'); try { R.getar('sukses'); } catch (e) { /* */ } roti(h.dobel ? 'Sudah terkirim sebelumnya' : h.mode === 'revisi' ? 'Revisi terkirim, menunggu ACC admin' : 'Ajuan diperbarui'); if (O.sesudah) O.sesudah(); return; }
       gambar(); pesan(h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Ditolak server.')); bunyi('gagal');
     }, function () { if (E !== aku) { roti('Perubahan nota tadi belum pasti terkirim (koneksi putus). Buka lagi ajuannya lalu cek.'); return; } /* bersih-bug-23des */ E.kirim = false; gambar(); pesan('Koneksi putus. Ketuk kirim lagi (tidak akan tercatat dobel).'); bunyi('gagal'); });
   }
-  window.WHL_NOTA_EDIT = { bagian: bagian, tombol: tombol, buka: buka, tutup: tutup, lupakan: lupakan, aktif: aktif };
+  /** ada isian / foto yang berbeda dari ajuan di server? */
+  function beda(f, a) {
+    if (['tglNota', 'toko', 'rekening', 'hariBayar', 'keperluan'].some(function (k) { return besar(f[k]) !== besar(a[k]); })) return true;
+    if (f.unit.some(function (u, i) { var o = a.unit[i] || {}; return besar(u.uraian) !== besar(o.uraian) || Number(u.total || 0) !== Number(o.total || 0); })) return true;
+    return ['foto', 'kerja', 'ba'].some(function (k) { return f.baru[k].length > 0 || f.tetap[k].join() !== a[k].join(); });
+  }
+  /* nota-batal-sendiri-26des (Pak Fanza: "pengajuan blum acc bisa cancelkan sendiri dong"): G = 1 grup ajuan. Server pusatNotaBatal(token, id, alasan). */
+  function yangTunggu(G) { return (G || []).filter(function (y) { return BISA_UBAH.indexOf(String(y.status || '').toUpperCase()) >= 0; }); }
+  function bolehBatal(G) { return bisaBatal() && yangTunggu(G).length > 0; }
+  function batal(G, o) {
+    O = o || O; var B = yangTunggu(G), x = B[0]; if (!x || !O || !bisaBatal()) return; if (LB) LB.tutup();
+    var jalan = false, tot = B.reduce(function (s, y) { return s + Number(y.total || 0); }, 0);
+    var L = LB = W.lembar('<h3>Batalkan ajuan nota?</h3><p style="text-align:center;font-size:28px;font-weight:800;margin:2px 0 4px">' + rp(tot) + '</p><p class="w3-ket" style="text-align:center">' + esc(x.kode || x.id) + (B.length > 1 ? '<br>' + B.length + ' unit ikut dibatalkan' : '') + '</p>'
+      + (x.status === 'MENUNGGU TRANSFER' ? '<p class="w3-ket">Kalau admin sudah mentransfer uangnya, jangan dibatalkan. Hubungi admin dulu.</p>' : '')
+      + '<label class="w3-label" for="nbAlasan">Alasan <span class="ntKecil">(boleh kosong)</span></label><input class="w3-isian neKap" id="nbAlasan" maxlength="200" autocomplete="off" placeholder="Mis. salah nominal"><div class="ntPesan" id="nbPesan" role="alert"></div>'
+      + '<div class="w3-duaB"><button type="button" class="w3-kedua" data-nb="tidak">Tidak jadi</button><button type="button" class="w3-utama nbYa" data-nb="ya">Ya, batalkan</button></div>', { tutup: function () { if (LB === L) LB = null; } });
+    gaya();
+    L.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-nb]'); if (!b || jalan) return; if (b.getAttribute('data-nb') === 'tidak') { L.tutup(); return; }
+      var ps = L.el.querySelector('#nbPesan'), al = besar(L.el.querySelector('#nbAlasan').value), tk = token(), pes = function (t) { jalan = false; b.disabled = false; b.textContent = 'Ya, batalkan'; if (LB === L) ps.textContent = t; else if (token() === tk) roti(t); bunyi('gagal'); };
+      jalan = true; b.disabled = true; b.textContent = 'Membatalkan...'; ps.textContent = '';
+      API.Pusat.panggil('pusatNotaBatal', [tk, x.id, al], 60000).then(function (h) {
+        if (!h || !h.ok) { pes(h && h.login === false ? 'Sesi habis, masuk lagi.' : ((h && h.pesan) || 'Ditolak server.')); return; }
+        if (API.Pusat.lupakanSimpanan) API.Pusat.lupakanSimpanan(); if (LB === L) L.tutup(); if (token() !== tk) return;
+        bunyi('sukses'); roti(h.pesan || 'Ajuan dibatalkan.'); if (O.sesudah) O.sesudah();
+      }, function () { pes('Koneksi putus. Ketuk lagi, tidak akan dobel.'); });
+    });
+  }
+  window.WHL_NOTA_EDIT = { bolehBatal: bolehBatal, batal: batal, bagian: bagian, tombol: tombol, buka: buka, tutup: tutup, lupakan: lupakan, aktif: aktif };
 })();
