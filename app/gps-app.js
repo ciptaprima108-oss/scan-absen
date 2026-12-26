@@ -28,6 +28,7 @@
   function boleh(S) {
     var u = S && S.user, X = API && API.Pusat;
     if (!u || u.peran === 'driver' || !X || !X.punya || !X.punya('pusatGpsApp')) return false;
+    if (u.peran === 'pantau') return !!(window.WHL_PANTAU && window.WHL_PANTAU.punya('gps')); /* pantau-cepat-gps-26des */
     var A = u.apps || []; return A.indexOf('*') >= 0 || A.indexOf('gps') >= 0;
   }
   function cocok(url, S) { return /\/exec\?mode=gps$/.test(String(url || '')) && boleh(S); }
@@ -49,7 +50,7 @@
         if (h && h.sibuk && ke < 3) { setTimeout(function () { coba(ke + 1); }, 2500 * ke); return; }
         b.jalan = false;
         if (h && h.login === false) { tutup(); if (CTX.sesiHabis) CTX.sesiHabis(); return; }
-        if (h && (h.mati || h.tolak)) { tutup(); CTX.roti(h.pesan); if (h.mati) CTX.lengkap(URLW); return; }
+        if (h && (h.mati || h.tolak)) { tutup(); CTX.roti(h.pesan); if (h.mati && CTX.lengkap) CTX.lengkap(URLW); return; }
         if (h && h.ok) { b.d = h; b.hp = 0; b.galat = ''; b.t = Date.now(); if (k === 'posisi:' || k === 'rit:hari') simpanHp(); } else b.galat = (h && h.pesan) || 'Data GPS belum terbaca.';
         gambar(true);
       }, function (e) {
@@ -168,7 +169,7 @@
   function cari() { return '<input type="search" class="gpaCari" data-g="cari" placeholder="Cari nomor lambung, mis. 1019" value="' + esc(CARI) + '" autocomplete="off" enterkeyhint="search">'; }
   function lolos(l) { var q = kunci(CARI); return !q || kunci(l).indexOf(q) >= 0; }
   function btnUnit(l, c, kt, kanan, sub) { return '<button type="button" class="gpaU" data-g="unit:' + esc(l) + '" style="--c:var(' + c + ')"><i></i><span><b>' + esc(l) + (kt ? '<small>' + esc(kt) + '</small>' : '') + '</b><em>' + sub + '</em></span><u>' + kanan + '</u></button>'; }
-  function web(q, t, k) { return '<button type="button" class="gpaT" data-g="web:' + q + '">' + t + '<small>' + k + '</small></button>'; }
+  function web(q, t, k) { if (!CTX || !CTX.lengkap) return ''; /* owner: tanpa halaman web */ return '<button type="button" class="gpaT" data-g="web:' + q + '">' + t + '<small>' + k + '</small></button>'; }
   function pintu() { return '<div class="gpaK" style="margin-top:14px"><h3>Masih di halaman web</h3>' + web('', 'Peta 3D, skema 3D, Mode TV', 'Berat untuk HP, lebih cocok di laptop atau TV.') + web('', 'Atur atau tambah area, cetak PDF', 'Dibuka di halaman GPS lengkap.') + '</div>'; }
 
   function saringU(P, R) {
@@ -193,16 +194,68 @@
   function balik(x, y, z) { var s = 256 * Math.pow(2, z), n = Math.PI - 2 * Math.PI * y / s; return [180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), x / s * 360 - 180]; }
   function pas(T, W, H) { var z, a = 90, b = -90, c = 180, d = -180; T.forEach(function (t) { a = Math.min(a, t[0]); b = Math.max(b, t[0]); c = Math.min(c, t[1]); d = Math.max(d, t[1]); }); for (z = 16; z > 5; z--) { var p = px(b, c, z), q = px(a, d, z); if (q[0] - p[0] <= W - 70 && q[1] - p[1] <= H - 90) break; } PM.z = z; PM.la = (a + b) / 2; PM.lo = (c + d) / 2; }
   function hPeta() {
-    return tunggu('posisi:', function () {
+    return tunggu('posisi:', function (P) {
       if (!PM) PM = { z: 0, sat: true, mode: 'peta' };
       var h = pilih([['peta', 'Peta'], ['skema', 'Skema rute']], PM.mode, 'pm');
       if (PM.mode === 'skema') return h + skema() + pintu();
-      return h + '<div class="gpaPeta" aria-label="Peta posisi unit"><div class="ub"></div><svg></svg><div class="ti"></div><div class="alat"><button type="button" data-g="zoom:1" aria-label="Perbesar">+</button><button type="button" data-g="zoom:-1" aria-label="Perkecil">−</button><button type="button" data-g="pas" aria-label="Lihat semua unit">⤢</button><button type="button" data-g="sat" aria-label="Ganti satelit atau peta jalan">◐</button></div><div class="hak">Peta: Esri</div></div>'
+      return h + '<div class="gpaPeta" aria-label="Peta posisi unit"><div class="ub"></div><svg></svg><div class="ti"></div><div class="alat"><button type="button" data-g="zoom:1" aria-label="Perbesar">+</button><button type="button" data-g="zoom:-1" aria-label="Perkecil">−</button><button type="button" data-g="pas" aria-label="Lihat semua unit">⤢</button><button type="button" data-g="sat" aria-label="Ganti satelit atau peta jalan">◐</button></div><div class="hak">' + (P && P.langsung ? 'TrackSolid ' + esc(P.langsung) + ' · ' : '') + 'Peta: Esri</div></div>'
         + '<div class="gpaLg">' + ['muat', 'kosong', 'cek', 'area', 'pk'].map(function (k) { return '<span style="--c:var(' + KAT[k][1] + ')"><i></i>' + KAT[k][0] + '</span>'; }).join('') + '</div><p class="gpaKc">Garis putus-putus = GPS mati, posisi terakhir. Ketuk nomor untuk rincian unit.</p>' + pintu();
     });
   }
   function urutArea(k) { var i = ['107', 'PORT', 'BSR', 'POOL', 'MIP'].indexOf(String(k)); return i < 0 ? 9 : i; } /* nama yang bertumpuk: yang lebih penting tampil, sisanya muncul saat diperbesar */
-  function lukis() {
+  /* ---------- pantau-cepat-gps-26des: peta owner segaya TrackSolid. Tiap unit 1 truk searah jalannya + nomor lambung, tidak digabung. ---------- */
+  var PIL = '', LTK = {}, LTKK = '', tTitik = null, VT = 0;
+  function own() { var S = sesi(); return !!(S && S.user && S.user.peran === 'pantau'); }
+  function noL(l) { return String(l).replace(/^WHL\s*/i, ''); }
+  function jalanU(u) { return u.on !== 0 && u.kc > 0; }
+  var TRUK = '<svg viewBox="0 0 24 44" aria-hidden="true"><rect x="1.5" y="9" width="3" height="7" rx="1.2" fill="#10151f"/><rect x="19.5" y="9" width="3" height="7" rx="1.2" fill="#10151f"/><rect x="1.5" y="25" width="3" height="14" rx="1.2" fill="#10151f"/><rect x="19.5" y="25" width="3" height="14" rx="1.2" fill="#10151f"/><rect x="3" y="2" width="18" height="12" rx="3.5" fill="#f7f9fc"/><path d="M5 4.6q7-2.6 14 0l-1.2 4H6.2z" fill="#243a5c"/><rect x="4.4" y="1.4" width="3.4" height="1.8" rx=".9" fill="#ffe28a"/><rect x="16.2" y="1.4" width="3.4" height="1.8" rx=".9" fill="#ffe28a"/><rect x="3" y="15.4" width="18" height="26.6" rx="2" fill="var(--c)"/><path d="M3 17.4q0-2 2-2h3.4V42H5q-2 0-2-2z" fill="#fff" fill-opacity=".34"/><path d="M15.8 15.4H19q2 0 2 2V40q0 2-2 2h-3.2z" fill="#000" fill-opacity=".24"/><path d="M8.4 21.4h7.4M8.4 28.4h7.4M8.4 35.4h7.4" stroke="#000" stroke-opacity=".22" stroke-width="1.3"/></svg>';
+  /** Tempat nomor lambung: sedekat mungkin dengan truknya, tidak saling menimpa. Dihitung ulang hanya saat zoom / data berubah. */
+  function tataNomor(U, di, w, t, z) {
+    var k = [z, VT, w, t].join(); if (k === LTKK) return; LTKK = k; LTK = {};
+    var kt = [[w - 64, 0, w, 228], [0, t - 26, 190, t]], bebas = function (a) { return !kt.some(function (b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }); };
+    var T = U.map(function (u) { var p = di(u.la, u.lo); return { l: u.l, x: p[0], y: p[1], n: noL(u.l).length * 7 + 12 }; });
+    T.forEach(function (a) { a.r = T.filter(function (b) { return Math.abs(a.x - b.x) < 60 && Math.abs(a.y - b.y) < 60; }).length; }); T.sort(function (a, b) { return a.r - b.r || a.y - b.y; });
+    T.forEach(function (a) {
+      var lihat = a.x > 0 && a.y > 0 && a.x < w && a.y < t, r, i, x, y, kk;
+      for (r = 22; r < 330; r += 9) for (i = 0; i < 20; i++) {
+        var s = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 10 - Math.PI / 2; x = a.x + Math.cos(s) * r * 1.15; y = a.y + Math.sin(s) * r; kk = [x - a.n / 2 - 1, y - 10, x + a.n / 2 + 1, y + 10];
+        if (lihat && (kk[0] < 3 || kk[1] < 3 || kk[2] > w - 3 || kk[3] > t - 3)) continue;
+        if (bebas(kk)) { kt.push(kk); LTK[a.l] = [x - a.x, y - a.y, r]; return; }
+      }
+      LTK[a.l] = [0, -22, 22];
+    });
+  }
+  function lukisTs(W, U, w, t, z, di, sv, halus) {
+    tataNomor(U, di, w, t, z); var L = W.querySelector('.ti'), ada = {}, uk = Math.max(9, Math.min(22, 9 + (z - 9) * 2.1)), gr = '';
+    L.classList.toggle('halus', !!halus);
+    U.forEach(function (u) {
+      var p = di(u.la, u.lo), o = LTK[u.l] || [0, -22, 22], c = 'var(' + KAT[kat(u)][1] + ')'; if (p[0] < -400 || p[1] < -400 || p[0] > w + 400 || p[1] > t + 400) return; ada[u.l] = 1;
+      var e = L.querySelector('[data-tk="' + u.l + '"]'), n = L.querySelector('[data-no="' + u.l + '"]');
+      if (!e) { e = document.createElement('i'); e.setAttribute('data-tk', u.l); e.innerHTML = '<s></s><em>' + TRUK + '</em>'; L.appendChild(e); n = document.createElement('button'); n.type = 'button'; n.setAttribute('data-no', u.l); n.setAttribute('data-g', 'titik:' + u.l); n.textContent = noL(u.l); L.appendChild(n); }
+      e.className = 'tk' + (jalanU(u) ? ' jln' : '') + (u.on === 0 ? ' off' : '') + (PIL === u.l ? ' pil' : ''); e.style.cssText = 'left:' + p[0].toFixed(1) + 'px;top:' + p[1].toFixed(1) + 'px;--u:' + uk.toFixed(1) + 'px;--r:' + (Number(u.ar) || 0) + 'deg;--c:' + c;
+      n.className = 'no' + (u.on === 0 ? ' off' : '') + (PIL === u.l ? ' pil' : ''); n.style.cssText = 'left:' + (p[0] + o[0]).toFixed(1) + 'px;top:' + (p[1] + o[1]).toFixed(1) + 'px;--c:' + c; n.setAttribute('aria-label', u.l + ', ' + KAT[kat(u)][0]);
+      if (o[2] > 24) gr += '<line x1="' + p[0].toFixed(0) + '" y1="' + p[1].toFixed(0) + '" x2="' + (p[0] + o[0]).toFixed(0) + '" y2="' + (p[1] + o[1]).toFixed(0) + '" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>';
+    });
+    Array.prototype.slice.call(L.children).forEach(function (e) { var l = e.getAttribute('data-tk') || e.getAttribute('data-no'); if (l && !ada[l]) e.remove(); });
+    W.querySelector('svg').innerHTML = sv + gr; kartuTs(W, U);
+    var P = data('posisi:'), h = W.querySelector('.hak'); if (h && P) h.textContent = (P.langsung ? 'TrackSolid ' + P.langsung + ' · ' : '') + 'Peta: Esri';
+  }
+  /** Kartu kecil di peta saat 1 unit diketuk. */
+  function kartuTs(W, U) {
+    var K = W.querySelector('.ktu'), u = PIL && U.filter(function (x) { return x.l === PIL; })[0]; if (!u) { if (K) K.remove(); return; }
+    if (!K) { K = document.createElement('div'); K.className = 'ktu'; W.appendChild(K); }
+    var R = ritHari()[u.l], s = '<img src="img/cn/truk.webp?v=5cab093a" alt=""><div><b>' + esc(u.l) + '</b><span style="--c:var(' + KAT[kat(u)][1] + ')">' + KAT[kat(u)][0] + (u.on === 0 ? ', GPS mati' : jalanU(u) ? ', ' + ang(u.kc) + ' km/jam' : ', berhenti') + '</span><small>' + esc(tempat(u)) + '</small><small>' + (R ? ang(R.n) + ' rit' : '0 rit') + (u.kh == null ? '' : ' · ' + ang(u.kh) + ' km hari ini') + (u.gt ? ' · ' + esc(u.gt) : '') + '</small></div><button type="button" data-g="unit:' + esc(u.l) + '">Rincian</button><button type="button" class="x" data-g="titik:" aria-label="Tutup">×</button>';
+    if (K.getAttribute('data-s') !== s) { K.innerHTML = s; K.setAttribute('data-s', s); }
+  }
+  /** Titik saja, ringan, tiap 20 detik selama peta terbuka. */
+  function segarTitik() {
+    if (!el || document.hidden || DET || TAB !== 'peta' || !own() || !data('posisi:') || segarTitik.j) return; var S = sesi(), no = aku; segarTitik.j = 1;
+    API.Pusat.panggil('pusatGpsApp', [S && S.tokenPusat, 'titik', ''], 30000).then(function (h) {
+      segarTitik.j = 0; var P = data('posisi:'); if (no !== aku || !el || !P || !h || !h.ok || !h.t) return;
+      P.u.forEach(function (u) { var x = h.t[u.l]; if (!x) return; u.la = x[0]; u.lo = x[1]; u.kc = x[2]; u.on = x[3]; u.ar = x[4]; u.gt = x[5]; }); P.langsung = h.langsung || P.langsung; VT++; if (!Object.keys(JR).length) lukis(true);
+    }, function () { segarTitik.j = 0; });
+  }
+  function lukis(halus) {
     var W = el && el.querySelector('.gpaPeta'), P = data('posisi:'); if (!W || !P || !PM) return; var w = W.clientWidth, t = W.clientHeight, U = P.u.filter(function (u) { return u.la && u.lo; });
     if (!w) return; if (!PM.z) { var T = U.map(function (u) { return [u.la, u.lo]; }); if (!T.length) T = P.f.map(function (f) { return [f.la, f.lo]; }); if (!T.length) T = [[-3.6, 103.7]]; pas(T, w, t); }
     var z = PM.z, c = px(PM.la, PM.lo, z), x0 = c[0] - w / 2, y0 = c[1] - t / 2, mx = Math.pow(2, z), ub = W.querySelector('.ub'), ada = {}, x, y;
@@ -212,9 +265,11 @@
       if (!im) { im = document.createElement('img'); im.alt = ''; im.setAttribute('data-u', id); im.onerror = function () { this.style.visibility = 'hidden'; }; im.src = dasar + z + '/' + y + '/' + ((x % mx) + mx) % mx; ub.appendChild(im); }
       im.style.left = Math.round(x * 256 - x0) + 'px'; im.style.top = Math.round(y * 256 - y0) + 'px';
     }
+    if (own() && PM.sat) Array.prototype.slice.call(ub.children).forEach(function (i) { var d = i.getAttribute('data-u'); if (d.charAt(0) !== 's' || !ada[d]) return; var n = 'n' + d.slice(1), m = ub.querySelector('[data-u="' + n + '"]'), q = d.slice(1).split('_'); ada[n] = 1; if (!m) { m = document.createElement('img'); m.alt = ''; m.setAttribute('data-u', n); m.style.zIndex = 1; m.onerror = function () { this.style.visibility = 'hidden'; }; m.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/' + q[0] + '/' + q[2] + '/' + ((q[1] % mx) + mx) % mx; ub.appendChild(m); } m.style.left = i.style.left; m.style.top = i.style.top; });
     Array.prototype.slice.call(ub.children).forEach(function (i) { if (!ada[i.getAttribute('data-u')]) i.remove(); });
     var sv = '', ti = '', di = function (la, lo) { var p = px(la, lo, z); return [p[0] - x0, p[1] - y0]; };
     var lb = []; P.f.slice().sort(function (a, b) { return urutArea(a.k) - urutArea(b.k); }).forEach(function (f) { var p = di(f.la, f.lo), g = 'fill="var(--aksen)" fill-opacity=".18" stroke="var(--aksen)" stroke-width="2"'; sv += f.po ? '<polygon points="' + f.po.map(function (q) { return di(q[0], q[1]).map(Math.round).join(','); }).join(' ') + '" ' + g + '/>' : '<circle cx="' + p[0].toFixed(0) + '" cy="' + p[1].toFixed(0) + '" r="' + Math.max(3, f.r / (156543.03 * Math.cos(f.la * Math.PI / 180) / Math.pow(2, z))).toFixed(0) + '" ' + g + '/>'; if ((!f.b || z >= 12) && !lb.some(function (q) { return Math.abs(q[0] - p[0]) < 58 && Math.abs(q[1] - p[1]) < 24; }) && lb.push(p) && p[0] > 0 && p[0] < w && p[1] > 30 && p[1] < t) ti += '<span style="left:' + p[0].toFixed(0) + 'px;top:' + p[1].toFixed(0) + 'px">' + esc(f.n) + '</span>'; });
+    if (own()) { lukisTs(W, U, w, t, z, di, sv, halus); return; }
     W.querySelector('svg').innerHTML = sv;
     var G = []; U.forEach(function (u) { var p = di(u.la, u.lo); if (p[0] < -30 || p[1] < -30 || p[0] > w + 30 || p[1] > t + 30) return; var g = G.filter(function (q) { return Math.abs(q.x - p[0]) < 42 && Math.abs(q.y - p[1]) < 30; })[0]; if (g) g.u.push(u); else G.push({ x: p[0], y: p[1], u: [u] }); });
     G.forEach(function (g) { var u = g.u[0], s = 'left:' + g.x.toFixed(0) + 'px;top:' + g.y.toFixed(0) + 'px;'; ti += g.u.length > 1 ? '<button type="button" class="gr" data-g="grup:' + esc(g.u.map(function (q) { return q.l; }).join('|')) + '" style="' + s + '" aria-label="' + g.u.length + ' unit berdekatan">' + g.u.length + '</button>' : '<button type="button" data-g="unit:' + esc(u.l) + '" class="' + (u.on === 0 ? 'off' : '') + '" style="' + s + '--c:var(' + KAT[kat(u)][1] + ')">' + esc(String(u.l).replace(/^WHL\s*/i, '')) + '</button>'; });
@@ -290,7 +345,7 @@
     if (u) {
       var k = kat(u);
       h += kotak([[data('rit:hari') ? (R ? R.n : 0) : '–', 'Rit hari ini', '--gMuat'], [u.kh == null ? '–' : ang(u.kh), 'Km hari ini'], [u.on == null ? '–' : ang(u.sp), 'Km/jam'], [u.on == null ? '–' : ang(u.ef) + '%', 'Efektivitas']]);
-      h += '<div class="gpaK"><h3>Sekarang</h3>' + br('Status', KAT[k][0]) + br('Posisi', tempat(u)) + (u.p === 'JALAN' ? br('Sudah jalan', ang(u.km, 1) + ' km') : '') + br('GPS', u.on == null ? 'Belum ada catatan' : u.on ? 'Hidup' : 'Mati') + br('Jarak 1 jam terakhir', u.on == null ? '' : ang(u.jr, 1) + ' km') + br('Diperbarui', u.up) + (u.la ? '<button type="button" class="gpaT" data-g="dipeta">Lihat di peta</button>' : '') + '</div>';
+      h += '<div class="gpaK"><h3>Sekarang</h3>' + br('Status', KAT[k][0]) + br('Posisi', tempat(u)) + (u.p === 'JALAN' ? br('Sudah jalan', ang(u.km, 1) + ' km') : '') + br('GPS', u.on == null ? 'Belum ada catatan' : u.on ? 'Hidup' : 'Mati') + br('Jarak 1 jam terakhir', u.on == null ? '' : ang(u.jr, 1) + ' km') + (u.gt ? br('Kecepatan sekarang', ang(u.kc) + ' km/jam') + br('Titik TrackSolid', u.gt) : br('Diperbarui', u.up)) + (u.la ? '<button type="button" class="gpaT" data-g="dipeta">Lihat di peta</button>' : '') + '</div>';
       if (u.pk) h += '<div class="gpaK"><h3>Pos Kontrol</h3>' + br('Tiket', [u.pk.s, u.pk.je].filter(Boolean).join(', ')) + br('Kerusakan', u.pk.ke) + br('Mekanik', u.pk.me) + br('Masuk', u.pk.m + (u.pk.tg ? ' (' + u.pk.tg + ')' : '')) + br('Selesai', u.pk.x) + (CTX.pk ? '<button type="button" class="gpaT" data-g="pk">Buka di Pos Kontrol</button>' : '') + '</div>';
     } else h += P ? kosong('Unit ini belum ada di data posisi.') : tunggu('posisi:', function () { return ''; });
     var D = data('rit:hari'), C = D ? D.rit.filter(function (x) { return x[1] === DET; }) : [];
@@ -325,6 +380,7 @@
     if (!el) return; var G = el.querySelector('.w3-gulir'), y = G ? G.scrollTop : 0; el.classList.toggle('lb', lebar());
     if (!G) { el.innerHTML = '<div class="w3-gulir"><div class="gpaKp"></div><main class="w3-isi w3-naik"></main></div>'; G = el.querySelector('.w3-gulir'); }
     var I = G.querySelector('.w3-isi'), a = I.querySelector('.gpaBrs .on'); G.querySelector('.gpaKp').innerHTML = kepalaGps();
+    if (sopan && own() && TAB === 'peta' && !DET && data('posisi:') && I.querySelector('.gpaPeta .hak')) { VT++; lukis(true); return; } /* peta tidak dibangun ulang, truk bergeser halus */
     if (sopan && (ketikan() || Object.keys(JR).length)) { isiUlang(); lukis(); return; } /* jangan mengganti kotak yang sedang diketik / peta yang sedang digeser */
     var gs = Array.prototype.map.call(I.querySelectorAll('.gpaBrs,.gpaH'), function (x) { return x.scrollLeft; }), TB = ['unit', 'peta', 'ritase', 'km'];
     I.innerHTML = DET ? hDet() : W.tab([{ t: 'Unit', attr: 'data-g="tab:unit"' }, { t: 'Peta', attr: 'data-g="tab:peta"' }, { t: 'Ritase', attr: 'data-g="tab:ritase"' }, { t: 'KM', attr: 'data-g="tab:km"' }], TB.indexOf(TAB)) + { unit: hUnit, peta: hPeta, ritase: hRit, km: hKm }[TAB]();
@@ -342,21 +398,24 @@
     if (a === 'web') { if (navigator.onLine) CTX.lengkap(URLW); else CTX.roti('Tidak ada internet.'); return; }
     if (a === 'zoom') { zum(+v); return; } if (a === 'pas') { PM.z = 0; lukis(); return; } if (a === 'sat') { PM.sat = !PM.sat; lukis(); return; }
     if (a === 'grup') { var P = data('posisi:'), n = v.split('|'), U = P.u.filter(function (u) { return n.indexOf(u.l) >= 0; }), W = el.querySelector('.gpaPeta'), z0 = PM.z; if (PM.z < 15) { pas(U.map(function (u) { return [u.la, u.lo]; }), W.clientWidth, W.clientHeight); PM.z = Math.min(16, Math.max(PM.z, z0 + 1)); lukis(); } else { CTX.roti(n.slice(0, 12).join(', ') + (n.length > 12 ? ' dan ' + (n.length - 12) + ' lagi' : '')); } return; }
+    if (a === 'titik') { PIL = PIL === v ? '' : v; var ut = PIL && data('posisi:').u.filter(function (x) { return x.l === PIL; })[0]; if (ut && ut.la) { PM.z = Math.max(PM.z, 13); PM.la = ut.la; PM.lo = ut.lo; } lukis(); return; }
     if (a === 'dash') { window.WHL_DASHAPP.buka(CTX); return; }
     if (a === 'pk') { if (!CTX.pk(DET)) CTX.roti('Menu Pos Kontrol tidak ada di akun ini.'); return; }
     if (a === 'dipeta') { var u = data('posisi:').u.filter(function (x) { return x.l === DET; })[0]; PM = { z: 14, la: u.la, lo: u.lo, sat: PM ? PM.sat : true, mode: 'peta' }; DET = ''; TAB = 'peta'; gambar(); atas(); return; }
     if (a === 'unit') { DET = v; LOGN = 24; }
     else if (a === 'tab') { TAB = v; CARI = ''; } else if (a === 'sar') SAR = SAR === v ? 'semua' : v; else if (a === 'pm') PM.mode = v; else if (a === 'per') { PER = v; RUTE = ''; RITN = 40; } else if (a === 'rs') { RSUB = v; RITN = 40; } else if (a === 'rute') RUTE = v; else if (a === 'km') KMP = v; else if (a === 'ritlagi') RITN += 80; else if (a === 'loglagi') LOGN += 48; else return;
-    gambar(); if (a === 'unit' || a === 'tab') atas(); butuh();
+    if (a === 'unit' || a === 'tab') { PIL = ''; el.classList.add('baru'); setTimeout(function () { if (el) el.classList.remove('baru'); }, 1100); }
+    gambar(); if (a === 'unit' || a === 'tab') atas(); butuh(); if (a === 'tab' && v === 'peta') segarTitik();
   }
   function ketik(ev) { if (ev.target.getAttribute('data-g') !== 'cari') return; CARI = String(ev.target.value || ''); RITN = 40; isiUlang(); } /* nilai isian tidak diubah, huruf besar lewat CSS */
-  function tutup() { if (!el) return; var d = el; el = null; aku++; JR = {}; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (tPoll) clearInterval(tPoll); tPoll = null; Object.keys(B).forEach(function (k) { B[k].jalan = false; }); }
+  function tutup() { if (!el) return; var d = el; el = null; aku++; JR = {}; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (tPoll) clearInterval(tPoll); tPoll = null; if (tTitik) clearInterval(tTitik); tTitik = null; segarTitik.j = 0; Object.keys(B).forEach(function (k) { B[k].jalan = false; }); }
   function kembali() { if (!el) return false; if (!mundur()) tutup(); return true; }
   function buka(ctx, url) {
-    CTX = ctx || CTX; URLW = url || URLW; if (!boleh(sesi())) { CTX.lengkap(URLW); return; }
+    CTX = ctx || CTX; URLW = url || URLW; if (!boleh(sesi())) { if (CTX.lengkap) CTX.lengkap(URLW); else CTX.roti('Menu GPS belum dibuka.'); return; }
     if (el) tutup(); gaya(); aku++; TAB = 'unit'; DET = ''; SAR = 'semua'; CARI = ''; PER = 'hari'; RSUB = 'unit'; RUTE = ''; KMP = 'h7'; PM = null; ambilHp();
     el = document.createElement('div'); el.className = 'lapis ksnLapis gpa w3-layar'; document.body.appendChild(el); requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
     el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('pointerdown', turun); el.addEventListener('pointermove', gerak); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, naik); }); el.addEventListener('wheel', roda, { passive: false });
+    PIL = ''; LTKK = ''; if (own()) { el.classList.add('baru'); setTimeout(function () { if (el) el.classList.remove('baru'); }, 1300); tTitik = setInterval(segarTitik, 20000); }
     gambar(); butuh(); tPoll = setInterval(function () { if (el && !document.hidden) butuh(false, true); }, POLL_MS);
   }
   window.addEventListener('resize', function () { if (el && !ketikan()) gambar(true); });
