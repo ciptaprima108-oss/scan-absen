@@ -6,8 +6,8 @@
 (function () {
   'use strict';
   var K_MODE = 'whlTemaMode', K_CUACA = 'whlSuasana', BASI = 2 * 3600000, RAD = Math.PI / 180;
-  /* titik: nama titik di balasan server yang sah untuk site itu. MTB belum punya titik cuaca sendiri: jam saja (koordinat Bayung Lencir, perkiraan, hanya untuk matahari). */
-  var SITE = { SERVO: { lat: -3.67, lng: 103.68, titik: ['KM 107', 'Site'] }, MTB: { lat: -2.06, lng: 103.69, titik: [] } };
+  /* titik: nama titik di balasan server yang sah untuk site itu. MTB = 'Bayung Lencir' (cuaca-mtb-26des); titik bernama 'Site' TIDAK diterima di MTB karena itu cuaca SERVO dari server lama. Server lama / titik lain = jam saja. */
+  var SITE = { SERVO: { lat: -3.67, lng: 103.68, titik: ['KM 107', 'Site'] }, MTB: { lat: -2.06, lng: 103.69, titik: ['Bayung Lencir'] } };
   var HUJAN = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99]; /* daftar hujanKode GPS 3D */
   function baca(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function tulis(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } }
