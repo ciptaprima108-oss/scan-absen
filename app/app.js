@@ -1372,6 +1372,8 @@
     /* v2.16 pola super-app: grid layanan -> kartu sorotan geser -> ringkasan. Perlu ditindak ada di kartu sorotan + Aktivitas + Kotak masuk. */
     h += pitaSegar(); /* segar-beranda-22des */
     if (window.WHL_ASISTEN && window.WHL_ASISTEN.boleh(SESI)) h += window.WHL_ASISTEN.kartuHtml(ctxAsisten()); /* v3.39 asisten-fanza-19nov: khusus Pak Fanza */
+    var ksU = window.WHL_KESIAPAN && !adalahDriver() && ok('pos') && (kartu.indexOf('pos') >= 0 || bolehUnit()) ? window.WHL_KESIAPAN.html(D.pos.units, { lembar: bukaLembar, teksMenit: teksMenit, bolehUnit: bolehUnit(), contoh: contoh() }) : ''; /* kesiapan-unit-26des: pimpinan pemakai Asisten Saya = di bawah kartu Asisten; peran lain = di bawah ikon menu */
+    var ksAtas = !!(window.WHL_ASISTEN && window.WHL_ASISTEN.boleh(SESI)); if (ksAtas) h += ksU;
     if (window.WHL_BANNER) h += window.WHL_BANNER.html(); /* v3.6 banner pengumuman (karusel) */
     if (window.WHL_IZIN && window.WHL_IZIN.berandaHtml) h += window.WHL_IZIN.berandaHtml(); /* cuti-1tahun-bukti-1des: tanda cuti roster H-14 s/d diajukan */
     if (window.WHL_HRD && window.WHL_HRD.mode(SESI)) h += window.WHL_HRD.berandaHtml(ctxDriver()); /* app-hrd-seperti-karyawan-27nov: kartu Ruang HRD di Beranda staf */
@@ -1379,7 +1381,7 @@
     if (window.WHL_KEGIATAN) h += window.WHL_KEGIATAN.berandaHtml(ctxDriver(), ctxBanner()); /* tahap3-5 Andro-A: kartu Ucapan dari rekan (yang ulang tahun) + kartu Kuis safety (driver); juga memuat slide cuaca/ulang tahun */
     h += kartuHariIni(); /* tahap1-16nov: strip ringkas 4 angka (pengawas/staf), tersembunyi kalau server belum punya pusatHariIniPengawas */
     if (window.WHL_POIN) h += window.WHL_POIN.berandaHtml(ctxDriver()); /* app-tahap36 C: tiket Poin WHL saya */
-    h += '<div class="kartu kLayanan">' + layanan() + forumStatus() + '</div>';
+    h += '<div class="kartu kLayanan">' + layanan() + forumStatus() + '</div>'; if (!ksAtas) h += ksU; /* kesiapan-unit-26des */
     if (daftarTindak().storing.length && kotakAbsen()) h += '<div class="kartu kAbsenIn" id="kotakAbsen">' + kotakAbsen() + '</div>'; /* v3.15: tempat melayang dipakai kabar storing */
     if (window.WHL_ONLINE) h += window.WHL_ONLINE.htmlBeranda(); /* v3.9: siapa online (v3.29: staf + driver, ringkas ala WA/IG) */
     if (adalahDriver()) return h; /* v3.29: driver tidak melihat ringkasan operasional / unit / proyeksi */
