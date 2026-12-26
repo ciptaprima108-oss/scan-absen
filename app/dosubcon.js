@@ -392,7 +392,7 @@
     if (!x) return W.pesan('awas', 'Rekap Bayung belum bisa dicek', 'DO sudah tersimpan. Cek lagi di DO terakhir.');
     if (x.st === 'masuk') return W.pesan('baik', 'Sudah masuk Rekap Bayung, baris ' + x.baris, '');
     if (x.st === 'beda') return W.pesan('awas', 'Ada di Rekap Bayung baris ' + x.baris + ', isinya beda', A + '<br>Cocokkan dengan kertas. Baris di sheet tidak diubah otomatis.');
-    if (x.st === 'tunggu') return W.pesan('awas', 'Belum masuk Rekap Bayung', A);
+    if (x.st === 'tunggu') return W.pesan('awas', 'Belum masuk Rekap Bayung', A); if (x.st === 'hilang') return W.pesan('salah', 'Barisnya hilang dari Rekap Bayung', A); /* rekap-tulis-lagi-26des */
     return W.pesan('salah', 'BELUM masuk Rekap Bayung', A, '<button type="button" class="w3-kecilT" data-d="rinci:' + esc(id) + '" style="margin-top:8px">Perbaiki</button>');
   }
   function rekapTanda(id, x) { var e = el && el.querySelector('#dsaRkp'); if (e && e.getAttribute('data-id') === id) e.innerHTML = rekapPesan(x, id); BL = null; }
@@ -402,7 +402,14 @@
     if (BL === 0) return ''; if (BL === null) return '<p class="dsaKet" style="margin:0 4px 12px">Mengecek Rekap Bayung…</p>';
     if (typeof BL === 'string') return W.pesan('awas', 'Rekap Bayung belum bisa dicek', esc(BL), '<button type="button" class="w3-kecilT" data-d="belumUlang" style="margin-top:8px">Cek lagi</button>');
     if (!BL.length) return W.pesan('baik', 'Semua DO subcon sudah masuk Rekap Bayung', '');
-    return kotak('<div class="w3-kisi">' + BL.map(function (x) { return W.baris({ attr: 'data-d="rinci:' + esc(x.id) + '"', nama: x.sbl || x.id, ket: x.lambung + ' · ' + x.per + (x.driver ? ' · ' + x.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (x.st === 'beda' ? 'Brs ' + x.baris : x.st === 'tunggu' ? 'Antre' : 'Belum') + '</span>' }).replace('</small>', x.alasan.map(function (y) { return '<br>' + esc(y); }).join('') + '</small>'); }).join('') + '</div>', BL.length + ' DO perlu dicek di Rekap Bayung');
+    return (TLp ? W.pesan(TLp[0], TLp[1], esc(TLp[2])) : '') + kotak('<div class="w3-kisi">' + BL.map(function (x) { return (x.st === 'hilang' ? '<div>' : '') + W.baris({ attr: 'data-d="rinci:' + esc(x.id) + '"', nama: x.sbl || x.id, ket: x.lambung + ' · ' + x.per + (x.driver ? ' · ' + x.driver : ''), ikon: 'dokumen', kananHtml: '<span class="dsaKn">' + (x.st === 'beda' ? 'Brs ' + x.baris : x.st === 'tunggu' ? 'Antre' : x.st === 'hilang' ? 'Hilang' : 'Belum') + '</span>' }).replace('</small>', x.alasan.map(function (y) { return '<br>' + esc(y); }).join('') + '</small>') + (x.st === 'hilang' ? '<button type="button" class="w3-kecilT" data-d="tulisLagi:' + esc(x.id) + '" style="display:block;width:100%;min-height:46px;margin:10px 0 4px"' + (TL ? ' disabled' : '') + '>' + (TL === x.id ? 'Menulis…' : 'Tulis lagi ke Rekap Bayung') + '</button></div>' : ''); }).join('') + '</div>', BL.length + ' DO perlu dicek di Rekap Bayung');
+  }
+  /* rekap-tulis-lagi-26des (Fanza, WHL 0747): baris DO yang hilang dari sheet ditulis lagi oleh server. Aman diketuk lagi: server menolak dobel. */
+  var TL = '', TLp = null;
+  function tulisLagi(id) {
+    if (TL) return; var g = GEN; TL = id; TLp = null; belumGambar();
+    panggil('doSubconTulisLagi', { id: id }, 120000).then(function (r) { if (g !== GEN) return; var k = r.rekap || {}; TL = ''; TLp = k.st === 'masuk' ? ['baik', 'Sudah masuk Rekap Bayung, baris ' + k.baris, k.sbl + ' · ' + k.lambung] : ['awas', k.st === 'beda' ? 'Ada di baris ' + k.baris + ', isinya beda' : 'Belum masuk Rekap Bayung', (k.alasan || []).join(' ')]; belumGambar(); muatBelum(true); },
+      function (e) { if (g !== GEN) return; TL = ''; TLp = ['salah', 'Belum tertulis', /tidak dikenal/i.test(e.message) ? 'Server belum diperbarui. Coba lagi nanti.' : e.tolak ? e.message : 'Sinyal putus, belum pasti tertulis. Ketuk lagi, tidak akan dobel.']; belumGambar(); muatBelum(true); });
   }
   function bukaPerbaiki() {
     var d = RC && RC.d; if (!d) return roti('Rincian belum termuat.'); PB = { id: d.id, isi: {}, galat: '', urutOk: '', kirim: '' };
@@ -531,7 +538,7 @@
     if (a === 'baca') return baca(); if (a === 'simpan') return simpan(); if (a === 'tambah') return tambah();
     if (sibuk) return roti('Tunggu sebentar, masih ' + (sibuk === 'baca' ? 'membaca foto.' : 'menyimpan.'));
     if (a === 'kam') return kamera(n); /* dosubcon-livecam-19des */
-    if (a === 'perbaiki') return bukaPerbaiki(); if (a === 'simpanPb') return simpanPerbaiki(); if (a === 'belumUlang') { BL = null; belumGambar(); return muatBelum(true); } /* rekap-bayung-hilang-22des */
+    if (a === 'perbaiki') return bukaPerbaiki(); if (a === 'simpanPb') return simpanPerbaiki(); if (a === 'tulisLagi') return tulisLagi(n); if (a === 'belumUlang') { BL = null; belumGambar(); return muatBelum(true); } /* rekap-bayung-hilang-22des */
     if (a === 'rinci') return bukaRinci(n); if (a === 'rcLihat') return lihatFotoRc(n); if (a === 'rcUlang' && RC) { muatFotoRinci(RC.id, n); return gambarFoto(); } if (a === 'rcMuat' && RC) return bukaRinci(RC.id);
     if (a === 'ekspor') return bukaEkspor(); if (a === 'buatPdf') return buatPdf(); /* dosubcon-rinci-19des */
     if (EX && HAL === 'ekspor') { /* dosubcon-export-21des */
@@ -551,7 +558,7 @@
     mesin().then(function (m) { return m.kecilkan(f); }).then(function (d) { if (g !== GEN || X !== S) return; S.file[j] = f; S.foto[j] = d; praMulai(j, d); if (S.hasil) S.basi = true; lapis(); }, function (e) { roti((e && e.message) || 'Foto tidak bisa dibuka.'); });
   }
   function tutup() { if (!el) return false; kamTutup(); if (LB) LB.tutup(); if (sibuk === 'baca') { NOBACA++; sibuk = ''; } var d = el; el = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); return true; }
-  function bersih() { GEN++; TOKEN = ''; SIAPA = ''; D = null; RC = EX = PB = BL = null; BLm = false; /* rekap-bayung-hilang-22des */ FOTO_C = {}; N = {}; galat = ''; HAL = 'foto'; sibuk = ''; memuat = false; ulang(''); }
+  function bersih() { GEN++; TOKEN = ''; SIAPA = ''; D = null; RC = EX = PB = BL = TLp = null; TL = ''; BLm = false; /* rekap-bayung-hilang-22des */ FOTO_C = {}; N = {}; galat = ''; HAL = 'foto'; sibuk = ''; memuat = false; ulang(''); }
   function buka(ctx) {
     CTX = ctx || CTX; var k = akun(sesi()); if (k !== SIAPA || !S) { bersih(); SIAPA = k; TOKEN = tokenLama(); } /* cepat-muaratara-20des */
     if (!sibuk) HAL = 'foto'; if (!arguments[1]) TUJU = '';

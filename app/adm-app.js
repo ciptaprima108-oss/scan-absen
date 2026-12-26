@@ -452,12 +452,18 @@
     var n = L.filter(function (x) { return x.st !== 'beda'; }).length, m = L.length - n;
     return '<div class="admInfo m" style="padding:10px 12px"><b style="display:block;font-size:15.5px">' + [n ? n + ' DO belum masuk Rekap Bayung' : '', m ? m + ' DO isinya beda dengan sheet' : ''].filter(Boolean).join(', ') + '</b>'
       + '<div class="admDua" style="margin-top:8px"><button type="button" class="tKecil" data-g="rkpBuka" aria-expanded="' + RKP.buka + '" style="min-height:44px">' + (RKP.buka ? 'Tutup daftar' : 'Lihat daftar') + '</button><button type="button" class="tKecil" data-g="rkpSegar" style="min-height:44px"' + (RKP.muat ? ' disabled' : '') + '>' + (RKP.muat ? 'Mengecek…' : 'Cek lagi') + '</button></div>'
-      + (RKP.buka ? '<div class="admDaftar" style="margin-top:10px">' + L.map(function (x, i) { return '<button type="button" class="admTrip" style="padding:11px 12px" data-g="rkpIsi:' + i + '"><span class="a"><b>' + esc(x.lambung || '-') + ' · ' + esc(x.driver || '-') + '</b><span class="chip">' + (x.st === 'beda' ? 'Baris ' + x.baris : x.st === 'tunggu' ? 'Antre' : 'Belum masuk') + '</span></span><span class="m" style="display:block">' + esc(x.sbl || 'Tanpa No. SBL') + ' · ' + esc(x.per) + (x.tanggal ? ' · ' + tglPendek(x.tanggal) : '') + '</span><span class="admTanda ' + (x.st === 'tunggu' ? 'k' : 'm') + '" style="display:block">' + x.alasan.map(esc).join('<br>') + '</span></button>'; }).join('') + '</div>' : '') + '</div>';
+      + (RKP.buka ? '<div class="admDaftar" style="margin-top:10px">' + L.map(function (x, i) { return (x.st === 'hilang' ? '<div>' : '') + '<button type="button" class="admTrip" style="padding:11px 12px;width:100%" data-g="rkpIsi:' + i + '"><span class="a"><b>' + esc(x.lambung || '-') + ' · ' + esc(x.driver || '-') + '</b><span class="chip">' + (x.st === 'beda' ? 'Baris ' + x.baris : x.st === 'tunggu' ? 'Antre' : x.st === 'hilang' ? 'Baris hilang' : 'Belum masuk') + '</span></span><span class="m" style="display:block">' + esc(x.sbl || 'Tanpa No. SBL') + ' · ' + esc(x.per) + (x.tanggal ? ' · ' + tglPendek(x.tanggal) : '') + '</span><span class="admTanda ' + (x.st === 'tunggu' ? 'k' : 'm') + '" style="display:block">' + x.alasan.map(esc).join('<br>') + '</span></button>' + (x.st === 'hilang' ? '<button type="button" class="tKecil" data-g="rkpTulis:' + esc(x.id) + '" style="width:100%;min-height:46px;margin:6px 0 2px"' + (RKP.tulis ? ' disabled' : '') + '>' + (RKP.tulis === x.id ? 'Menulis…' : 'Tulis lagi ke Rekap Bayung') + '</button></div>' : ''); }).join('') + '</div>' : '') + '</div>';
   }
   function rkpBukaDo(x) {
     if (!x) return; if (x.sumber === 'SUBCON') { var X = window.WHL_DOSUBCON; return X && X.rinci ? X.rinci(CTX, x.id) : roti('Buka DO Subcon untuk memperbaiki DO ini.'); }
     if (!x.idTrip) return roti('DO ini belum punya nomor trip. Cek di Riwayat.');
     roti('Membuka ' + x.idTrip + '…'); panggil('trip', { id: x.idTrip, periode: String(x.tanggal || '').slice(0, 7), segar: true }, 60000).then(function (h) { if (!el || habisSesi(h)) return; if (!h.ok || !h.trip) return roti(h.pesan || 'Trip tidak ditemukan. Cari di Riwayat.'); bukaIsi(h.trip); }, function (e) { roti(e.message); });
+  }
+  /* rekap-tulis-lagi-26des: baris yang hilang dari sheet ditulis lagi; server menolak dobel */
+  function rkpTulis(id) {
+    if (RKP.tulis) return; var no = RKP.no; RKP.tulis = id; rkpGambar();
+    panggil('rekapTulisLagi', { idDo: id }, 120000).then(function (h) { if (no !== RKP.no) return; RKP.tulis = ''; if (habisSesi(h)) return; var k = h.rekap || {}; roti(!h.ok ? (/tidak dikenal/i.test(h.pesan || '') ? 'Server belum diperbarui. Coba lagi nanti.' : h.pesan || 'Belum tertulis.') : k.st === 'masuk' ? k.sbl + ' sudah masuk Rekap Bayung, baris ' + k.baris + '.' : 'Belum masuk: ' + (k.alasan || []).join(' ')); rkpGambar(); rkpMuat(true); },
+      function (e) { if (no !== RKP.no) return; RKP.tulis = ''; roti(/tidak dikenal/i.test(e.message) ? 'Server belum diperbarui. Coba lagi nanti.' : 'Belum pasti tertulis. Ketuk lagi, tidak akan dobel.'); rkpGambar(); rkpMuat(true); });
   }
   /** hasil sebenarnya sesudah Simpan DO */
   function rkpHasil(h) {
@@ -470,7 +476,7 @@
     if (x.st === 'masuk') return '<div class="admInfo h" role="status"><b>Sudah masuk Rekap Bayung, baris ' + x.baris + '.</b></div>';
     if (x.st === 'beda') return '<div class="admInfo m" role="alert"><b>Ada di Rekap Bayung baris ' + x.baris + ', tapi isinya beda:</b><br>' + A + '<br>Cocokkan dengan kertas. Baris di sheet tidak diubah otomatis.</div>';
     if (x.st === 'belum' || x.st === 'hapus') return '<div class="admInfo m" role="alert"><b>BELUM masuk Rekap Bayung.</b><br>' + A + '<br><button type="button" class="tKecil" data-g="rkpBetul" style="margin-top:8px;min-height:44px">Lengkapi sekarang</button></div>';
-    if (x.st === 'tunggu') return '<div class="admInfo k" role="status"><b>Belum masuk Rekap Bayung.</b><br>' + A + '</div>';
+    if (x.st === 'tunggu') return '<div class="admInfo k" role="status"><b>Belum masuk Rekap Bayung.</b><br>' + A + '</div>'; if (x.st === 'hilang') return '<div class="admInfo m" role="alert"><b>Barisnya hilang dari Rekap Bayung.</b><br>' + A + '<br>Tekan Tulis lagi di daftar Isi DO.</div>'; /* rekap-tulis-lagi-26des */
     return '<div class="admInfo k" role="status">DO tersimpan, tapi Rekap Bayung belum bisa dicek. Lihat daftarnya di Isi DO.</div>';
   }
   function cpsData() {
@@ -820,7 +826,7 @@
     if (n === 'saring') { SARING = v; return gambar(); } if (n === 'segar') return muatUlang(true); if (n === 'ulang') return muatUlang(false); if (n === 'web') return web();
     if (n === 'saringBuka') { srBuka = !srBuka; return gambar(); } if (n === 'saringPakai') { srBuka = false; return muatRiwayat(0); } if (n === 'saringHapus') { SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: SR.cari }; return muatRiwayat(0); }
     if (n === 'lagi') return muatRiwayat(RW.hal + 1); if (n === 'lihat') { if (lainSembunyi()) return; SUB = 'lihat'; LH = null; gambarLihat(v); return; }
-    if (n === 'rkpBuka') { RKP.buka = !RKP.buka; return rkpGambar(); } if (n === 'rkpSegar') { rkpMuat(true); return rkpGambar(); } if (n === 'rkpIsi') return rkpBukaDo(RKP.list && RKP.list[Number(v)]); if (n === 'rkpBetul') { if (HASIL && HASIL.trip) bukaIsi(HASIL.trip); return; } /* rekap-bayung-hilang-22des */
+    if (n === 'rkpBuka') { RKP.buka = !RKP.buka; return rkpGambar(); } if (n === 'rkpSegar') { rkpMuat(true); return rkpGambar(); } if (n === 'rkpIsi') return rkpBukaDo(RKP.list && RKP.list[Number(v)]); if (n === 'rkpTulis') return rkpTulis(v); if (n === 'rkpBetul') { if (HASIL && HASIL.trip) bukaIsi(HASIL.trip); return; } /* rekap-bayung-hilang-22des */
     if (n === 'isi') { var r = cariTrip(v); if (r) bukaIsi(r); return; } if (n === 'rinci') { RC = cariTrip(v); if (RC) { SUB = 'rinci'; gambar(true); } return; } if (n === 'isiRinci') return bukaIsi(RC);
     if (n === 'isiUlang') { var id = F.r.id, pr = F.periode, fU = F; /* bersih-bug-23des */ F.sibuk = true; gambar(); panggil('trip', { id: id, periode: pr, segar: true }).then(function (h) { if (!el || F !== fU) return; if (habisSesi(h)) return; if (!h.ok) { F.sibuk = false; F.pesan = h.pesan; return gambar(true); } pasangHasil({ trip: h.trip }); bukaIsi(h.trip); }, function (e) { if (el && F === fU) { F.sibuk = false; F.pesan = e.message; gambar(true); } }); return; }
     if (n === 'cps') { if (F && SUB === 'isi') cpsKlik(v); return; } /* isido-cps-mtb-19des */
@@ -862,7 +868,7 @@
     return tutup();
   }
   function buka(c) { CTX = c || CTX; var S = sesi(), id = S && S.user ? String(S.user.nrp || S.user.nama || '') + '|' + (S.site || '') : ''; if (id !== SIAPA) lupakan(); SIAPA = id; TAB = 'antre'; SUB = ''; galat = ''; if (!boleh(S)) { web(); return; } gambar(true); muatAntre(); }
-  function lupakan() { RKP.no++; RKP.list = null; RKP.muat = RKP.buka = RKP.mati = false; RKP.galat = ''; /* rekap-bayung-hilang-22des */ UK = null; ADMIN = false; D = RW = LH = F = RC = HASIL = TANYA = null; PERIODE = ''; CARI = ''; SARING = ''; SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: '' }; SIAPA = ''; tutup(); }
+  function lupakan() { RKP.no++; RKP.tulis = ''; RKP.list = null; RKP.muat = RKP.buka = RKP.mati = false; RKP.galat = ''; /* rekap-bayung-hilang-22des */ UK = null; ADMIN = false; D = RW = LH = F = RC = HASIL = TANYA = null; PERIODE = ''; CARI = ''; SARING = ''; SR = { status: '', dari: '', sampai: '', shift: '', rute: '', lambung: '', cari: '' }; SIAPA = ''; tutup(); }
   function cocok(u, S) { return !!u && u === K.INPUTDO && boleh(S); } /* alamat Administrasi site ini -> layar app */
   window.WHL_ADMAPP = { boleh: boleh, cocok: cocok, buka: buka, kembali: kembali, lupakan: lupakan,
     _uji: { periksa: periksa, jam24: jam24, parseBarcode1: parseBarcode1, parseBarcode2: parseBarcode2, unitScanBeda: unitScanBeda, raguTonase: raguTonase, shiftKerja: shiftKerja, bacaDes: bacaDes, selisih: selisih, scanMip: scanMip, isi: function () { return F; } } };
