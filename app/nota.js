@@ -536,7 +536,8 @@
      pusatNotaBukti(token, idAjuan) (Dodi-1) -> {ok, ada, kode, statusBayar, tglBayar, dibayarWaktu, bukti:[{ke, nama, mime, dataUrl, pesan}], lebih, pesan}.
      Diambil saat tombol diketuk. Bukti TF bisa memuat nomor rekening: dataUrl TIDAK disimpan (HP / cache / log), hanya di lembar, dibuang saat ditutup. */
   var BTF = 0;
-  function buktiBoleh(x) { return tanpaAf() && !!x && !kasNota(x) && (/^(SELESAI|DIBAYAR|LUNAS|DI-ACC)$/i.test(String(x.status || '')) || lunasMtb(x)); }
+  function buktiServo(x) { return !tanpaAf() && !!x && x.masukKe === LANGSUNG && x.status === 'DIBAYAR' && API.Pusat.punya('pusatNotaBukti'); } /* nota-bukti-tf-servo-26des: SERVO hanya nota langsung yang sudah lunas, dan hanya kalau server sudah punya fungsinya */
+  function buktiBoleh(x) { return buktiServo(x) || tanpaAf() && !!x && !kasNota(x) && (/^(SELESAI|DIBAYAR|LUNAS|DI-ACC)$/i.test(String(x.status || '')) || lunasMtb(x)); }
   function bukaBuktiTf(id) {
     var S = sesi(); if (LB) LB.tutup(); var g = ++BTF, isi = null;
     LB = W.lembar('<h3>Bukti transfer</h3><div class="ntBtf" aria-live="polite">' + W.memuat(1) + '</div><div class="w3-duaB"><button type="button" class="w3-kedua" data-lb="tutup">Tutup</button></div>',
@@ -556,7 +557,7 @@
       if (!r || r.ok === false || r.error) return tampil(W.pesan('salah', 'Bukti belum bisa dibuka', esc((r && (r.pesan || r.error)) || 'Server belum menjawab.')));
       var info = [r.kode ? 'Kode ' + esc(r.kode) : '', r.tglBayar ? 'Dibayar ' + esc(r.tglBayar) : (r.dibayarWaktu ? 'Dibayar ' + esc(r.dibayarWaktu) : '')].filter(Boolean).join(' · ');
       var B = Array.isArray(r.bukti) ? r.bukti : [];
-      if (!r.ada || !B.length) return tampil((info ? '<p class="ntKecil">' + info + '</p>' : '') + W.pesan('awas', 'Belum ada bukti', esc(r.pesan || 'Admin belum melampirkan bukti transfer.')));
+      if (!r.ada || !B.length) return tampil((info ? '<p class="ntKecil">' + info + '</p>' : '') + W.pesan('awas', r.judul || 'Belum ada bukti', esc(r.pesan || 'Admin belum melampirkan bukti transfer.')));
       isi = B;
       tampil((info ? '<p class="ntKecil">' + info + '</p>' : '') + B.map(function (it, i) {
         var nm = esc(it.nama || ('Bukti ' + (i + 1))), du = String(it.dataUrl || '');
