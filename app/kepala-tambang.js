@@ -11,6 +11,9 @@
   if (!KP || !S || !SP || KP.querySelector('.kpTb')) return;
   var U = 'img/cn/', terlihat = true, bat = false, waktu = '', kini = null, IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), w = document.createElement('div');
   w.className = 'kpTb cnTb'; w.setAttribute('aria-hidden', 'true'); KP.insertBefore(w, KP.firstChild);
+  /* latar-buram-26des: alamat gambar membawa sidik isinya, supaya gambar rilis lama di HP tidak pernah tercampur dengan gambar rilis baru (ekskavator baru di atas latar lama = bercak buram). Ditulis alat sidik-gambar.cjs. */
+  var SG = /*SG*/{"alat-jatuh-siang":"35654041","alat-muat-malam":"1ea12269","alat-muat-siang":"00b11174","basah-malam":"16c408a2","basah-siang":"a00e387b","exca-1":"ed03ed4f","exca-2":"ad2cdfaa","exca-3":"338591cc","exca-4":"47a521eb","exca-diam":"e5a0ad49","lampion-malam":"5fc212d5","lampion-siang":"1c4f50de","latar-malam":"72835ffc","latar-pagi":"ea84fbce","latar-siang":"a3cdbea2","latar-sore":"2d72b9d3","plakat-bd":"bd26900f","plakat-siap":"fa023aaf","plakat-standby":"a23b8b80","tanah-malam":"8937424d","tanah-siang":"10f11cec","topeng":"7d30e80a","truk-bd":"804bcf33","truk-malam":"e8a09dd4","truk-siang":"63d042e7","truk":"5cab093a"}/*GS*/;
+  function gbr(n) { return U + n + '.webp' + (SG[n] ? '?v=' + SG[n] : ''); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* Boleh bergerak? Kurangi gerak, hemat data = selalu diam. HP Android kecil (<= 4 inti / <= 2 GB) juga diam.
    * iPhone TIDAK dinilai dari jumlah inti: WebKit selalu melaporkan paling banyak 2 inti di iOS, jadi iPhone baru pun terbaca "HP lemah" (inilah sebab kilau mati di iPhone sampai web 4.43.36).
@@ -40,7 +43,7 @@
     I.forEach(function (im, i) {
       im.onload = function () { if (batal || waktu !== fz || ++n < 3) return; var lama = kini; kini = d; w.appendChild(d); if (lama) d.offsetWidth; else d.classList.add('langsung'); d.classList.add('ada'); KP.classList.add('adaTb', 'cnAda'); KP.classList.toggle('pagiTb', k === 'siang'); if (lama) setTimeout(function () { lama.remove(); }, 1400); EX.baru(); alat(d); cuacaLapis(); atur(); };
       im.onerror = function () { if (batal) return; batal = true; if (waktu === fz) waktu = kini ? kini.className.replace(/^.*\bf-(\w+).*$/, '$1') : ''; if (!kini) KP.classList.remove('adaTb', 'cnAda', 'pagiTb'); /* gambar gagal: kepala biru yang lama */ };
-      im.src = U + G[i] + '.webp';
+      im.src = gbr(G[i]);
     });
   }
   /* ekskavator menyusul sesudah kepala tampil: gambar diam utuh dulu, lalu 4 lembar bingkai. Waktunya memakai jam animasi truk (.cnTr, 9,6 dtk) supaya selalu cocok dengan batu bara jatuh dan ikut berhenti saat jeda. */
@@ -49,7 +52,7 @@
     function lunak(x) { return (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, x)))) / 2; }
     /* 0 = ember tertutup di dekat badan, 39 = ember terbuka di atas bak */
     function pose(p) { return p < .24 ? 0 : p < .57 ? 36 * lunak((p - .24) / .33) : p < .72 ? 36 + 3 * lunak((p - .57) / .15) : 39 * (1 - lunak((p - .72) / .28)); }
-    function ambil() { if (muat || gagal) return; muat = 1; for (var i = 1; i <= 4; i++) (function (i) { var im = new Image(); im.onload = function () { function ok() { L[i - 1] = im; if (++muat === 5) segar(); } if (im.decode) im.decode().then(ok, ok); else ok(); }; im.onerror = function () { gagal = true; }; im.src = U + 'exca-' + i + '.webp'; })(i); }
+    function ambil() { if (muat || gagal) return; muat = 1; for (var i = 1; i <= 4; i++) (function (i) { var im = new Image(); im.onload = function () { function ok() { L[i - 1] = im; if (++muat === 5) segar(); } if (im.decode) im.decode().then(ok, ok); else ok(); }; im.onerror = function () { gagal = true; }; im.src = gbr('exca-' + i); })(i); }
     function jam() { var t = kini && kini.querySelector('.cnTr'), a = t && t.getAnimations ? t.getAnimations()[0] : null, m = a && a.currentTime != null ? a.currentTime : performance.now(); return (m % 9600) / 9600; }
     /* lampu kerja di lengan (titik tengah x,y tiap bingkai) dan di badan, untuk malam */
     var LB = [234,387,237,387,241,387,243,387,248,387,250,388,252,388,254,388,255,388,257,388,259,388,260,389,263,389,265,390,266,390,268,390,269,390,271,391,272,391,273,391,274,391,274,391,275,392,275,392,275,391,275,391,275,391,275,391,275,391,275,391,275,391,275,391,275,391,276,392,276,392,276,392,276,392,276,392,276,392,276,392];
@@ -67,12 +70,12 @@
     function segar() { if (!kini || !kini.classList.contains('adaAlat')) return; if (hemat()) { kini.classList.remove('exGerak'); gambar(-1); return; } if (muat < 5) { gambar(-1); ambil(); return; } if (!raf) raf = requestAnimationFrame(putar); }
     return { segar: segar, baru: function () { akhir = -1; cv = null; }, status: function () { return { siap: muat === 5, bingkai: akhir, jalan: !!raf }; } };
   })();
-  function alat(d) { var L = Array.prototype.slice.call(d.querySelectorAll('img[data-g]')), n = L.length; L.forEach(function (im) { im.onload = function () { if (!--n) { d.classList.add('adaAlat'); EX.segar(); } }; im.src = U + im.getAttribute('data-g') + '.webp'; }); }
+  function alat(d) { var L = Array.prototype.slice.call(d.querySelectorAll('img[data-g]')), n = L.length; L.forEach(function (im) { im.onload = function () { if (!--n) { d.classList.add('adaAlat'); EX.segar(); } }; im.src = gbr(im.getAttribute('data-g')); }); }
   function cuacaLapis() {
     if (!kini) return; var s = S.kini(), h = kini.querySelector('.cnHj'), b = kini.querySelector('.cnBs'), T = kini.classList; T.toggle('hujan', !!s.hujan); T.toggle('mendung', !!s.mendung); T.toggle('gerimis', !!s.gerimis); T.toggle('badai', !!s.badai); T.toggle('cerah', !!s.cerah); T.toggle('panas', !!s.panas); KP.classList.toggle('hujanTb', !!s.hujan);
     if (s.hujan && !h.getAttribute('data-t')) { h.setAttribute('data-t', '1'); var t = S.tetes ? S.tetes() : ''; Array.prototype.forEach.call(h.children, function (x) { x.style.backgroundImage = t; }); }
-    if (s.hujan && !b.getAttribute('src')) { b.onload = function () { b.classList.add('ada'); }; b.src = U + 'basah-' + (T.contains('malam') ? 'malam' : 'siang') + '.webp'; }
-    if (s.panas) { var u = kini.querySelector('.cnUd'); if (!u.getAttribute('data-t')) { u.setAttribute('data-t', '1'); Array.prototype.forEach.call(u.children, function (x) { x.style.backgroundImage = 'url(' + U + 'latar-' + waktu + '.webp)'; }); } }
+    if (s.hujan && !b.getAttribute('src')) { b.onload = function () { b.classList.add('ada'); }; b.src = gbr('basah-' + (T.contains('malam') ? 'malam' : 'siang')); }
+    if (s.panas) { var u = kini.querySelector('.cnUd'); if (!u.getAttribute('data-t')) { u.setAttribute('data-t', '1'); Array.prototype.forEach.call(u.children, function (x) { x.style.backgroundImage = 'url(' + gbr('latar-' + waktu) + ')'; }); } }
     h.style.setProperty('--dr', (.6 + s.deras * .4).toFixed(2)); SR.segar();
   }
 
