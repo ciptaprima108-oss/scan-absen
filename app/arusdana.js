@@ -14,8 +14,9 @@
   'use strict';
   var API = window.WHL_API, W = window.WHL_3D, CTX = null, el = null, SIAPA = '', D = null, galat = '', memuat = false, sibuk = false, GEN = 0, URUT = 0 /* bersih-bug-23des */, HAL = 'utama', BUKA = -1, KLIK = null, BATAS = 60;
   var R = { dari: '', sampai: '', cepat: 'bulan' }, F = null, X = null, YAKIN = '', yakinT = null, FOTO = null;
-  var NAMA = { DEPOSIT: 'Deposit', UJ: 'Borongan UJ', KASBON: 'Kasbon driver', JASA: 'Nota Jasa CPS', LAIN: 'Pengeluaran lain' };
-  var IKON = { DEPOSIT: 'centang', UJ: 'truk', KASBON: 'dompet', JASA: 'kotak', LAIN: 'dokumen' };
+  var NAMA = { DEPOSIT: 'Deposit', UJ: 'Borongan UJ', KASBON: 'Kasbon driver', JASA: 'Nota Jasa CPS', KAS: 'Nota Kas CPS (kantor)', LAIN: 'Pengeluaran lain', ADMIN: 'Dari rekapan admin', BIAYA: 'Biaya transfer', SESUAI: 'Penyesuaian saldo' };
+  var KELUAR = ['UJ', 'KASBON', 'JASA', 'KAS', 'LAIN', 'ADMIN', 'BIAYA', 'SESUAI']; /* arus-dana-cocok-admin-26des */
+  var IKON = { DEPOSIT: 'centang', UJ: 'truk', KASBON: 'dompet', JASA: 'kotak', KAS: 'kotak', LAIN: 'dokumen', ADMIN: 'dokumen', BIAYA: 'dompet', SESUAI: 'dokumen' };
   var MAKS_FOTO = 1400000, MAKS_PDF = 6 * 1024 * 1024;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function titik(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -84,11 +85,18 @@
       + '<div class="adcDua"><div><label class="w3-label" for="adc_dari">Dari</label><input class="w3-isian" type="date" id="adc_dari" data-r="dari" min="' + esc(D.mulai) + '" max="' + esc(D.hariIni) + '" value="' + esc(R.dari) + '"></div><div><label class="w3-label" for="adc_sampai">Sampai</label><input class="w3-isian" type="date" id="adc_sampai" data-r="sampai" min="' + esc(D.mulai) + '" max="' + esc(D.hariIni) + '" value="' + esc(R.sampai) + '"></div></div>'
       + (pref === 'cepat' ? '<button type="button" class="w3-kecilT" data-k="terap" style="margin-top:10px">Tampilkan</button>' : ''));
   }
+  /* arus-dana-cocok-admin-26des: saldo App dibanding rekapan admin (FLOW BAYUNG) */
+  function kotakAdmin() {
+    var A = D.admin; if (!A) return ''; if (!A.ok) return kotak('<b class="adcJ2">Rekapan admin</b><div class="adcKet">Belum terbaca. Saldo di atas belum dibandingkan dengan admin.</div>');
+    var h = '<b class="adcJ2">' + (A.cocok ? 'Cocok dengan rekapan admin' : 'Beda dengan rekapan admin') + '</b><div class="adcR"><span>Saldo App<b>' + rp(D.saldo) + '</b></span><span>Sisa di rekapan admin<b>' + rp(A.sisa) + '</b></span>' + (A.nBelum ? '<span>Belum ditulis admin (' + A.nBelum + ')<b>' + rp(A.belumRp) + '</b></span>' : '') + (A.depBelumRp ? '<span>Deposit belum ditulis admin<b>' + rp(A.depBelumRp) + '</b></span>' : '') + (A.cocok ? '' : '<span>Selisih<b class="adcX">' + rp(A.beda) + '</b></span>') + '</div><div class="adcKet" style="margin-top:6px">Rekapan admin ' + esc(A.per) + '.' + (A.otomatis ? ' ' + A.otomatis + ' transaksi admin yang tidak ada di App sudah masuk otomatis.' : '') + (A.putus.length ? ' <b class="adcMin">Saldo awal admin tidak nyambung di ' + esc(A.putus.join(', ')) + '.</b>' : '') + '</div>';
+    if (A.nBelum) h += '<div class="adcKet" style="margin-top:6px">' + A.belum.map(function (o) { return esc(o.tglTeks + ' · ' + o.ket) + ' · ' + rp(o.nominal); }).join('<br>') + '</div>';
+    return kotak(h);
+  }
   function isiUtama() {
-    var Rk = D.ringkas || {}, J = D.jumlah || {}, h = '<div class="adcKet" style="margin:0 4px 10px">Data ' + esc(D.dibaca || '') + ' · buku mulai ' + esc(tgl(D.mulai)) + ', saldo awal Rp 0</div>';
+    var Rk = D.ringkas || {}, J = D.jumlah || {}, h = kotakAdmin(), infoBuku = '<div class="adcKet" style="margin:0 4px 10px">Data ' + esc(D.dibaca || '') + ' · buku mulai ' + esc(tgl(D.mulai)) + ', saldo awal Rp 0</div>'; /* tidak lagi menimpa kepala merah */
     h += kotak('<b class="adcJ2">Ringkasan ' + esc(periodeKet()) + '</b><div class="adcR"><span>Saldo awal<b>' + rp(D.saldoAwal) + '</b></span><span>Deposit masuk<b class="adcM">' + rp(Rk.DEPOSIT) + '</b></span>'
-      + ['UJ', 'KASBON', 'JASA', 'LAIN'].map(function (k) { return '<span>' + NAMA[k] + ' (' + (J[k] || 0) + ')<b>' + rp(Rk[k]) + '</b></span>'; }).join('')
-      + '<span>Saldo akhir<b class="' + (D.saldoAkhir < 0 ? 'adcX' : '') + '">' + rp(D.saldoAkhir) + '</b></span></div>');
+      + KELUAR.map(function (k) { return '<span>' + NAMA[k] + ' (' + (J[k] || 0) + ')<b>' + rp(Rk[k]) + '</b></span>'; }).join('')
+      + '<span>Saldo akhir<b class="' + (D.saldoAkhir < 0 ? 'adcX' : '') + '">' + rp(D.saldoAkhir) + '</b></span></div>') + infoBuku;
     if ((D.bulan || []).length) h += '<div class="adcJ"><span>Tutup buku per bulan</span></div>' + D.bulan.slice().reverse().map(function (b) { return W.baris({ attr: 'data-k="cepat:b:' + b.bulan + '"', nama: b.nama + (b.tutup === 'TUTUP' ? ' · TUTUP BUKU' : ' · berjalan'), ket: 'Awal ' + rp(b.awal) + ' · masuk ' + rp(b.masuk) + ' · keluar ' + rp(b.keluar), ikon: 'jadwal', kananHtml: '<span class="' + (b.akhir < 0 ? 'adcX' : 'adcM') + '">' + rp(b.akhir) + '</span>' }); }).join('') + '<div class="adcKet" style="margin:0 4px 12px">Hari dihitung 06.00-06.00. Jam 00.00-05.59 masih hari sebelumnya, ditulis dua hari, mis. 30 Nov - 1 Des. Bulan baru mulai tgl 1 jam 06.00.</div>';
     h += kotakRentang('cepat');
     (D.catatan || []).forEach(function (c) { h += W.pesan('awas', 'Catatan server', esc(c)); });
@@ -113,7 +121,7 @@
     var B = o.bukti || [];
     h += kotak('<b class="adcJ2">Bukti</b>' + (B.length ? '<div class="adcBukti">' + B.map(function (id, i) { return '<button type="button" class="w3-kecilT" data-k="bukti:' + esc(id) + '">Lihat bukti' + (B.length > 1 ? ' ' + (i + 1) : '') + '</button>'; }).join('') + '</div>' : '<div class="adcKet">' + (o.jenis === 'UJ' ? 'Bukti TF uang jalan belum diunggah admin.' : 'Belum ada bukti.') + '</div>'));
     if (x && x.status === 'AKTIF') h += kotak('<b class="adcJ2">Salah input?</b><div class="adcKet">Ganti = catatan lama ditandai DIGANTI dan diganti catatan baru. Batal = tidak dihitung lagi. Alasan wajib, tidak ada yang dihapus.</div><div class="adcBukti"><button type="button" class="w3-kecilT" data-k="ganti:' + esc(x.id) + '">Ganti</button><button type="button" class="w3-kecilT" data-k="batalForm:' + esc(x.id) + '">Batalkan</button></div>');
-    else if (!o.logId) h += '<div class="adcKet" style="margin:0 4px">Catatan ini dibaca otomatis dari ' + esc(o.sumber === 'NOTA' ? 'Nota bengkel' : o.sumber === 'KASBON' ? 'kasbon App' : 'antrean uang jalan') + '. Perbaikan dilakukan di sana.</div>';
+    else if (!o.logId) h += '<div class="adcKet" style="margin:0 4px">Catatan ini dibaca otomatis dari ' + esc(o.sumber === 'NOTA' ? 'Nota bengkel' : o.sumber === 'KASBON' ? 'kasbon App' : o.sumber === 'REKAPAN ADMIN' ? 'rekapan admin (FLOW BAYUNG)' : 'antrean uang jalan') + '. Perbaikan dilakukan di sana.</div>';
     return h;
   }
   function isiForm() {
@@ -258,7 +266,7 @@
     m.unshift(['NO', 'TANGGAL', 'JAM', 'JENIS', 'KETERANGAN', 'KODE', 'LAMBUNG', 'SUMBER', 'MASUK', 'KELUAR', 'SALDO', 'STATUS', 'LINK BUKTI']);
     m.push(['', t(h.sampai), '', 'TOTAL / saldo akhir', '', '', '', '', Rk.masuk || 0, Rk.keluar || 0, h.saldoAkhir, '', '']);
     var r = [['ARUS DANA CPS ' + (h.bulanIni ? h.bulanIni.nama + (h.bulanIni.tutup === 'TUTUP' ? ' (TUTUP BUKU)' : ' (BERJALAN)') : t(h.dari) + ' s/d ' + t(h.sampai)), 'JUMLAH', 'RUPIAH'], ['Saldo awal ' + t(h.dari), '', h.saldoAwal], ['Deposit masuk', J.DEPOSIT || 0, Rk.DEPOSIT || 0]]
-      .concat(['UJ', 'KASBON', 'JASA', 'LAIN'].map(function (k) { return [NAMA[k], J[k] || 0, -(Rk[k] || 0)]; })).concat([['Saldo akhir ' + t(h.sampai), '', h.saldoAkhir], ['Data ' + (h.dibaca || '') + ' · hari 06.00-06.00, jam 00.00-05.59 = hari sebelumnya', '', '']]);
+      .concat(KELUAR.map(function (k) { return [NAMA[k], J[k] || 0, -(Rk[k] || 0)]; })).concat([['Saldo akhir ' + t(h.sampai), '', h.saldoAkhir], ['Data ' + (h.dibaca || '') + ' · hari 06.00-06.00, jam 00.00-05.59 = hari sebelumnya', '', '']]);
     var hari = (h.hari || []).map(function (x) { return [t(x.tgl), x.awal, x.sisa]; }); hari.unshift(['TANGGAL', 'SALDO AWAL HARI', 'SALDO AKHIR HARI']);
     var bl = (h.bulan || []).map(function (b) { return [b.nama, b.tutup === 'TUTUP' ? 'TUTUP BUKU' : 'BERJALAN', b.awal, b.masuk, b.keluar, b.akhir, b.n]; }); bl.unshift(['BULAN', 'STATUS', 'SALDO AWAL', 'MASUK', 'KELUAR', 'SALDO AKHIR', 'MUTASI']);
     return [['MUTASI', m], ['RINGKASAN', r], ['PER BULAN', bl], ['SALDO HARIAN', hari]];
