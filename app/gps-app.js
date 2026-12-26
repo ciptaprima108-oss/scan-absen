@@ -35,23 +35,34 @@
 
   /* ---------- data ---------- */
   function orang() { var S = sesi(), u = S && S.user; return u ? String(u.id || u.nrp || u.nama || '') : ''; }
-  function simpanHp() { try { var d = {}; ['posisi:', 'rit:hari'].forEach(function (k) { if (B[k] && B[k].d) d[k] = B[k].d; }); if (orang()) localStorage.setItem(CACHE, JSON.stringify({ u: orang(), t: Date.now(), d: d })); } catch (e) { /* penuh */ } }
+  function simpanHp() { try { var d = {}; ['posisi:', 'rit:hari', 'km:h7'].forEach(function (k) { if (B[k] && B[k].d) d[k] = B[k].d; }); if (orang()) localStorage.setItem(CACHE, JSON.stringify({ u: orang(), t: Date.now(), d: d })); } catch (e) { /* penuh */ } }
   function ambilHp() { try { var c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.u === orang() && Date.now() - c.t < CACHE_MS) Object.keys(c.d).forEach(function (k) { if (!B[k]) B[k] = { d: c.d[k], hp: c.t }; }); } catch (e) { /* */ } }
   function lupakan() { B = {}; PM = null; tutup(); try { localStorage.removeItem(CACHE); } catch (e) { /* */ } }
   function putus(e) { var t = String((e && e.message) || e || ''); return !t || /load failed|failed to fetch|networkerror|network|timed out|lama menjawab|sibuk|HTTP 5\d\d|HTTP 429|abort/i.test(t); }
-  function ambil(aksi, arg, paksa, diam) {
+  var PRA = {};
+  function argCepat(aksi, arg) { return own() ? aksi === 'posisi' && !arg ? 'cepat' : aksi === 'km' || aksi === 'rit' ? arg + '~' : arg : arg; }
+  /** peta-gps-26des: dipanggil Beranda owner begitu app dibuka. Data GPS diambil diam-diam satu per satu dan disimpan di HP, jadi menu GPS langsung tampil. */
+  function siapkan(ctx) {
+    if (!CTX) CTX = ctx; if (!boleh(sesi()) || !own() || el || siapkan.j) return; siapkan.j = 1; ambilHp(); var o = orang();
+    var L = [['posisi', ''], ['rit', 'hari'], ['km', 'h7']].filter(function (x) { var b = B[x[0] + ':' + x[1]]; return !b || !b.d || b.hp || Date.now() - b.t > 300000; });
+    (function lanjut() { var x = L.shift(), S = sesi(); if (!x || !S || orang() !== o) { siapkan.j = 0; return; } var k = x[0] + ':' + x[1]; if (B[k] && B[k].jalan) { lanjut(); return; }
+      PRA[k] = API.Pusat.panggil('pusatGpsApp', [S.tokenPusat, x[0], argCepat(x[0], x[1])], 90000);
+      PRA[k].then(function (h) { delete PRA[k]; if (h && h.ok && orang() === o && !(B[k] && B[k].jalan)) { B[k] = { d: h, t: Date.now(), hp: h.basi ? Date.now() : 0 }; simpanHp(); } lanjut(); }, function () { delete PRA[k]; lanjut(); });
+    })();
+  }
+  function ambil(aksi, arg, paksa, diam, baru) {
     var k = aksi + ':' + (paksa && aksi === 'posisi' ? '' : arg), b = B[k] = B[k] || {}, no = aku;
     if (b.jalan) return; b.jalan = true; if (!diam) b.galat = '';
     if (!diam) gambar();
     (function coba(ke) {
       var S = sesi();
-      API.Pusat.panggil('pusatGpsApp', [S && S.tokenPusat, aksi, paksa && aksi === 'posisi' ? 'paksa' : arg], aksi === 'km' || aksi === 'hari7' ? 90000 : 45000).then(function (h) {
+      (ke === 1 && !paksa && !baru && PRA[k] || API.Pusat.panggil('pusatGpsApp', [S && S.tokenPusat, aksi, paksa && aksi === 'posisi' ? 'paksa' : b.d || baru || paksa ? arg : argCepat(aksi, arg)], aksi === 'km' || aksi === 'hari7' || aksi === 'rit' ? 90000 : 45000)).then(function (h) {
         if (no !== aku || !el) { b.jalan = false; return; }
         if (h && h.sibuk && ke < 3) { setTimeout(function () { coba(ke + 1); }, 2500 * ke); return; }
         b.jalan = false;
         if (h && h.login === false) { tutup(); if (CTX.sesiHabis) CTX.sesiHabis(); return; }
         if (h && (h.mati || h.tolak)) { tutup(); CTX.roti(h.pesan); if (h.mati && CTX.lengkap) CTX.lengkap(URLW); return; }
-        if (h && h.ok) { b.d = h; b.hp = 0; b.galat = ''; b.t = Date.now(); if (k === 'posisi:' || k === 'rit:hari') simpanHp(); } else b.galat = (h && h.pesan) || 'Data GPS belum terbaca.';
+        if (h && h.ok) { b.d = h; b.hp = 0; b.galat = ''; b.t = Date.now(); if (k === 'posisi:' || k === 'rit:hari' || k === 'km:h7') simpanHp(); if (h.basi) setTimeout(function () { if (no === aku && el) ambil(aksi, arg, false, true, true); }, 50); } else b.galat = (h && h.pesan) || 'Data GPS belum terbaca.';
         gambar(true);
       }, function (e) {
         if (no !== aku || !el) { b.jalan = false; return; }
@@ -64,7 +75,7 @@
   function butuh(paksa, diam) {
     var L = DET ? [['posisi', ''], ['rit', 'hari'], ['hari7', DET], ['log', DET]] : TAB === 'ritase' ? [['rit', PER], ['posisi', '']] : TAB === 'km' ? [['km', KMP]] : [['posisi', ''], ['rit', 'hari']];
     if (diam) L = L.filter(function (x) { return x[0] === 'posisi' || x[0] === 'rit'; });
-    L.forEach(function (x) { var b = B[x[0] + ':' + x[1]]; if (paksa || !b || (!b.d && !b.galat) || b.hp || (b.d && Date.now() - b.t > POLL_MS - 5000 && (x[0] === 'posisi' || x[0] === 'rit'))) ambil(x[0], x[1], paksa, diam); });
+    L.forEach(function (x) { var b = B[x[0] + ':' + x[1]]; if (paksa || !b || (!b.d && !b.galat) || b.hp || (b.d && Date.now() - b.t > POLL_MS - 5000 && (x[0] === 'posisi' || x[0] === 'rit')) || (b.d && x[0] === 'km' && Date.now() - b.t > 600000)) ambil(x[0], x[1], paksa, diam); });
   }
   function data(k) { return (B[k] || {}).d || null; }
   function kat(u) { var s = u.pk && String(u.pk.s || '').toUpperCase(); if (s && s !== 'READY' && s !== 'SELESAI') return 'pk'; if (u.p === 'JALAN') return u.mu === 'MUAT' ? 'muat' : u.mu === 'KOSONG' ? 'kosong' : 'cek'; return /^DI /.test(u.p) ? 'area' : 'tanpa'; }
@@ -163,7 +174,7 @@
 
   /* ---------- layar ---------- */
   function kosong(t) { return '<div class="gpaKs">' + t + '</div>'; }
-  function tunggu(k, f) { var b = B[k] || {}; if (b.d) return (b.galat ? '<div class="gpaPita">' + esc(b.galat) + ' Yang tampil data ' + esc(b.d.updated || 'sebelumnya') + '.</div>' : '') + f(b.d); if (b.galat) return W.gagal({ ket: b.galat, tombol: { t: 'Coba lagi', attr: 'data-g="segar"' } }); return '<p class="gpaKc" style="text-align:center" aria-live="polite">Memuat data GPS…</p>' + W.memuat(3); }
+  function tunggu(k, f) { var b = B[k] || {}; if (b.d) return (own() && TAB !== 'peta' && b.jalan && (b.hp || b.d.basi) ? '<div class="gpaPita">Data ' + esc(b.d.updated || 'terakhir') + ', sedang diperbarui…</div>' : '') + (b.galat ? '<div class="gpaPita">' + esc(b.galat) + ' Yang tampil data ' + esc(b.d.updated || 'sebelumnya') + '.</div>' : '') + f(b.d); if (b.galat) return W.gagal({ ket: b.galat, tombol: { t: 'Coba lagi', attr: 'data-g="segar"' } }); return '<p class="gpaKc" style="text-align:center" aria-live="polite">Memuat data GPS…</p>' + W.memuat(3); }
   function kotak(L) { return '<div class="gpaAng">' + L.map(function (x) { return (x[3] ? '<button type="button" data-g="' + x[3] + '"' + (x[4] ? ' class="on"' : '') : '<div') + ' style="' + (x[2] ? '--c:var(' + x[2] + ')' : '') + '"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span>' + (x[3] ? '</button>' : '</div>'); }).join('') + '</div>'; }
   function pilih(L, kini, aw) { return '<div class="gpaBrs">' + L.map(function (x) { return '<button type="button" data-g="' + aw + ':' + esc(x[0]) + '" class="' + (String(x[0]) === String(kini) ? 'on' : '') + '" aria-pressed="' + (String(x[0]) === String(kini)) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
   function cari() { return '<input type="search" class="gpaCari" data-g="cari" placeholder="Cari nomor lambung, mis. 1019" value="' + esc(CARI) + '" autocomplete="off" enterkeyhint="search">'; }
@@ -199,7 +210,7 @@
       var h = pilih([['peta', 'Peta'], ['skema', 'Skema rute']], PM.mode, 'pm');
       if (PM.mode === 'skema') return h + skema() + pintu();
       return h + '<div class="gpaPeta" aria-label="Peta posisi unit"><div class="ub"></div><svg></svg><div class="ti"></div><div class="alat"><button type="button" data-g="zoom:1" aria-label="Perbesar">+</button><button type="button" data-g="zoom:-1" aria-label="Perkecil">−</button><button type="button" data-g="pas" aria-label="Lihat semua unit">⤢</button><button type="button" data-g="sat" aria-label="Ganti satelit atau peta jalan">◐</button></div><div class="hak">' + (P && P.langsung ? 'TrackSolid ' + esc(P.langsung) + ' · ' : '') + 'Peta: Esri</div></div>'
-        + '<div class="gpaLg">' + ['muat', 'kosong', 'cek', 'area', 'pk'].map(function (k) { return '<span style="--c:var(' + KAT[k][1] + ')"><i></i>' + KAT[k][0] + '</span>'; }).join('') + '</div><p class="gpaKc">Garis putus-putus = GPS mati, posisi terakhir. Ketuk nomor untuk rincian unit.</p>' + pintu();
+        + '<div class="gpaLg">' + ['muat', 'kosong', 'cek', 'area', 'pk'].map(function (k) { return '<span style="--c:var(' + KAT[k][1] + ')"><i></i>' + KAT[k][0] + '</span>'; }).join('') + '</div><p class="gpaKc">' + (own() ? 'Bulatan = unit yang berdekatan. Pencet untuk melihat nomornya.' : 'Garis putus-putus = GPS mati, posisi terakhir. Ketuk nomor untuk rincian unit.') + '</p>' + pintu();
     });
   }
   function urutArea(k) { var i = ['107', 'PORT', 'BSR', 'POOL', 'MIP'].indexOf(String(k)); return i < 0 ? 9 : i; } /* nama yang bertumpuk: yang lebih penting tampil, sisanya muncul saat diperbesar */
@@ -210,9 +221,9 @@
   function jalanU(u) { return u.on !== 0 && u.kc > 0; }
   var TRUK = '<svg viewBox="0 0 24 44" aria-hidden="true"><rect x="1.5" y="9" width="3" height="7" rx="1.2" fill="#10151f"/><rect x="19.5" y="9" width="3" height="7" rx="1.2" fill="#10151f"/><rect x="1.5" y="25" width="3" height="14" rx="1.2" fill="#10151f"/><rect x="19.5" y="25" width="3" height="14" rx="1.2" fill="#10151f"/><rect x="3" y="2" width="18" height="12" rx="3.5" fill="#f7f9fc"/><path d="M5 4.6q7-2.6 14 0l-1.2 4H6.2z" fill="#243a5c"/><rect x="4.4" y="1.4" width="3.4" height="1.8" rx=".9" fill="#ffe28a"/><rect x="16.2" y="1.4" width="3.4" height="1.8" rx=".9" fill="#ffe28a"/><rect x="3" y="15.4" width="18" height="26.6" rx="2" fill="var(--c)"/><path d="M3 17.4q0-2 2-2h3.4V42H5q-2 0-2-2z" fill="#fff" fill-opacity=".34"/><path d="M15.8 15.4H19q2 0 2 2V40q0 2-2 2h-3.2z" fill="#000" fill-opacity=".24"/><path d="M8.4 21.4h7.4M8.4 28.4h7.4M8.4 35.4h7.4" stroke="#000" stroke-opacity=".22" stroke-width="1.3"/></svg>';
   /** Tempat nomor lambung: sedekat mungkin dengan truknya, tidak saling menimpa. Dihitung ulang hanya saat zoom / data berubah. */
-  function tataNomor(U, di, w, t, z) {
-    var k = [z, VT, w, t].join(); if (k === LTKK) return; LTKK = k; LTK = {};
-    var kt = [[w - 64, 0, w, 228], [0, t - 26, 190, t]], bebas = function (a) { return !kt.some(function (b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }); };
+  function tataNomor(U, di, w, t, z, HL) {
+    var k = [z, VT, w, t, PIL].join(); if (k === LTKK) return; LTKK = k; LTK = {};
+    var kt = [[w - 64, 0, w, 228], [0, t - 26, 190, t]].concat(HL || []), bebas = function (a) { return !kt.some(function (b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }); };
     var T = U.map(function (u) { var p = di(u.la, u.lo); return { l: u.l, x: p[0], y: p[1], n: noL(u.l).length * 7 + 12 }; });
     T.forEach(function (a) { a.r = T.filter(function (b) { return Math.abs(a.x - b.x) < 60 && Math.abs(a.y - b.y) < 60; }).length; }); T.sort(function (a, b) { return a.r - b.r || a.y - b.y; });
     T.forEach(function (a) {
@@ -225,8 +236,38 @@
       LTK[a.l] = [0, -22, 22];
     });
   }
+  /* ---------- peta-gps-26des (Pak Fanza: "peta jelek betul"): unit yang berdekatan jadi 1 bulatan (jumlah + nama tempat). Dipencet = daftar nomornya. ---------- */
+  var KLP = [], KLPK = '', GPIL = '', RK = 1;
+  function dekat(ax, ay, bx, by) { return Math.hypot((ax - bx) / 64, (ay - by) / 88); } /* tegak lebih lebar: ada nama di bawah bulatan */
+  function kelompok(U, z) {
+    var k = [z, VT, PIL, U.length].join(); if (k === KLPK) return KLP; KLPK = k; var G = [];
+    U.forEach(function (u) {
+      var p = px(u.la, u.lo, z), g = null, d = 1e9; if (u.l === PIL) { G.push({ x: p[0], y: p[1], u: [u], sen: 1 }); return; }
+      G.forEach(function (q) { if (q.sen) return; var j = dekat(q.x, q.y, p[0], p[1]); if (j < RK && j < d) { d = j; g = q; } });
+      if (!g) { G.push({ x: p[0], y: p[1], u: [u] }); return; } g.x = (g.x * g.u.length + p[0]) / (g.u.length + 1); g.y = (g.y * g.u.length + p[1]) / (g.u.length + 1); g.u.push(u);
+    });
+    for (var i = 0, lagi = true; lagi && i < 40; i++) { lagi = false; for (var a = 0; a < G.length && !lagi; a++) for (var b = a + 1; b < G.length; b++) { var A = G[a], B2 = G[b]; if (A.sen || B2.sen || dekat(A.x, A.y, B2.x, B2.y) >= RK) continue; var n = A.u.length, m = B2.u.length; A.x = (A.x * n + B2.x * m) / (n + m); A.y = (A.y * n + B2.y * m) / (n + m); A.u = A.u.concat(B2.u); G.splice(b, 1); lagi = true; break; } }
+    G.forEach(function (g) { var t = {}, n = 0; g.u.forEach(function (u) { var s = /^DI /.test(u.p) ? u.p.slice(3) : ''; if (s) { t[s] = (t[s] || 0) + 1; n++; } }); g.tmp = Object.keys(t).sort(function (a, b) { return t[b] - t[a]; }).slice(0, 2); g.nama = n * 2 >= g.u.length && n ? g.tmp.join(', ') : g.u.every(function (u) { return u.p !== 'JALAN'; }) ? '' : 'Di jalan'; if (g.nama === 'Di jalan') g.tmp = []; g.id = g.u.map(function (u) { return u.l; }).sort().join('|'); });
+    return (KLP = G);
+  }
+  function cincin(u) { var n = u.length, a = 0; return 'conic-gradient(' + ['muat', 'kosong', 'cek', 'area', 'pk', 'tanpa'].map(function (k) { var j = u.filter(function (x) { return kat(x) === k; }).length; if (!j) return ''; var s = 'var(' + KAT[k][1] + ') ' + (a / n * 360).toFixed(1) + 'deg ' + ((a + j) / n * 360).toFixed(1) + 'deg'; a += j; return s; }).filter(Boolean).join(',') + ')'; }
+  function kartuGrup(W) {
+    var K = W.querySelector('.ktg'), g = GPIL && KLP.filter(function (x) { return x.u.length > 1 && x.id === GPIL; })[0]; if (!g) { GPIL = ''; if (K) K.remove(); return; }
+    if (!K) { K = document.createElement('div'); K.className = 'ktg'; W.appendChild(K); }
+    var L = g.u.slice().sort(function (a, b) { return a.l.localeCompare(b.l, undefined, { numeric: true }); });
+    var s = '<b>' + (g.nama ? esc(g.nama) + ', ' : '') + L.length + ' unit</b><div class="ktn">' + L.map(function (u) { return '<button type="button" data-g="titik:' + esc(u.l) + '" class="' + (u.on === 0 ? 'off' : '') + '" style="--c:var(' + KAT[kat(u)][1] + ')">' + esc(noL(u.l)) + '</button>'; }).join('') + '</div>' + (PM.z < 16 ? '<button type="button" class="bsr" data-g="kbesar">Perbesar peta</button>' : '') + '<button type="button" class="x" data-g="kgrup:" aria-label="Tutup">×</button>';
+    if (K.getAttribute('data-s') !== s) { K.innerHTML = s; K.setAttribute('data-s', s); }
+  }
+  function gayaPeta() {
+    if (document.getElementById('gpaPetaGaya')) return; var s = document.createElement('style'); s.id = 'gpaPetaGaya';
+    s.textContent = '.gpa .gpaPeta .ti button.kl{z-index:3;width:46px;min-width:0;height:46px;padding:0;border:0;border-radius:50%;background:var(--k);box-shadow:0 0 0 2px #fff,0 4px 10px rgba(0,0,0,.55);font-size:16px;font-weight:800;color:#fff}.gpa .gpaPeta .ti button.kl.bs{width:58px;height:58px;font-size:20px}.gpa .gpaPeta .ti button.kl u{position:absolute;inset:6px;display:grid;place-items:center;border-radius:50%;text-decoration:none;background:#14203a}.gpa .gpaPeta .ti button.kl.pil{box-shadow:0 0 0 3px #ffd86b,0 4px 12px rgba(0,0,0,.6)}.gpa .gpaPeta .ti button.kl em{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:5px;padding:2px 8px;border-radius:7px;font-style:normal;font-size:12px;line-height:16px;font-weight:800;white-space:nowrap;color:#fff;background:rgba(10,16,30,.88)}'
+      + '.gpa .gpaPeta .ti span.tp{margin:0;color:#fff;background:rgba(10,16,30,.7)}html.pntMode .gpa .gpaPeta .ub{filter:brightness(1.22) saturate(1.05)}.gpa .gpaPeta .ti button.no{height:22px;line-height:19px;font-size:12.5px;padding:0 7px}'
+      + '.gpaPeta .ktg{position:absolute;z-index:6;left:10px;right:10px;bottom:10px;padding:14px;border-radius:18px;color:#fff;background:rgba(14,22,40,.97);box-shadow:0 0 0 1.5px #d9a94e,0 14px 26px -8px rgba(0,0,0,.8)}.ktg>b{display:block;font-size:17px;font-weight:800;margin-bottom:10px;padding-right:34px}.ktg .ktn{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px;max-height:190px;overflow:auto;touch-action:pan-y}.gpa .ktg .ktn button{display:grid;place-items:center;text-align:center;height:44px;border-radius:11px;font-size:15px;font-weight:800;color:#fff;background:#33415c;background:color-mix(in srgb,var(--c) 66%,#000)}.gpa .ktg .ktn .off{outline:1.5px dashed rgba(255,255,255,.6);outline-offset:-3px}.gpa .ktg .bsr{display:grid;place-items:center;text-align:center;width:100%;min-height:46px;margin-top:10px;border-radius:13px;font-size:15px;font-weight:800;color:#3a1a00;background:linear-gradient(180deg,#ffe9ae,#d9a94e)}.gpa .ktg .x{position:absolute;right:4px;top:4px;width:44px;height:44px;font-size:24px;color:#fff;background:none}';
+    document.head.appendChild(s);
+  }
   function lukisTs(W, U, w, t, z, di, sv, halus) {
-    tataNomor(U, di, w, t, z); var L = W.querySelector('.ti'), ada = {}, uk = Math.max(9, Math.min(22, 9 + (z - 9) * 2.1)), gr = '';
+    gayaPeta(); var c0 = px(PM.la, PM.lo, z), gx = c0[0] - w / 2, gy = c0[1] - t / 2, KG = kelompok(U, z), RM = KG.filter(function (g) { return g.u.length > 1; }), SM = U; U = KG.filter(function (g) { return g.u.length === 1; }).map(function (g) { return g.u[0]; });
+    tataNomor(U, di, w, t, z, RM.map(function (g) { return [g.x - gx - 30, g.y - gy - 30, g.x - gx + 30, g.y - gy + (g.nama ? 54 : 30)]; })); var L = W.querySelector('.ti'), ada = {}, uk = Math.max(9, Math.min(22, 9 + (z - 9) * 2.1)), gr = '';
     L.classList.toggle('halus', !!halus);
     U.forEach(function (u) {
       var p = di(u.la, u.lo), o = LTK[u.l] || [0, -22, 22], c = 'var(' + KAT[kat(u)][1] + ')'; if (p[0] < -400 || p[1] < -400 || p[0] > w + 400 || p[1] > t + 400) return; ada[u.l] = 1;
@@ -237,7 +278,10 @@
       if (o[2] > 24) gr += '<line x1="' + p[0].toFixed(0) + '" y1="' + p[1].toFixed(0) + '" x2="' + (p[0] + o[0]).toFixed(0) + '" y2="' + (p[1] + o[1]).toFixed(0) + '" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>';
     });
     Array.prototype.slice.call(L.children).forEach(function (e) { var l = e.getAttribute('data-tk') || e.getAttribute('data-no'); if (l && !ada[l]) e.remove(); });
-    W.querySelector('svg').innerHTML = sv + gr; kartuTs(W, U);
+    var kh = '', sb = {}, tl = []; RM.forEach(function (g) { var x = g.x - gx, y = g.y - gy; if (x < -40 || y < -60 || x > w + 40 || y > t + 40) return; g.tmp.forEach(function (s) { sb[s] = 1; }); kh += '<button type="button" class="kl' + (g.u.length > 9 ? ' bs' : '') + (g.id === GPIL ? ' pil' : '') + '" data-g="kgrup:' + esc(g.id) + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;--k:' + cincin(g.u) + '" aria-label="' + g.u.length + ' unit' + (g.nama ? ', ' + esc(g.nama) : ' berdekatan') + '"><u>' + g.u.length + '</u>' + (g.nama ? '<em>' + esc(g.nama) + '</em>' : '') + '</button>'; });
+    var Pf = data('posisi:'); (Pf ? Pf.f : []).forEach(function (f) { if (f.b && z < 12 || sb[f.n] || sb[f.k]) return; var p = di(f.la, f.lo), y = p[1] + 16; if (p[0] < 30 || y < 14 || p[0] > w - 80 || y > t - 30) return; if (RM.some(function (g) { return Math.abs(g.x - gx - p[0]) < 58 && Math.abs(g.y - gy - y) < 44; }) || U.some(function (u) { var q = di(u.la, u.lo), o = LTK[u.l] || [0, 0]; return Math.abs(q[0] + o[0] - p[0]) < 48 && Math.abs(q[1] + o[1] - y) < 22; }) || tl.some(function (q) { return Math.abs(q[0] - p[0]) < 70 && Math.abs(q[1] - y) < 24; })) return; tl.push([p[0], y]); kh += '<span class="tp" style="left:' + p[0].toFixed(0) + 'px;top:' + y.toFixed(0) + 'px">' + esc(f.n) + '</span>'; });
+    var KL = L.querySelector('.klp'); if (!KL) { KL = document.createElement('div'); KL.className = 'klp'; L.appendChild(KL); } if (KL._h !== kh) { KL.innerHTML = kh; KL._h = kh; }
+    W.querySelector('svg').innerHTML = sv + gr; kartuTs(W, SM); kartuGrup(W);
     var P = data('posisi:'), h = W.querySelector('.hak'); if (h && P) h.textContent = (P.langsung ? 'TrackSolid ' + P.langsung + ' · ' : '') + 'Peta: Esri';
   }
   /** Kartu kecil di peta saat 1 unit diketuk. */
@@ -277,7 +321,7 @@
   }
   function zum(n, ax, ay) { var W = el.querySelector('.gpaPeta'); if (!W || !PM.z) return; var z = Math.max(6, Math.min(18, PM.z + n)); if (z === PM.z) return; var w = W.clientWidth, t = W.clientHeight; ax = ax == null ? w / 2 : ax; ay = ay == null ? t / 2 : ay; var c = px(PM.la, PM.lo, PM.z), g = balik(c[0] + ax - w / 2, c[1] + ay - t / 2, PM.z), q = px(g[0], g[1], z), p = balik(q[0] - ax + w / 2, q[1] - ay + t / 2, z); PM.z = z; PM.la = p[0]; PM.lo = p[1]; lukis(); }
   var JR = {}, GS = null, GESER = false;
-  function turun(e) { var W = e.target.closest && e.target.closest('.gpaPeta'); if (!W || e.target.closest('.alat')) return; if (e.isPrimary) JR = {}; JR[e.pointerId] = [e.clientX, e.clientY]; var k = Object.keys(JR); GESER = false; GS = k.length === 1 ? { x: e.clientX, y: e.clientY, c: px(PM.la, PM.lo, PM.z) } : { d: jarak(k) }; }
+  function turun(e) { var W = e.target.closest && e.target.closest('.gpaPeta'); if (!W || e.target.closest('.alat,.ktg,.ktu')) return; if (e.isPrimary) JR = {}; JR[e.pointerId] = [e.clientX, e.clientY]; var k = Object.keys(JR); GESER = false; GS = k.length === 1 ? { x: e.clientX, y: e.clientY, c: px(PM.la, PM.lo, PM.z) } : { d: jarak(k) }; }
   function jarak(k) { var a = JR[k[0]], b = JR[k[1]]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; }
   function gerak(e) {
     if (!JR[e.pointerId] || !GS || !el) return; JR[e.pointerId] = [e.clientX, e.clientY]; var k = Object.keys(JR), W = el.querySelector('.gpaPeta'); if (!W) { JR = {}; return; }
@@ -398,7 +442,9 @@
     if (a === 'web') { if (navigator.onLine) CTX.lengkap(URLW); else CTX.roti('Tidak ada internet.'); return; }
     if (a === 'zoom') { zum(+v); return; } if (a === 'pas') { PM.z = 0; lukis(); return; } if (a === 'sat') { PM.sat = !PM.sat; lukis(); return; }
     if (a === 'grup') { var P = data('posisi:'), n = v.split('|'), U = P.u.filter(function (u) { return n.indexOf(u.l) >= 0; }), W = el.querySelector('.gpaPeta'), z0 = PM.z; if (PM.z < 15) { pas(U.map(function (u) { return [u.la, u.lo]; }), W.clientWidth, W.clientHeight); PM.z = Math.min(16, Math.max(PM.z, z0 + 1)); lukis(); } else { CTX.roti(n.slice(0, 12).join(', ') + (n.length > 12 ? ' dan ' + (n.length - 12) + ' lagi' : '')); } return; }
-    if (a === 'titik') { PIL = PIL === v ? '' : v; var ut = PIL && data('posisi:').u.filter(function (x) { return x.l === PIL; })[0]; if (ut && ut.la) { PM.z = Math.max(PM.z, 13); PM.la = ut.la; PM.lo = ut.lo; } lukis(); return; }
+    if (a === 'kgrup') { GPIL = GPIL === v ? '' : v; PIL = ''; lukis(); return; }
+    if (a === 'kbesar') { var gk = KLP.filter(function (x) { return x.id === GPIL; })[0], Wk = el.querySelector('.gpaPeta'), zk = PM.z; if (!gk) return; pas(gk.u.map(function (u) { return [u.la, u.lo]; }), Wk.clientWidth, Wk.clientHeight); PM.z = Math.min(17, Math.max(PM.z, zk + 1)); GPIL = ''; lukis(); return; }
+    if (a === 'titik') { GPIL = ''; PIL = PIL === v ? '' : v; var ut = PIL && data('posisi:').u.filter(function (x) { return x.l === PIL; })[0]; if (ut && ut.la) { PM.z = Math.max(PM.z, 13); PM.la = ut.la; PM.lo = ut.lo; } lukis(); return; }
     if (a === 'dash') { window.WHL_DASHAPP.buka(CTX); return; }
     if (a === 'pk') { if (!CTX.pk(DET)) CTX.roti('Menu Pos Kontrol tidak ada di akun ini.'); return; }
     if (a === 'dipeta') { var u = data('posisi:').u.filter(function (x) { return x.l === DET; })[0]; PM = { z: 14, la: u.la, lo: u.lo, sat: PM ? PM.sat : true, mode: 'peta' }; DET = ''; TAB = 'peta'; gambar(); atas(); return; }
@@ -415,10 +461,10 @@
     if (el) tutup(); gaya(); aku++; TAB = 'unit'; DET = ''; SAR = 'semua'; CARI = ''; PER = 'hari'; RSUB = 'unit'; RUTE = ''; KMP = 'h7'; PM = null; ambilHp();
     el = document.createElement('div'); el.className = 'lapis ksnLapis gpa w3-layar'; document.body.appendChild(el); requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
     el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('pointerdown', turun); el.addEventListener('pointermove', gerak); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, naik); }); el.addEventListener('wheel', roda, { passive: false });
-    PIL = ''; LTKK = ''; if (own()) { el.classList.add('baru'); setTimeout(function () { if (el) el.classList.remove('baru'); }, 1300); tTitik = setInterval(segarTitik, 20000); }
+    PIL = ''; GPIL = ''; LTKK = ''; KLPK = ''; if (own()) { el.classList.add('baru'); setTimeout(function () { if (el) el.classList.remove('baru'); }, 1300); tTitik = setInterval(segarTitik, 20000); }
     gambar(); butuh(); tPoll = setInterval(function () { if (el && !document.hidden) butuh(false, true); }, POLL_MS);
   }
   window.addEventListener('resize', function () { if (el && !ketikan()) gambar(true); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && el) setTimeout(function () { if (el && !document.hidden) butuh(false, true); }, 1200); });
-  window.WHL_GPSAPP = { boleh: boleh, cocok: cocok, buka: buka, kembali: kembali, lupakan: lupakan };
+  window.WHL_GPSAPP = { boleh: boleh, cocok: cocok, buka: buka, kembali: kembali, lupakan: lupakan, siapkan: siapkan };
 })();
