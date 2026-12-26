@@ -119,6 +119,7 @@
       + '.afAksi{display:flex;gap:10px;margin-top:15px}.afAksi button{flex:1;min-height:50px;padding:0 10px!important;border-radius:16px;font-weight:800;font-size:15px;text-align:center!important;transition:transform .08s}.afAksi button:active{transform:translateY(3px)}.afAksi button[disabled]{opacity:.55}.afLapis .afYa{color:#fff;background:linear-gradient(180deg,#128446,#0b7038);box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 4px 0 #064a24}.afLapis .afNo{color:#fff;background:linear-gradient(180deg,#c9302c,#a31515);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 0 #650b0b}.afLapis .afDet{background:var(--w3-kr);color:var(--w3-tk);box-shadow:var(--w3-timbul),0 4px 0 var(--w3-tebal)}'
       + '.afKonf{margin-top:14px;padding-top:14px;border-top:1.5px dashed var(--w3-gr);font-size:14.5px;line-height:1.5}.afKonf textarea{min-height:92px;margin-top:8px;resize:vertical}.afKonf .w3-pilihan{margin:12px 0 0}.afGalat{display:block;margin-top:10px;color:#b42323;font-weight:700;font-size:13.5px;line-height:1.4}html[data-tema="gelap"] .afGalat{color:#ff9d96}'
       /* briefing */
+      + '.afSbP{display:flex;gap:2px;height:16px;border-radius:99px;overflow:hidden;margin:2px 0 10px;box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.afSbP i{display:block;min-width:3px;background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(0,0,0,.12))}.afSb{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--w3-gr)}.afSb>i{flex:none;width:13px;height:13px;border-radius:4px}.afSb span{flex:1;min-width:0;overflow-wrap:anywhere}.afSb b{display:block;font-size:15.5px;font-weight:800}.afSb small{display:block;font-size:13px;line-height:1.45;opacity:.78}.afSb strong{font-size:21px;font-weight:900}'
       + '.afBrf{counter-reset:n;margin:0;padding:0;list-style:none}.afBrf li{counter-increment:n;position:relative;padding:12px 0 12px 44px;border-top:1px solid var(--w3-gr);font-size:15px;line-height:1.5;overflow-wrap:anywhere}.afBrf li:first-child{border-top:0}.afBrf li::before{content:counter(n);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800;background:linear-gradient(180deg,var(--w3-u1),var(--w3-u2));box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 3px 0 var(--w3-u3)}'
       + '.afLapis .afBesar{width:100%;margin:0 0 10px}'
       /* jadwal */
@@ -298,6 +299,19 @@
     var n = 0, t = setInterval(function () { n++; var L = document.querySelectorAll('.lapis.tampil'), atas = L[L.length - 1]; if (!lapisEl || n > 600) { clearInterval(t); return; } if (n > 3 && atas === lapisEl) { clearInterval(t); muat(true); } }, 1000);
   }
 
+  /** owner-siap-26des: kenapa unit efektif cuma segitu (hitungan sama dengan layar owner). '' = server lama / MURATARA. */
+  function kartuSebab(s, hr) {
+    if (!s || !s.unit || mtb()) return ''; var st = hr ? ' unit' : ' unit-hari', p = function (n) { return Math.round(n / s.unit * 100); };
+    var N = [['hujan', s.lpHujan], ['jalan ditutup / longsor', s.lpTutup], ['stop muat', s.lpStop], ['macet', s.lpMacet], ['antre', s.lpAntre], ['lainnya', s.lpLain]].filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(', ');
+    var G = [['hujan', s.hrHujan], ['macet', s.hrMacet], ['jalan ditutup / longsor', s.hrTutup], ['stop muat', s.hrStop], ['antre panjang', s.hrAntre]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + (hr ? '' : ' ' + x[1] + ' hari'); }).join(', ');
+    var H = s.hujanAda ? (s.mm ? 'Hujan ' + (hr ? angka(Math.round(s.mm)) + ' mm, ' : '') + s.jam + ' jam.' : 'Tidak hujan.') : 'Data hujan belum terbaca.';
+    var L = [['Kondisi lapangan', s.lapangan, (N ? N.charAt(0).toUpperCase() + N.slice(1) + '. ' : '') + (G ? 'Laporan grup WA: ' + G + '. ' : 'Tidak ada laporan di grup WA. ') + H, '#4aa8ff'], ['Masih membawa muatan', s.jalanan, 'Muat hari sebelumnya, hari itu baru bongkar', '#35c9b5'], ['Driver', s.driver, s.driver ? 'Unit siap tapi tidak muat' + (s.tanpaP2h ? ', ' + s.tanpaP2h + ' tanpa P2H (driver tidak masuk?)' : '') : 'Tidak ada', '#f5b942'], ['Unit rusak', s.rusak, s.rusak ? 'Ada tiket rusak di Pos Kontrol' : 'Tidak ada', '#ff7a70']].sort(function (a, b) { return b[1] - a[1]; });
+    var h = h2('Kenapa ' + p(s.efektif) + '% efektif?', hr ? 'kemarin' : '') + kotak('', '<div class="afSbP"><i style="width:' + (s.efektif / s.unit * 100).toFixed(1) + '%;background-color:#2fbf7a"></i>' + L.map(function (x) { return x[1] ? '<i style="width:' + (x[1] / s.unit * 100).toFixed(1) + '%;background-color:' + x[3] + '"></i>' : ''; }).join('') + '</div>'
+      + [['Efektif', s.efektif, 'muat minimal 1 rit', '#2fbf7a']].concat(L).map(function (x, i) { return '<div class="afSb"><i style="background-color:' + x[3] + '"></i><span><b>' + x[0] + '</b><small>' + (i ? angka(x[1]) + st + '. ' : angka(x[1]) + ' dari ' + angka(s.unit) + st + ' ') + esc(x[2]) + '</small></span><strong>' + p(x[1]) + '%</strong></div>'; }).join(''));
+    if (hr && s.laporan && s.laporan.length) h += h2('Laporan lapangan dari grup WA', s.laporan.length + ' laporan') + kotak('', s.laporan.map(function (x) { return brs(esc(x[1].split(': ')[0]), esc(x[1].split(': ').slice(1).join(': ')), esc(x[0])); }).join(''), 'afRapat');
+    return h;
+  }
+
   /* ---------- 2. Briefing ---------- */
   function htmlBrf(d) {
     var B = d.briefing || {}, L = SUB.brf === 'sore' ? B.sore || [] : B.pagi || [], U = d.unit || {}, T = d.tidakEfektif || {};
@@ -308,7 +322,8 @@
     if (!T.total) h += ket('Belum ada data unit kemarin.');
     else {
       var P = T.perPenyebab || {}, pil = SUB.peny || '', NP = [['driver', 'Driver'], ['mekanik', 'Mekanik'], ['jalan', 'Jalan']];
-      h += kotak('', W.donat([{ n: T.efektif || 0, l: 'Efektif', warna: '#17a06a' }, { n: P.driver || 0, l: 'Driver', warna: 'var(--w3-u1)' }, { n: P.mekanik || 0, l: 'Mekanik', warna: '#d8393a' }, { n: P.jalan || 0, l: 'Jalan', warna: '#e8a224' }], { tengah: (T.efektif || 0) + '/' + T.total, ket: 'efektif', judul: 'Unit kemarin' }) + ket('Target ' + esc(T.patokan || ('≥ ' + T.kmMin + ' km dari DO per hari tambang')) + '.'));
+      var KS = kartuSebab(T.sebab, true); if (KS) NP[2][1] = 'Lapangan';
+      h += KS || kotak('', W.donat([{ n: T.efektif || 0, l: 'Efektif', warna: '#17a06a' }, { n: P.driver || 0, l: 'Driver', warna: 'var(--w3-u1)' }, { n: P.mekanik || 0, l: 'Mekanik', warna: '#d8393a' }, { n: P.jalan || 0, l: 'Jalan', warna: '#e8a224' }], { tengah: (T.efektif || 0) + '/' + T.total, ket: 'efektif', judul: 'Unit kemarin' }) + ket('Target ' + esc(T.patokan || ('≥ ' + T.kmMin + ' km dari DO per hari tambang')) + '.'));
       h += W.chip([{ t: 'Semua penyebab', on: !pil, attr: 'data-af="peny:' + esc(pil) + '"' }].concat(NP.map(function (p) { return { t: p[1], n: P[p[0]] || 0, on: pil === p[0], attr: 'data-af="peny:' + p[0] + '"' }; })));
       var D = (T.daftar || []).filter(function (x) { return !pil || x.penyebab === pil; });
       h += D.length ? kotak('', D.map(function (x) { return brs(esc(x.lambung) + chipPeny(x.penyebab), (x.driver ? esc(x.driver) + '<br>' : '') + esc(x.alasan) + (mtb() ? '' : '<br>' + esc(x.km) + ' km DO' + (x.gps != null ? ', GPS ' + esc(x.gps) + ' km' : '') + (x.p2h ? ', P2H ada' : ', tanpa P2H')), esc(x.rit) + ' rit'); }).join(''), 'afRapat') : ket('Tidak ada unit untuk penyebab ini.');
@@ -401,7 +416,7 @@
     if (!E) return h + W.kosong({ gambar: 'grafik', judul: mtb() ? 'Belum ada data' : 'Evaluasi belum tersedia', ket: mtb() ? 'Belum ada DO di Rekap DO untuk periode ini.' : '' }) + '</div></div>';
     var P = E.perPenyebab || {}, tot = (P.driver || 0) + (P.mekanik || 0) + (P.jalan || 0), PN = E.p2hNilai;
     h += '<div class="afRk">' + ubin(angka(Math.round(E.ton)), E.tonEstimasi ? 'Ton (estimasi)' : 'Tonase') + ubin(angka(E.persenEfektif) + '%', 'Unit efektif') + ubin(E.p2hPersen == null ? '–' : angka(E.p2hPersen) + '%', 'Kepatuhan P2H', E.p2hPersen == null ? 'belum ada data' : '') + ubin(angka(E.bdTiket), 'Tiket BD') + ubin(E.bdRataJam != null ? angka(E.bdRataJam) + ' j' : '–', 'Rata perbaikan') + '</div>';
-    h += h2('Unit tidak efektif per penyebab', tot + ' unit-hari') + kotak('', [['driver', 'Driver', ''], ['mekanik', 'Mekanik', '#d8393a'], ['jalan', 'Jalan', '#e8a224']].map(function (p) { var n = P[p[0]] || 0; return W.meter({ persen: tot ? Math.round(n / tot * 100) : 0, kiri: p[1], kanan: String(n), warna: p[2] }); }).join(''));
+    h += kartuSebab(E.sebab, false) || h2('Unit tidak efektif per penyebab', tot + ' unit-hari') + kotak('', [['driver', 'Driver', ''], ['mekanik', 'Mekanik', '#d8393a'], ['jalan', 'Jalan', '#e8a224']].map(function (p) { var n = P[p[0]] || 0; return W.meter({ persen: tot ? Math.round(n / tot * 100) : 0, kiri: p[1], kanan: String(n), warna: p[2] }); }).join(''));
     function daftar(jd, L, f, k) { return L && L.length ? h2(jd, k) + kotak('', L.map(f).join(''), 'afRapat') : ''; }
     h += daftar('Unit paling sering tidak efektif', E.topUnit, function (u) { return brs(esc(u.lambung) + chipPeny(u.penyebab), '', u.n + ' hari'); });
     h += daftar('Driver paling sering tidak muat', E.topDriver, function (u) { return brs(esc(u.nama), esc(u.lambung), u.n + 'x'); }, 'unit 0 rit, tanpa BD');
