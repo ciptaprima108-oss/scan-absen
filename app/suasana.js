@@ -25,19 +25,21 @@
     if (c) {
       if (c.ok === false || c.basi || !(c.titik || []).length) { tulis(K_CUACA + kode, ''); return null; }
       var t = c.titik.filter(function (x) { return S.titik.indexOf(x.nama) >= 0; })[0], ms = Date.parse(String(c.diperbarui || '') + (/(Z|[+-]\d\d:?\d\d)$/.test(c.diperbarui || '') ? '' : '+07:00'));
-      if (t && t.kode != null && ms) { h = { kode: +t.kode, hujan: +t.hujanMm || 0, ms: ms }; tulis(K_CUACA + kode, JSON.stringify(h)); }
+      if (t && t.kode != null && ms) { h = { kode: +t.kode, hujan: +t.hujanMm || 0, suhu: t.suhu == null ? null : +t.suhu, ms: ms }; tulis(K_CUACA + kode, JSON.stringify(h)); }
     } else { try { h = JSON.parse(baca(K_CUACA + kode) || 'null'); } catch (e) { h = null; } } /* App baru dibuka: cuaca terakhir, supaya latar tidak berganti sesudah tampil */
     return h && kini() - h.ms < BASI && h.ms - kini() < 600000 ? h : null;
   }
   function hitung() {
-    var kode = siteKode(), S = SITE[kode] || SITE.SERVO, el = matahari(kini(), S.lat, S.lng), c = cuaca(kode), k = c ? c.kode : 1, hj = HUJAN.indexOf(k) >= 0;
-    return { site: kode, malam: el < .01, senja: el >= .01 && el < .2, hujan: hj, deras: hj ? Math.max(.15, Math.min(1, c.hujan / 4 + (k >= 63 ? .4 : 0) + (k >= 95 ? .3 : 0))) : 0, mendung: !hj && (k === 3 || k === 45 || k === 48), cuacaJam: c ? new Date(c.ms).toISOString() : '', sumber: c ? 'matahari + Open-Meteo' : 'matahari saja' };
+    var kode = siteKode(), S = SITE[kode] || SITE.SERVO, el = matahari(kini(), S.lat, S.lng), c = cuaca(kode), k = c ? c.kode : 1, hj = HUJAN.indexOf(k) >= 0, jam = new Date(kini() + 7 * 3600000).getUTCHours();
+    /* site-hidup-26des: fase = pagi / siang / sore / malam menurut tinggi matahari di site (batas ± 24 derajat); badai hanya kode petir 95 ke atas; panas hanya kalau ADA data cuaca cerah >= 31 derajat di siang hari */
+    var fase = el < .01 ? 'malam' : el >= .42 ? 'siang' : jam < 12 ? 'pagi' : 'sore';
+    return { site: kode, fase: fase, badai: hj && k >= 95, gerimis: hj && k <= 57, cerah: k <= 2, panas: !!c && k <= 2 && c.suhu >= 31 && (fase === 'siang' || fase === 'sore'), malam: el < .01, senja: el >= .01 && el < .2, hujan: hj, deras: hj ? Math.max(.15, Math.min(1, c.hujan / 4 + (k >= 63 ? .4 : 0) + (k >= 95 ? .3 : 0))) : 0, mendung: !hj && (k === 3 || k === 45 || k === 48), cuacaJam: c ? new Date(c.ms).toISOString() : '', sumber: c ? 'matahari + Open-Meteo' : 'matahari saja' };
   }
   /* ---- tema ---- */
   function mode() { var m = baca(K_MODE); return m === 'gelap' || m === 'terang' ? m : 'otomatis'; }
   function tema() { var m = mode(); return m === 'otomatis' ? (kini_.malam ? 'gelap' : 'terang') : m; }
   var kini_ = hitung(), dengar = [];
-  function kunci(s) { return [tema(), s.malam, s.senja, s.hujan, Math.round(s.deras * 4), s.mendung].join(); }
+  function kunci(s) { return [tema(), s.malam, s.senja, s.hujan, Math.round(s.deras * 4), s.mendung, s.fase, s.badai, s.gerimis, s.panas].join(); }
   var akhir = kunci(kini_);
   function segar() { kini_ = hitung(); var k = kunci(kini_); if (k === akhir) return; akhir = k; dengar.forEach(function (f) { try { f(kini_); } catch (e) { /* */ } }); }
   setInterval(function () { if (!document.hidden) segar(); }, 20000); [1500, 4000, 9000].forEach(function (t) { setTimeout(segar, t); }); /* hitungan di HP saja, tidak memanggil server */
