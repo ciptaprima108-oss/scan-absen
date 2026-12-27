@@ -7,7 +7,7 @@
   'use strict';
   var K_MODE = 'whlTemaMode', K_CUACA = 'whlSuasana', BASI = 2 * 3600000, RAD = Math.PI / 180;
   /* titik: nama titik di balasan server yang sah untuk site itu. MTB = 'Bayung Lencir' (cuaca-mtb-26des); titik bernama 'Site' TIDAK diterima di MTB karena itu cuaca SERVO dari server lama. Server lama / titik lain = jam saja. */
-  var SITE = { SERVO: { lat: -3.67, lng: 103.68, titik: ['KM 107', 'Site'] }, MTB: { lat: -2.06, lng: 103.69, titik: ['Bayung Lencir'] } };
+  var SITE = { SERVO: { lat: -3.67, lng: 103.68, titik: ['KM 107', 'Site'] }, MTB: { lat: -2.162, lng: 103.712, titik: ['Bayung Lencir'], tempat: 'Telang, Bayung Lencir' } /* cuaca-telang-27des: titik Pak Fanza, simpang B80 Telang */ };
   var HUJAN = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99]; /* daftar hujanKode GPS 3D */
   function baca(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function tulis(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } }
@@ -97,5 +97,5 @@
   if (baca(K_MODE) && document.documentElement) document.documentElement.setAttribute('data-tema', tema()); /* sebelum layar pertama digambar: tidak berkedip */
   /* kepala-cina-26des: rincian cuaca untuk baris di kepala Beranda; syarat sama dengan cuaca(): titik milik site aktif, tidak basi */
   function rinci() { var kode = siteKode(), S = SITE[kode], d = window.WHL_SUASANA_CUACA || (window.WHL_KEGIATAN && window.WHL_KEGIATAN.data && window.WHL_KEGIATAN.data()), c = d && (d.cuaca || (d.titik && d)), t = S && S.titik.length && c && c.ok !== false && cuaca(kode) ? (c.titik || []).filter(function (x) { return S.titik.indexOf(x.nama) >= 0; })[0] : null; return t ? { t: t, jam: c.jam || '' } : null; }
-  window.WHL_SUASANA = { tetes: tetes, rinci: rinci, kini: function () { return kini_; }, segar: segar, mode: mode, tema: tema, pernah: function () { return !!baca(K_MODE); }, aturMode: function (m) { tulis(K_MODE, m); segar(); }, saat: function (f) { dengar.push(f); }, pendengar: function () { return dengar.length; }, lemah: function () { return lemah() || tanpaGerak(); }, panggung: Panggung, hitung: hitung, matahari: matahari };
+  window.WHL_SUASANA = { tetes: tetes, rinci: rinci, tempat: function () { return (SITE[siteKode()] || {}).tempat || ''; }, kini: function () { return kini_; }, segar: segar, mode: mode, tema: tema, pernah: function () { return !!baca(K_MODE); }, aturMode: function (m) { tulis(K_MODE, m); segar(); }, saat: function (f) { dengar.push(f); }, pendengar: function () { return dengar.length; }, lemah: function () { return lemah() || tanpaGerak(); }, panggung: Panggung, hitung: hitung, matahari: matahari };
 })();

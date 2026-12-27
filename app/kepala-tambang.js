@@ -108,8 +108,14 @@
   var CB = CU.children[0], TS = CU.children[1];
   CB.addEventListener('click', function () { if (window.WHL_KEGIATAN && window.WHL_KEGIATAN.bukaCuaca) window.WHL_KEGIATAN.bukaCuaca(false); });
   function koma(n) { return String(n).replace('.', ','); }
+  /* cuaca-telang-27des: nama tempat cuaca di bawah sapaan (hanya site yang punya 'tempat', yaitu MURATARA) */
+  var LK = document.createElement('div'), isiLk = ''; LK.className = 'cnLk sembunyi'; SP.insertBefore(LK, CU);
+  function lokasi(r) {
+    var n = S.tempat ? S.tempat() : '', h = n ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/></svg><span><b>' + esc(n) + '</b>' + (r && r.jam ? '<small>Cuaca jam ' + esc(String(r.jam).slice(0, 5).replace(':', '.')) + ' WIB</small>' : '') + '</span>' : '';
+    if (h !== isiLk) { isiLk = h; LK.innerHTML = h; LK.classList.toggle('sembunyi', !h); }
+  }
   function cuaca() {
-    var r = S.rinci ? S.rinci() : null, h = '';
+    var r = S.rinci ? S.rinci() : null, h = ''; lokasi(r);
     if (r) { var t = r.t, K = []; if (t.hujanMm != null) K.push(['Hujan', koma(t.hujanMm) + ' mm']); if (t.peluangHujanHariIni != null) K.push(['Peluang', koma(t.peluangHujanHariIni) + '%']); if (t.angin != null) K.push(['Angin', koma(t.angin) + ' km/j']);
       h = '<span class="cnU"><b>' + (t.suhu != null ? esc(koma(t.suhu)) + '°' : '–') + '</b><small>' + esc(t.label || 'Cuaca') + '</small></span>' + K.map(function (x) { return '<span class="cnK"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></span>'; }).join('');
       CB.setAttribute('aria-label', 'Cuaca ' + (t.nama || '') + ': ' + (t.label || '') + ' ' + (t.suhu != null ? t.suhu + ' derajat' : '') + (r.jam ? ', data jam ' + r.jam : '') + '. Ketuk untuk rincian'); }

@@ -145,7 +145,7 @@
     }).join('');
     var licin = (c.titik || []).some(function (t) { return Number(t.kode) >= 51; });
     h = (licin ? '<div class="kgPeringat"><b class="ik">⚠️</b><span>' + esc(c.ringkas) + '<small>Kurangi kecepatan, jaga jarak aman, nyalakan lampu.</small></span></div>' : '') + h
-      + '<div class="kecil" style="margin:12px 4px;text-align:center">Sumber ' + esc(c.sumber || 'Open-Meteo') + (c.jam ? ' · update ' + esc(jamTitik(c.jam)) + ' WIB' : '') + ' · diperbarui server tiap 1 jam' + (c.basi ? ' · <b>data lama (server cuaca belum terjangkau)</b>' : '') + '</div>';
+      + '<div class="kecil" style="margin:12px 4px;text-align:center">Sumber ' + esc(c.sumber || 'Open-Meteo') + (c.jam ? ' · update ' + esc(jamTitik(c.jam)) + ' WIB' : '') + ' · diperbarui otomatis' + (c.basi ? ' · <b>data lama (server cuaca belum terjangkau)</b>' : '') + '</div>';
     lapis('Cuaca hari ini', 'Otomatis · ' + (c.titik || []).length + ' titik site', h);
   }
 
