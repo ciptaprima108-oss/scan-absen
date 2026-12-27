@@ -342,7 +342,7 @@
   /* Buka sistem lain yang masih halaman web.
      APK: di WebView yang sama (tombol Back kembali). App web terpasang (iPhone/Android): keluar dari lingkup app -> HP membukanya di
      peramban dalam-app dengan tombol Selesai/tutup untuk kembali. Browser biasa: tab baru, app tetap terbuka di tab ini. */
-  function ctxDashApp() { return { sesi: function () { return SESI; }, roti: roti, sesiHabis: function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }, lengkap: function (u) { bukaWeb.lengkap = true; try { bukaWeb(u || K.DASH); } finally { bukaWeb.lengkap = false; } }, p2h: function () { window.WHL_P2H.buka(ctxDriver()); }, /* dashboard-app-rombak-12des */ pk: function (l) { if (!(window.WHL_PK && window.WHL_PK.boleh(SESI))) return false; window.WHL_PK.buka(ctxDriver(), { lb: l }); return true; } }; } /* dashboard-app-native-11des */
+  function ctxDashApp() { return { km: function () { return hitungProyeksi(); }, /* dashboard-target-km-27des */ sesi: function () { return SESI; }, roti: roti, sesiHabis: function () { keLogin('Sesi habis. Silakan masuk lagi pakai PIN.'); }, lengkap: function (u) { bukaWeb.lengkap = true; try { bukaWeb(u || K.DASH); } finally { bukaWeb.lengkap = false; } }, p2h: function () { window.WHL_P2H.buka(ctxDriver()); }, /* dashboard-app-rombak-12des */ pk: function (l) { if (!(window.WHL_PK && window.WHL_PK.boleh(SESI))) return false; window.WHL_PK.buka(ctxDriver(), { lb: l }); return true; } }; } /* dashboard-app-native-11des */
   function bukaWeb(url) {
     if (!url) return; if (!bukaWeb.lengkap && window.WHL_KOMAPP && window.WHL_KOMAPP.punyaUrl(url, SESI)) { window.WHL_KOMAPP.buka(ctxDashApp()); return; } /* app-commissioning-12des */ if (LAIN && K.GASPOL && url === K.GASPOL) { SITE.bukaKios(); return; } /* satu-app-whl-12des: GASPOL = mode kios layar penuh */ if (!bukaWeb.lengkap && window.WHL_INSAPP && window.WHL_INSAPP.punyaUrl(url, SESI)) { window.WHL_INSAPP.buka(ctxDashApp()); return; } /* app-insiden-12des */ if (window.WHL_SOLAR && window.WHL_SOLAR.cocok(url, SESI)) { window.WHL_SOLAR.buka(ctxNota()); return; } /* app-solar-12des */ if (url === K.DASH && !bukaWeb.lengkap && window.WHL_DASHAPP && window.WHL_DASHAPP.boleh(SESI)) { window.WHL_DASHAPP.buka(ctxDashApp()); return; } /* dashboard-app-native-11des: Dashboard WHL tampil di dalam app, versi web lewat tombol Buka versi lengkap */
     if (!bukaWeb.lengkap && window.WHL_GPSAPP && window.WHL_GPSAPP.cocok(url, SESI)) { window.WHL_GPSAPP.buka(ctxDashApp(), url); return; } /* app-gps-12des */
@@ -876,7 +876,7 @@
       var kurang = Object.keys(sisa).length > 0;
       N.bagianLama = L; N.dariCache = false; N.segarGagal = selesai && kurang ? galat : ''; N.menyegar = !selesai && awal && kurang; delete N.galat;
       D = N; if (window.WHL_DASHAPP) window.WHL_DASHAPP.rapikanSite(D); /* dashboard-app-native-11des */
-      simpanCacheRingkas(Object.assign({}, D, { menyegar: false })); gambar(pertama); pertama = false;
+      simpanCacheRingkas(Object.assign({}, D, { menyegar: false })); gambar(pertama); pertama = false; if (window.WHL_DASHAPP && window.WHL_DASHAPP.segarKm && bagian.split(',').indexOf('target') >= 0) window.WHL_DASHAPP.segarKm(); /* dashboard-target-km-27des */
       if (bagian.split(',').indexOf('pos') >= 0 && ok('pos')) cekTindakBaru();
     };
     /* satu permintaan: menunggu dulu kalau permintaan sebelumnya untuk kartu yang sama belum dijawab */

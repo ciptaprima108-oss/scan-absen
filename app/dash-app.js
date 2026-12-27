@@ -281,7 +281,7 @@
     else if (UL) h += '<div class="dsaPita">' + esc(UL) + '</div>';
     if (galat) h += '<div class="dsaPita mrh">' + esc(galat) + ' Yang tampil data terakhir.</div>';
     if (D.galat && D.galat.length) h += '<div class="dsaPita">Sebagian data belum terbaca: ' + esc(D.galat.join(' · ')) + '</div>';
-    return bagianHero() + '<div class="d3Bd">' + h + bagianAngka() + bagianUnit() + bagianRusak() + '<div class="d3Dua"><div>' + bagianSeri() + '</div><div>' + bagianBulan() + '</div></div>' + bagianUbin() + '</div>';
+    return bagianHero() + '<div class="d3Bd">' + h + bagianAngka() + bagianUnit() + bagianRusak() + '<div class="d3Dua"><div>' + bagianSeri() + '</div><div class="dsaBulanW">' + bagianBulan() + '</div></div>' + bagianUbin() + '</div>';
   }
   function isiHal() {
     var X = HALAMAN[HAL](), h = '';
@@ -347,13 +347,19 @@
     h += '<div class="dsaPilih"><b>' + esc(namaTgl(pl)) + '</b>: ' + (pl > akhir ? 'belum diisi admin.' : A.map(function (x) { var s = (x.seri || []).filter(function (y) { return +y.t === pl; })[0] || {}; return esc(labelA(x.a)) + ' <b>' + ang(s.rit, 0) + ' rit</b>' + (n0(s.ton) ? ' (' + ang(s.ton, 0) + ' ton)' : ''); }).join(', ') + '.') + '</div>';
     return h + '</div>';
   }
+  /* dashboard-target-km-27des (Pak Fanza 27 Des): target ton diganti target KM, angkanya SAMA dengan kartu Proyeksi di Beranda (app.js hitungProyeksi; KM semua rute GPS, bukan Trintin saja) */
+  function blokKm() {
+    var X = null; try { X = !mtbSite() && CTX && CTX.km ? CTX.km() : null; } catch (e) { X = null; } if (!X) return '';
+    return '<div class="dsaBln dsaKm"><div class="dsaBaris"><span>KM tempuh</span><b>' + ang(Math.round(X.capai), 0) + ' km</b></div>' + W.meter({ persen: X.persen })
+      + '<div class="dsaBaris kc"><span>dari target ' + ang(X.target, 0) + ' km</span><b>' + ang(X.persen, 1) + '%</b></div><div class="dsaBaris kc"><span>Proyeksi akhir bulan ' + ang(Math.round(X.proy), 0) + ' km</span><b>' + ang(X.pp, 1) + '%</b></div></div>';
+  }
   function bagianBulan() {
     var P = D.produksi || {}; if (!P.ok) return '';
-    var h = '<div class="dsaJd">' + esc(P.bulan || 'Bulan ini') + '</div><div class="dsaKartu">', kosong = 0;
+    var h = '<div class="dsaJd">' + esc(P.bulan || 'Bulan ini') + '</div><div class="dsaKartu">' + blokKm(), kosong = 0;
     (P.armada || []).forEach(function (x) {
       var T = tonase(x); if (!T) kosong++;
       h += '<div class="dsaBln"><div class="dsaBaris"><span>' + esc(labelA(x.a)) + '</span><b>' + ang(x.ritMtd, 0) + ' rit</b></div>' + (T ? '<div class="dsaBaris kc"><span>' + esc(T.ket) + '</span><b>' + (T.kira ? '± ' : '') + ang(T.v, 0) + ' ton</b></div>' : '');
-      if (x.target && T) { var ps = T.v / x.target * 100; h += W.meter({ persen: ps }) + '<div class="dsaBaris kc"><span>dari target ' + ang(x.target, 0) + ' ton</span><b>' + (T.kira ? '± ' : '') + ang(ps, 1) + '%</b></div>'; }
+      if (x.target && T && mtbSite()) { var ps = T.v / x.target * 100; h += W.meter({ persen: ps }) + '<div class="dsaBaris kc"><span>dari target ' + ang(x.target, 0) + ' ton</span><b>' + (T.kira ? '± ' : '') + ang(ps, 1) + '%</b></div>'; }
       h += '</div>';
     });
     if (kosong && belum('ton')) h += '<div class="dsaKecil">Tonase sedang dihitung dari timbangan DO…</div>';
@@ -522,6 +528,6 @@
   }
   function ganti(ev) { var t = ev.target; if (!t || t.getAttribute('data-d') !== 'tgl' || !/^\d{4}-\d{2}-\d{2}$/.test(t.value) || t.value > D.hariTambang) return; TGL = t.value; ambilBagian('tanggal', TGL); lapis(); }
 
-  window.WHL_DASHAPP = { boleh: boleh, buka: buka, kembali: kembali, hanyaTronton: hanyaTronton, rapikanSite: rapikanSite,
+  window.WHL_DASHAPP = { boleh: boleh, buka: buka, kembali: kembali, hanyaTronton: hanyaTronton, rapikanSite: rapikanSite, segarKm: function () { if (!el || !D || HAL !== 'utama') return; var k = el.querySelector('.dsaBulanW'); if (k) k.innerHTML = bagianBulan(); },
     _uji: { isi: function (d) { D = d; galat = ''; UL = ''; HAL = 'utama'; HARI = 0; RINCI = ''; }, panggung: function () { return PG; }, html: function () { return D ? isi() : ''; }, hal: function (h, b) { HAL = h || 'utama'; if (b) B = b; return D ? isi() : ''; }, utama: function () { return utama(); }, saring: function (s, a, q) { SARING = s || 'semua'; ARMADA = a || ''; CARI = q || ''; }, unit: function () { return saringUnit(); } } };
 })();
