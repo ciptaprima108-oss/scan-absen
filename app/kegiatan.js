@@ -140,7 +140,7 @@
     var h = (c.titik || []).map(function (t) {
       var J = (t.perJam || []).map(function (x) { var hj = Number(x.peluangHujan) >= 50 || Number(x.kode) >= 51; return '<div class="' + (hj ? 'hjn' : '') + '"><span>' + esc(jamTitik(x.jam)) + '</span><b>' + esc(x.ikon || '') + '</b><em>' + (x.peluangHujan != null ? esc(x.peluangHujan) + '%' : '') + '</em></div>'; }).join('');
       return '<div class="kgCuacaKp' + (t.siang === false ? ' malam' : '') + '"><span class="ic">' + ikon('cuaca') + '</span><div class="tx"><small>' + esc(t.nama || 'Site') + '</small><div class="kgSuhuB">' + (t.suhu != null ? esc(t.suhu) + '°' : '–') + '</div><b>' + esc(t.ikon || '') + ' ' + esc(t.label || '') + '</b>'
-        + '<small>' + (t.suhuMin != null ? 'Hari ini ' + esc(t.suhuMin) + '–' + esc(t.suhuMax) + '°' : '') + (t.peluangHujanHariIni != null ? ' · peluang hujan ' + esc(t.peluangHujanHariIni) + '%' : '') + (t.angin != null ? ' · angin ' + esc(t.angin) + ' km/j' : '') + '</small></div></div>'
+        + '<small>' + (t.suhuMin != null ? 'Hari ini ' + esc(t.suhuMin) + '–' + esc(t.suhuMax) + '°' : '') + (t.peluangKini != null ? ' · peluang hujan jam ini ' + esc(t.peluangKini) + '%' : t.peluangHujanHariIni != null ? ' · peluang hujan ' + esc(t.peluangHujanHariIni) + '%' : '') /* cuaca-gabung-27des */ + (t.angin != null ? ' · angin ' + esc(t.angin) + ' km/j' : '') + '</small></div></div>'
         + (J ? '<div class="kgJamC">' + J + '</div>' : '');
     }).join('');
     var licin = (c.titik || []).some(function (t) { return Number(t.kode) >= 51; });

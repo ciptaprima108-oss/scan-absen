@@ -116,7 +116,7 @@
   }
   function cuaca() {
     var r = S.rinci ? S.rinci() : null, h = ''; lokasi(r);
-    if (r) { var t = r.t, K = []; if (t.hujanMm != null) K.push(['Hujan', koma(t.hujanMm) + ' mm']); if (t.peluangHujanHariIni != null) K.push(['Peluang', koma(t.peluangHujanHariIni) + '%']); if (t.angin != null) K.push(['Angin', koma(t.angin) + ' km/j']);
+    if (r) { var t = r.t, K = []; if (t.hujanMm != null) K.push(['Hujan', koma(t.hujanMm) + ' mm']); var pl = t.peluangKini != null ? t.peluangKini : t.peluangHujanHariIni; if (pl != null) K.push(['Peluang', koma(pl) + '%']); /* cuaca-gabung-27des: peluang jam ini, bukan puncak seharian */ if (t.angin != null) K.push(['Angin', koma(t.angin) + ' km/j']);
       h = '<span class="cnU"><b>' + (t.suhu != null ? esc(koma(t.suhu)) + '°' : '–') + '</b><small>' + esc(t.label || 'Cuaca') + '</small></span>' + K.map(function (x) { return '<span class="cnK"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></span>'; }).join('');
       CB.setAttribute('aria-label', 'Cuaca ' + (t.nama || '') + ': ' + (t.label || '') + ' ' + (t.suhu != null ? t.suhu + ' derajat' : '') + (r.jam ? ', data jam ' + r.jam : '') + '. Ketuk untuk rincian'); }
     if (h !== isiCu) { isiCu = h; CB.innerHTML = h; CB.classList.toggle('sembunyi', !h); }
