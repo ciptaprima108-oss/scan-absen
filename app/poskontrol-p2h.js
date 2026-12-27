@@ -144,7 +144,42 @@
   }
 
   /* ---------- track record ---------- */
-  function barisRiwayat(x, tampilLb) {
+  /* ---------- p2h-laporan-riwayat-27des (Pak Fanza): laporan JPG dari kartu riwayat (per unit & per driver). Foto lama dibaca dari Drive lewat lh3 (berkasnya memang terbuka lewat tautan). ---------- */
+  function lapDataRiwayat(m, x) {
+    var it = (INFO && INFO.item) || [], tm = {}, al = {}, penuh = x.nItem >= it.length, t = m.tahap === 'unit' && m.R && m.R.list && m.R.list[0] === x && m.R.terakhir && m.R.terakhir.items;
+    (x.temuan || []).forEach(function (q) { tm[q.it] = q.s; });
+    String(x.al || '').split('|').forEach(function (p) { var i = p.indexOf(':'); if (i > 0) al[nm(p.slice(0, i))] = p.slice(i + 1).trim(); });
+    var w = String(x.w || ''), p = w.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})/), k = lapWaktu();
+    return { lb: x.lb, ar: ((INFO.armada || []).filter(function (a) { return a.kode === x.ar; })[0] || {}).label || x.ar || '', kosong: penuh ? '' : 'TIDAK TERCATAT',
+      item: it.filter(function (n) { return LAP_BUANG.indexOf(n) < 0; }).map(function (n) { return { n: n, s: tm[n] || (penuh ? 'BAIK' : (t && t[n] ? nm(t[n]) : '')), al: al[n] || '' }; }),
+      pm: x.pm, dr: x.st ? (x.st.baru || x.dr) : x.dr, lama: x.st ? (x.st.lama || '-') : '', kd: x.kd, sm: x.sm, tgl: p ? w.slice(0, 16) : w, cetak: k.tgl + ' ' + k.jam,
+      nama: 'Laporan_P2H_' + String(x.lb).replace(/[^A-Za-z0-9]+/g, '_') + '_' + (p ? p[3] + p[2] + p[1] + '_' + ('0' + p[4]).slice(-2) + p[5] : k.nama) + '.jpg' };
+  }
+  function fotoRiwayat(u, cb) {
+    var i = String(u || '').match(/\/d\/([\w-]{20,})/) || String(u || '').match(/[?&]id=([\w-]{20,})/); if (!i) { cb(null, !!u); return; }
+    var img = new Image(), usai = false, t = setTimeout(function () { habis(null); }, 20000);
+    function habis(g) { if (usai) return; usai = true; clearTimeout(t); cb(g, !g); }
+    img.crossOrigin = 'anonymous'; img.onload = function () { habis(img); }; img.onerror = function () { habis(null); }; img.src = 'https://lh3.googleusercontent.com/d/' + i[1] + '=w1200';
+  }
+  function siapkanRiwayat(m, x) {
+    ((m.R && m.R.list) || []).forEach(function (y) { if (y !== x) y.lap = null; }); /* 1 gambar saja di memori HP */
+    var tiket = x.lap = { tunggu: 1 }; gambar();
+    fotoRiwayat(x.ft, function (img, gagal) {
+      if (x.lap !== tiket) return;
+      try { var d = lapDataRiwayat(m, x); x.lap = { url: lapGambar(d, img), nama: d.nama, tanpaFoto: gagal }; } catch (er) { x.lap = { galat: 1 }; }
+      if (M() === m && (m.tahap === 'unit' || m.tahap === 'driver')) gambar();
+    });
+  }
+  function htmlLapRiwayat(x, i) {
+    var l = x.lap, t = function (n, s, c) { return '<button type="button" class="pkaTombol ' + c + '" style="width:100%;margin:10px 0 0" data-p="' + n + ':' + i + '">' + s + '</button>'; };
+    if (!x.nItem) return '';
+    if (!l) return t('p2kLapR', '🖼️ Laporan JPG', 'abu');
+    if (l.tunggu) return '<div class="pkaKosong" style="margin-top:10px"><span class="putar"></span> Membuat gambar laporan…</div>';
+    if (l.galat) return '<div class="p2kWarn">Gambar laporan gagal dibuat.</div>' + t('p2kLapR', 'Coba lagi', 'abu');
+    return t('p2kBagiR', '📤 Bagikan / simpan laporan', 'hj') + (l.tanpaFoto ? '<div class="p2kWarn">Foto bukti tidak termuat, jadi laporan ini tanpa foto.</div>' + t('p2kLapR', 'Coba muat foto lagi', 'abu') : '')
+      + '<img alt="Laporan P2H" src="' + l.url + '" style="display:block;width:100%;margin-top:10px;border-radius:12px;border:1px solid var(--garis,#e2e8f0)">';
+  }
+  function barisRiwayat(x, tampilLb, i) {
     var c = x.st ? 'st' : (x.temuan && x.temuan.length ? 'tm' : ''), h = '<div class="p2kR ' + c + '"><div class="a"><b>' + (tampilLb ? e(x.lb) + ' · ' : '') + (x.st ? '🔁 Serah terima' : '📋 P2H') + '</b>' + (x.peran && x.peran !== 'driver' ? '<em style="font-style:normal;font-weight:800">' + (x.peran === 'menyerahkan' ? '(menyerahkan)' : '(menerima)') + '</em>' : '') + '<span>' + e(x.w) + '</span></div>';
     if (x.st) h += '<div class="stx">🧑‍✈️ ' + e(x.st.lama || '-') + ' ➜ ' + e(x.st.baru || '-') + '</div>' + (x.st.cat ? '<div>📝 ' + e(x.st.cat) + '</div>' : '');
     if (x.nItem) h += x.temuan && x.temuan.length ? '<div>' + x.temuan.map(function (t) { return '<span class="tg ' + (t.s === 'TIDAK ADA' ? 'th' : 'rs') + '">' + (t.s === 'TIDAK ADA' ? '❌ ' : '⚠️ ') + e(t.it) + ' ' + e(t.s) + (t.ul ? ' 🔁' : '') + '</span>'; }).join('') + '</div>' : '<div style="color:var(--tHijau,#0f7a45);font-weight:800">✅ ' + x.nItem + ' item lengkap & baik</div>';
@@ -152,7 +187,7 @@
     h += '<div>👷 ' + e(x.pm || '-') + (x.dr && !x.st ? ' · 🧑‍✈️ ' + e(x.dr) + (x.kd ? ' (' + (x.kd === 'NAIK' ? '⬆️ naik' : x.kd === 'TURUN' ? '⬇️ turun' : e(x.kd)) + ')' : '') : '') + '</div>';
     if (x.sm || x.sb) h += '<div>⛽ ' + e(x.sm || '-') + (x.sb ? ' · 🛢️ ' + e(x.sb) + ' L' : '') + '</div>';
     if (x.ft) h += '<div>📷 <a href="' + e(x.ft) + '" target="_blank" rel="noopener" data-p2kweb="1">lihat foto</a></div>';
-    return h + '</div>';
+    return h + htmlLapRiwayat(x, i) + '</div>'; /* p2h-laporan-riwayat-27des */
   }
   function htmlUnit(m) {
     var h = kepala('🚛 ' + e(m.lb || '') + (m.arLabel ? ' <span class="pkaBd" style="background:#64748b">' + e(m.arLabel) + '</span>' : ''));
@@ -172,7 +207,7 @@
     var t = R.terakhir;
     if (t) h += '<div class="pkaKecil" style="margin:8px 0 0">Kondisi tercatat: update ' + e(t.terakhirUpdate || '-') + ' · 👷 ' + e(t.pemeriksa || '-') + ' · 🧑‍✈️ ' + e(t.namaDriver || '-') + (t.sisaMinyak ? ' · ⛽ ' + e(t.sisaMinyak) : '') + '</div>';
     h += '</div>';
-    h += (R.list || []).length ? (R.list || []).map(function (x) { return barisRiwayat(x, false); }).join('') + (R.total > R.list.length ? '<div class="pkaKecil">Tampil ' + R.list.length + ' terbaru dari ' + R.total + '. Semua ada di tab LOG P2H.</div>' : '') : '';
+    h += (R.list || []).length ? (R.list || []).map(function (x, i) { return barisRiwayat(x, false, i); }).join('') + (R.total > R.list.length ? '<div class="pkaKecil">Tampil ' + R.list.length + ' terbaru dari ' + R.total + '. Semua ada di tab LOG P2H.</div>' : '') : '';
     return h + '<div class="pkaMsg"></div>';
   }
   function htmlDriver(m) {
@@ -188,7 +223,7 @@
     else h += '<div class="p2kChip">📋 ' + R.total + ' P2H · 🔁 ' + R.nST + ' serah terima · ⚠️ ' + R.nTemuan + ' P2H ada temuan · terakhir ' + e(R.terakhir) + '</div>'
       + '<div class="pkaChips" style="margin-top:8px">' + (R.unit || []).map(function (u) { return '<button type="button" data-p="p2kUnitDrv:' + e(u.lb) + '">🚛 ' + e(u.lb) + ' ×' + u.n + '</button>'; }).join('') + '</div>';
     h += '</div>';
-    h += (R.list || []).map(function (x) { return barisRiwayat(x, true); }).join('');
+    h += (R.list || []).map(function (x, i) { return barisRiwayat(x, true, i); }).join('');
     if (R.total > (R.list || []).length) h += '<div class="pkaKecil">Tampil ' + R.list.length + ' terbaru dari ' + R.total + '.</div>';
     return h + '<div class="pkaMsg"></div>';
   }
@@ -324,10 +359,10 @@
     y += 16; var wI = (L - 20) / 3;
     info.forEach(function (x, i) { var a = P + (i % 3) * (wI + 10), b = y + Math.floor(i / 3) * 68; kotak(a, b, wI, 58, 10, '#f8fafc', '#e2e8f0'); f(700, 11); tulis(pas(x[0], wI - 24), a + 12, b + 19, '#64748b'); f(700, 14.5); tulis(pas(x[1] || '-', wI - 24), a + 12, b + 40, '#0f172a'); });
     y += nI * 68 - 10 + 14; var wT = (L - 30) / 4;
-    [[baik.length, 'BAIK', '#dcfce7', '#15803d'], [rusak.length, 'RUSAK', '#fee2e2', '#b91c1c'], [ada.length, 'TIDAK ADA', '#e5e7eb', '#374151'], [kosong.length, 'BELUM DIISI', '#fff7ed', '#c2410c']].forEach(function (t, i) { var a = P + i * (wT + 10); kotak(a, y, wT, 78, 12, t[2]); f(800, 30); tulis(String(t[0]), a + wT / 2, y + 31, t[3], 'center'); f(700, 11.5); tulis(t[1], a + wT / 2, y + 60, t[3], 'center'); });
+    [[d.kosong && kosong.length ? (baik.length || '–') : baik.length, 'BAIK', '#dcfce7', '#15803d'], [rusak.length, 'RUSAK', '#fee2e2', '#b91c1c'], [ada.length, 'TIDAK ADA', '#e5e7eb', '#374151'], [kosong.length, d.kosong || 'BELUM DIISI', '#fff7ed', '#c2410c']].forEach(function (t, i) { var a = P + i * (wT + 10); kotak(a, y, wT, 78, 12, t[2]); f(800, 30); tulis(String(t[0]), a + wT / 2, y + 31, t[3], 'center'); f(700, 11.5); tulis(t[1], a + wT / 2, y + 60, t[3], 'center'); });
     y += 78; function judul(t) { g.fillStyle = '#0e7490'; g.fillRect(P, y + 12, 5, 18); f(800, 15); tulis(t, P + 15, y + 21, '#0f172a'); }
     judul('🧰 Kelengkapan Unit (' + d.item.length + ' item)'); y += 40; var wB = (L - 8) / 2, G = { 'BAIK': ['#dcfce7', '#15803d', '#86efac'], 'RUSAK': ['#fee2e2', '#b91c1c', '#fca5a5'], 'TIDAK ADA': ['#e5e7eb', '#374151', '#d1d5db'], '': ['#fff7ed', '#c2410c', '#fed7aa'] };
-    d.item.forEach(function (x, i) { var a = P + (i % 2) * (wB + 8), b = y + Math.floor(i / 2) * 54, s = G[x.s] || G['']; kotak(a, b, wB, 46, 10, '#f8fafc', '#e2e8f0'); f(400, 20); tulis(LAP_IK[x.n] || '🔹', a + 25, b + 24, '#0f172a', 'center'); var t = x.s || 'BELUM DIISI'; f(800, 11); var w = g.measureText(t).width + 22; kotak(a + wB - 12 - w, b + 10, w, 26, 13, s[0], s[2]); tulis(t, a + wB - 12 - w / 2, b + 24, s[1], 'center'); f(700, 13.5); tulis(pas(x.n, wB - w - 75), a + 48, b + 24, '#0f172a'); });
+    d.item.forEach(function (x, i) { var a = P + (i % 2) * (wB + 8), b = y + Math.floor(i / 2) * 54, s = G[x.s] || G['']; kotak(a, b, wB, 46, 10, '#f8fafc', '#e2e8f0'); f(400, 20); tulis(LAP_IK[x.n] || '🔹', a + 25, b + 24, '#0f172a', 'center'); var t = x.s || d.kosong || 'BELUM DIISI'; f(800, 11); var w = g.measureText(t).width + 22; kotak(a + wB - 12 - w, b + 10, w, 26, 13, s[0], s[2]); tulis(t, a + wB - 12 - w / 2, b + 24, s[1], 'center'); f(700, 13.5); tulis(pas(x.n, wB - w - 75), a + 48, b + 24, '#0f172a'); });
     y += nB * 54;
     if (fh) { judul('📷 Bukti Foto'); y += 38; var fx = (W - fw) / 2; g.save(); kotak(fx, y, fw, fh, 12); g.clip(); g.drawImage(foto, fx, y, fw, fh); g.restore(); y += fh + 4; }
     y = H - 40; g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(P, y); g.lineTo(W - P, y); g.stroke(); g.setLineDash([]);
@@ -348,7 +383,7 @@
     return '<button type="button" class="pkaTombol hj" style="width:100%;margin-top:12px" data-p="p2kBagi">📤 Bagikan / simpan laporan</button><img alt="Laporan P2H" src="' + l.url + '" style="display:block;width:100%;margin-top:12px;border-radius:12px;border:1px solid var(--garis,#e2e8f0)">';
   }
   function bagikanLaporan(m) {
-    var l = m && m.lap; if (!l || !l.url) return;
+    var l = m && m.lap; /* p2h-laporan-riwayat-27des */ if (!l || !l.url) return;
     if (!window.WHL_EKSPOR || !window.WHL_EKSPOR.simpan) { A.msg('Tekan lama gambar laporan untuk menyimpan.', 'err'); return; }
     window.WHL_EKSPOR.simpan(l.nama, l.url.split(',')[1], 'image/jpeg').then(function (h) { if (h === 'ketuk') A.msg('Ketuk sekali lagi untuk membagikan.', 'err'); else if (h === 'android' || h === 'unduh') A.roti('✅ Laporan tersimpan di HP.'); }, function (x) { A.msg((x && x.message) || 'Gagal menyimpan gambar.', 'err'); });
   }
@@ -386,6 +421,7 @@
     A = api || A;
     if (n === 'p2kBuka') { buka(A); return true; }
     var m = M(); if (!m) return /^p2k[A-Z]/.test(n);
+    if (n === 'p2kLapR' || n === 'p2kBagiR') { var xR = m.R && m.R.list && m.R.list[+v]; if (xR) { if (n === 'p2kLapR') siapkanRiwayat(m, xR); else bagikanLaporan(xR); } return true; } /* p2h-laporan-riwayat-27des */
     if (n === 'p2kBagi') { bagikanLaporan(m); return true; } /* p2h-laporan-app-27des */ if (n === 'p2kLapUlang') { siapkanLaporan(m); gambar(); return true; }
     if (n === 'p2kSegar') { m.galat = ''; gambar(); muatSiap(m, true); return true; }
     if (n === 'p2kTab') { m.tab = v; gambar(); return true; }
