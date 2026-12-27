@@ -361,6 +361,7 @@
   function kembali() {
     if (!el) return false;
     if (M && lap() && lap().mundur(M, LAPA)) return true; /* pk-laporan-harian-27des */
+    if (M && window.WHL_PK_BANMUDAH && window.WHL_PK_BANMUDAH.mundur()) return true; /* tiket-ban-mudah-27des */
     if (M) { tutupModal(); return true; }
     tutup(); return true;
   }
@@ -850,6 +851,7 @@
     if (n === 'latar') { if (ev.target === b) tutupModal(); return; }
     if (n === 'kembali') { kembali(); return; }
     if (n === 'tutupModal' && M && lap() && lap().mundur(M, LAPA)) return; /* pk-laporan-harian-27des */
+    if (n === 'tutupModal' && M && window.WHL_PK_BANMUDAH && window.WHL_PK_BANMUDAH.mundur()) return; /* tiket-ban-mudah-27des */
     if (n === 'tutupModal') { tutupModal(); return; }
     if (n === 'segar') { muat(); return; }
     if (n === 'tab') { TAB = v; lapis(); return; }

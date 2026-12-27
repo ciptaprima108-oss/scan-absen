@@ -58,13 +58,14 @@
       if (A.modal() !== m) return;
       if (!(h && h.ok)) { m.galat = (h && h.pesan) || 'Gagal memuat.'; A.gambarModal(); return; }
       m.info = h;
-      (h.baris || []).forEach(function (b, i) { var lain = b.merk && (h.merk || []).indexOf(b.merk) < 0; m.isi[i] = { jenis: b.jenis, seri: b.jenis === 'BARU' ? b.seriBaru : '', merk: lain ? '__lain' : b.merk, merkLain: lain ? b.merk : '' }; });
+      (h.baris || []).forEach(function (b, i) { var lain = b.merk && (h.merk || []).indexOf(b.merk) < 0; m.isi[i] = { jenis: b.jenis, seri: b.jenis === 'BARU' || mudah() ? b.seriBaru : '', merk: lain ? '__lain' : b.merk, merkLain: lain ? b.merk : '' }; });
       A.gambarModal();
     }, function (x) { if (A.modal() !== m) return; m.galat = ((x && x.message) || 'Tidak ada sinyal.') + ' Coba lagi.'; A.gambarModal(); });
   }
 
   /* ---------- hitung perubahan ---------- */
-  function wajibSeri(m, jenis) { var w = (m.info && m.info.wajib && m.info.wajib[jenis]) || (jenis === 'BARU' ? { seriBaru: 1 } : { seriBaru: -1 }); return w.seriBaru; }
+  function mudah() { return !!(window.WHL_PK_BANMUDAH && window.WHL_PK_BANMUDAH.aktif()); } /* tiket-ban-mudah-27des */
+  function wajibSeri(m, jenis) { if (mudah()) return 1; /* baru dan lelesan sama-sama bernomor */ var w = (m.info && m.info.wajib && m.info.wajib[jenis]) || (jenis === 'BARU' ? { seriBaru: 1 } : { seriBaru: -1 }); return w.seriBaru; }
   function merkDari(x) { return x.merk === '__lain' ? String(x.merkLain || '').toUpperCase().replace(/\s+/g, ' ').trim() : (x.merk || ''); }
   function perubahan(m) {
     var out = [];
@@ -85,7 +86,7 @@
       var x = u[k], nm = x.b.singkat + ': ';
       if (!x.jenis) return nm + 'pilih Ban Baru atau Ban Lelesan.';
       if (!x.merk) return nm + 'pilih merk ban.';
-      if (x.ws === 1) { var f = cekSeri(x.seri); if (!f.ok) return nm + f.pesan + (x.jenis === 'BARU' ? ' (wajib untuk Ban Baru — lihat foto ban baru)' : ''); }
+      if (x.ws === 1 && !(mudah() && x.seri === baku(x.b.seriBaru))) { var f = cekSeri(x.seri); if (!f.ok) return nm + f.pesan + (x.jenis === 'BARU' ? ' (wajib untuk Ban Baru — lihat foto ban baru)' : ''); }
       if (x.seri && x.seri === baku(x.b.seriLama)) return nm + 'no seri sama dengan ban yang DILEPAS.';
       for (var z = 0; z < k; z++) if (x.seri && u[z].seri === x.seri) return 'No seri ' + x.seri + ' dipakai di 2 posisi.';
     }
@@ -116,7 +117,7 @@
     h += '<div class="skr">Tercatat sekarang: <b>' + e(teksBan(b.jenis, b.merk, b.seriBaru)) + '</b><br>Ban dilepas: ' + e(b.seriLama || '(kosong)') + ' · ' + e(b.alasan || '-') + (b.tglPasang ? ' · pasang ' + e(b.tglPasang) : '')
       + (b.fotoBaru ? '<br>📷 <a href="' + e(b.fotoBaru) + '" target="_blank" rel="noopener">foto ban baru (baca no seri di sini)</a>' : '') + (b.fotoLama ? ' · <a href="' + e(b.fotoLama) + '" target="_blank" rel="noopener">foto ban lama</a>' : '') + '</div>';
     if (!b.bisa) return h + '<div class="gbrWarn">🔒 ' + e(b.sebab) + '</div></div>';
-    h += '<div class="pkaLbl">Jenis ban yang SEBENARNYA dipasang</div><div class="gbDua2"><button type="button" data-p="gbRevJenis:' + i + '|BARU" class="' + (x.jenis === 'BARU' ? 'on b' : '') + '">🆕 Ban Baru<small>no seri wajib</small></button><button type="button" data-p="gbRevJenis:' + i + '|LELESAN" class="' + (x.jenis === 'LELESAN' ? 'on l' : '') + '">♻️ Ban Lelesan<small>tanpa no seri</small></button></div>';
+    h += '<div class="pkaLbl">Jenis ban yang SEBENARNYA dipasang</div><div class="gbDua2"><button type="button" data-p="gbRevJenis:' + i + '|BARU" class="' + (x.jenis === 'BARU' ? 'on b' : '') + '">🆕 Ban Baru<small>no seri wajib</small></button><button type="button" data-p="gbRevJenis:' + i + '|LELESAN" class="' + (x.jenis === 'LELESAN' ? 'on l' : '') + '">♻️ Ban Lelesan<small>' + (mudah() ? 'no seri wajib' : 'tanpa no seri') + '</small></button></div>';
     var ws = wajibSeri(m, x.jenis);
     if (x.jenis && ws !== -1) {
       h += '<div class="pkaLbl" style="margin-top:8px">No seri ban ' + (x.jenis === 'BARU' ? 'baru' : 'lelesan') + (ws === 1 ? ' <span class="w">wajib</span>' : '') + '<small>lihat di dinding ban / foto</small></div>'
