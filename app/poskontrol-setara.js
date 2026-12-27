@@ -463,13 +463,13 @@
 
   /* ---------- modal: tiket (gambar / cetak) ---------- */
   function htmlTiket(t) {
-    var m = M(), buka = t.g !== 'selesai', bisaWeb = buka && !t.gb && /^(PERBAIKAN|STORING|SERVICE|GREASE)$/.test(t.jenis || '') && (t.g === 'menunggu' || t.g === 'dikerjakan' || t.g === 'pending');
+    var m = M(), buka = t.g !== 'selesai', bisaWeb = buka && (t.gb || /^(PERBAIKAN|STORING|SERVICE|GREASE)$/.test(t.jenis || '')) && /* cetak-ban-app-27des */ (t.g === 'menunggu' || t.g === 'dikerjakan' || t.g === 'pending');
     if (buka && t.gb && window.WHL_PK_BAN && window.WHL_PK_BAN.lamaPerlu && window.WHL_PK_BAN.lamaPerlu(t, m)) return window.WHL_PK_BAN.lamaForm(t); /* pk-ban-seri-lama-30nov: seri lama wajib sebelum cetak */
     var h = A.kepalaModal(buka ? '🖨️ Tiket' : '🖼️ Tiket selesai', t);
     h += '<div class="pkaLbl" style="margin-top:0">Lebar kertas</div><div class="pkaChips">' + [['80', '80 mm'], ['58', '58 mm']].map(function (k) { return '<button type="button" data-p="stKertas:' + k[0] + '" class="' + (m.kertas === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join('') + '</div><div id="stTkW"></div>';
     h += '<button type="button" class="pkaTombol" data-p="stTkBagi">📤 Simpan / bagikan gambar tiket</button>';
     h += '<div class="sb" style="margin-top:8px">' + (buka ? 'Gambar pas untuk printer termal: bagikan ke app printer Bluetooth (mis. RawBT) lalu cetak.' : 'Gambar tiket selesai untuk dibagikan / arsip.') + ' Cetak langsung dari app belum bisa (butuh Bluetooth di APK).</div>';
-    if (bisaWeb) h += '<button type="button" class="pkaTombol abu" data-p="stTkLama">🖥️ Cetak langsung di halaman lama (Bluetooth / dot matrix)</button>';
+    if (bisaWeb) h += '<button type="button" class="pkaTombol abu" data-p="stTkLama">🖥️ Cetak langsung di halaman lama (Bluetooth / dot matrix)</button>' + (t.gb ? '<div class="sb" style="margin-top:6px">Di halaman itu ketuk unit <b>' + e(t.lb || '') + '</b>, lalu <b>Cetak Tiket</b>. Bluetooth butuh Chrome (Android / laptop).</div>' : '');
     return h + '<div class="pkaMsg"></div>';
   }
 
