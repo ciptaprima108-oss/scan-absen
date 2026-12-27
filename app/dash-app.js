@@ -116,7 +116,7 @@
 
   /* app-3d-premium-12des: ikon foto-3D (img/b-*.webp); gagal dimuat -> ikon gambar vektor yang lama */
   var PG = null, tLatar = 0, RINCI = '', SY = 0, rAF = 0, GB = { truk: 'unit', peta: 'rute', centang: 'p2h', ban: 'ban', oli: 'oli', kunci: 'bd', trukVendor: 'subcon', jadwal: 'tanggal', jalan: 'jalan', siap: 'siap', parkir: 'parkir' };
-  function gbr(n, st) { var f = st && n === 'kunci' ? 'rusak' : GB[n]; return f ? '<img class="d3Ik" src="img/b-' + f + '.webp" data-ik="' + n + '" alt="" width="96" height="96" decoding="' + (PG ? 'sync' : 'async') + '">' : ikon(n); }
+  function gbr(n, st) { if (n === 'laporan') return '<img class="d3Ik" src="img/b3/dokumen.webp" data-ik="laporan" alt="" width="96" height="96" decoding="async">'; /* laporan-di-dashboard-27des */ var f = st && n === 'kunci' ? 'rusak' : GB[n]; return f ? '<img class="d3Ik" src="img/b-' + f + '.webp" data-ik="' + n + '" alt="" width="96" height="96" decoding="' + (PG ? 'sync' : 'async') + '">' : ikon(n); }
   function gambarGagal(ev) { var t = ev.target; if (t && t.tagName === 'IMG' && t.getAttribute('data-ik') && t.parentNode) t.parentNode.innerHTML = ikon(t.getAttribute('data-ik')); }
   /* latar adegan: dibuat SEKALI per buka, hidup terus walau isi digambar ulang; berhenti saat digulir lewat atau di halaman dalam */
   function latar() { var S = window.WHL_SUASANA, w = el && el.querySelector('.d3Gb'); if (PG || !S || !S.panggung || !w) return; try { PG = S.panggung(w, 'dash', { terlihat: function () { return !!el && HAL === 'utama' && SY < 430; } }); } catch (e) { PG = null; } }
@@ -367,8 +367,13 @@
     return h + '</div>';
   }
 
+  /* laporan-di-dashboard-27des: laporan harian Pos Kontrol + ritase Induk / Tronton / Sub Con (layarnya di poskontrol-laporan.js). SERVO saja. */
+  function bolehLap(S) {
+    S = S || sesi(); var u = S && S.user, g = u && u.pk && u.pk.g;
+    return !!(u && !mtbSite() && boleh(S) && g !== 'mekanik' && g !== 'tyreman' && u.peran !== 'mekanik' && u.peran !== 'tyreman' && window.WHL_PK && API.Pusat.punya('pusatPosKontrol') && (u.pk ? !!g && !u.pk.mati : u.peran === 'pimpinan' || u.peran === 'penuh')); /* tidak menunggu modul Pos Kontrol termuat */
+  }
   function daftarUbin() {
-    var G = D.gps || {}, L = [['hal:unit', 'truk', 'Daftar unit']];
+    var G = D.gps || {}, L = [['hal:unit', 'truk', 'Daftar unit']]; if (CTX && CTX.lap && bolehLap()) L.unshift(['laporan', 'laporan', 'Laporan harian']);
     if (G.ok && (G.rute || []).length) L.push(['hal:rute', 'peta', 'Rit per rute']);
     if (window.WHL_P2H && CTX && CTX.p2h && window.WHL_P2H.boleh(sesi())) L.push(['p2h', 'centang', 'P2H']);
     if (punya('ban')) L.push(['hal:ban', 'ban', 'Umur ban']);
@@ -509,6 +514,7 @@
     if (d === 'arti-tutup') { tutupLb(); return; }
     if (d === 'rinci-tutup') { tutupLb(); return; }
     if (d === 'p2h') { CTX.p2h(); return; }
+    if (d === 'laporan') { CTX.lap(); return; } /* laporan-di-dashboard-27des */
     if (d.indexOf('hal:') === 0) { if (d === 'hal:unit') { SARING = 'semua'; ARMADA = ''; CARI = ''; } bukaHal(d.slice(4), b); return; }
     if (d.indexOf('ulang:') === 0) { ambilBagian(d.slice(6), d === 'ulang:tanggal' ? TGL : '', true); return; }
     if (d.indexOf('unit-st:') === 0) { SARING = d.slice(8); ARMADA = ''; CARI = ''; bukaHal('unit', b); return; }
@@ -528,6 +534,6 @@
   }
   function ganti(ev) { var t = ev.target; if (!t || t.getAttribute('data-d') !== 'tgl' || !/^\d{4}-\d{2}-\d{2}$/.test(t.value) || t.value > D.hariTambang) return; TGL = t.value; ambilBagian('tanggal', TGL); lapis(); }
 
-  window.WHL_DASHAPP = { boleh: boleh, buka: buka, kembali: kembali, hanyaTronton: hanyaTronton, rapikanSite: rapikanSite, segarKm: function () { if (!el || !D || HAL !== 'utama') return; var k = el.querySelector('.dsaBulanW'); if (k) k.innerHTML = bagianBulan(); },
+  window.WHL_DASHAPP = { boleh: boleh, bolehLap: bolehLap, buka: buka, kembali: kembali, hanyaTronton: hanyaTronton, rapikanSite: rapikanSite, segarKm: function () { if (!el || !D || HAL !== 'utama') return; var k = el.querySelector('.dsaBulanW'); if (k) k.innerHTML = bagianBulan(); },
     _uji: { isi: function (d) { D = d; galat = ''; UL = ''; HAL = 'utama'; HARI = 0; RINCI = ''; }, panggung: function () { return PG; }, html: function () { return D ? isi() : ''; }, hal: function (h, b) { HAL = h || 'utama'; if (b) B = b; return D ? isi() : ''; }, utama: function () { return utama(); }, saring: function (s, a, q) { SARING = s || 'semua'; ARMADA = a || ''; CARI = q || ''; }, unit: function () { return saringUnit(); } } };
 })();

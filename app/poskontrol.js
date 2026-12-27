@@ -148,7 +148,7 @@
   function adaTombol(x) { return x.classList && x.classList.contains('pkaDua') && x.children.length && Array.prototype.every.call(x.children, function (c) { return c.classList.contains('pkaTombol'); }); }
   function bentuk(html, jenis) {
     var d = document.createElement('div'); d.innerHTML = html;
-    var o = {}, k3 = d.querySelector('.pkK3'), h3 = d.querySelector('h3'), judul = '', kecil = 'Pos Kontrol';
+    var o = {}, k3 = d.querySelector('.pkK3'), h3 = d.querySelector('h3'), judul = '', kecil = M && M.dariDash ? 'Dashboard WHL' : 'Pos Kontrol'; /* laporan-di-dashboard-27des */
     if (k3) { try { o = JSON.parse(k3.getAttribute('data-o')) || {}; } catch (e) { o = {}; } k3.remove(); }
     if (h3) { var bd = h3.querySelector('.pkaBd'), x = h3.querySelector('.tutupX'); if (bd) { kecil = bd.textContent; bd.remove(); } if (x) x.remove(); judul = tanpaEmoji(h3.textContent); h3.remove(); }
     var sb = d.firstElementChild, ket = o.ket != null ? esc(o.ket) : '';
@@ -378,7 +378,7 @@
     var pk = info();
     if (pk && pk.mati) { roti('Pos Kontrol di app sedang dimatikan dari server — membuka halaman lama.'); bukaLama(); return; }
     if (!boleh()) { roti('Pos Kontrol khusus pengawas, mekanik, admin & pimpinan.'); return; }
-    lapis(); muat(); mulaiPoll();
+    lapis(); if (opsi && opsi.lap && lap() && lap().mulai) lap().mulai(LAPA); /* laporan-di-dashboard-27des */ muat(); mulaiPoll();
   }
   /* poskontrol-load-failed-6des (Posko, 6 Des): "Load failed" (iPhone) / "Failed to fetch" (Android) = fetch gagal di tingkat jaringan:
      sinyal putus, app baru kembali dari latar, ATAU halaman galat Google tanpa izin CORS (server sibuk / batas eksekusi serentak / kuota).
@@ -957,7 +957,7 @@
   function lap() {
     if (!LAPO && window.WHL_PK_LAP && window.WHL_PK_LAP.html) {
       LAPO = window.WHL_PK_LAP;
-      LAPA = { esc: esc, panggil: panggil, roti: roti, saya: saya, data: function () { return D; }, modal: function () { return M; }, el: function () { return el; }, ctx: function () { return CTX; }, bukaModal: bukaModal, gambarModal: gambarModal, msg: msg };
+      LAPA = { esc: esc, panggil: panggil, roti: roti, saya: saya, data: function () { return D; }, modal: function () { return M; }, el: function () { return el; }, ctx: function () { return CTX; }, bukaModal: bukaModal, gambarModal: gambarModal, msg: msg, segar: function () { return muat(true); } /* laporan-di-dashboard-27des */ };
     }
     return LAPO;
   }

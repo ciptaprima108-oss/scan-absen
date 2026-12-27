@@ -184,7 +184,11 @@
     document.head.appendChild(s);
   }
   function boleh(A) { return !!A.saya().semua; }
-  function tombol(A) { return boleh(A) ? '<button type="button" data-p="lpBuka">📊 Laporan harian<small>breakdown · ritase induk, tronton, sub con</small></button>' : ''; }
+  /* laporan-di-dashboard-27des (Pak Fanza: "kenapa kamu masukin ke pos kontrol, masukin ke dashboard yg di app"): pintunya di Dashboard WHL App.
+     Tombol di Pos Kontrol tinggal untuk yang TIDAK punya Dashboard di App (mis. peran admin), supaya mereka tetap bisa ambil laporan. */
+  function diDash(A) { try { var S = A.ctx().sesi(); return !!(window.WHL_DASHAPP && window.WHL_DASHAPP.bolehLap && window.WHL_DASHAPP.bolehLap(S)); } catch (e) { return false; } }
+  function mulai(A) { A.bukaModal('lap', null, { tgl: hariTambang(), ar: AKHIR.ar, lihat: '', dariMenu: true, dariDash: true }); }
+  function tombol(A) { return boleh(A) && !diDash(A) ? '<button type="button" data-p="lpBuka">📊 Laporan harian<small>breakdown · ritase induk, tronton, sub con</small></button>' : ''; }
   function kepala(A, j, k) { return '<h3>' + j + '<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3>' + (k ? '<div class="sb">' + k + '</div>' : ''); }
   function pilihTgl(A, m) {
     var mx = wib().slice(0, 10);
@@ -215,11 +219,12 @@
     return h + '<div class="pkaMsg"></div>';
   }
   function pesanGalat(x) { x = String((x && (x.pesan || x.message)) || x || ''); return /tidak dikenal|belum dipasang/i.test(x) && !/tanggal/i.test(x) ? 'Laporan harian belum dipasang di server. Untuk sementara ambil dari halaman web.' : x || 'Laporan gagal diambil. Coba lagi.'; }
-  function muat(m, A) {
+  function muat(m, A, segar) {
     var x = cari(m.lihat), no = ++URUT, tgl = m.tgl, hidup = function () { return no === URUT && A.modal() === m && m.lihat === x.k; };
     m.doc = null; m.gb = ''; m.galat = ''; m.kosong = ''; m.awas = ''; m.teks = ''; m.teksMuat = 0; m.muat = 1; A.gambarModal();
     var jadi = function (d) { m.muat = 2; A.gambarModal(); setTimeout(function () { if (!hidup()) return; try { m.gb = lembar(d)[0]().url; m.doc = d; } catch (q) { m.galat = 'Gambar laporan gagal dibuat di HP ini. Coba lagi.'; } m.muat = 0; A.gambarModal(); }, 40); };
     var habis = function (t) { m.muat = 0; m.kosong = t; A.gambarModal(); }, salah = function (q) { if (!hidup()) return; m.muat = 0; m.galat = pesanGalat(q); A.gambarModal(); };
+    if (x.kini && m.dariDash && !segar && A.segar) { var lama0 = A.data(), lanjut = function () { if (!hidup()) return; if (A.data() === lama0) salah('Kondisi terbaru belum bisa diambil dari server. Coba lagi.'); else muat(m, A, 1); }; A.segar().then(lanjut, lanjut); return; } /* laporan-di-dashboard-27des */ /* papan diambil dulu, bukan menunggu */
     if (x.kini) {
       var D = A.data(); if (!D || !D.tiket || D.dariCache) { salah('Papan belum tersambung ke server. Tunggu papan segar, lalu coba lagi.'); return; }
       var L = D.tiket.filter(function (t) { return (t.ar || 'TRINTIN') === m.ar && (x.k === 'menunggu' ? t.g === 'menunggu' : t.g === 'dikerjakan' || t.g === 'pending'); }).sort(function (a, b) { return (b.mnt || 0) - (a.mnt || 0); });
@@ -266,5 +271,5 @@
   function atas(A) { var g = A.el() && A.el().querySelector('.pkaModal .w3-gulir, .pkaModal .kt'); if (g) g.scrollTop = 0; }
   function ubah(ev, A) { var x = ev.target, m = A.modal(); if (x.id !== 'lpTgl') return true; if (ev.type === 'change' && sah(x.value) && x.value !== m.tgl) gantiTgl(m, A, x.value); return true; }
   function mundur(m, A) { if (!m || m.jenis !== 'lap' || !m.lihat) return false; URUT++; m.lihat = ''; m.doc = null; m.gb = ''; m.muat = 0; A.gambarModal(); atas(A); return true; }
-  window.WHL_PK_LAP = { html: html, klik: klik, ubah: ubah, tombol: tombol, mundur: mundur, lupakan: function () { URUT++; AKHIR = { ar: 'TRINTIN', tgl: '' }; }, _uji: { pdf: pdf, lembar: lembar } };
+  window.WHL_PK_LAP = { mulai: mulai, html: html, klik: klik, ubah: ubah, tombol: tombol, mundur: mundur, lupakan: function () { URUT++; AKHIR = { ar: 'TRINTIN', tgl: '' }; }, _uji: { pdf: pdf, lembar: lembar } };
 })();
