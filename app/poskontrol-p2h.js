@@ -291,7 +291,7 @@
     var r = m.hasil || {};
     return kepala('✅ Tersimpan') + '<div class="p2kOk">' + e(r.pesan || 'Tersimpan.') + '<br><small style="font-weight:700">👷 ' + e(r.pemeriksa || '') + (r.lama ? ' · 🧑‍✈️ ' + e(r.lama) + ' ➜ ' + e(r.driver) : r.driver ? ' · 🧑‍✈️ ' + e(r.driver) : '') + '</small></div>'
       + (r.catatan ? '<div class="p2kWarn">⚠️ ' + e(r.catatan) + '</div>' : '')
-      + '<div class="pkaAksiD"><button type="button" class="pkaTombol" data-p="p2kUnit:' + e(r.lambung || '') + '">🕘 Lihat track record ' + e(r.lambung || '') + '</button><button type="button" class="pkaTombol abu" data-p="tutupModal">Kembali ke papan</button></div><div class="pkaMsg"></div>';
+      + '<div class="pkaAksiD"><button type="button" class="pkaTombol" data-p="p2kUnit:' + e(r.lambung || '') + '">🕘 Lihat track record ' + e(r.lambung || '') + '</button><button type="button" class="pkaTombol abu" data-p="tutupModal">' + (m.dariMenu ? 'Kembali ke Menu Input' : 'Kembali ke papan') + '</button></div><div class="pkaMsg"></div>';
   }
   function html(m, api) {
     A = api || A; gaya();

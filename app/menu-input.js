@@ -141,7 +141,7 @@
   function keP2k() {
     window.WHL_PK.buka(CTX); var n = 0;
     (function cari() {
-      var b = document.querySelector('.pkaLapis [data-p="p2kBuka"]'); if (b) { b.click(); return; }
+      var b = document.querySelector('.pkaLapis [data-p="p2kBuka"]'); if (b) { b.click(); if (window.WHL_PK.dariMenu) window.WHL_PK.dariMenu(); /* p2h-balik-menu-27des */ return; }
       if (++n < 75) setTimeout(cari, 200); else if (document.querySelector('.pkaLapis')) roti('Ketuk tombol P2H Kelengkapan di atas papan.');
     })();
   }

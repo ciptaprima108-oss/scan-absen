@@ -549,7 +549,7 @@
     if (str() && /^st/.test(jenis)) str().sesudahModal(w, jenis); /* pk-app-setara-web-26nov */
     if (ban() && /^gb/.test(jenis)) ban().sesudahModal(w, jenis); /* poskontrol-ganti-ban-25nov */
   }
-  function tutupModal() { M = null; var w = el && el.querySelector('.pkaModal'); if (w) w.remove(); if (el) lapis(); }
+  function tutupModal() { if (M && M.dariMenu) { tutup(); return; } /* p2h-balik-menu-27des: P2H dibuka dari Menu Input -> kembali ke Menu Input, bukan papan */ M = null; var w = el && el.querySelector('.pkaModal'); if (w) w.remove(); if (el) lapis(); }
   function gambarModal() { var w = el && el.querySelector('.pkaModal .kt'); if (w) { var y = w.scrollTop; isiKt(w, htmlModal()); w.scrollTop = y; } }
   function msg(t, cls) { var m = el && (el.querySelector('.pkaModal .pkDasar .pkaMsg') || el.querySelector('.pkaModal .pkaMsg')); if (m) { m.className = 'pkaMsg' + (cls ? ' ' + cls : ''); m.textContent = t; } }
   function kepalaModal(judul, t) {
@@ -946,6 +946,6 @@
     }
     return P2K;
   }
-  window.WHL_PK = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, urlLama: urlLama,
+  window.WHL_PK = { boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, urlLama: urlLama, dariMenu: function () { if (M && M.jenis === 'p2k') M.dariMenu = true; }, /* p2h-balik-menu-27des */
     _uji: { isi: function (d) { D = d; TAB = ''; }, papan: function () { return isiPapan(); }, kartu: kartu, kelompok: kelompokPetugas, tab: function (t) { TAB = t; }, modal: function () { return M; }, nama: function () { return M ? namaTerpilih() : ''; } } };
 })();

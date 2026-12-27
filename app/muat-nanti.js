@@ -21,7 +21,7 @@
   var KUNCI = 'whlHakModul', UMUR = 3 * 864e5;
   /* nama global -> berkas (urutan = urutan lama di index.html) + fungsi yang dipanggil kode lain */
   var MODUL = {
-    WHL_PK: { berkas: ['poskontrol.js', 'poskontrol-ban.js', 'poskontrol-setara.js'], fn: ['buka', 'urlLama'] },
+    WHL_PK: { berkas: ['poskontrol.js', 'poskontrol-ban.js', 'poskontrol-setara.js', 'poskontrol-banrevisi.js', 'poskontrol-kws.js', 'poskontrol-p2h.js'], fn: ['buka', 'urlLama'] }, /* p2h-balik-menu-27des: 3 berkas ini dulu tidak pernah dimuat */
     WHL_KARYAWAN: { berkas: ['idcard.js', 'rekening-driver.js', 'karyawan-form.js', 'karyawan.js', 'sidik-karyawan.js'], fn: ['buka'] },
     WHL_KATALOG: { berkas: ['katalog.js'], fn: ['buka'] },
     WHL_KU: { berkas: ['kelola-user.js'], fn: ['buka'] },
