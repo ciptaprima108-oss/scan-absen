@@ -215,8 +215,12 @@
     var mk = function (l, ik) { return (l || []).map(function (x) { return '<button type="button" data-p="gbOrang:' + e(x.nama) + '"' + (x.aktif ? '' : ' disabled') + ' class="' + (pilih.indexOf(x.nama) >= 0 ? 'on' : '') + '">' + ik + ' ' + e(x.nama) + '<small>' + e(x.ket || '') + '</small></button>'; }).join(''); };
     var ty = P ? P.tyreman : [], mek = P ? P.mekanik : [];
     return '<div class="pkaChips" id="gbOrang">' + (ty.length ? mk(ty, '🛞') : '<span class="gbCat">Belum ada tyreman di daftar (peran tyreman).</span>') + '</div>'
-      + '<details style="margin-top:6px"><summary class="gbCat" style="font-weight:800">🔧 Atau mekanik (kalau tyreman tidak ada)</summary><div class="pkaChips" style="margin-top:6px">' + mk(mek, '🔧') + '</div></details>';
+      + '<details style="margin-top:6px"><summary class="gbCat" style="font-weight:800">🔧 Atau mekanik (kalau tyreman tidak ada)</summary><div class="pkaChips" style="margin-top:6px">' + mk(mek, '🔧') + '</div></details>'
+      + '<div class="pkaChips" style="margin-top:10px"><button type="button" data-p="gbOrang:__luar" class="' + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>'; /* bengkel-luar-ban-27des */
   }
+  function luarHtml() { return '<div id="pkaBkW">' + (A.htmlBengkel ? A.htmlBengkel() : '') + '</div>'; } /* bengkel-luar-ban-27des */
+  function pengerjaKirim() { var s = A.namaTerpilih(); return s ? s.split(', ') : []; }
+  function pengerjaTeks() { return M().peng.map(function (n) { return n === '__luar' ? '🏭 Bengkel luar' : n; }).join(', '); }
   function htmlBuat() {
     var m = M(), h = '<h3>🛞 Tiket Ganti Ban<button type="button" class="tutupX" data-p="tutupModal" aria-label="Tutup">✕</button></h3><div class="sb">Isi ban dibaca dari DATA BAN (sama dengan Umur Ban). Tekan 2x untuk simpan.</div>';
     if (!P) return h + '<div class="pkaKosong"><span class="putar"></span> Memuat daftar unit…</div><div class="pkaMsg"></div>';
@@ -228,7 +232,7 @@
     h += '<div id="gbLokKmW"' + (m.lokasi === 'STORING' ? '' : ' hidden') + '><input class="pkaIn" id="gbLokKm" style="margin-top:8px" placeholder="lokasi, mis. Servo KM 64 / BSR / ALR KM 12" value="' + e(m.lokKm || '') + '"><div class="gbCat">Zona & target dihitung sama dengan storing mekanik (A 30 · B 60 · C 90 · D 150 mnt) + 40 mnt per ban.</div></div>';
     h += '<div class="pkaLbl">Driver unit <span class="w">wajib</span><small>tanda tangan driver wajib saat selesai</small></div><select class="pkaIn" id="gbDrv">' + opsiDriver(m) + '</select>';
     h += '<div class="pkaLbl">Catatan <small>opsional</small></div><textarea class="pkaIn" id="gbCatB" placeholder="mis. ban B1 kiri luar benjol, driver lapor bunyi">' + e(m.cat || '') + '</textarea>';
-    h += '<div class="pkaLbl">4 · Tunjuk tyreman <span class="w">wajib</span><small>boleh lebih dari 1 · hanya yang sudah absen</small></div>' + chipsOrang(m.peng);
+    h += '<div class="pkaLbl">4 · Tunjuk tyreman / bengkel luar <span class="w">wajib</span><small>boleh lebih dari 1 · hanya yang sudah absen</small></div>' + chipsOrang(m.peng) + luarHtml();
     h += '<div class="pkaBox" style="margin-top:10px" id="gbRingB">' + ringkasBuat() + '</div>';
     return h + '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbBuatYa">🛞 Buat tiket & tunjuk</button><div class="pkaMsg"></div>';
   }
@@ -251,13 +255,13 @@
     if (P && m.lokasi === 'POOL') tg = (P.target.responPool + P.target.perBanPool * Math.max(1, n)) + ' mnt';
     if (P && m.lokasi === 'STORING') tg = 'tempuh zona + ' + P.target.perBanStoring + ' × ' + Math.max(1, n) + ' mnt';
     return A.baris('Jenis tiket', '🛞 GANTI BAN' + (m.lokasi ? ' · ' + m.lokasi : '')) + A.baris('Jumlah ban', String(n)) + A.baris('Posisi', m.belum ? 'ditentukan tyreman' : m.pos.map(singkat).join(', '))
-      + A.baris('Tyreman', m.peng.join(', ')) + A.baris('Target', tg) + A.baris('Dibuat oleh', (S().nama || '') + ' (login)');
+      + A.baris('Dikerjakan', pengerjaTeks()) + A.baris('Target', tg) + A.baris('Dibuat oleh', (S().nama || '') + ' (login)');
   }
   function htmlTunjuk(t) {
     var m = M();
     if (!P) return kepala('🛞 Tunjuk', t) + '<div class="pkaKosong"><span class="putar"></span> Memuat…</div><div class="pkaMsg"></div>';
     var tj = t.g === 'menunggu'; /* pk-4-jenis-petugas-26nov */
-    return kepala(tj ? '🛞 Tunjuk' : '📝 Pilih ban', t) + (tj ? '<div class="pkaLbl">Ketuk tyreman <small>boleh lebih dari 1</small></div>' + chipsOrang(m.peng) : '') + (renAktif() ? rencanaHtml() : '')
+    return kepala(tj ? '🛞 Tunjuk' : '📝 Pilih ban', t) + (tj ? '<div class="pkaLbl">Ketuk tyreman / bengkel luar <small>boleh lebih dari 1</small></div>' + chipsOrang(m.peng) + luarHtml() : '') + (renAktif() ? rencanaHtml() : '')
       + (tj ? '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbTunjukYa">🛞 TUNJUK</button>' : '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbRencanaYa">💾 Simpan pilihan ban</button>') + '<div class="pkaMsg"></div>';
   }
   /* pk-4-jenis-petugas-26nov (Pak Fanza): pengawas ketuk posisi roda di skema -> no seri terpasang (yang dilepas) terisi dari Data Ban; no seri yang dipasang DIKETIK (stok ban belum ada datanya). Semua opsional. */
@@ -351,7 +355,7 @@
     h += '<div class="pkaLbl">KM unit <small>opsional · odometer</small></div><input class="pkaIn" id="gbKm" inputmode="numeric" value="' + e(m.km || '') + '" placeholder="mis. 184230">';
     h += '<div class="pkaLbl">🕒 Jam selesai <small>ubah kalau selesainya lebih awal</small></div><input class="pkaIn" id="gbJamS" type="datetime-local" value="' + e(m.jam || A.jamKiniLokal()) + '">';
     h += '<div class="pkaLbl">✍️ Tanda tangan driver <span class="w">wajib</span><small>' + e(t.drv || '') + '</small></div><div class="pkaTtd"><canvas id="gbTtdD"></canvas><button type="button" class="hp" data-p="gbTtdHapus:D">Hapus</button><span class="ph">tanda tangan di sini</span></div>';
-    h += '<div class="pkaLbl">✍️ Tanda tangan tyreman <span class="w">wajib</span></div><div class="pkaTtd"><canvas id="gbTtdT"></canvas><button type="button" class="hp" data-p="gbTtdHapus:T">Hapus</button><span class="ph">tanda tangan di sini</span></div>';
+    h += '<div class="pkaLbl">✍️ Tanda tangan ' + (/\bBengkel /i.test(t.mek || '') ? 'petugas bengkel luar' : 'tyreman') + ' <span class="w">wajib</span></div><div class="pkaTtd"><canvas id="gbTtdT"></canvas><button type="button" class="hp" data-p="gbTtdHapus:T">Hapus</button><span class="ph">tanda tangan di sini</span></div>';
     h += '<input type="file" id="gbFile" accept="image/*" capture="environment" hidden><input type="file" id="gbFileGal" accept="image/*" hidden>';
     return h + '<div id="gbKonflik"></div><button type="button" class="pkaTombol hj" data-p="gbSelesaiYa">✅ Selesai & sambungkan ke Data Ban</button><div class="pkaMsg"></div>';
   }
@@ -557,9 +561,9 @@
     m.cat = String((q('#gbCatB') || {}).value || ''); m.lokKm = String((q('#gbLokKm') || {}).value || ''); m.driver = String((q('#gbDrv') || {}).value || '');
     if (m.belum) m.jml = String((q('#gbJml') || {}).value || '');
     var salah = !m.lb ? 'Pilih unit.' : (!m.belum && !m.pos.length) ? 'Ketuk minimal 1 posisi ban di peta (atau "Posisi belum pasti").' : (m.belum && !(parseInt(m.jml, 10) > 0)) ? 'Isi jumlah ban.' : !m.alasan ? 'Pilih alasan.'
-      : !m.lokasi ? 'Pilih lokasi POOL / STORING.' : (m.lokasi === 'STORING' && m.lokKm.trim().length < 3) ? 'Isi lokasi storing (mis. Servo KM 64).' : !m.driver ? 'Pilih driver unit.' : !m.peng.length ? 'Ketuk tyreman yang ditunjuk.' : '';
+      : !m.lokasi ? 'Pilih lokasi POOL / STORING.' : (m.lokasi === 'STORING' && m.lokKm.trim().length < 3) ? 'Isi lokasi storing (mis. Servo KM 64).' : !m.driver ? 'Pilih driver unit.' : !m.peng.length ? 'Ketuk tyreman yang ditunjuk (atau bengkel luar).' : !pengerjaKirim().length ? 'Isi nama bengkel luarnya.' : '';
     if (salah) { A.msg(salah, 'err'); return; }
-    kirim('gbBuat', { lambung: m.lb, posisi: m.belum ? [] : m.pos.slice(), belumPasti: !!m.belum, jumlah: m.jml, alasan: m.alasan, lokasi: m.lokasi, lokasiKm: m.lokKm, driver: m.driver, pengerja: m.peng.slice(), catatan: m.cat, cid: m.cid }, 90000, function (h) {
+    kirim('gbBuat', { lambung: m.lb, posisi: m.belum ? [] : m.pos.slice(), belumPasti: !!m.belum, jumlah: m.jml, alasan: m.alasan, lokasi: m.lokasi, lokasiKm: m.lokKm, driver: m.driver, pengerja: pengerjaKirim(), catatan: m.cat, cid: m.cid }, 90000, function (h) {
       A.roti((h.tunjuk ? '✅ ' : '⚠️ ') + h.pesan); A.tutupModal(); A.setTab(h.tunjuk ? 'dikerjakan' : 'menunggu'); SARING = 'semua'; A.muat(true);
     });
   }
@@ -571,7 +575,7 @@
     if (m.urut.some(function (p) { var x = m.item[p]; return (x.fl && x.fl.st === 'unggah') || (x.fb && x.fb.st === 'unggah'); })) { A.msg('Tunggu, foto masih diunggah…', 'err'); return; }
     var dD = ttdData('D'), dT = ttdData('T');
     if (!dD) { A.msg('Tanda tangan DRIVER wajib.', 'err'); return; }
-    if (!dT) { A.msg('Tanda tangan TYREMAN wajib.', 'err'); return; }
+    if (!dT) { A.msg('Tanda tangan ' + (/\bBengkel /i.test(t.mek || '') ? 'PETUGAS BENGKEL LUAR' : 'TYREMAN') + ' wajib.', 'err'); return; }
     var fs = ''; m.urut.forEach(function (p) { var x = m.item[p]; if (!fs && x.aksi === 'GANTI' && x.fb && x.fb.data) fs = x.fb.data; });
     if (!fs) m.urut.forEach(function (p) { var x = m.item[p]; if (!fs && x.fl && x.fl.data) fs = x.fl.data; });
     var tukarSudah = {};
@@ -632,9 +636,9 @@
     if (n === 'gbBelum') { m.belum = !m.belum; var pw3 = q('#gbPetaW'); if (pw3) pw3.innerHTML = petaBuat(); var rb3 = q('#gbRingB'); if (rb3) rb3.innerHTML = ringkasBuat(); return true; }
     if (n === 'gbAl') { m.alasan = v; simpanIsianBuat(); A.gambarModal(); return true; }
     if (n === 'gbLok') { m.lokasi = v; simpanIsianBuat(); A.gambarModal(); return true; }
-    if (n === 'gbOrang') { var k = m.peng.indexOf(v); if (k >= 0) m.peng.splice(k, 1); else m.peng.push(v); b.classList.toggle('on', k < 0); var rb4 = q('#gbRingB'); if (rb4) rb4.innerHTML = ringkasBuat(); A.lepasSiap(); return true; }
+    if (n === 'gbOrang') { var k = m.peng.indexOf(v); if (k >= 0) m.peng.splice(k, 1); else m.peng.push(v); b.classList.toggle('on', k < 0); if (v === '__luar') { var wL = q('#pkaBkW'); if (wL) wL.innerHTML = A.htmlBengkel(); if (k < 0) A.muatBengkel(); } /* bengkel-luar-ban-27des */ var rb4 = q('#gbRingB'); if (rb4) rb4.innerHTML = ringkasBuat(); A.lepasSiap(); return true; }
     if (n === 'gbBuatYa') { A.duaKali(b, kirimBuat); return true; }
-    if (n === 'gbTunjukYa') { if (!m.peng.length) { A.msg('Ketuk tyreman dulu.', 'err'); return true; } var sL = lamaSalah(false); if (sL) { A.msg(sL, 'err'); return true; } /* pk-ban-seri-lama-30nov */ A.duaKali(b, function () { kirim(renData().posisi ? 'pkjBanTunjuk' : 'gbTunjuk', Object.assign({ armada: m.t.ar, id: m.t.id, pengerja: m.peng.slice() }, renData()), 60000, function (h) { A.roti('✅ ' + h.pesan); A.tutupModal(); A.setTab('dikerjakan'); A.muat(true); }); }); return true; }
+    if (n === 'gbTunjukYa') { if (!m.peng.length) { A.msg('Ketuk tyreman dulu (atau bengkel luar).', 'err'); return true; } if (!pengerjaKirim().length) { A.msg('Isi nama bengkel luarnya.', 'err'); return true; } var sL = lamaSalah(false); if (sL) { A.msg(sL, 'err'); return true; } /* pk-ban-seri-lama-30nov */ A.duaKali(b, function () { kirim(renData().posisi ? 'pkjBanTunjuk' : 'gbTunjuk', Object.assign({ armada: m.t.ar, id: m.t.id, pengerja: pengerjaKirim() }, renData()), 60000, function (h) { A.roti('✅ ' + h.pesan); A.tutupModal(); A.setTab('dikerjakan'); A.muat(true); }); }); return true; }
     if (n === 'gbPosT') { var iT = m.rpos.indexOf(v); if (iT >= 0) { m.rpos.splice(iT, 1); delete m.rseri[v]; } else m.rpos.push(v); m.rsentuh = true; var pT = q('#gbPetaT'); if (pT) pT.innerHTML = petaHtml(m.ch, m.rpos, { klik: 'gbPosT' }); var lT = q('#gbRenL'); if (lT) lT.innerHTML = renDaftar(); A.lepasSiap(); return true; } /* pk-4-jenis-petugas-26nov */
     /* pk-ban-seri-lama-30nov: isian seri lama (tunjuk + cetak) */
     if ((n === 'gbLamaSt' || n === 'gbLamaBeda' || n === 'gbLamaAl') && m.rpos) { var pq = String(v).split('|'), iq = parseInt(pq[0], 10), pp = m.rpos[iq]; if (!pp) return true; var rq = rlAwal(pp); if (n === 'gbLamaAl') rq.al = pq.slice(1).join('|'); else if (n === 'gbLamaSt') rq.st = rq.st === pq[1] ? '' : pq[1]; else if (pq[1] === 'ketik') { var sq = renSlot(pp); rq.s = sq.ada ? baku(sq.seri) : ''; rq.beda = ''; } else rq.beda = rq.beda === 'fisik' ? '' : 'fisik'; m.rsentuh = true; var wq = q('#gbRL' + iq); if (wq) wq.outerHTML = blokLamaT(iq, pp, renSlot(pp)); A.lepasSiap(); return true; }

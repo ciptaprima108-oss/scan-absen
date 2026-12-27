@@ -629,7 +629,7 @@
         return '<button type="button" data-p="' + aksi + ':' + esc(x.nama) + '"' + (x.aktif ? '' : ' disabled') + ' class="' + (pilih.indexOf(x.nama) >= 0 ? 'on' : '') + (o.u.length ? ' kerja' : '') + '">' + esc(x.nama) + '<small>' + esc(ket) + '</small></button>';
       }).join('') + '</div>';
     });
-    if (aksi === 'mek') h += '<div class="pkaChips" style="margin-top:10px"><button type="button" data-p="mek:__luar" class="' + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>';
+    h += '<div class="pkaChips" style="margin-top:10px"><button type="button" data-p="' + aksi + ':__luar" class="' /* bengkel-luar-ban-27des */ + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>';
     return h + '</div>';
   }
   function chipsMekanik(pilih) {
@@ -641,16 +641,16 @@
     }).join('') + '<button type="button" data-p="mek:__luar" class="' + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>';
   }
   function htmlBengkel() {
-    if (M.pilih.indexOf('__luar') < 0) return '';
+    if ((M.pilih || M.peng || []).indexOf('__luar') < 0) return ''; /* bengkel-luar-ban-27des */
     var l = BENGKEL || [];
     return '<div style="margin-top:8px"><select class="pkaIn" id="pkaBk"><option value="">— pilih bengkel luar —</option>' + l.map(function (n) { return '<option' + (M.bk === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('')
       + '<option value="__lain"' + (M.bk === '__lain' ? ' selected' : '') + '>✏️ Lainnya (tulis)</option></select>'
       + (M.bk === '__lain' ? '<input class="pkaIn" id="pkaBkTulis" style="margin-top:6px" placeholder="nama bengkel (mis. Laga)" value="' + esc(M.bkTulis || '') + '">' : '') + '</div>';
   }
   function namaTerpilih() {
-    var out = [];
-    for (var i = 0; i < M.pilih.length; i++) {
-      var n = M.pilih[i];
+    var out = [], pl = M.pilih || M.peng || []; /* bengkel-luar-ban-27des */
+    for (var i = 0; i < pl.length; i++) {
+      var n = pl[i];
       if (n === '__luar') { var v = M.bk && M.bk !== '__lain' ? M.bk : String(M.bkTulis || '').trim(); if (!v) return ''; n = /^bengkel\s/i.test(v) ? v : 'Bengkel ' + v; }
       if (out.indexOf(n) < 0) out.push(n);
     }
@@ -910,7 +910,7 @@
       BAN = window.WHL_PK_BAN;
       BAN.pasang({ esc: esc, panggil: panggil, roti: roti, umur: umur, lbPendek: lbPendek, saya: saya, data: function () { return D; }, modal: function () { return M; }, el: function () { return el; },
         isiKt: isiKt, kartu3: kartu3, meter3: meterTarget, tahap3: tahap3, kepala3: kepala3, w3: gayaA, kilat: kilat, bukaModal: bukaModal, tutupModal: tutupModal, gambarModal: gambarModal, msg: msg, kunci: kunci, muat: muat, duaKali: duaKali, lepasSiap: lepasSiap, kepalaModal: kepalaModal, baris: baris,
-        cariT: cariT, jamKiniLokal: jamKiniLokal, chipsJenis: chipsJenis /* pk-4-jenis-petugas-26nov */, setTab: function (x) { TAB = x; }, gambarPapan: function () { lapis(); } });
+        cariT: cariT, jamKiniLokal: jamKiniLokal, chipsJenis: chipsJenis /* pk-4-jenis-petugas-26nov */, htmlBengkel: htmlBengkel, namaTerpilih: namaTerpilih, muatBengkel: muatBengkel /* bengkel-luar-ban-27des */, setTab: function (x) { TAB = x; }, gambarPapan: function () { lapis(); } });
     }
     return BAN;
   }
