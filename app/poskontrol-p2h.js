@@ -287,10 +287,75 @@
     h += '<div class="bar" style="font-size:12px;color:var(--redup)">Masuk ke: sheet P2H Kelengkapan ' + e(((INFO.armada || []).filter(function (x) { return x.kode === F.ar; })[0] || {}).label || '') + ' (DATA P2H + LOG P2H' + (F.serah ? ' + SERAH TERIMA UNIT' : '') + '), sama dengan form P2H web.</div></div>';
     return h + '<div class="pkaAksiD"><button type="button" class="pkaTombol hj" data-p="p2kYa">✅ Kirim ' + (F.serah ? 'serah terima' : 'P2H') + '</button><button type="button" class="pkaTombol abu" data-p="p2kUlang">‹ Ubah lagi</button></div><div class="pkaMsg"></div>';
   }
+  /* ---------- p2h-laporan-app-27des (Pak Fanza): gambar laporan P2H sesudah kirim, isi sama dengan laporan form web (APD & PIPA tidak ikut). Dibuat di HP dari isian yang baru tersimpan. ---------- */
+  var LAP_BUANG = ['PIPA', 'HELM SAFETY', 'SEPATU SAFETY', 'ROMPI'], LAP_IK = { 'DONGKRAK': '🔧', 'SAFETY CONE': '🚧', 'KUNCI RODA': '🔩', 'APAR': '🧯', 'GANJAL': '🪵', 'BAN SEREP': '🛞', 'KOTREK': '🪝' };
+  function lapWaktu() { var d = new Date(Date.now() + 7 * 3600000).toISOString(); return { tgl: d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4), jam: d.slice(11, 16), nama: d.slice(0, 10).replace(/-/g, '') + '_' + d.slice(11, 16).replace(':', '') }; }
+  function lapData(m) {
+    var F = m.F, r = m.hasil || {}, w = lapWaktu(), al = {};
+    (INFO.item || []).forEach(function (it) { if (F.items[it] === 'TIDAK ADA') al[it] = String(F.alasan[it] || '').trim(); });
+    return { lb: r.lambung || F.lb, ar: ((INFO.armada || []).filter(function (x) { return x.kode === F.ar; })[0] || {}).label || F.ar, item: (INFO.item || []).filter(function (it) { return LAP_BUANG.indexOf(it) < 0; }).map(function (it) { return { n: it, s: F.items[it] || '', al: al[it] || '' }; }),
+      pm: r.pemeriksa || F.pm, dr: r.driver || (F.serah ? F.baru : F.dr), lama: F.serah ? (r.lama || F.lama) : '', kd: F.serah ? 'NAIK' : F.kd, sm: F.sm, foto: F.foto || '', tgl: w.tgl, cetak: w.tgl + ' ' + w.jam, nama: 'Laporan_P2H_' + String(r.lambung || F.lb).replace(/[^A-Za-z0-9]+/g, '_') + '_' + w.nama + '.jpg' };
+  }
+  function lapGambar(d, foto) {
+    var W = 820, P = 30, L = W - 2 * P, ft = '"Plus Jakarta Sans","Segoe UI",Roboto,-apple-system,Arial,sans-serif', c = document.createElement('canvas'), g = c.getContext('2d'), y;
+    function f(b, z) { g.font = b + ' ' + z + 'px ' + ft; }
+    function kotak(x, y0, w, h, r, isi, garis) { g.beginPath(); g.moveTo(x + r, y0); g.arcTo(x + w, y0, x + w, y0 + h, r); g.arcTo(x + w, y0 + h, x, y0 + h, r); g.arcTo(x, y0 + h, x, y0, r); g.arcTo(x, y0, x + w, y0, r); g.closePath(); if (isi) { g.fillStyle = isi; g.fill(); } if (garis) { g.strokeStyle = garis; g.lineWidth = 1; g.stroke(); } }
+    function tulis(s, x, y0, warna, rata) { g.fillStyle = warna; g.textAlign = rata || 'left'; g.fillText(s, x, y0); }
+    function pas(s, w) { s = String(s); if (g.measureText(s).width <= w) return s; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+    function baris(s, w) { var out = [], b = ''; String(s).split(/\s+/).forEach(function (k) { var u = b ? b + ' ' + k : k; if (g.measureText(u).width > w && b) { out.push(b); b = k; } else b = u; }); if (b) out.push(b); return out.map(function (x) { return pas(x, w); }); }
+    var hit = function (s) { return d.item.filter(function (x) { return x.s === s; }); }, ada = hit('TIDAK ADA'), rusak = hit('RUSAK'), baik = hit('BAIK'), kosong = hit('');
+    var info = [['📅 TANGGAL P2H', d.tgl], ['👷 YANG MELAKUKAN P2H', d.pm], [d.lama ? '🧑‍✈️ DRIVER BARU' : '🧑‍✈️ NAMA DRIVER', d.dr], ['🔀 KETERANGAN DRIVER', d.kd === 'NAIK' ? '⬆️ Naik (mulai shift)' : d.kd === 'TURUN' ? '⬇️ Turun (selesai shift)' : ''], ['⛽ SISA MINYAK', d.sm], ['🚛 ARMADA', d.ar]];
+    if (d.lama) info.push(['🔁 DRIVER LAMA', d.lama]);
+    /* keterangan yang kurang: dipecah per baris dulu supaya tinggi kotak pas */
+    var ket = []; f(400, 14);
+    if (ada.length) { ket.push({ t: '❌ Tidak ada:', b: 1, x: 0 }); ada.forEach(function (x) { baris('• ' + x.n + ' — ' + (x.al || 'alasan tidak diisi'), L - 54).forEach(function (t) { ket.push({ t: t, x: 22 }); }); }); }
+    if (rusak.length) baris('⚠️ Rusak: ' + rusak.map(function (x) { return x.n; }).join(', '), L - 32).forEach(function (t) { ket.push({ t: t, x: 0, b: 1 }); });
+    var fw = 0, fh = 0; if (foto && foto.width) { var k = Math.min(L / foto.width, 460 / foto.height); fw = foto.width * k; fh = foto.height * k; }
+    var hK = ket.length ? 22 + ket.length * 22 : 0, nI = Math.ceil(info.length / 3), nB = Math.ceil(d.item.length / 2);
+    var H = 112 + 18 + 42 + (hK ? 10 + hK : 0) + 16 + nI * 68 - 10 + 14 + 78 + 40 + nB * 54 + (fh ? 34 + fh + 8 : 0) + 58;
+    c.width = W * 2; c.height = Math.round(H) * 2; g.scale(2, 2); g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    var gr = g.createLinearGradient(0, 0, W, 112); gr.addColorStop(0, '#0f766e'); gr.addColorStop(0.55, '#0e7490'); gr.addColorStop(1, '#1d4ed8'); g.fillStyle = gr; g.fillRect(0, 0, W, 112);
+    f(800, 24); tulis(pas('LAPORAN P2H KELENGKAPAN UNIT', 540), P, 47, '#fff'); f(400, 13); tulis('Pemeriksaan Harian Kelengkapan Unit · Armada ' + d.ar + ' 🚚', P, 74, '#e6f4f4');
+    kotak(W - P - 174, 24, 174, 64, 14, '#fff'); f(700, 10); tulis('NO LAMBUNG', W - P - 87, 41, '#64748b', 'center'); f(800, 26); tulis(pas(d.lb, 158), W - P - 87, 65, '#0e7490', 'center');
+    y = 130; var lengkap = baik.length === d.item.length && d.item.length, awas = ada.length || rusak.length;
+    kotak(P, y, L, 42, 10, lengkap ? '#dcfce7' : awas ? '#fee2e2' : '#fff7ed', lengkap ? '#86efac' : awas ? '#fca5a5' : '#fed7aa'); f(800, 14);
+    tulis(lengkap ? '✅ KELENGKAPAN LENGKAP & BAIK' : awas ? '⚠️ ADA KELENGKAPAN RUSAK / TIDAK ADA' : 'ℹ️ PEMERIKSAAN BELUM LENGKAP', W / 2, y + 22, lengkap ? '#15803d' : awas ? '#b91c1c' : '#c2410c', 'center'); y += 42;
+    if (hK) { y += 10; kotak(P, y, L, hK, 10, '#fff1f2', '#fecdd3'); ket.forEach(function (x, i) { f(x.b ? 700 : 500, 14); tulis(x.t, P + 16 + x.x, y + 22 + i * 22, x.b ? '#881337' : '#9f1239'); }); y += hK; }
+    y += 16; var wI = (L - 20) / 3;
+    info.forEach(function (x, i) { var a = P + (i % 3) * (wI + 10), b = y + Math.floor(i / 3) * 68; kotak(a, b, wI, 58, 10, '#f8fafc', '#e2e8f0'); f(700, 11); tulis(pas(x[0], wI - 24), a + 12, b + 19, '#64748b'); f(700, 14.5); tulis(pas(x[1] || '-', wI - 24), a + 12, b + 40, '#0f172a'); });
+    y += nI * 68 - 10 + 14; var wT = (L - 30) / 4;
+    [[baik.length, 'BAIK', '#dcfce7', '#15803d'], [rusak.length, 'RUSAK', '#fee2e2', '#b91c1c'], [ada.length, 'TIDAK ADA', '#e5e7eb', '#374151'], [kosong.length, 'BELUM DIISI', '#fff7ed', '#c2410c']].forEach(function (t, i) { var a = P + i * (wT + 10); kotak(a, y, wT, 78, 12, t[2]); f(800, 30); tulis(String(t[0]), a + wT / 2, y + 31, t[3], 'center'); f(700, 11.5); tulis(t[1], a + wT / 2, y + 60, t[3], 'center'); });
+    y += 78; function judul(t) { g.fillStyle = '#0e7490'; g.fillRect(P, y + 12, 5, 18); f(800, 15); tulis(t, P + 15, y + 21, '#0f172a'); }
+    judul('🧰 Kelengkapan Unit (' + d.item.length + ' item)'); y += 40; var wB = (L - 8) / 2, G = { 'BAIK': ['#dcfce7', '#15803d', '#86efac'], 'RUSAK': ['#fee2e2', '#b91c1c', '#fca5a5'], 'TIDAK ADA': ['#e5e7eb', '#374151', '#d1d5db'], '': ['#fff7ed', '#c2410c', '#fed7aa'] };
+    d.item.forEach(function (x, i) { var a = P + (i % 2) * (wB + 8), b = y + Math.floor(i / 2) * 54, s = G[x.s] || G['']; kotak(a, b, wB, 46, 10, '#f8fafc', '#e2e8f0'); f(400, 20); tulis(LAP_IK[x.n] || '🔹', a + 25, b + 24, '#0f172a', 'center'); var t = x.s || 'BELUM DIISI'; f(800, 11); var w = g.measureText(t).width + 22; kotak(a + wB - 12 - w, b + 10, w, 26, 13, s[0], s[2]); tulis(t, a + wB - 12 - w / 2, b + 24, s[1], 'center'); f(700, 13.5); tulis(pas(x.n, wB - w - 75), a + 48, b + 24, '#0f172a'); });
+    y += nB * 54;
+    if (fh) { judul('📷 Bukti Foto'); y += 38; var fx = (W - fw) / 2; g.save(); kotak(fx, y, fw, fh, 12); g.clip(); g.drawImage(foto, fx, y, fw, fh); g.restore(); y += fh + 4; }
+    y = H - 40; g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(P, y); g.lineTo(W - P, y); g.stroke(); g.setLineDash([]);
+    f(400, 11.5); tulis('Dibuat ' + d.cetak, P, y + 18, '#64748b'); tulis('App WHL · P2H Kelengkapan', W - P, y + 18, '#64748b', 'right');
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+  function siapkanLaporan(m) {
+    var d; try { d = lapData(m); } catch (x) { m.lap = { galat: 1 }; return; }
+    m.lap = { tunggu: 1 };
+    var jadi = function (img) { try { m.lap = { url: lapGambar(d, img), nama: d.nama }; } catch (x) { m.lap = { galat: 1 }; } if (M() === m && m.tahap === 'hasil') gambar(); };
+    var mulai = function () { if (!d.foto) { jadi(null); return; } var img = new Image(); img.onload = function () { jadi(img); }; img.onerror = function () { jadi(null); }; img.src = d.foto; };
+    setTimeout(mulai, 60);
+  }
+  function htmlLaporan(m) {
+    var l = m.lap; if (!l) return '';
+    if (l.tunggu) return '<div class="pkaKosong"><span class="putar"></span> Membuat gambar laporan…</div>';
+    if (l.galat) return '<div class="p2kWarn">Gambar laporan gagal dibuat, tapi data P2H sudah tersimpan.</div><button type="button" class="pkaTombol abu" data-p="p2kLapUlang">Buat gambar lagi</button>';
+    return '<button type="button" class="pkaTombol hj" style="width:100%;margin-top:12px" data-p="p2kBagi">📤 Bagikan / simpan laporan</button><img alt="Laporan P2H" src="' + l.url + '" style="display:block;width:100%;margin-top:12px;border-radius:12px;border:1px solid var(--garis,#e2e8f0)">';
+  }
+  function bagikanLaporan(m) {
+    var l = m && m.lap; if (!l || !l.url) return;
+    if (!window.WHL_EKSPOR || !window.WHL_EKSPOR.simpan) { A.msg('Tekan lama gambar laporan untuk menyimpan.', 'err'); return; }
+    window.WHL_EKSPOR.simpan(l.nama, l.url.split(',')[1], 'image/jpeg').then(function (h) { if (h === 'ketuk') A.msg('Ketuk sekali lagi untuk membagikan.', 'err'); else if (h === 'android' || h === 'unduh') A.roti('✅ Laporan tersimpan di HP.'); }, function (x) { A.msg((x && x.message) || 'Gagal menyimpan gambar.', 'err'); });
+  }
   function htmlHasil(m) {
     var r = m.hasil || {};
     return kepala('✅ Tersimpan') + '<div class="p2kOk">' + e(r.pesan || 'Tersimpan.') + '<br><small style="font-weight:700">👷 ' + e(r.pemeriksa || '') + (r.lama ? ' · 🧑‍✈️ ' + e(r.lama) + ' ➜ ' + e(r.driver) : r.driver ? ' · 🧑‍✈️ ' + e(r.driver) : '') + '</small></div>'
-      + (r.catatan ? '<div class="p2kWarn">⚠️ ' + e(r.catatan) + '</div>' : '')
+      + (r.catatan ? '<div class="p2kWarn">⚠️ ' + e(r.catatan) + '</div>' : '') + htmlLaporan(m) /* p2h-laporan-app-27des */
       + '<div class="pkaAksiD"><button type="button" class="pkaTombol" data-p="p2kUnit:' + e(r.lambung || '') + '">🕘 Lihat track record ' + e(r.lambung || '') + '</button><button type="button" class="pkaTombol abu" data-p="tutupModal">' + (m.dariMenu ? 'Kembali ke Menu Input' : 'Kembali ke papan') + '</button></div><div class="pkaMsg"></div>';
   }
   function html(m, api) {
@@ -321,6 +386,7 @@
     A = api || A;
     if (n === 'p2kBuka') { buka(A); return true; }
     var m = M(); if (!m) return /^p2k[A-Z]/.test(n);
+    if (n === 'p2kBagi') { bagikanLaporan(m); return true; } /* p2h-laporan-app-27des */ if (n === 'p2kLapUlang') { siapkanLaporan(m); gambar(); return true; }
     if (n === 'p2kSegar') { m.galat = ''; gambar(); muatSiap(m, true); return true; }
     if (n === 'p2kTab') { m.tab = v; gambar(); return true; }
     if (n === 'p2kAr') { m.ar = v; gambar(); return true; }
@@ -355,7 +421,7 @@
       if (!h || !h.ok) { A.msg((h && h.pesan) || 'Gagal menyimpan.', 'err'); return; }
       try { if (window.WHL_RASA) { window.WHL_RASA.bunyi && window.WHL_RASA.bunyi('sukses'); window.WHL_RASA.getar && window.WHL_RASA.getar('sukses'); } } catch (x) { /* */ }
       INFO_T = 0; muatInfo(true).then(function () { }, function () { });
-      m.tahap = 'hasil'; m.hasil = h; gambar(); if (A.kilat) A.kilat(h.pesan); A.roti('✅ ' + (h.pesan || 'Tersimpan.'));
+      m.tahap = 'hasil'; m.hasil = h; siapkanLaporan(m); /* p2h-laporan-app-27des */ gambar(); if (A.kilat) A.kilat(h.pesan); A.roti('✅ ' + (h.pesan || 'Tersimpan.'));
     }, function (x) { A.kunci(false); A.msg(((x && x.message) || 'Tidak ada sinyal.') + ' — belum tentu tersimpan. Tekan Kirim lagi (tidak akan dobel).', 'err'); });
   }
   function kecilkan(file, cb) {

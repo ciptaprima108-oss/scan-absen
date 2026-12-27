@@ -629,7 +629,7 @@
         return '<button type="button" data-p="' + aksi + ':' + esc(x.nama) + '"' + (x.aktif ? '' : ' disabled') + ' class="' + (pilih.indexOf(x.nama) >= 0 ? 'on' : '') + (o.u.length ? ' kerja' : '') + '">' + esc(x.nama) + '<small>' + esc(ket) + '</small></button>';
       }).join('') + '</div>';
     });
-    h += '<div class="pkaChips" style="margin-top:10px"><button type="button" data-p="' + aksi + ':__luar" class="' /* bengkel-luar-ban-27des */ + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>';
+    if (aksi === 'mek') /* bengkel-luar-atas-27des */ h += '<div class="pkaChips" style="margin-top:10px"><button type="button" data-p="' + aksi + ':__luar" class="' /* bengkel-luar-ban-27des */ + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>';
     return h + '</div>';
   }
   function chipsMekanik(pilih) {

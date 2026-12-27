@@ -215,10 +215,9 @@
     var mk = function (l, ik) { return (l || []).map(function (x) { return '<button type="button" data-p="gbOrang:' + e(x.nama) + '"' + (x.aktif ? '' : ' disabled') + ' class="' + (pilih.indexOf(x.nama) >= 0 ? 'on' : '') + '">' + ik + ' ' + e(x.nama) + '<small>' + e(x.ket || '') + '</small></button>'; }).join(''); };
     var ty = P ? P.tyreman : [], mek = P ? P.mekanik : [];
     return '<div class="pkaChips" id="gbOrang">' + (ty.length ? mk(ty, '🛞') : '<span class="gbCat">Belum ada tyreman di daftar (peran tyreman).</span>') + '</div>'
-      + '<details style="margin-top:6px"><summary class="gbCat" style="font-weight:800">🔧 Atau mekanik (kalau tyreman tidak ada)</summary><div class="pkaChips" style="margin-top:6px">' + mk(mek, '🔧') + '</div></details>'
-      + '<div class="pkaChips" style="margin-top:10px"><button type="button" data-p="gbOrang:__luar" class="' + (pilih.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar…</button></div>'; /* bengkel-luar-ban-27des */
+      + '<details style="margin-top:6px"><summary class="gbCat" style="font-weight:800">🔧 Atau mekanik (kalau tyreman tidak ada)</summary><div class="pkaChips" style="margin-top:6px">' + mk(mek, '🔧') + '</div></details>';
   }
-  function luarHtml() { return '<div id="pkaBkW">' + (A.htmlBengkel ? A.htmlBengkel() : '') + '</div>'; } /* bengkel-luar-ban-27des */
+  function luarHtml() { return '<div class="pkaChips" style="margin:4px 0 10px"><button type="button" data-p="gbOrang:__luar" style="width:100%" class="' + (M().peng.indexOf('__luar') >= 0 ? 'on' : '') + '">🏭 Bengkel luar<small>dikerjakan bengkel luar · ketuk lalu pilih namanya</small></button></div><div id="pkaBkW" style="margin-bottom:12px">' /* bengkel-luar-atas-27des */ + (A.htmlBengkel ? A.htmlBengkel() : '') + '</div>'; } /* bengkel-luar-ban-27des */
   function pengerjaKirim() { var s = A.namaTerpilih(); return s ? s.split(', ') : []; }
   function pengerjaTeks() { return M().peng.map(function (n) { return n === '__luar' ? '🏭 Bengkel luar' : n; }).join(', '); }
   function htmlBuat() {
@@ -232,7 +231,7 @@
     h += '<div id="gbLokKmW"' + (m.lokasi === 'STORING' ? '' : ' hidden') + '><input class="pkaIn" id="gbLokKm" style="margin-top:8px" placeholder="lokasi, mis. Servo KM 64 / BSR / ALR KM 12" value="' + e(m.lokKm || '') + '"><div class="gbCat">Zona & target dihitung sama dengan storing mekanik (A 30 · B 60 · C 90 · D 150 mnt) + 40 mnt per ban.</div></div>';
     h += '<div class="pkaLbl">Driver unit <span class="w">wajib</span><small>tanda tangan driver wajib saat selesai</small></div><select class="pkaIn" id="gbDrv">' + opsiDriver(m) + '</select>';
     h += '<div class="pkaLbl">Catatan <small>opsional</small></div><textarea class="pkaIn" id="gbCatB" placeholder="mis. ban B1 kiri luar benjol, driver lapor bunyi">' + e(m.cat || '') + '</textarea>';
-    h += '<div class="pkaLbl">4 · Tunjuk tyreman / bengkel luar <span class="w">wajib</span><small>boleh lebih dari 1 · hanya yang sudah absen</small></div>' + chipsOrang(m.peng) + luarHtml();
+    h += '<div class="pkaLbl">4 · Tunjuk tyreman / bengkel luar <span class="w">wajib</span><small>boleh lebih dari 1 · hanya yang sudah absen</small></div>' + luarHtml() + chipsOrang(m.peng);
     h += '<div class="pkaBox" style="margin-top:10px" id="gbRingB">' + ringkasBuat() + '</div>';
     return h + '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbBuatYa">🛞 Buat tiket & tunjuk</button><div class="pkaMsg"></div>';
   }
@@ -261,7 +260,7 @@
     var m = M();
     if (!P) return kepala('🛞 Tunjuk', t) + '<div class="pkaKosong"><span class="putar"></span> Memuat…</div><div class="pkaMsg"></div>';
     var tj = t.g === 'menunggu'; /* pk-4-jenis-petugas-26nov */
-    return kepala(tj ? '🛞 Tunjuk' : '📝 Pilih ban', t) + (tj ? '<div class="pkaLbl">Ketuk tyreman / bengkel luar <small>boleh lebih dari 1</small></div>' + chipsOrang(m.peng) + luarHtml() : '') + (renAktif() ? rencanaHtml() : '')
+    return kepala(tj ? '🛞 Tunjuk' : '📝 Pilih ban', t) + (tj ? '<div class="pkaLbl">Ketuk tyreman / bengkel luar <small>boleh lebih dari 1</small></div>' + luarHtml() + chipsOrang(m.peng) : '') + (renAktif() ? rencanaHtml() : '')
       + (tj ? '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbTunjukYa">🛞 TUNJUK</button>' : '<button type="button" class="pkaTombol" style="background:#0f766e" data-p="gbRencanaYa">💾 Simpan pilihan ban</button>') + '<div class="pkaMsg"></div>';
   }
   /* pk-4-jenis-petugas-26nov (Pak Fanza): pengawas ketuk posisi roda di skema -> no seri terpasang (yang dilepas) terisi dari Data Ban; no seri yang dipasang DIKETIK (stok ban belum ada datanya). Semua opsional. */
