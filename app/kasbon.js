@@ -39,10 +39,10 @@
   function AK(S) { var G = window.WHL_GAJI; return G && G.akses ? G.akses(S || sesi()) : null; }
   function boleh(S) {
     S = S || sesi(); if (!(S && S.user && S.user.peran && S.user.peran !== 'driver') || !serverPunya()) return false;
-    var A = AK(S); return A ? !!(A.bolehAjuDriver || A.bolehAjuDiri || A.bolehAcc) : true;
+    var A = AK(S), H = window.WHL_HRD; return A ? !!(A.bolehAjuDriver || A.bolehAcc || (H && H.mode && H.mode(S))) : true; /* cicilan-baru-tutup-28des: karyawan dulu cuma bisa cicilan HP */
   }
   function bolehDrv() { var A = AK(); return !!(OPSI && OPSI.bolehDriver) && (!A || A.bolehAjuDriver); }
-  function bolehDiri() { var A = AK(); return !A || A.bolehAjuDiri; }
+  function bolehDiri() { return false; } /* cicilan-baru-tutup-28des: cicilan HP baru ditutup, ajuan tinggal kasbon driver */
   /* kasbon-rekening-mtb-20des (Reza: "Bro tambahin no rekening dan banknya disini"): KASBON driver di MURATARA wajib Bank + No rekening, untuk admin transfer.
      Hanya kalau server sudah kenal rekening (OPSI.rekKasbon dari DASHBOARD MTB). Rekening terakhir driver datang dari server SAMAR, dipakai otomatis, bisa diganti.
      Nomor yang diketik tampil penuh di form (bisa dicek & diganti sebelum kirim); sesudah terkirim hanya tampil samar. SERVO / cicilan HP / karyawan tidak berubah. */
@@ -269,10 +269,10 @@
     if (W3() && window.WHL_ADM3D && S3()) { /* sisa-gaji-jelas-15des: layar penuh gaya A */
       S3().gaya(); window.WHL_ADM3D.gaya(); var g0 = lapisEl.querySelector('.w3-gulir'), y0 = g0 && TAB_LALU === tab ? g0.scrollTop : 0, KF = window.WHL_KONFIG || {}; TAB_LALU = tab;
       lapisEl.classList.add('w3-layar', 'kbA3'); var T3 = BOLEHACC ? [{ t: 'Perlu ACC', n: PIMP.length || '', attr: 'data-k="tab:acc"' }, { t: 'Ajuan saya', attr: 'data-k="tab:daftar"' }, { t: 'Ajukan', attr: 'data-k="tab:baru"' }] : [{ t: 'Ajuan saya', attr: 'data-k="tab:daftar"' }, { t: 'Ajukan', attr: 'data-k="tab:baru"' }];
-      lapisEl.innerHTML = '<div class="ksnKp" style="display:none"><button type="button" class="kb" data-k="kembali" tabindex="-1" aria-hidden="true"></button></div><div class="w3-gulir">' + W3().kepala({ judul: 'Kasbon dan cicilan HP', kecil: window.WHL_SITE && KF.SITE && KF.SITE.nama ? KF.SITE.nama : 'Potong gaji', kembali: 'data-k="kembali"', pendek: 1 }) + '<main class="w3-isi">' + W3().tab(T3, tab === 'baru' ? T3.length - 1 : tab === 'acc' ? 0 : T3.length - 2) + h + '</main></div>';
+      lapisEl.innerHTML = '<div class="ksnKp" style="display:none"><button type="button" class="kb" data-k="kembali" tabindex="-1" aria-hidden="true"></button></div><div class="w3-gulir">' + W3().kepala({ judul: 'Kasbon', kecil: window.WHL_SITE && KF.SITE && KF.SITE.nama ? KF.SITE.nama : 'Potong gaji', kembali: 'data-k="kembali"', pendek: 1 }) + '<main class="w3-isi">' + W3().tab(T3, tab === 'baru' ? T3.length - 1 : tab === 'acc' ? 0 : T3.length - 2) + h + '</main></div>';
       if (y0) lapisEl.querySelector('.w3-gulir').scrollTop = y0; W3().paralaks(lapisEl); return;
     }
-    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-k="kembali" aria-label="Kembali">‹</button><div class="nm">Potong gaji<b>Kasbon &amp; cicilan HP</b></div></div>'
+    lapisEl.innerHTML = '<div class="ksnKp"><button type="button" class="kb" data-k="kembali" aria-label="Kembali">‹</button><div class="nm">Potong gaji<b>Kasbon</b></div></div>'
       + '<div class="ksnIsi"><div class="segmen kbSeg" style="--n:' + tabs.length + '">' + tabs.map(function (t) { return '<button type="button" data-k="tab:' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + h + '</div>';
   }
   function tutup() { if (!lapisEl) return; tutupTtd(); var d = lapisEl; lapisEl = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (CTX && CTX.perbarui) CTX.perbarui(); }
@@ -420,7 +420,7 @@
   }
   function gambarDaftar(A, galat) {
     A = A || [];
-    var h = '<button type="button" class="tUtama" data-k="tab:baru" style="margin:0 0 12px">' + IK('input') + ' Ajukan kasbon / cicilan HP</button>';
+    var h = '<button type="button" class="tUtama" data-k="tab:baru" style="margin:0 0 12px">' + IK('input') + ' Ajukan kasbon</button>';
     if (window.WHL_HRD && window.WHL_HRD.mode && window.WHL_HRD.mode(sesi())) h += '<button type="button" class="pitaData" data-k="hrdKasbon" style="width:100%;text-align:left">' + IK('kotak') + '<span><b>Lihat kasbon &amp; cicilan HP semua orang</b> · Ruang HRD (lihat saja)</span></button>'; /* hrd-lihat-kasbon-9des */
     if (galat) h += '<div class="pitaData gagal">' + IK('alarm') + '<span>' + esc(galat) + (LIST ? ' Yang tampil daftar terakhir.' : '') + '</span><button type="button" data-k="muatUlang">Coba lagi</button></div>';
     if (BOLEHACC && PIMP.length) h += '<button type="button" class="pitaData" data-k="tab:acc" style="width:100%;text-align:left">' + IK('centang') + '<span><b>' + PIMP.length + ' ajuan</b> menunggu ACC kamu.</span></button>';
@@ -432,9 +432,9 @@
     var L = LIST || [];
     h += '<h2 class="bagW">Ajuan saya <span>' + L.length + '</span></h2>';
     h += L.length ? (W3() && window.WHL_ADM3D ? '<div>' : '<div class="kartu notaDaftar">') + L.map(function (x) { return kartuAjuan(x, false); }).join('') + '</div>'
-      : (R.kosong ? R.kosong('Belum ada ajuan', 'Kasbon & cicilan HP yang kamu ajukan tampil di sini beserta statusnya.') : '');
-    h += ALUR_BARU ? '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">Alur: cicilan HP, kasbon Rp 1.000.000 ke atas, atau perkiraan sisa gaji driver sesudah ajuan di bawah Rp 1 juta → <b>Menunggu ACC pimpinan</b> (Pak Fanza / Pak Reza) dulu. Sesudah itu <b>Menunggu transfer admin</b>: admin mentransfer dan mengunggah bukti di Input DO → <b>Ditransfer</b>, mulai dipotong dari gaji.</div>'
-      : '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">Alur: <b>Menunggu admin</b> (ACC/Tolak di Input DO) → kasbon biasa langsung <b>Disetujui</b>. Cicilan HP, kasbon Rp 1.000.000 ke atas, atau perkiraan sisa gaji driver sesudah ajuan di bawah Rp 1 juta → <b>Menunggu Pak Fanza</b> → Disetujui / Ditolak.</div>';
+      : (R.kosong ? R.kosong('Belum ada ajuan', 'Kasbon yang kamu ajukan tampil di sini beserta statusnya.') : '');
+    h += ALUR_BARU ? '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">Alur: kasbon Rp 1.000.000 ke atas, atau perkiraan sisa gaji driver sesudah ajuan di bawah Rp 1 juta → <b>Menunggu ACC pimpinan</b> (Pak Fanza / Pak Reza) dulu. Sesudah itu <b>Menunggu transfer admin</b>: admin mentransfer dan mengunggah bukti di Input DO → <b>Ditransfer</b>, mulai dipotong dari gaji.</div>'
+      : '<div class="kecil" style="margin:12px 4px 20px;line-height:1.55">Alur: <b>Menunggu admin</b> (ACC/Tolak di Input DO) → kasbon biasa langsung <b>Disetujui</b>. Kasbon Rp 1.000.000 ke atas, atau perkiraan sisa gaji driver sesudah ajuan di bawah Rp 1 juta → <b>Menunggu Pak Fanza</b> → Disetujui / Ditolak.</div>';
     lapis(h);
   }
   function gambarAcc() {
@@ -459,7 +459,7 @@
   /* ---------- form ---------- */
   function formKosong() {
     var bd = bolehDrv();
-    return { untuk: bd || !bolehDiri() ? DRV : KRY, driver: '', jenis: bd ? KASBON : HP, nominal: 0, alasan: '', barang: '', harga: 0, tenor: 0, mulai: (OPSI && OPSI.mulaiPilihan && OPSI.mulaiPilihan[0]) || '', foto: '', fotoDriver: '', ttd: '', drafDipulihkan: false };
+    return { untuk: DRV, driver: '', jenis: KASBON, nominal: 0, alasan: '', barang: '', harga: 0, tenor: 0, mulai: (OPSI && OPSI.mulaiPilihan && OPSI.mulaiPilihan[0]) || '', foto: '', fotoDriver: '', ttd: '', drafDipulihkan: false };
   }
   function bukaForm(isi) {
     tab = 'baru'; pesanForm = '';
@@ -481,8 +481,7 @@
   /** jaga isian tetap sah terhadap hak & aturan terbaru */
   function rapikan() {
     if (!OPSI) return;
-    if (!bolehDrv()) F.untuk = KRY; else if (!bolehDiri()) F.untuk = DRV;
-    if (F.untuk === KRY) { F.jenis = HP; F.driver = ''; }
+    F.untuk = DRV; F.jenis = KASBON; /* cicilan-baru-tutup-28des: draf cicilan lama jadi kasbon */
     if (F.driver && !driverPilih()) F.driver = '';
     var mx = (aturan().tenorMaks || {})[F.untuk] || 3; if (F.tenor > mx) F.tenor = 0;
     if ((OPSI.mulaiPilihan || []).indexOf(F.mulai) < 0) F.mulai = (OPSI.mulaiPilihan || [])[0] || '';
@@ -528,7 +527,7 @@
   function gambarForm() {
     var A = aturan(), mx = (A.tenorMaks || {})[F.untuk] || 3, bd = bolehDrv(), di = bolehDiri(), h = '';
     cekTtd(); /* bersih-bug-23des #2 */
-    if (!bd && !di) { lapis('<div class="kartu kosongKm">' + IK('alarm', 'besar') + '<b>Belum ada hak mengajukan</b><small>Akunmu tidak bisa mengajukan kasbon / cicilan HP.</small></div>'); return; }
+    if (!bd && !di) { lapis('<div class="kartu kosongKm">' + IK('alarm', 'besar') + '<b>Belum ada hak mengajukan</b><small>Akunmu tidak bisa mengajukan kasbon.</small></div>'); return; }
     if (F.drafDipulihkan) h += '<div class="pitaData">' + IK('dokumen') + '<span>Draf terakhir dipulihkan.</span><button type="button" data-k="buangDraf">Mulai baru</button></div>';
     h += '<div class="kartu notaForm">';
     if (bd && di) h += '<label class="lb">Ajuan untuk</label><div class="segmen">' + pilih('untuk', DRV, IK('truk') + 'Driver') + pilih('untuk', KRY, IK('profil') + 'Saya sendiri') + '</div>';
@@ -537,7 +536,6 @@
       if (window.WHL_PEMILIH && window.WHL_PEMILIH.gaya) window.WHL_PEMILIH.gaya();
       var dp = driverPilih(); /* v3.24 (Reza 10.55): pemilih yang bisa dicari (sama dengan Nota bengkel); driver tanpa lambung = SERAP */
       h += '<label class="lb" for="kbDriver">Driver <i class="wajib">wajib</i></label><button type="button" class="isian ntPilih" id="kbDriver" data-k="pilihDriver"><span class="' + (dp ? 'v' : 'ph') + '">' + esc(dp ? labelDriver(dp) : 'Pilih driver (' + D.length + ')') + '</span><i>▾</i></button>';
-      h += '<label class="lb">Jenis</label><div class="segmen">' + pilih('jenis', KASBON, IK('dokumen') + 'Kasbon') + pilih('jenis', HP, '📱 Cicilan HP') + '</div>';
     } else {
       var di = OPSI.diri || {};
       h += '<div class="kbInfo" style="margin-top:0"><div class="br"><span>Nama</span><b>' + esc(di.nama || '-') + '</b></div><div class="br"><span>NRP</span><b>' + esc(di.nrp || '-') + '</b></div>' + (di.jabatan ? '<div class="br"><span>Jabatan</span><b>' + esc(di.jabatan) + '</b></div>' : '') + '</div>'

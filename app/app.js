@@ -1337,9 +1337,9 @@
   /* acc-dari-beranda-22des (Reza: "Tulisannya nunggu bro tapi gada yang bisa di acc"): kotak Nunggu ACC / Ajuanku langsung membuka daftarnya */
   function tujuanAcc(A) {
     if (!A || A.ok === false || !(Number(A.angka) > 0)) return []; var saya = A.mode === 'saya', L = [], n = function (x) { return Number(x && x[saya ? 'saya' : 'perluAcc']) || 0; };
-    var kb = !!(window.WHL_KASBON && window.WHL_KASBON.boleh(SESI)); if (kb && n(A.kasbon)) L.push(['kasbon', 'Kasbon dan cicilan HP', n(A.kasbon)]);
+    var kb = !!(window.WHL_KASBON && window.WHL_KASBON.boleh(SESI)); if (kb && n(A.kasbon)) L.push(['kasbon', 'Kasbon', n(A.kasbon)]);
     if (n(A.izin) && ((window.WHL_IZIN && window.WHL_IZIN.aktif()) || /^https/.test(String(K.ABSEN || '')))) L.push(['izin', 'Izin dan cuti', n(A.izin)]);
-    if (!L.length && kb && !A.kasbon && !A.izin) L.push(['kasbon', 'Kasbon dan cicilan HP', Number(A.angka)]);
+    if (!L.length && kb && !A.kasbon && !A.izin) L.push(['kasbon', 'Kasbon', Number(A.angka)]);
     return L;
   }
   /* server menyimpan hitungan ini 5 menit: sesudah ACC / Tolak, angka Beranda ikut jumlah antrean yang baru dibaca layarnya */
