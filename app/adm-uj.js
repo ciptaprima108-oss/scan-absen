@@ -41,13 +41,20 @@
   function totalSolar(S) { return b2(S.vcr.reduce(function (a, v) { return a + (Number(v.l) || 0); }, 0)); }
   function totalKantor(S) { return b2(S.vcr.reduce(function (a, v) { return a + (v.kantor && !v.retur ? Number(v.l) || 0 : 0); }, 0)); }
   function literRetur(S) { return S.vcr.filter(function (v) { return v.retur; }).reduce(function (a, v) { return a + (Number(v.l) || 0); }, 0); }
-  function bagiRata(S, total) { var n = jumlahRit(S), bagi = b2(total / n), out = []; for (var i = 0; i < n; i++) out.push(i < n - 1 ? bagi : b2(total - bagi * (n - 1))); return out; }
+  /* app-uj-tanpa-koma-28des: solar per rit bilangan bulat, jumlah per voucher & total tetap (sama dengan SolarRit.gs Input DO) */
+  function perRit(total, n) { if (n < 2) return [b2(total)]; var u = Math.floor(total + 1e-6), o = []; for (var i = 0; i < n; i++) o.push(Math.floor(u / n) + (i < u % n ? 1 : 0)); o[0] = b2(o[0] + total - u); return o; }
+  function bagiSolar(S) {
+    var n = jumlahRit(S), P = perRit(totalSolar(S), n), butuh = P.slice(), lit = P.map(function () { return []; });
+    var rata = P.every(function (x) { return x === P[0]; }) && S.vcr.every(function (v) { return (Number(v.l) || 0) % n === 0; });
+    S.vcr.forEach(function (v, j) { var sisa = Number(v.l) || 0; P.forEach(function (x, i) { var a = b2(rata ? sisa / (n - i) : Math.min(sisa, butuh[i])); lit[i][j] = a; sisa = b2(sisa - a); butuh[i] = b2(butuh[i] - a); }); });
+    return { solar: P, lit: lit, kantor: lit.map(function (L) { return b2(L.reduce(function (a, x, j) { return a + (S.vcr[j].kantor && !S.vcr[j].retur ? x : 0); }, 0)); }) };
+  }
   function pakaiNomor(S, v) { return String(v.no).trim() || (!v.retur && !S.edit && v.l !== '' && Number(v.l) > 0); }
   function voucherTeks(S) {
     return S.vcr.map(function (v) { var no = String(v.no).trim(); if (!no && pakaiNomor(S, v)) no = AUTO; return no && v.kantor && !v.retur ? no + ' (KANTOR)' : no; }).filter(Boolean).join(' + ');
   }
   function literVoucherRit(S, i) {
-    var ada = false, l = S.vcr.filter(function (v) { return pakaiNomor(S, v); }).map(function (v) { if (v.l !== '' && v.l != null) ada = true; return bagiRata(S, Number(v.l) || 0)[i] || 0; });
+    var ada = false, lit = bagiSolar(S).lit[i] || [], l = S.vcr.filter(function (v) { return pakaiNomor(S, v); }).map(function (v) { if (v.l !== '' && v.l != null) ada = true; return lit[S.vcr.indexOf(v)] || 0; });
     return ada ? l.map(function (x) { return String(b2(x)); }).join(' + ') : '';
   }
   function sinkronRetur(S) {
@@ -112,8 +119,8 @@
   function kiriman(S) {
     var d = {}, n = jumlahRit(S), tk = totalKantor(S), p = { data: d }, tarik;
     KOLOM.forEach(function (k) { var v = S.v[k], t = TIPE[k]; d[k] = t === 'rp' ? bacaRp(v) : t === 'des' ? bacaDes(v) : t === 'harga' ? (v === '' ? '' : Number(v)) : KAPITAL[k] ? v.trim().toUpperCase() : v.trim(); });
-    d.solar = S.vcr.some(function (v) { return v.l !== ''; }) ? bagiRata(S, totalSolar(S))[0] : ''; d.solarKantor = tk ? bagiRata(S, tk)[0] : ''; d.voucher = voucherTeks(S); d.literVoucher = literVoucherRit(S, 0);
-    if (!S.edit && n > 1) p.rits = bagiRata(S, totalSolar(S)).map(function (l, i) { return { solar: l || '', solarKantor: tk ? bagiRata(S, tk)[i] : '', voucher: d.voucher, literVoucher: literVoucherRit(S, i) }; });
+    var bs = bagiSolar(S); /* app-uj-tanpa-koma-28des */ d.solar = S.vcr.some(function (v) { return v.l !== ''; }) ? bs.solar[0] : ''; d.solarKantor = tk ? bs.kantor[0] : ''; d.voucher = voucherTeks(S); d.literVoucher = literVoucherRit(S, 0);
+    if (!S.edit && n > 1) p.rits = bs.solar.map(function (l, i) { return { solar: l || '', solarKantor: tk ? bs.kantor[i] : '', voucher: d.voucher, literVoucher: literVoucherRit(S, i) }; });
     if (!S.edit) { tarik = { solar: S.vcr.filter(function (v) { return v.retur; }).map(function (v) { return { id: v.retur, jumlah: Number(v.l) }; }), uj: Object.keys(S.tarikUj).map(function (k) { return { id: k, jumlah: S.tarikUj[k] }; }) }; if (mtb()) tarik.solar = []; if (tarik.solar.length || tarik.uj.length) p.tarik = tarik; }
     if (mtb() && S.edit) { var E0 = S.edit; d.solarStandar = E0.solarStandar == null ? '' : E0.solarStandar; d.solar = E0.solar == null ? '' : E0.solar; d.solarKantor = E0.solarKantor == null ? '' : E0.solarKantor; d.voucher = String(E0.voucher || ''); d.literVoucher = String(E0.literVoucher == null ? '' : E0.literVoucher); } /* antrean-bayung-19des: ubah trip lama MURATARA = solar & voucher tetap seperti tersimpan */
     else if (mtb()) { d.solarStandar = 0; d.solar = ''; d.solarKantor = ''; d.voucher = ''; d.literVoucher = ''; if (p.rits) p.rits = p.rits.map(function () { return { solar: '', solarKantor: '', voucher: '', literVoucher: '' }; }); } /* antrean-bayung-19des: tanpa voucher & solar */
@@ -240,7 +247,7 @@
     var n = jumlahRit(S), but = butuhUj(S), tr = totalTarikUj(S), ts = totalSolar(S), tk = totalKantor(S), std = b2((Number(bacaDes(S.v.solarStandar)) || 0) * n), sel = b2(ts - tk - std), lr = S.vcr.reduce(function (a, v) { return a + (v.retur ? Number(v.l) || 0 : 0); }, 0);
     function br(a, b, k) { return '<div class="ujTot' + (k ? ' besar' : '') + '"><span>' + a + '</span><b>' + b + '</b></div>'; }
     if (mtb()) return br('Total = borongan × rit', 'Rp ' + rp(bacaRp(S.v.uangJalan)) + ' × ' + n + ' rit') + br(S.edit ? 'Uang jalan' : 'Uang tunai keluar', 'Rp ' + rp(but - tr), 1) + (tr ? br('Dari saldo retur', 'Rp ' + rp(tr)) : '') + br('Solar & voucher', S.edit && (Number(S.edit.solar) || S.edit.voucher) ? 'Tetap seperti tersimpan' : 'Tidak dipakai'); /* antrean-bayung-19des */
-    return (n > 1 ? br('Jumlah rit', n + ' rit = ' + n + ' baris, 1 kwitansi') : '') + br(S.edit ? 'Uang jalan' : 'Uang tunai keluar', 'Rp ' + rp(but - tr), 1) + (tr ? br('Dari saldo retur', 'Rp ' + rp(tr)) : '') + (n > 1 ? br('Per rit', 'Rp ' + rp(bacaRp(S.v.uangJalan)) + ' · ' + liter(bagiRata(S, ts)[0])) : '') + br('Solar', liter(ts) + (lr ? ', ' + liter(lr) + ' sudah di tangki' : '')) + (tk ? br('Ditanggung kantor', liter(tk)) : '') + (std && ts ? br('Selisih standar', sel > 0 ? '+' + liter(sel) + ' (lebih)' : sel < 0 ? liter(sel) + ' (hemat)' : 'Pas') : '');
+    return (n > 1 ? br('Jumlah rit', n + ' rit = ' + n + ' baris, 1 kwitansi') : '') + br(S.edit ? 'Uang jalan' : 'Uang tunai keluar', 'Rp ' + rp(but - tr), 1) + (tr ? br('Dari saldo retur', 'Rp ' + rp(tr)) : '') + (n > 1 ? br('Per rit', 'Rp ' + rp(bacaRp(S.v.uangJalan)) + ' · ' + (function (a) { return a.every(function (x) { return x === a[0]; }) ? liter(a[0]) : a.map(liter).join(' + '); })(bagiSolar(S).solar)) : '') + br('Solar', liter(ts) + (lr ? ', ' + liter(lr) + ' sudah di tangki' : '')) + (tk ? br('Ditanggung kantor', liter(tk)) : '') + (std && ts ? br('Selisih standar', sel > 0 ? '+' + liter(sel) + ' (lebih)' : sel < 0 ? liter(sel) + ' (hemat)' : 'Pas') : '');
   }
   function infoTarif() {
     var t = tarif(S); if (!S.v.rute) return ''; if (t) return t.tebakan ? 'Tarif rute ini masih tebakan dari data lama.' : '';
