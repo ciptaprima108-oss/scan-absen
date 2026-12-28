@@ -20,7 +20,7 @@
   'use strict';
   var API = window.WHL_API, K = window.WHL_KONFIG || {}, W = window.WHL_3D, LB = null; /* gaya-a-dashboard-15des: LB = lembar bawah yang terbuka */
   var CTX = null, el = null, D = null, galat = '', memuat = false, urut = 0, tPoll = null, UL = '';
-  var SARING = 'semua', ARMADA = '', CARI = '';
+  var SARING = 'semua', ARMADA = '', CARI = '', BANQ = '', BANS = 'semua'; /* BANQ/BANS: ban-cari-seri-28des */
   var POLL_MS = 90000, CACHE = 'whlDashApp', CACHE_MS = 12 * 3600000, JEDA = [2500, 6000];
   /* dashboard-app-rombak-12des: halaman dalam, hari grafik terpilih, tanggal, lembar arti, bagian yang sudah diambil */
   var HAL = 'utama', HARI = 0, TGL = '', ARTI = false, B = {};
@@ -106,6 +106,7 @@
       + '.dsaHal h2{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:24px 4px 12px;display:flex;align-items:baseline;gap:8px}.dsaHal h2 small{font-size:13px;font-weight:700;letter-spacing:0;color:var(--w3-rd)}.dsaHal .w3-isi>h2:first-child,.dsaHal .dsaSemua>h2:first-child{margin-top:10px}'
       + '.dsaHal .dsaTiga{padding:4px 0;margin-bottom:14px}.dsaHal .w3-meterK{font-size:15px;align-items:baseline}.dsaHal .w3-meterK b{font-size:17px;white-space:nowrap}.dsaHal .w3-kotak>.w3-meter+.w3-meterK{margin-top:16px}.dsaHal .w3-meter{margin-bottom:0}'
       + '.dsaGt .ats{display:flex;align-items:center;gap:12px}.dsaGt .ats .tx{flex:1;min-width:0}.dsaGt .w3-meterK{margin-top:12px;font-size:13px}.dsaGt .w3-meterK b{font-size:14px}.dsaNl{flex:none;min-width:70px;box-sizing:border-box;padding:9px 8px;border-radius:10px;text-align:center;font-size:18px;font-weight:800;color:#fff;background:var(--pl);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 var(--pt),0 7px 9px -4px rgba(0,0,0,.5)}.s-segera{--pl:linear-gradient(168deg,#b97512,#8f5503 60%,#6a3e00);--pt:#452800}'
+      + '.dsaBr{padding-top:2px}.dsaBr small{display:block;font-size:13px;color:var(--w3-rd);margin-top:6px;overflow-wrap:anywhere}.dsaKs{font-size:13.5px;line-height:1.5;color:var(--w3-rd);margin:16px 0 0;padding-top:12px;border-top:1px solid var(--w3-gr)}.dsaBanI .d3Papan button{text-align:center}.dsaBanI .d3Papan button small{font-size:12px}.dsaBanI>.w3-ket{margin-bottom:14px}'
       + '.dsaHal .dsaDaftar{padding:0 2px}.dsaHal .w3-kotak.rapat{padding:4px 16px}.dsaHal .w3-isian{margin-bottom:14px}.dsaHal .w3-isian.hb{text-transform:uppercase}.dsaHal .w3-isian.hb::placeholder{text-transform:none}html[data-tema="gelap"] .dsaHal .w3-isian{color-scheme:dark}'
       + '.dsaKolom{position:relative;padding:16px 12px 0}.dsaKolom .w3-kolom{height:196px}.dsaKolom .w3-kolom b{font-size:13.5px}.dsaKolom .w3-kolom .kini b{font-size:19px}.dsaKolom .w3-kolom em{font-size:12.5px}.dsaKolom .tk{position:absolute;inset:0 12px;display:flex;gap:6px}.dsaLapis .dsaKolom .tk button{flex:1;border:0;background:none;padding:0;border-radius:12px}'
       + '.dsaLb .dsaArti{--jl:#0d6a37;--sp:#0f55a6;--pk:#465264;--rs:#b3191d}html[data-tema="gelap"] .dsaLb .dsaArti{--jl:#57d78d;--sp:#83bdff;--pk:#c0cad8;--rs:#ff938c}.dsaLb .dsaArti>div{flex:1}.dsaLb .brs{display:flex;justify-content:space-between;gap:12px;font-size:15.5px;padding:8px 0;border-top:1px solid var(--w3-gr)}.dsaLb .w3-utama{width:100%;margin-top:18px}.dsaLb h3 small{font-size:14px;font-weight:600;color:var(--w3-rd);margin-left:8px}'
@@ -430,7 +431,40 @@
     return { label: 'Wajib ganti sekarang', angka: ang(H.wajib, 0), ket: 'Batas ganti ' + ang(d.batas, 0) + ' km', foto: foto, isi: W.palang([[n0(H.wajib), '#ff7a70', 'wajib'], [n0(H.segera), '#f5b942', 'segera'], [n0(H.aman), '#4fdc92', 'aman']]),
       h: ((d.list || []).length ? '<div class="dsaKisi">' + d.list.map(function (x) { var w = x.st === 'WAJIB GANTI'; return '<div class="w3-kotak dsaGt" data-w3u><div class="ats">' + nl(w ? 's-bd' : 's-segera', x.l) + '<span class="tx"><b>' + (w ? 'Wajib ganti' : 'Segera ganti') + '</b><small>' + esc(ket(x)) + '</small></span></div>' + W.meter({ persen: bts ? n0(x.km) / bts * 100 : 100, kiri: 'Jarak sejak ganti', kanan: ang(x.km, 0) + ' km', warna: w ? '#d8393a' : '#e8a224' }) + '</div>'; }).join('') + '</div>' : W.kosong({ gambar: 'centang', judul: kosong })) + (catatan ? '<p class="w3-ket">' + esc(catatan.trim()) + '</p>' : '') };
   }
-  function halBan(d) { return halGanti(d, 'Semua ban masih aman.', function (x) { return x.p + (x.tgl ? ', dipasang ' + x.tgl : ''); }, d.lain ? ' ' + d.lain + ' ban lain tidak ditampilkan.' : '', 'ban'); }
+  /* ban-cari-seri-28des: cari unit + semua ban per unit. d.unit = [{l, t (1 = Tronton), b: [[posisi, tgl, seri, km], ...]}]. Server lama tidak mengirim d.unit -> tampilan lama. */
+  var POSB = ['Depan Kiri', 'Depan Kanan', 'Trintin Kiri', 'Trintin Kanan', 'Belakang 1 Kiri Luar', 'Belakang 1 Kiri Dalam', 'Belakang 1 Kanan Dalam', 'Belakang 1 Kanan Luar', 'Belakang 2 Kiri Luar', 'Belakang 2 Kiri Dalam', 'Belakang 2 Kanan Dalam', 'Belakang 2 Kanan Luar'];
+  function stBan(x, bts) { return !x || (!x[1] && !x[2]) ? 0 : n0(x[3]) >= bts ? 3 : n0(x[3]) >= bts * 0.9 ? 2 : 1; } /* 0 tanpa data, sama dengan statusKmBan_ di server */
+  function unitBan(u, bts) { var h = [0, 0, 0, 0]; u.b.forEach(function (x) { h[stBan(x, bts)]++; }); return { w: h[3], s: h[2], a: h[1], kls: h[3] ? 's-bd' : h[2] ? 's-segera' : h[1] ? 's-jalan' : 's-standby' }; }
+  function seriBan(s) { return !s ? 'Nomor seri kosong' : /^LELESAN/i.test(s) ? 'Lelesan, nomor belum dicatat' : /^BELUMPASTI/i.test(s) ? 'Nomor belum pasti' : 'No seri ' + s; }
+  function kartuBan(u, bts) {
+    var R = unitBan(u, bts), pos = POSB.filter(function (p) { return !u.t || p.indexOf('Trintin') < 0; }), kosong = [], baris = '';
+    u.b.forEach(function (x) { if (pos.indexOf(x[0]) < 0) pos.push(x[0]); });
+    pos.forEach(function (p) {
+      var L = u.b.filter(function (x) { return x[0] === p && stBan(x, bts); }); if (!L.length) { kosong.push(p); return; }
+      L.forEach(function (x) { var s = stBan(x, bts); baris += '<div class="dsaBr">' + W.meter({ persen: n0(x[3]) / bts * 100, kiri: p, kanan: ang(x[3], 0) + ' km', warna: s === 3 ? '#d8393a' : s === 2 ? '#e8a224' : '#17a06a' }) + '<small>' + esc(seriBan(x[2])) + (x[1] ? ', dipasang ' + esc(x[1]) : '') + '</small></div>'; });
+    });
+    return '<div class="w3-kotak dsaGt"><div class="ats">' + nl(R.kls, u.l) + '<span class="tx"><b>' + (R.w ? R.w + ' wajib ganti' : R.s ? R.s + ' segera ganti' : R.a ? 'Semua yang tercatat aman' : 'Belum ada data ban') + '</b><small>' + (R.w + R.s + R.a) + ' ban tercatat' + (R.w && R.s ? ', ' + R.s + ' segera ganti' : '') + '</small></span></div>' + baris
+      + (kosong.length ? '<p class="dsaKs"><b>Belum ada data:</b> ' + esc(kosong.join(', ')) + '</p>' : '') + '</div>';
+  }
+  function cariBan(d) {
+    var q = BANQ.toUpperCase().replace(/[^A-Z0-9]/g, ''), n = q.replace(/^WHL/, '');
+    return d.unit.map(function (u) { var k = nomor(u).toUpperCase().replace(/[^A-Z0-9]/g, ''), i = k.indexOf(n); return { u: u, s: i < 0 ? 9 : k === n ? 0 : /^0+$/.test(k.slice(0, i)) && i + n.length === k.length ? 1 : 2 }; })
+      .filter(function (x) { return x.s < 9; }).sort(function (a, b) { return a.s - b.s; }).map(function (x) { return x.u; });
+  }
+  function htmlBan(d) {
+    var bts = n0(d.batas) || 1, L;
+    if (BANQ.trim()) { L = cariBan(d); return !L.length ? W.kosong({ gambar: 'truk', judul: 'Unit tidak ditemukan', ket: 'Cek lagi nomor lambungnya.' }) : '<div class="dsaKisi">' + L.slice(0, 8).map(function (u) { return kartuBan(u, bts); }).join('') + '</div>' + (L.length > 8 ? '<p class="w3-ket">' + (L.length - 8) + ' unit lain cocok. Ketik nomornya lebih lengkap.</p>' : ''); }
+    if (BANS === 'semua') return '<p class="w3-ket" style="margin-top:0">Ketuk nomor unit untuk melihat semua bannya.</p><div class="d3Papan">' + d.unit.map(function (u) { var R = unitBan(u, bts); return '<button type="button" class="' + R.kls + '" data-d="banu:' + esc(u.l) + '" aria-label="' + esc(u.l) + '">' + esc(nomor(u)) + '<small>' + (R.w ? R.w + ' wajib' : R.s ? R.s + ' segera' : R.a ? 'aman' : 'kosong') + '</small></button>'; }).join('') + '</div>';
+    return halBanLama(d).h;
+  }
+  function halBan(d) {
+    var X = halBanLama(d); if (!d.unit) return X;
+    X.h = '<input type="search" class="w3-isian hb" data-d="carib" aria-label="Cari nomor lambung" placeholder="Cari unit, misal 051" value="' + esc(BANQ) + '" autocomplete="off" inputmode="search">'
+      + W.chip([['semua', 'Semua unit', d.unit.length], ['ganti', 'Perlu ganti', n0((d.hit || {}).wajib) + n0((d.hit || {}).segera)]].map(function (x) { return { t: x[1], n: x[2], on: !BANQ && BANS === x[0], attr: 'data-d="bans:' + x[0] + '"' }; }))
+      + '<div class="dsaBanI">' + htmlBan(d) + '</div>';
+    return X;
+  }
+  function halBanLama(d) { return halGanti(d, 'Semua ban masih aman.', function (x) { return x.p + (x.tgl ? ', dipasang ' + x.tgl : ''); }, d.lain ? ' ' + d.lain + ' ban lain tidak ditampilkan.' : '', 'ban'); }
   function halOli(d) { return halGanti(d, 'Semua oli masih aman.', function (x) { return x.tgl ? 'Ganti terakhir ' + x.tgl : ''; }, (d.hit || {}).belum ? ' ' + d.hit.belum + ' unit belum punya tanggal ganti oli.' : '', 'oli'); }
   function halBd(d) {
     var U = d.units || [], mx = Math.max.apply(null, U.map(function (x) { return n0(x.n); }).concat([1]));
@@ -503,7 +537,7 @@
   }
 
   /* ---------- aksi ---------- */
-  function mundur() { if (tutupLb()) return true; if (HAL !== 'utama') { bukaHal('utama'); return true; } return false; }
+  function mundur() { if (tutupLb()) return true; if (HAL === 'ban' && BANQ) { BANQ = ''; lapis(); return true; } if (HAL !== 'utama') { bukaHal('utama'); return true; } return false; }
   function klik(ev) {
     var b = ev.target.closest('[data-d]'); if (!b || b.tagName === 'INPUT') return;
     var d = b.getAttribute('data-d'); if (d === 'diam') return; getar();
@@ -515,7 +549,9 @@
     if (d === 'rinci-tutup') { tutupLb(); return; }
     if (d === 'p2h') { CTX.p2h(); return; }
     if (d === 'laporan') { CTX.lap(); return; } /* laporan-di-dashboard-27des */
-    if (d.indexOf('hal:') === 0) { if (d === 'hal:unit') { SARING = 'semua'; ARMADA = ''; CARI = ''; } bukaHal(d.slice(4), b); return; }
+    if (d.indexOf('hal:') === 0) { if (d === 'hal:unit') { SARING = 'semua'; ARMADA = ''; CARI = ''; } if (d === 'hal:ban') { BANQ = ''; BANS = 'semua'; } bukaHal(d.slice(4), b); return; }
+    if (d.indexOf('bans:') === 0) { BANS = d.slice(5); BANQ = ''; lapis(); return; }
+    if (d.indexOf('banu:') === 0) { BANQ = d.slice(5).replace(/^WHL\s*/i, ''); lapis(); var gB = el && el.querySelector('.w3-gulir'); if (gB) gB.scrollTop = 0; return; }
     if (d.indexOf('ulang:') === 0) { ambilBagian(d.slice(6), d === 'ulang:tanggal' ? TGL : '', true); return; }
     if (d.indexOf('unit-st:') === 0) { SARING = d.slice(8); ARMADA = ''; CARI = ''; bukaHal('unit', b); return; }
     if (d.indexOf('hari:') === 0) { HARI = +d.slice(5); lapis(); return; }
@@ -528,7 +564,9 @@
     }
   }
   function ketik(ev) {
-    var t = ev.target, d = t && t.getAttribute('data-d'); if (d !== 'cari') return;
+    var t = ev.target, d = t && t.getAttribute('data-d'), oB = B[kunciB('ban', '')], wB;
+    if (d === 'carib') { BANQ = String(t.value || ''); wB = el && el.querySelector('.dsaBanI'); if (wB && oB && oB.d) wB.innerHTML = htmlBan(oB.d); return; }
+    if (d !== 'cari') return;
     CARI = String(t.value || ''); /* value tidak diubah (huruf besar lewat CSS) */
     var w = el && el.querySelector('.dsaSemua'); if (w) w.innerHTML = htmlDaftar();
   }

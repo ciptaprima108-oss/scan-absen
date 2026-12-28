@@ -6,8 +6,8 @@
 (function () {
   'use strict';
   var URUT = 0, AKHIR = { ar: 'TRINTIN', tgl: '' };
-  var JL = { SERVICE: 'Ganti Oli', PERBAIKAN: 'Perbaikan', STORING: 'Storing', READY: 'Ready', GREASE: 'Greasing', STANDBY: 'Standby' };
-  var JW = { STORING: '#c82828', PERBAIKAN: '#be6e00', SERVICE: '#145faa', GREASE: '#783caa', READY: '#148250', STANDBY: '#6e7678' };
+  var JL = { SERVICE: 'Ganti Oli', PERBAIKAN: 'Perbaikan', STORING: 'Storing', READY: 'Ready', GREASE: 'Greasing', STANDBY: 'Standby', 'GANTI BAN': 'Ganti Ban' };
+  var JW = { STORING: '#c82828', PERBAIKAN: '#be6e00', SERVICE: '#145faa', GREASE: '#783caa', READY: '#148250', STANDBY: '#6e7678', 'GANTI BAN': '#be6e00' };
   var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var LAP = [
     { k: 'bd', g: 'pk', n: 'Report Breakdown & Service', s: 'tiket selesai, siap tanda tangan', ik: '🧾' },
@@ -36,11 +36,27 @@
   function lamaP(m) { m = Math.max(0, Math.round(Number(m) || 0)); var j = Math.floor(m / 60); return j ? j + ' jam ' + (m % 60) + ' menit' : m + ' menit'; }
   function ang(n) { n = Math.round((Number(n) || 0) * 100) / 100; var p = String(n).split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : ''); }
 
+  /* laporan-perbaikan-saja-28des (Pak Fanza: "laporan harian itu bisa filter yg perbaikan sajaa, g ready ambil uang jalan ga usah").
+     Yang keluar HANYA jenis READY / STANDBY tanpa tanda perbaikan. Jenis lain, jenis kosong, dan READY yang teksnya menyebut perbaikan tetap masuk. */
+  var KATA_RUSAK = /ganti|perbaik|servis|service|grease|gris|oli\b|ban\b|bocor|rusak|pecah|meledak|putus|patah|lepas|longgar|retak|aus\b|macet|bunyi|panas|error|tidak baik|kendala|trouble|mogok|storing|las\b|setel|tambal|rem\b|lampu|klakson|aki\b|mati\b/;
+  function perbaikan(t) {
+    var j = String(t.jenis || '').trim().toUpperCase(); if (j !== 'READY' && j !== 'STANDBY') return true;
+    var h = String(t.st === 'SELESAI' ? t.ket || '' : '').trim(); if (h && h !== '-' && !/^ready\b/i.test(h)) return true; /* ada hasil pekerjaan */
+    return KATA_RUSAK.test(String(t.ker || '').toLowerCase().replace(/(tidak|tdk|gak|tanpa) ada perbaikan|ganti (driver|supir|sopir|shift|unit)/g, ' '));
+  }
+  function saring(m, L) { if (m.semua) { m.buang = 0; return L; } var o = L.filter(perbaikan); m.buang = L.length - o.length; return o; }
+  function tandai(m, d) { /* keterangan saringan ikut tercetak di JPG / PDF */
+    if (m.semua) d.nama += '-Semua';
+    if (d.filter) d.filter = 'Filter: Status: Selesai · Jenis: ' + (m.semua ? 'Semua' : 'Perbaikan saja (tanpa ready / ambil uang jalan)');
+    else d.periode = d.periode.replace('   •   ', '   •   ' + (m.semua ? 'Semua tiket' : 'Perbaikan saja') + '   •   ');
+    return d;
+  }
+
   /* ---------- susunan laporan (data -> dokumen) ---------- */
   function docBreakdown(T, tgl, ar) { /* = buatPDFReportBreakdown di index.html web */
     var D = T.map(function (x) { var a = menit(x.masuk), b = menit(x.selesai); return { x: x, a: a, d: a && b && b >= a ? b - a : 0, t: String(x.masuk || '').slice(0, 10) || '-' }; }).sort(function (p, q) { return p.a - q.a; });
     var unit = {}, nB = 0, nS = 0, tot = 0, nD = 0;
-    D.forEach(function (d) { var x = d.x; unit[x.lb] = 1; if (x.jenis === 'PERBAIKAN' || x.jenis === 'STORING') { nB++; if (d.d) { tot += d.d; nD++; } } else if (x.jenis === 'SERVICE' || x.jenis === 'GREASE') nS++; });
+    D.forEach(function (d) { var x = d.x; unit[x.lb] = 1; if (x.jenis === 'PERBAIKAN' || x.jenis === 'STORING' || x.jenis === 'GANTI BAN') { nB++; if (d.d) { tot += d.d; nD++; } } else if (x.jenis === 'SERVICE' || x.jenis === 'GREASE') nS++; });
     var B = [{ g: 'Tanggal masuk ' + tglP(tgl) + '   ·   ' + D.length + ' tiket' }];
     D.forEach(function (d, i) {
       var x = d.x, s = x.selesai;
@@ -203,6 +219,7 @@
   function htmlLihat(m, A) {
     var e = A.esc, x = cari(m.lihat), h = kepala(A, e(x.n), (x.g === 'pk' ? NAR(m.ar) + ' · ' : '') + (x.kini ? 'kondisi sekarang' : tglP(m.tgl)));
     if (!x.kini) h += pilihTgl(A, m);
+    if (x.g === 'pk') h += '<div class="lpDua">' + [['', 'Perbaikan saja'], ['1', 'Semua tiket']].map(function (q) { return '<button type="button" data-p="lpSmua:' + q[0] + '" aria-pressed="' + (!!m.semua === !!q[0]) + '" class="' + (!!m.semua === !!q[0] ? 'on' : '') + '"' + (m.muat ? ' disabled' : '') + '>' + q[1] + '</button>'; }).join('') + '</div>';
     if (m.muat) return h + '<div class="pkaKosong"><span class="putar"></span> ' + (m.muat === 2 ? 'Menyusun laporan…' : 'Mengambil data…') + '</div><div class="pkaMsg"></div>';
     if (m.galat) return h + '<div class="pkaPita mrh">⚠️ ' + e(m.galat) + '</div><button type="button" class="pkaTombol" data-p="lpUlang">Coba lagi</button><div class="pkaMsg"></div>';
     if (m.kosong) h += '<div class="pkaKosong">' + e(m.kosong) + '</div>';
@@ -211,6 +228,7 @@
         + '<div class="pkaAksiD"><button type="button" class="pkaTombol" data-p="lpSimpan:jpg">Simpan / kirim JPG</button><button type="button" class="pkaTombol hj" data-p="lpSimpan:pdf">Simpan / kirim PDF</button></div>'
         + '<div class="lpGb' + (m.doc.W > 600 ? ' lb' : '') + '"><img alt="' + e(m.doc.judul) + '" src="' + m.gb + '"></div>' + (m.doc.W > 600 ? '<div class="lpC">Geser gambar ke samping untuk melihat semua kolom.</div>' : '');
     }
+    if (x.g === 'pk' && m.buang) h += '<div class="lpC">' + m.buang + ' tiket ready / ambil uang jalan tidak ikut.</div>';
     if (x.g === 'pk' && !x.kini) h += '<div class="lpC">Tiket dihitung dari tanggal unit masuk, pukul 00.00 sampai 23.59, sama seperti halaman web.</div>';
     if (x.k === 'INDUK' || x.k === 'TRONTON') {
       h += '<div class="pkaLbl">Teks WhatsApp <small>Report Hauling Unit</small></div>';
@@ -221,14 +239,15 @@
   function pesanGalat(x) { x = String((x && (x.pesan || x.message)) || x || ''); return /tidak dikenal|belum dipasang/i.test(x) && !/tanggal/i.test(x) ? 'Laporan harian belum dipasang di server. Untuk sementara ambil dari halaman web.' : x || 'Laporan gagal diambil. Coba lagi.'; }
   function muat(m, A, segar) {
     var x = cari(m.lihat), no = ++URUT, tgl = m.tgl, hidup = function () { return no === URUT && A.modal() === m && m.lihat === x.k; };
-    m.doc = null; m.gb = ''; m.galat = ''; m.kosong = ''; m.awas = ''; m.teks = ''; m.teksMuat = 0; m.muat = 1; A.gambarModal();
+    m.doc = null; m.gb = ''; m.galat = ''; m.kosong = ''; m.awas = ''; m.teks = ''; m.teksMuat = 0; m.buang = 0; m.muat = 1; A.gambarModal();
     var jadi = function (d) { m.muat = 2; A.gambarModal(); setTimeout(function () { if (!hidup()) return; try { m.gb = lembar(d)[0]().url; m.doc = d; } catch (q) { m.galat = 'Gambar laporan gagal dibuat di HP ini. Coba lagi.'; } m.muat = 0; A.gambarModal(); }, 40); };
     var habis = function (t) { m.muat = 0; m.kosong = t; A.gambarModal(); }, salah = function (q) { if (!hidup()) return; m.muat = 0; m.galat = pesanGalat(q); A.gambarModal(); };
     if (x.kini && m.dariDash && !segar && A.segar) { var lama0 = A.data(), lanjut = function () { if (!hidup()) return; if (A.data() === lama0) salah('Kondisi terbaru belum bisa diambil dari server. Coba lagi.'); else muat(m, A, 1); }; A.segar().then(lanjut, lanjut); return; } /* laporan-di-dashboard-27des */ /* papan diambil dulu, bukan menunggu */
     if (x.kini) {
       var D = A.data(); if (!D || !D.tiket || D.dariCache) { salah('Papan belum tersambung ke server. Tunggu papan segar, lalu coba lagi.'); return; }
       var L = D.tiket.filter(function (t) { return (t.ar || 'TRINTIN') === m.ar && (x.k === 'menunggu' ? t.g === 'menunggu' : t.g === 'dikerjakan' || t.g === 'pending'); }).sort(function (a, b) { return (b.mnt || 0) - (a.mnt || 0); });
-      if (!L.length) habis(x.k === 'menunggu' ? 'Tidak ada unit ' + NAR(m.ar) + ' yang menunggu penunjukan sekarang.' : 'Tidak ada unit ' + NAR(m.ar) + ' yang sedang dikerjakan sekarang.'); else jadi(docKini(x.k, L, m.ar));
+      L = saring(m, L);
+      if (!L.length) habis((m.buang ? 'Tidak ada perbaikan unit ' : 'Tidak ada unit ') + NAR(m.ar) + (x.k === 'menunggu' ? ' yang menunggu penunjukan sekarang.' : ' yang sedang dikerjakan sekarang.')); else jadi(tandai(m, docKini(x.k, L, m.ar)));
       return;
     }
     A.panggil(x.g === 'pk' ? 'pklTiket' : 'pklRitase', x.g === 'pk' ? { tanggal: tgl, armada: m.ar } : { tanggal: tgl, kelompok: x.k }, 60000).then(function (r) {
@@ -236,8 +255,9 @@
       if (x.g === 'pk') {
         var T = (r.tiket || []).filter(function (t) { return x.k === 'batal' ? t.st === 'DIBATALKAN' : t.st === 'SELESAI'; });
         if (r.penuh) m.awas = 'Tiket hari ini melewati 500 baris, sisanya tidak ikut (batas yang sama dengan web).';
-        if (!T.length) { habis('Tidak ada tiket ' + NAR(m.ar) + (x.k === 'batal' ? ' yang dibatalkan' : ' yang selesai') + ' untuk unit masuk tanggal ' + tglP(tgl) + '.'); return; }
-        jadi((x.k === 'bd' ? docBreakdown : x.k === 'batal' ? docBatal : docSelesai)(T, tgl, m.ar)); return;
+        T = saring(m, T);
+        if (!T.length) { habis((m.buang ? 'Tidak ada tiket perbaikan ' : 'Tidak ada tiket ') + NAR(m.ar) + (x.k === 'batal' ? ' yang dibatalkan' : ' yang selesai') + ' untuk unit masuk tanggal ' + tglP(tgl) + '.'); return; }
+        jadi(tandai(m, (x.k === 'bd' ? docBreakdown : x.k === 'batal' ? docBatal : docSelesai)(T, tgl, m.ar))); return;
       }
       if (r.gagal && r.gagal.length) m.awas = 'Data vendor ' + r.gagal.join(', ') + ' gagal dibaca, jadi totalnya belum lengkap.';
       if (r.kosong || !(r.rit > 0)) { habis(r.kosong || 'Ritase ' + tglP(tgl) + ' belum diisi di sheet.' + (m.awas ? ' ' + m.awas : '')); return; }
@@ -265,11 +285,11 @@
     if (n === 'lpBuka') { if (!boleh(A)) return true; A.bukaModal('lap', null, { tgl: hariTambang(), ar: AKHIR.ar, lihat: '' }); return true; }
     var m = A.modal(); if (!m || m.jenis !== 'lap') return true;
     if (n === 'lpHari') gantiTgl(m, A, geser(m.tgl, +v)); else if (n === 'lpAr') { m.ar = AKHIR.ar = v; A.gambarModal(); }
-    else if (n === 'lpLihat' && cari(v)) { m.lihat = v; muat(m, A); atas(A); } else if (n === 'lpUlang') muat(m, A); else if (n === 'lpSimpan') simpan(m, A, v); else if (n === 'lpTeks') teks(m, A, v);
+    else if (n === 'lpLihat' && cari(v)) { m.lihat = v; m.semua = 0; muat(m, A); atas(A); } else if (n === 'lpSmua') { if (!!m.semua !== !!v) { m.semua = v ? 1 : 0; muat(m, A); } } else if (n === 'lpUlang') muat(m, A); else if (n === 'lpSimpan') simpan(m, A, v); else if (n === 'lpTeks') teks(m, A, v);
     return true;
   }
   function atas(A) { var g = A.el() && A.el().querySelector('.pkaModal .w3-gulir, .pkaModal .kt'); if (g) g.scrollTop = 0; }
   function ubah(ev, A) { var x = ev.target, m = A.modal(); if (x.id !== 'lpTgl') return true; if (ev.type === 'change' && sah(x.value) && x.value !== m.tgl) gantiTgl(m, A, x.value); return true; }
   function mundur(m, A) { if (!m || m.jenis !== 'lap' || !m.lihat) return false; URUT++; m.lihat = ''; m.doc = null; m.gb = ''; m.muat = 0; A.gambarModal(); atas(A); return true; }
-  window.WHL_PK_LAP = { mulai: mulai, html: html, klik: klik, ubah: ubah, tombol: tombol, mundur: mundur, lupakan: function () { URUT++; AKHIR = { ar: 'TRINTIN', tgl: '' }; }, _uji: { pdf: pdf, lembar: lembar } };
+  window.WHL_PK_LAP = { mulai: mulai, html: html, klik: klik, ubah: ubah, tombol: tombol, mundur: mundur, lupakan: function () { URUT++; AKHIR = { ar: 'TRINTIN', tgl: '' }; }, _uji: { perbaikan: perbaikan, pdf: pdf, lembar: lembar } };
 })();
