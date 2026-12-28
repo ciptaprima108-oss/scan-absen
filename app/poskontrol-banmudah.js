@@ -18,7 +18,6 @@
   function sama(a, b) { var x = kunci(a); return !!x && x === kunci(b); }
   function kode(s) { return /^(LELESAN|BELUMPASTI)/i.test(String(s || '')); }
   function nomor(m) { var b = B.baku(m); return b.length >= 7 && (b.match(/\d/g) || []).length >= 6; }
-  function samar(s) { s = B.baku(s); return s.slice(0, 3) + '…' + s.slice(-3); }
   function P0() { var m = M() || {}; return B.pilihan() || m.P0 || {}; }
   function merkDaftar() { return (P0().merk || []).filter(function (x) { return !nomor(x); }); }
   function luar(t) { return /\bBengkel /i.test((t && t.mek) || ''); }
@@ -56,7 +55,7 @@
       '.gbmDi{font-size:13.5px;font-weight:700;color:var(--redup);margin:0 4px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gbmDi u{display:block;height:6px;border-radius:4px;background:var(--garis);flex:1;min-width:16px;text-decoration:none}.gbmDi u.on{background:#0f766e}',
       '.gbmFt{display:flex;width:100%;min-height:150px;border:0;border-radius:16px;background:#28323e;color:#fff;font-size:16px;font-weight:700;align-items:center;justify-content:center;overflow:hidden;padding:0;position:relative}.gbmFt img{width:100%;max-height:230px;object-fit:contain;display:block;background:#10161d}.gbmFt span{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.66);border-radius:9px;padding:4px 9px;font-size:12.5px}',
       '.gbmSr{width:100%;box-sizing:border-box;border:2px dashed #9aa7b4;border-radius:14px;background:var(--isian,var(--panel));color:var(--teks);min-height:60px;text-align:center;font:700 24px ui-monospace,Consolas,monospace;letter-spacing:1.5px;text-transform:uppercase}.gbmSr::placeholder{font:600 15px system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#66727e}.gbmSr:focus{outline:0;border:2px solid #0f766e}',
-      '.gbmH{font-size:14px;line-height:1.45;font-weight:700;margin:8px 2px 0;color:var(--redup)}.gbmH.ok{color:var(--tHijau,#0f7a45)}.gbmH.er{color:var(--tMerah,#c62828)}',
+      '.gbmNo{font:800 27px ui-monospace,Consolas,monospace;letter-spacing:1px;overflow-wrap:anywhere;margin:2px 0 6px}.gbmH{font-size:14px;line-height:1.45;font-weight:700;margin:8px 2px 0;color:var(--redup)}.gbmH.ok{color:var(--tHijau,#0f7a45)}.gbmH.er{color:var(--tMerah,#c62828)}',
       '.gbmW{background:#fff3d6;color:#4a3200;border-radius:14px;padding:12px;margin-top:10px;font-size:14.5px;line-height:1.45;font-weight:600}.gbmW button{display:block;width:100%;min-height:48px;border-radius:12px;border:1.5px solid #b7791f;background:#fff;color:#4a3200;font-size:15px;font-weight:800;margin-top:8px;font-family:inherit}.gbmW button.on{background:#b7791f;color:#fff}',
       '.gbmP{display:block;width:100%;min-height:54px;text-align:left;border:1.5px solid var(--garis);border-radius:14px;background:var(--panel);color:var(--teks);font-size:15px;font-weight:800;padding:9px 13px;font-family:inherit}.gbmP small{display:block;font-size:13px;font-weight:600;color:var(--redup)}.gbmP.on{border-color:#0f766e;background:#e0f2f0;color:#0b4f4a}.gbmP.on small{color:#0b4f4a}',
       '.gbmJn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gbmJn button{min-height:66px;border-radius:16px;border:2px solid var(--garis);background:var(--panel);color:var(--teks);font-size:18px;font-weight:900;font-family:inherit}.gbmJn button.on{border-color:#0f766e;background:#e0f2f0;color:#0b4f4a}',
@@ -83,10 +82,10 @@
   /* ---------- peta posisi ban ---------- */
   function kmT(s) { return s && s.ada && !s.serap ? Math.round(s.km || 0).toLocaleString('id-ID') + ' km' : ''; }
   function seriT(s) { return !s || !s.ada ? 'belum ada data' : /^LELESAN/i.test(s.seri) ? 'lelesan, nomor belum dicatat' : /^BELUMPASTI/i.test(s.seri) ? 'nomor belum pasti' : String(s.seri || 'nomor kosong'); }
-  /* ban-cari-seri-28des: tiap posisi menulis seri + KM ban yang terpasang. tutup = layar tyreman: seri tidak ditampilkan (nomor wajib dibaca dari ban), KM tetap. */
-  function peta(ch, pilih, aksi, tutup) {
+  /* ban-cari-seri-28des: tiap posisi menulis seri + KM ban yang terpasang */
+  function peta(ch, pilih, aksi) {
     var tr = ch && ch.armada === 'TRONTON', sl = {}; ((ch && ch.slots) || []).forEach(function (s) { sl[s.posisi] = s; });
-    var b = function (p, l) { var s = sl[p] || {}, w = s.ada && /WAJIB/.test(s.status); return '<button type="button" data-p="' + aksi + ':' + e(p) + '" class="' + (pilih.indexOf(p) >= 0 ? 'on' : '') + '" aria-pressed="' + (pilih.indexOf(p) >= 0) + '">' + l + (ch && ch.slots ? (tutup ? '' : '<small class="gbmSs">' + e(seriT(s)) + '</small>') + (kmT(s) ? '<small class="gbmKs">' + kmT(s) + '</small>' : '') : '') + (w ? '<small>wajib ganti</small>' : '') + '</button>'; };
+    var b = function (p, l) { var s = sl[p] || {}, w = s.ada && /WAJIB/.test(s.status); return '<button type="button" data-p="' + aksi + ':' + e(p) + '" class="' + (pilih.indexOf(p) >= 0 ? 'on' : '') + '" aria-pressed="' + (pilih.indexOf(p) >= 0) + '">' + l + (ch && ch.slots ? '<small class="gbmSs">' + e(seriT(s)) + '</small>' + (kmT(s) ? '<small class="gbmKs">' + kmT(s) + '</small>' : '') : '') + (w ? '<small>wajib ganti</small>' : '') + '</button>'; };
     var h = '<div class="gbmPt"><div>' + b('Depan Kiri', 'Depan kiri') + b('Depan Kanan', 'Depan kanan') + '</div>';
     if (!tr) h += '<div>' + b('Trintin Kiri', 'Trintin kiri') + b('Trintin Kanan', 'Trintin kanan') + '</div>';
     [1, 2].forEach(function (n) { var x = 'Belakang ' + n + ' '; h += '<div class="e"><em>Belakang ' + n + '</em>' + b(x + 'Kiri Luar', 'Kiri luar') + b(x + 'Kiri Dalam', 'Kiri dalam') + b(x + 'Kanan Dalam', 'Kanan dalam') + b(x + 'Kanan Luar', 'Kanan luar') + '</div>'; });
@@ -168,7 +167,7 @@
   /* ================= TYREMAN: satu ban sampai selesai ================= */
   function slot(p) { return (((M().ch || {}).slots) || []).filter(function (s) { return s.posisi === p; })[0] || {}; }
   function data(p) { var s = slot(p); return s.ada && !kode(s.seri) ? B.baku(s.seri) : ''; }
-  function itemBaru(p) { return { p: p, aksi: 'GANTI', tukar: '', sl: '', lst: '', beda: '', al: (M().t.gb || {}).alasan || '', fl: null, sb: '', bst: '', fb: null, jenis: '', merk: '', merkLain: '', cb: null, pindah: '', ok: 0 }; }
+  function itemBaru(p) { return { p: p, aksi: 'GANTI', tukar: '', sl: '', cl: '', lst: '', beda: '', al: (M().t.gb || {}).alasan || '', fl: null, sb: '', bst: '', fb: null, jenis: '', merk: '', merkLain: '', cb: null, pindah: '', ok: 0 }; }
   function bukaSelesai(t) {
     bersihLama(); siapInput();
     A.bukaModal('gbmSelesai', t, { ch: null, urut: [], item: {}, i: 0, lay: 'lepas', km: '' });
@@ -199,12 +198,20 @@
   function hintLama() {
     var m = M(), it = m.item[m.urut[m.i]], b = B.baku(it.sl), d = data(it.p), f = B.cekSeri(it.sl);
     if (!b) return '<div class="gbmH">Lihat bannya, ketik yang tertulis di ban.</div>';
-    if (d && sama(b, d)) return '<div class="gbmH ok">✓ Cocok dengan data ' + e(m.t.lb) + '</div>';
+    if (d && sama(b, d)) return '<div class="gbmH ok">✓ Ternyata sama dengan data</div>';
     if (!f.ok) return '<div class="gbmH' + (m.cek ? ' er' : '') + '">' + e(f.pesan) + '</div>';
     var aw = f.awas ? '<div class="gbmH">' + e(f.awas) + '</div>' : '';
     if (!d) return aw + '<div class="gbmH ok">✓ Dicatat. Data ' + e(m.t.lb) + ' belum punya nomor ban posisi ini.</div>';
-    if (!m.cek && !it.beda) return aw + '<div class="gbmH">' + b.length + ' huruf/angka</div>';
-    return aw + '<div class="gbmW" role="alert">Beda dengan data. Di data nomornya <b>' + samar(d) + '</b>. Lihat lagi bannya.<button type="button" data-p="gbmBeda:fisik" class="' + (it.beda ? 'on' : '') + '">Nomor di ban memang ini</button><button type="button" data-p="gbmBeda:ketik">Saya salah ketik</button></div>';
+    return aw + '<div class="gbmH ok">✓ Dicatat beda dengan data, admin akan mengecek</div>';
+  }
+  /* ban-lama-sama-beda-28des: seri ban yang mau dilepas DITAMPILKAN, tyreman tinggal menjawab Sama / Beda. Kotak ketik hanya kalau Beda atau datanya belum ada. */
+  function setelCl(it, d) { if (!d || it.lst) return; if (!it.cl && B.baku(it.sl)) it.cl = sama(it.sl, d) ? 'sama' : 'beda'; if (it.cl === 'sama') it.sl = d; it.beda = it.cl === 'beda' && B.baku(it.sl) && !sama(it.sl, d) ? 'fisik' : ''; }
+  function kotakLama(it, p) {
+    var d = data(p), s = slot(p), km = kmT(s) ? '<div class="gbmH" style="margin-top:0">Sudah jalan <b>' + kmT(s) + '</b></div>' : '', on = function (v) { return !it.lst && it.cl === v; };
+    setelCl(it, d);
+    var ketik = function (jd) { return '<div class="gbmJ"' + (d ? ' style="margin-top:14px"' : '') + '>' + jd + '</div><input class="gbmSr" id="gbmSeri" aria-label="Nomor seri ban yang dilepas" value="' + e(it.sl) + '" placeholder="ketik di sini" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><div id="gbmHint">' + hintLama() + '</div>'; };
+    if (!d) return kot((s.ada ? '<div class="gbmH" style="margin-top:0">No seri ban ini belum ada di data.</div>' : '<div class="gbmH" style="margin-top:0">Posisi ini belum ada di data.</div>') + km + (it.lst === 'susah' ? '' : ketik('Ketik nomor yang di ban').replace('class="gbmJ"', 'class="gbmJ" style="margin-top:12px"')));
+    return kot('<div class="gbmJ" style="margin-bottom:4px">No seri ban yang dilepas</div><div class="gbmNo">' + e(d) + '</div>' + km + '<div class="gbmJ" style="margin:14px 0 10px">Sama dengan yang di ban?</div><div class="gbmJn"><button type="button" data-p="gbmCl:sama" class="' + (on('sama') ? 'on' : '') + '" aria-pressed="' + on('sama') + '">Sama</button><button type="button" data-p="gbmCl:beda" class="' + (on('beda') ? 'on' : '') + '" aria-pressed="' + on('beda') + '">Beda</button></div>' + (on('beda') ? ketik('Ketik nomor yang di ban') : ''));
   }
   function hintBaru() {
     var m = M(), it = m.item[m.urut[m.i]], b = B.baku(it.sb), f = B.cekSeri(it.sb), c = it.cb;
@@ -232,7 +239,7 @@
   function htmlSelesai(t) {
     var m = M();
     if (!m.ch) return kep('Ganti ban', t.lb) + (m.gagal ? '<div class="pkaPita mrh">' + e(m.gagal) + '</div><button type="button" class="pkaTombol gbmBt" data-p="gbmUlang">Coba lagi</button>' : '<div class="pkaKosong"><span class="putar"></span> Membaca data ban…</div>') + '<div class="pkaMsg"></div>';
-    if (m.lay === 'posisi') return kep('Ban mana yang diganti', t.lb) + kot('<div class="gbmJ">Ketuk ban yang diganti</div>' + peta(m.ch, m.urut, 'gbmPosS', 1)) + '<button type="button" class="pkaTombol gbmBt" data-p="gbmLanjut">Lanjut' + (m.urut.length ? ' · ' + m.urut.length + ' ban' : '') + '</button><div class="pkaMsg"></div>';
+    if (m.lay === 'posisi') return kep('Ban mana yang diganti', t.lb) + kot('<div class="gbmJ">Ketuk ban yang diganti</div>' + peta(m.ch, m.urut, 'gbmPosS')) + '<button type="button" class="pkaTombol gbmBt" data-p="gbmLanjut">Lanjut' + (m.urut.length ? ' · ' + m.urut.length + ' ban' : '') + '</button><div class="pkaMsg"></div>';
     if (m.lay === 'ringkas') return htmlRingkas(t);
     var p = m.urut[m.i], it = m.item[p], kecil = t.lb + ' · ' + panjang(p), h = '', pul = m.dipulih ? '<div class="gbmDi">Isian tadi dilanjutkan. <button type="button" class="gbmT" data-p="gbmBuang">Mulai dari awal</button></div>' : '';
     if (m.lay === 'lepas') {
@@ -241,8 +248,7 @@
         h += kot('<div class="gbmJ">Ditukar dengan ban posisi mana?</div><select class="pkaIn" id="gbmTukar" aria-label="Tukar dengan"><option value="">Pilih posisi</option>' + m.ch.slots.filter(function (s) { return s.ada && s.posisi !== p; }).map(function (s) { return '<option value="' + e(s.posisi) + '"' + (it.tukar === s.posisi ? ' selected' : '') + '>' + e(panjang(s.posisi)) + '</option>'; }).join('') + '</select><div class="gbmH">Dua ban ini bertukar tempat. Tidak ada ban baru.</div>') + '<div class="gbmL"><button type="button" data-p="gbmAksi:GANTI">Batal tukar, bannya diganti</button></div>';
       } else if (it.lst === 'kosong') h += kot('<button type="button" class="gbmP on" data-p="gbmLst:kosong">Tidak ada ban terpasang di posisi ini<small>Ketuk lagi kalau ternyata ada</small></button>');
       else {
-        h += kot((kmT(slot(p)) ? '<div class="gbmH" style="margin:0 0 10px">Sudah jalan <b>' + kmT(slot(p)) + '</b> menurut data</div>' : '') + fotoKotak(p, 'LAMA', 'Foto no serinya'));
-        if (it.lst !== 'susah') h += kot('<div class="gbmJ">Ketik nomornya</div><input class="gbmSr" id="gbmSeri" aria-label="Nomor seri ban yang dilepas" value="' + e(it.sl) + '" placeholder="ketik di sini" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><div id="gbmHint">' + hintLama() + '</div>');
+        h += kotakLama(it, p) + kot(fotoKotak(p, 'LAMA', 'Foto no serinya'));
         h += kot('<button type="button" class="gbmP' + (it.lst === 'susah' ? ' on' : '') + '" data-p="gbmLst:susah" aria-pressed="' + (it.lst === 'susah') + '">Nomor susah dibaca<small>' + (it.lst === 'susah' ? 'Cukup foto. Ketuk lagi kalau ternyata terbaca' : 'cukup foto, admin yang isi') + '</small></button>');
       }
       if (it.aksi !== 'TUKAR') h += kot('<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14.5px"><span>Alasan: <b>' + e(it.al || 'belum dipilih') + '</b></span><button type="button" class="gbmT" data-p="gbmAlBuka">Ganti</button></div>' + (it.alBuka || !it.al ? '<div style="margin-top:8px">' + chipAlasan(it.al, it.alLain, 'gbmAlS') + '</div>' : ''));
@@ -275,11 +281,12 @@
       if (it.aksi === 'TUKAR') return it.tukar ? '' : 'Pilih posisi pasangannya.';
       if (!it.al) return 'Pilih alasan bannya dilepas.';
       if (it.lst === 'kosong') return '';
+      var d = data(it.p), b; setelCl(it, d); b = B.baku(it.sl);
+      if (d && !it.lst && !it.cl) return 'Pilih dulu: nomornya Sama atau Beda.';
       if (!adaFoto(it.fl)) return 'Foto dulu no seri bannya.';
       if (it.lst === 'susah') return '';
-      var d = data(it.p), b = B.baku(it.sl); if (!b) return 'Ketik nomornya, atau pilih "Nomor susah dibaca".';
-      if (d && sama(b, d)) return ''; var f = B.cekSeri(b); if (!f.ok) return f.pesan;
-      return d && !it.beda ? 'Nomornya beda dengan data. Pilih salah satu.' : '';
+      if (!b) return 'Ketik nomornya, atau pilih "Nomor susah dibaca".';
+      if (d && sama(b, d)) return ''; var f = B.cekSeri(b); return f.ok ? '' : f.pesan;
     }
     if (it.aksi === 'TUKAR') return '';
     if (!it.jenis) return 'Pilih BARU atau LELESAN.';
@@ -448,7 +455,7 @@
       case 'gbmAksi': it.aksi = v; it.ok = 0; simpan(); gambar(); break;
       case 'gbmLst': it.lst = it.lst === v ? '' : v; it.ok = 0; m.cek = 0; simpan(); gambar(); break;
       case 'gbmBst': it.bst = it.bst === v ? '' : v; m.cek = 0; simpan(); gambar(); break;
-      case 'gbmBeda': if (v === 'fisik') it.beda = 'fisik'; else { it.sl = ''; it.beda = ''; m.cek = 0; } simpan(); ulangKetik(v, it.sl); break;
+      case 'gbmCl': if (it.lst || it.cl !== v) { it.lst = ''; it.cl = v; it.sl = ''; it.ok = 0; m.cek = 0; setelCl(it, data(it.p)); simpan(); gambar(); A.msg('', ''); if (v === 'beda' && q('#gbmSeri')) q('#gbmSeri').focus(); } break;
       case 'gbmPindah': if (v === 'ya') it.pindah = 'ya'; else { it.sb = ''; it.cb = null; it.pindah = ''; } simpan(); ulangKetik(v, it.sb); break;
       case 'gbmAlBuka': it.alBuka = !it.alBuka; gambar(); break;
       case 'gbmAlS': if (v === '__lain') { it.alLain = 1; it.alBuka = 1; } else { it.al = v; it.alBuka = 0; it.alLain = 0; } simpan(); gambar(); break;
@@ -486,7 +493,7 @@
     var it = m.item[m.urut[m.i]];
     if (x.id === 'gbmSeri' && it) {
       var lp = m.lay === 'lepas', kl = lp ? 'sl' : 'sb', beda = B.baku(it[kl]) !== B.baku(x.value); it[kl] = x.value;
-      if (beda) { m.cek = 0; it.ok = 0; if (lp) it.beda = ''; else { it.pindah = ''; it.cb = it.cb && it.cb.seri === B.baku(x.value) ? it.cb : null; } A.msg('', ''); }
+      if (beda) { m.cek = 0; it.ok = 0; if (lp) setelCl(it, data(it.p)); else { it.pindah = ''; it.cb = it.cb && it.cb.seri === B.baku(x.value) ? it.cb : null; } A.msg('', ''); }
       if (ch) { it[kl] = B.baku(x.value); x.value = it[kl]; if (B.cekSeri(it[kl]).ok) m.cek = 1; }
       isiHint(); if (!lp) cekServer(); simpan(); return true;
     }
