@@ -655,6 +655,7 @@
     else if (d.jenis === 'izin' && d.cuti === 'aju' && window.WHL_IZIN && window.WHL_IZIN.bukaCuti && window.WHL_IZIN.aktif()) window.WHL_IZIN.bukaCuti(ctxIzin()); /* cuti-1tahun-bukti-1des: notif pengingat cuti */
     else if (d.jenis === 'izin' && window.WHL_IZIN) window.WHL_IZIN.bukaNotif(ctxIzin(), String(d.id || '')); /* v3.19: penyetuju -> Persetujuan (kalau id ada di antrean), pengaju -> Riwayat saya; server lama -> web ?mode=izin */
     else if (d.jenis === 'roster' && window.WHL_ROSTER && window.WHL_ROSTER.boleh(SESI)) window.WHL_ROSTER.buka(ctxAsisten(), 'staf', String(d.bulan || '')); /* cuti-4x-hardi-alna-24des */
+    else if (d.jenis === 'lembur' && d.foto && window.WHL_LEMBURFOTO && !lemburMati()) window.WHL_LEMBURFOTO.buka(ctxLembur()); /* lembur-minta-foto-28des */
     else if (d.jenis === 'lembur' && window.WHL_LEMBUR) bukaLemburNotif(String(d.id || '')); /* v3.16 lembur-acc-15nov: pimpinan -> Persetujuan, staf -> Lembur saya */
     else if (d.jenis === 'poin' && window.WHL_POIN) window.WHL_POIN.bukaNotif(ctxDriver(), String(d.id || '')); /* app-tahap36 C: tukar poin */
     else if (d.jenis === 'hazard' && window.WHL_HAZARD && window.WHL_HAZARD.boleh(SESI)) window.WHL_HAZARD.bukaNotif(ctxDriver(), String(d.id || '')); /* tahap36-17nov B: validator -> Validasi hazard, pelapor -> Laporan saya */

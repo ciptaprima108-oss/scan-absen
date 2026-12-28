@@ -39,7 +39,9 @@
     cekLatar();
     var n = SAYA ? SAYA.belum : 0, ada = SAYA && SAYA.list && SAYA.list.length;
     if (SAYA && !ada) return '';
+    var mB = lmfBelum(); /* lembur-minta-foto-28des */
     return '<div class="hdTombol" style="margin-top:8px"><button type="button" class="tKecil" data-lfb="buka">📷 Foto bukti lembur' + (n ? ' <b style="color:var(--merah)">(' + n + ' belum)</b>' : '') + '</button></div>'
+      + (mB.length ? '<div class="lbKecil" style="margin:6px 4px 0;color:var(--tMerah,var(--merah));font-size:13px;font-weight:800;line-height:1.45">📷 ' + esc(mB[0].mintaFoto.oleh) + ' minta foto bukti lembur ' + esc(mB.length > 1 ? mB.length + ' tiket' : mB[0].lambung || '') + '. Ketuk tombol di atas untuk kirim.</div>' : '') /* lembur-minta-foto-28des */
       + (n ? '<div class="lbKecil" style="margin:6px 4px 0;color:var(--tMerah,var(--merah));font-size:12.5px;line-height:1.45">⚠ ' + n + ' lembur belum ada foto bukti. Tanpa foto, lembur <b>tidak dihitung</b>' + (SAYA && SAYA.list && SAYA.list.some(function (x) { return x.storing && x.wajib && !x.foto; }) ? ' dan lembur storing <b>belum bisa di-ACC</b>' : '') + '.</div>' : ''); /* lembur-foto-wajib-4des */
   }
 
@@ -167,10 +169,11 @@
       var a = t.closest('[data-lfb]'); if (a) { getar(); buka(CTX); return; }
       var x = t.closest('[data-lfx]'); if (x) { var p = x.getAttribute('data-lfx').split(':'); ekspor(p[0], p[1]); }
       var wA = t.closest('[data-lfwacc]'); if (wA) { var qA = wA.getAttribute('data-lfwacc'); lihatSemua(qA, document.querySelector('[data-lfwbox="' + qA.split(':')[0] + '"]')); return; } /* lembur-foto-wajib-4des */
+      var mf = t.closest('[data-lmf]'); if (mf) { lmfKlik(mf.getAttribute('data-lmf')); return; } /* lembur-minta-foto-28des */
       var bk = t.closest('[data-lfwbuka]'); if (bk) { bukaUrl(bk.getAttribute('data-lfwbuka')); }
     });
   }
-  function lupakan() { GEN++; pesanEks = ''; gagalEks = false; /* bersih-bug-23des */ SAYA = null; galat = ''; sibuk = ''; CEK = { token: '', jalan: false }; tutup(); }
+  function lupakan() { GEN++; pesanEks = ''; gagalEks = false; /* bersih-bug-23des */ SAYA = null; galat = ''; sibuk = ''; CEK = { token: '', jalan: false }; LMF_A = {}; lmfYakin = ''; lmfSibuk = {}; tutup(); }
 
   /* ===== lembur-foto-wajib-4des (Hesti, 4 Des 2026; Reza "yaa buat pakee bukti fotonya bro") =====
    * Lembur STORING (dari tiket Pos Kontrol) wajib 1-3 foto perbaikan SEBELUM di-ACC. Mekanik: kartu di daftar "Foto bukti lembur" (Foto 1 sebelum, 2 sesudah, 3 bebas).
@@ -194,9 +197,11 @@
         + '</button>';
     }
     var bisaLihat = n || a.tiketSelesai || a.tiketAwal;
+    var mf = a.mintaFoto, mnt = mf && !mf.sudah && a.boleh; if (mnt) st = ['merah', 'Foto diminta']; /* lembur-minta-foto-28des */
     return '<div class="lfbKartu"><div class="lfbAtas"><b>🔧 Storing ' + esc(a.lambung || '') + ' · ' + esc(tgl(a.tanggal)) + ' · ' + esc(jamT(a.mulai) || '-') + '–' + esc(jamT(a.sampai) || '-') + (a.jam ? ' (' + String(a.jam).replace('.', ',') + ' jam)' : '') + '</b><em class="notaSt ' + st[0] + '">' + esc(st[1]) + '</em></div>'
-      + '<div class="lfbKecil">Tiket <b>' + esc(a.tiket || '-') + '</b> · foto kamu <b>' + n + '/' + mx + '</b>' + (a.tiketSelesai ? '<br>✓ <b>Foto selesai dari tiket Pos Kontrol</b> sudah dipakai (cukup). Boleh tambah foto.' : '')
-      + (a.boleh && a.wajib && !a.foto ? '<br>Wajib 1–' + mx + ' foto perbaikan sebelum di-ACC. Batas unggah: <b>' + esc(tgl(a.batas)) + '</b>' : a.boleh ? '<br>Foto bisa ditambah s/d ' + esc(tgl(a.batas)) : !a.foto && a.wajib ? '<br>Batas unggah ' + esc(tgl(a.batas)) + ' sudah lewat.' : '') + '</div>'
+      + '<div class="lfbKecil">Tiket <b>' + esc(a.tiket || '-') + '</b> · foto kamu <b>' + n + '/' + mx + '</b>' + (mnt ? '<br><b style="color:var(--tMerah,var(--merah))">📷 ' + esc(mf.oleh) + ' minta foto bukti dari kamu</b> (' + esc(lmfWaktu(mf.waktu)) + '). Kirim paling lambat <b>' + esc(tgl(a.batas)) + '</b>.' : mf && mf.sudah ? '<br>✓ Foto yang diminta ' + esc(mf.oleh) + ' sudah terkirim.' : '') /* lembur-minta-foto-28des */
+      + (a.tiketSelesai ? '<br>✓ <b>Foto selesai dari tiket Pos Kontrol</b> sudah dipakai' + (mnt ? '.' : ' (cukup). Boleh tambah foto.') : '')
+      + (a.boleh && a.wajib && !a.foto ? '<br>Wajib 1–' + mx + ' foto perbaikan sebelum di-ACC. Batas unggah: <b>' + esc(tgl(a.batas)) + '</b>' : a.boleh ? mnt ? '' : '<br>Foto bisa ditambah s/d ' + esc(tgl(a.batas)) : !a.foto && a.wajib ? '<br>Batas unggah ' + esc(tgl(a.batas)) + ' sudah lewat.' : '') + '</div>'
       + (slot ? '<div class="lfwSlotBaris">' + slot + '</div>' : '')
       + (bisaLihat ? '<div class="lfbTombol"><button type="button" class="tKecil" data-f="lfwLihat:' + esc(a.id) + ':' + n + ':' + (a.tiketSelesai ? 1 : 0) + ':' + (a.tiketAwal ? 1 : 0) + '">Lihat foto</button></div>' : '')
       + '<div data-foto="' + esc(a.id) + '"></div></div>';
@@ -232,8 +237,31 @@
     var n = Number(a.fotoN) || 0, kunci = !!a.fotoKunci, bisa = n || a.tiketSelesai || a.tiketAwal;
     var h = (kunci ? '<div class="lbKecil" style="margin-top:6px;color:var(--tMerah,var(--merah));font-weight:800">' + (a.fotoLewat ? 'Batas unggah foto sudah lewat. Lembur ini hanya bisa ditolak.' : 'Belum bisa ACC: minta ' + esc(a.nama || 'mekanik') + ' unggah 1–3 foto perbaikan di App (Kehadiran > Lembur > Foto bukti lembur). Sesudah foto masuk, buka ulang daftar ini.') + '</div>' : '')
       + (bisa ? '<div class="lbTombol"><button type="button" class="tKecil" data-lfwacc="' + esc(a.id) + ':' + n + ':' + (a.tiketSelesai ? 1 : 0) + ':' + (a.tiketAwal ? 1 : 0) + '">📷 Lihat foto bukti (' + (n + (a.tiketSelesai ? 1 : 0) + (a.tiketAwal ? 1 : 0)) + ')</button></div>' : '')
+      + lmfTombol(a) /* lembur-minta-foto-28des */
       + '<div data-lfwbox="' + esc(a.id) + '"></div>';
     return { html: h, kunci: kunci };
   }
+  /* ===== lembur-minta-foto-28des: pimpinan meminta mekanik mengirim foto bukti lembur storing; permintaan muncul di akun mekanik.
+   * Server: pusatLemburFoto 'minta' (id). Tombol hanya muncul kalau server menandai bisaMinta. */
+  var LMF_A = {}, lmfYakin = '', lmfSibuk = {};
+  function lmfWaktu(w) { var m = String(w || '').match(/^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); return m ? m[2] + '/' + m[1] + ' ' + m[3] + '.' + m[4] : ''; }
+  function lmfTombol(a) { if (!a.bisaMinta) return ''; LMF_A[a.id] = a; return '<div data-lmfbox="' + esc(a.id) + '">' + lmfIsi(a) + '</div>'; }
+  function lmfIsi(a) {
+    var m = a.mintaFoto, nm = esc(a.nama || 'mekanik'), y = lmfYakin === a.id;
+    return (m ? '<div class="lbKecil" style="margin-top:6px;font-weight:800;color:' + (m.sudah ? 'var(--tHijau,var(--hijau))">✓ Foto dari ' + nm + ' sudah masuk' : 'var(--teks)">⏳ Bukti sudah diminta ' + esc(lmfWaktu(m.waktu)) + ', menunggu ' + nm) + '</div>' : '')
+      + '<div class="lbTombol"><button type="button" class="tKecil" style="flex:1;min-height:44px" data-lmf="' + esc(a.id) + '"' + (lmfSibuk[a.id] ? ' disabled' : '') + '>' + (lmfSibuk[a.id] ? 'Mengirim…' : y ? 'Ketuk lagi untuk minta bukti' : '📷 ' + (m ? 'Minta bukti lagi' : 'Minta bukti ke ' + nm)) + '</button></div>';
+  }
+  function lmfGambar(id) { var e = document.querySelector('[data-lmfbox="' + id + '"]'); if (e && LMF_A[id]) e.innerHTML = lmfIsi(LMF_A[id]); }
+  function lmfKlik(id) {
+    if (lmfSibuk[id] || !LMF_A[id]) return; getar();
+    if (lmfYakin !== id) { var l = lmfYakin; lmfYakin = id; if (l) lmfGambar(l); lmfGambar(id); setTimeout(function () { if (lmfYakin === id) { lmfYakin = ''; lmfGambar(id); } }, 4000); return; }
+    var gen = GEN; lmfYakin = ''; lmfSibuk[id] = 1; lmfGambar(id);
+    panggil(FN_FOTO, ['minta', id], 45000).then(function (h) {
+      delete lmfSibuk[id]; if (gen !== GEN) return;
+      if (h && h.ok && LMF_A[id]) LMF_A[id].mintaFoto = h.minta;
+      roti((h && h.pesan) || (h && h.ok ? 'Permintaan foto terkirim ✓' : 'Permintaan belum terkirim.')); lmfGambar(id);
+    }, function (e) { delete lmfSibuk[id]; if (gen !== GEN) return; roti('Belum pasti terkirim: ' + ((e && e.message) || 'sinyal putus') + '. Coba minta lagi.'); lmfGambar(id); });
+  }
+  function lmfBelum() { return ((SAYA && SAYA.list) || []).filter(function (x) { return x.mintaFoto && !x.mintaFoto.sudah && x.boleh; }); }
   window.WHL_LEMBURFOTO = { tombol: tombol, tombolEkspor: function (D, ctx) { CTX = ctx || CTX; /* fix-lembur-token-17des */ pasangKlik(); return tombolEkspor(D); }, buka: buka, ekspor: ekspor, lupakan: lupakan, accInfo: accInfo, _isi: function (s) { SAYA = s; return isi(); } }; /* lembur-foto-wajib-4des */
 })();
