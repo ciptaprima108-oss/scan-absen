@@ -19,6 +19,11 @@
   'use strict';
   var K = window.WHL_KONFIG || {}, API = window.WHL_API;
   var KUNCI = 'whlHakModul', UMUR = 3 * 864e5;
+  /* generator-langsung-app-29des: syarat SAMA dengan boleh() di generator.js (server tetap memeriksa ulang) */
+  function hakGenerator(S) {
+    try { if (window.WHL_SITE && window.WHL_SITE.mati && window.WHL_SITE.mati('app:Generator Laporan')) return false; } catch (e) { /* */ }
+    var A = (S && S.user && S.user.apps) || []; return A.indexOf('*') >= 0 || A.indexOf('generator') >= 0;
+  }
   /* nama global -> berkas (urutan = urutan lama di index.html) + fungsi yang dipanggil kode lain */
   var MODUL = {
     WHL_PK: { berkas: ['poskontrol.js', 'poskontrol-banmudah.js', 'poskontrol-ban.js', 'poskontrol-setara.js', 'poskontrol-banrevisi.js', 'poskontrol-kws.js', 'poskontrol-p2h.js', 'poskontrol-laporan.js'], fn: ['buka', 'urlLama'] }, /* pk-laporan-harian-27des */ /* p2h-balik-menu-27des: 3 berkas ini dulu tidak pernah dimuat */
@@ -26,7 +31,7 @@
     WHL_KATALOG: { berkas: ['katalog.js'], fn: ['buka'] },
     WHL_KU: { berkas: ['kelola-user.js'], fn: ['buka'] },
     WHL_ASISTEN: { berkas: ['laporan-direksi.js', 'asisten.js'], fn: ['buka', 'muat', 'muatAcc', 'milik'], kartu: true },
-    WHL_GENERATOR: { berkas: ['generator.js'], fn: ['buka'] }, /* bersih-bug-23des */
+    WHL_GENERATOR: { berkas: ['generator.js'], fn: ['buka'], cepat: hakGenerator }, /* bersih-bug-23des */ /* generator-langsung-app-29des: hak dijawab langsung, dulu ketukan pertama jatuh ke halaman web */
     WHL_SLIPBACA: { berkas: ['lib/slip-baca.js'], tanpaPengganti: true }, WHL_SLIPBERKAS: { berkas: ['lib/slip-berkas.js'], tanpaPengganti: true }, WHL_SLIPPDF: { berkas: ['lib/kop-whl-jpg.js', 'lib/slip-pdf.js'], tanpaPengganti: true }, /* slip-gaji-staf-24des */
     WHL_LEX: { berkas: ['lib/lembur-ekspor.js'], tanpaPengganti: true }
   };
@@ -94,6 +99,7 @@
   function boleh(nama, S) {
     var m = asli(nama); if (m) return m.boleh(S);
     var u = S && S.user; if (!u || u.peran === 'driver') return false;
+    if (MODUL[nama].cepat) return MODUL[nama].cepat(S);
     SESI_AKHIR[nama] = S;
     var x = baca()[nama + '|' + siapa(S)];
     if (x && typeof x.b === 'boolean') {
