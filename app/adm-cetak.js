@@ -212,6 +212,19 @@ async function pdfLembarVoucher(opsi) {
   } catch (e) { toast('Gagal membuat PDF: ' + (e && e.message ? e.message : e) + ' — cek internet lalu coba lagi.', true); }
   finally { PDF_VCR_JALAN = false; btn.disabled = false; btn.textContent = label; }
 }
+/* kwitansi-kunci-29des: kwitansi terkunci di angka saat driver TTD + kotak DIKOREKSI. Datanya dari server (KwitansiKunci.gs), ikut di tanda tangan. */
+function kkPasang_(L, peta) { L.forEach(function (x) { var k = ((peta || {})[x.idTrip] || {}).kc; if (!k) return; x.kc = k; x.no = k.no; if (k.hidup) delete x.batal; }); return L; }
+function kkBaris_(k, rpT) {
+  var s = function (n) { return n < 0 ? '- ' : '+ '; }, a = [], uj = Math.round(k.dUj || 0), sol = Math.round((k.dSolar || 0) * 100) / 100;
+  if (uj) a.push('Selisih UJ ' + s(uj) + rpT(Math.abs(uj)) + (uj > 0 && k.dari.length ? ' dari ' + k.dari.join(', ') : uj < 0 && k.ke.length ? ' pindah ke ' + k.ke.join(', ') : ''));
+  if (sol) a.push('solar ' + s(sol) + String(Math.abs(sol)).replace('.', ',') + ' L');
+  if (k.batal.length) a.push(k.batal.join(', ') + ' batal'); if (k.lambungB) a.push('unit jadi ' + k.lambungB); if (k.driverB) a.push('driver jadi ' + k.driverB);
+  return ['DIKOREKSI SESUDAH TTD ' + k.tanda, 'Sekarang: ' + (k.ruteB || 'tanpa rit') + ' · ' + rpT(k.ujB) + ' · ' + String(k.solarB).replace('.', ',') + ' L', (uj || sol ? [] : ['Jumlah uang dan solar tetap']).concat(a).join(' · ')];
+}
+function kkKotak_(doc, k, X, W, bawah, rpT) {
+  doc.setFontSize(6.4); var L = []; kkBaris_(k, rpT).forEach(function (t) { L = L.concat(doc.splitTextToSize(t, W - 11)); }); var h = 1.8 + L.length * 2.8;
+  doc.setLineWidth(0.35); doc.rect(X + 3.5, bawah - h, W - 7, h); L.forEach(function (t, i) { doc.text(t, X + 5.3, bawah - h + 3 + i * 2.8); }); return bawah - h;
+}
 async function pdfLembarKwitansi(opsi) {
   if (PDF_VCR_JALAN) return;
   opsi = opsi && opsi.daftar ? opsi : null; // 13 Nov 2026: satuan (1 kwitansi PDF / foto) — tanpa opsi = massal dari Riwayat
@@ -226,6 +239,7 @@ async function pdfLembarKwitansi(opsi) {
     status('⏳ Mengambil tanda tangan…');
     var ttd = {}; try { var rs = await panggil('ttdKwitansi', { trip: daftar.map(function (x) { return x.idTrip; }) }); if (rs && rs.peta) ttd = rs.peta; } catch (e) {}
     try { await ttdTebalPeta_(ttd); } catch (e) {} /* gaspol-ttd-cetak-27nov */
+    kkPasang_(daftar, ttd); grup = {}; urut = []; daftar.forEach(function (x) { var k = polos(x.no); if (!grup[k]) { grup[k] = []; urut.push(k); } grup[k].push(x); }); /* kwitansi-kunci-29des */
     var dari = $('rwDari').value, sampai = $('rwSampai').value, shf = $('rwShift').value;
     function tglPanjang(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[3]) + ' ' + ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][+m[2] - 1] + ' ' + m[1] : ''; }
     var rentang = dari && sampai && dari === sampai ? tglPanjang(dari) : dari || sampai ? (tglPanjang(dari) || 'awal') + ' - ' + (tglPanjang(sampai) || 'akhir') : namaBulan(DATA.periode);
@@ -249,6 +263,8 @@ async function pdfLembarKwitansi(opsi) {
       var vcrs = T.map(function (r) { return r.voucher; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
       var g = []; T.forEach(function (r) { var k = String(r.rute || '').trim() + (r.jalur ? ' · ' + r.jalur : ''), a = g[g.length - 1]; if (a && a.k === k) a.n++; else g.push({ k: k, n: 1 }); });
       var perRit = L.length > 1 && L.every(function (x) { return Number(x.uj) === Number(x0.uj); }) ? rpT(x0.uj) + ' × ' + L.length + ' rit' : '';
+      var kc = x0.kc, ruteT = g.map(function (z) { return z.k + ' × ' + z.n + ' rit'; }).join(' + '), nRit = L.length, idT = L.map(function (x) { return x.idTrip; }); /* kwitansi-kunci-29des */
+      if (kc) { tot = kc.uj; diterima = kc.terima == null ? tot - tUj : kc.terima; potong = Math.max(0, tot - tUj - diterima); vL = Math.round((kc.solar - tSol) * 100) / 100; vcrs = [kc.vcr]; perRit = ''; ruteT = kc.rute; nRit = kc.rit; idT = kc.ids; if (kc.lambungB) x0 = Object.assign({}, x0, { lambung: kc.lambung, plat: '' }); if (kc.driverB) x0 = Object.assign({}, x0, { driver: kc.driver }); }
       var adm = q.admin, wkt = q.waktu;
       if (!adm) { var m2 = String(t0.diinput || '').match(/^(\d{2}\/\d{2}\/\d{4} \d{2}:\d{2})\s*·\s*(.+)$/); if (m2) { adm = m2[2].trim(); wkt = m2[1]; } }
       var X = 5.08, Y = 5.08, W = 93.98, Hh = 127, cx = X + W / 2;
@@ -260,9 +276,9 @@ async function pdfLembarKwitansi(opsi) {
       doc.setFontSize(9.6); var no = String(x0.no), nw = doc.getTextWidth(no) + 4; doc.setLineWidth(0.5); doc.rect(X + W - 3.5 - nw, Y + 15.8, nw, 6.2); doc.text(no, X + W - 3.5 - nw / 2, Y + 20.1, { align: 'center' });
       doc.setLineWidth(0.4); doc.rect(X + 3.5, Y + 24.5, W - 7, 17.5); doc.rect(X + 4.3, Y + 25.3, W - 8.6, 15.9);
       doc.setFontSize(22); doc.text(rpT(diterima), cx, Y + 35.2, { align: 'center' });
-      doc.setFontSize(6.8); doc.text(diterima !== tot ? 'DITERIMA DRIVER · TOTAL UJ ' + rpT(tot) : 'UANG JALAN' + (L.length > 1 ? ' · ' + L.length + ' RIT' : ''), cx, Y + 39.4, { align: 'center' });
-      var rows = [['Tanggal', tglPendek(x0.tgl) + (x0.shift ? ' · ' + x0.shift : '')], ['Trip', L.map(function (x) { return x.idTrip; }).join(', ')], ['Driver', x0.driver || ''], ['Unit', (x0.lambung || '') + (x0.plat ? ' · ' + x0.plat : '')],
-        ['Rute', g.map(function (z) { return z.k + ' × ' + z.n + ' rit'; }).join(' + ')]];
+      doc.setFontSize(6.8); doc.text(diterima !== tot ? 'DITERIMA DRIVER · TOTAL UJ ' + rpT(tot) : 'UANG JALAN' + (nRit > 1 ? ' · ' + nRit + ' RIT' : ''), cx, Y + 39.4, { align: 'center' });
+      var rows = [['Tanggal', tglPendek(x0.tgl) + (x0.shift ? ' · ' + x0.shift : '')], ['Trip', idT.join(', ')], ['Driver', x0.driver || ''], ['Unit', (x0.lambung || '') + (x0.plat ? ' · ' + x0.plat : '')],
+        ['Rute', ruteT]];
       if (perRit) rows.push(['Per rit', perRit]);
       if (tUj) rows.push(['Saldo retur', '- ' + rpT(tUj) + ' (sudah di driver)']);
       if (potong) rows.push(['Potong kasbon', '- ' + rpT(potong)]);
@@ -271,6 +287,7 @@ async function pdfLembarKwitansi(opsi) {
       if (q.req) rows.push(['Request', q.req]);
       if (q.catAdmin) rows.push(['Catatan', q.catAdmin]);
       var yy = Y + 47.5, fs = rows.length > 8 ? 7.6 : rows.length > 6 ? 8.2 : 8.8, lh = fs * 0.53, batas = Y + Hh - 36;
+      if (kc && !x0.batal) { batas = kkKotak_(doc, kc, X, W, Y + Hh - 36.2, rpT) - 1.4; yy = Y + 46.2; fs = 7.2; lh = 3.05; } /* kwitansi-kunci-29des */
       doc.setFontSize(fs);
       rows.forEach(function (rw) { if (yy > batas) return; var v = doc.splitTextToSize(': ' + rw[1], W - 31); v = v.slice(0, Math.max(1, Math.floor((batas - yy) / lh) + 1)); doc.text(rw[0], X + 3.5, yy); doc.text(v, X + 27, yy); yy += lh * v.length + 0.6; });
       var yb = Y + Hh - 33;
