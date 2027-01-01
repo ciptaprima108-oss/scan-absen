@@ -443,7 +443,7 @@
   }
   function isiUlang() { var w = el && el.querySelector('[data-w="unit"],[data-w="rit"],[data-w="km"]'); if (!w) return; var j = w.getAttribute('data-w'); if (j === 'unit') w.innerHTML = daftarU(); else if (j === 'rit') { if (data('rit:' + PER)) w.innerHTML = isiRit(data('rit:' + PER)); } else if (data('km:' + KMP)) w.innerHTML = tabelKm(data('km:' + KMP)); }
   function atas() { var G = el && el.querySelector('.w3-gulir'); if (G) G.scrollTop = 0; }
-  function mundur() { if (DET) { DET = ''; gambar(); atas(); return true; } if (TAB !== 'unit') { TAB = 'unit'; CARI = ''; gambar(); atas(); butuh(); return true; } return false; }
+  function mundur() { if (DET) { DET = ''; gambar(); atas(); return true; } if (TAB !== 'unit' && !(LGS && TAB === 'peta')) { TAB = 'unit'; CARI = ''; gambar(); atas(); butuh(); return true; } return false; }
   function klik(ev) {
     var s = ev.target.closest('[data-info]'); if (s && el.contains(s)) { var kt = el.querySelector('[data-w="skm"]'); if (kt) kt.textContent = s.getAttribute('data-info'); return; }
     var b = ev.target.closest('[data-g]'); if (!b || b.tagName === 'INPUT' || GESER) return; var g = b.getAttribute('data-g'), i = g.indexOf(':'), a = i < 0 ? g : g.slice(0, i), v = i < 0 ? '' : g.slice(i + 1); getar();
@@ -464,11 +464,12 @@
     gambar(); if (a === 'unit' || a === 'tab') atas(); butuh(); if (a === 'tab' && v === 'peta') segarTitik();
   }
   function ketik(ev) { if (ev.target.getAttribute('data-g') !== 'cari') return; CARI = String(ev.target.value || ''); RITN = 40; isiUlang(); } /* nilai isian tidak diubah, huruf besar lewat CSS */
-  function tutup() { if (!el) return; if (window.WHL_SKEMA3D) window.WHL_SKEMA3D.henti(); var d = el; el = null; aku++; JR = {}; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (tPoll) clearInterval(tPoll); tPoll = null; if (tTitik) clearInterval(tTitik); tTitik = null; segarTitik.j = 0; Object.keys(B).forEach(function (k) { B[k].jalan = false; }); }
+  function tutup() { if (!el) return; if (window.WHL_SKEMA3D) window.WHL_SKEMA3D.henti(); var d = el; el = null; aku++; JR = {}; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200); if (tPoll) clearInterval(tPoll); tPoll = null; if (tTitik) clearInterval(tTitik); tTitik = null; segarTitik.j = 0; Object.keys(B).forEach(function (k) { B[k].jalan = false; }); try { document.dispatchEvent(new Event('whl-gps-tutup')); } catch (e) { /* */ } }
   function kembali() { if (!el) return false; if (window.WHL_SKEMA3D && window.WHL_SKEMA3D.mundur()) return true; if (!mundur()) tutup(); return true; }
-  function buka(ctx, url) {
+  var LGS = false; /* gps-skema3d-1jan: dibuka dari kantor 3D, langsung Skema 3D; Back kembali ke Dashboard */
+  function buka(ctx, url, langsung) {
     CTX = ctx || CTX; URLW = url || URLW; if (!boleh(sesi())) { if (CTX.lengkap) CTX.lengkap(URLW); else CTX.roti('Menu GPS belum dibuka.'); return; }
-    if (el) tutup(); gaya(); aku++; TAB = 'unit'; DET = ''; SAR = 'semua'; CARI = ''; PER = 'hari'; RSUB = 'unit'; RUTE = ''; KMP = 'h7'; PM = null; ambilHp();
+    if (el) tutup(); gaya(); aku++; TAB = 'unit'; DET = ''; SAR = 'semua'; CARI = ''; PER = 'hari'; RSUB = 'unit'; RUTE = ''; KMP = 'h7'; PM = null; LGS = langsung === 'skema3d'; if (LGS) { TAB = 'peta'; PM = { z: 0, sat: true, mode: 'skema3d' }; } ambilHp();
     el = document.createElement('div'); el.className = 'lapis ksnLapis gpa w3-layar'; document.body.appendChild(el); requestAnimationFrame(function () { if (el) el.classList.add('tampil'); });
     el.addEventListener('click', klik); el.addEventListener('input', ketik); el.addEventListener('pointerdown', turun); el.addEventListener('pointermove', gerak); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, naik); }); el.addEventListener('wheel', roda, { passive: false });
     PIL = ''; GPIL = ''; LTKK = ''; KLPK = ''; if (own()) { el.classList.add('baru'); setTimeout(function () { if (el) el.classList.remove('baru'); }, 1300); tTitik = setInterval(segarTitik, 20000); }
