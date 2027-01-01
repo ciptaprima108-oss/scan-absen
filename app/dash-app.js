@@ -148,8 +148,8 @@
     var dl = el.querySelector('.dsaHal'); if (dl && dl.firstChild) dl.innerHTML = '';
     var g = el.querySelector('.ksnIsi'), y = g ? g.scrollTop : 0;
     if (!el.querySelector('.ksnKp')) el.innerHTML = kepala + '<div class="dsaHal"></div><div class="ksnIsi"><div class="d3Ln" aria-hidden="true"><div class="d3Gb"></div></div><div class="d3Is"></div></div>'; else el.querySelector('.ksnKp').outerHTML = kepala;
-    (el.querySelector('.d3Is') || el.querySelector('.ksnIsi')).innerHTML = isi();
-    var g2 = el.querySelector('.ksnIsi'); if (g2) { g2.scrollTop = y; SY = g2.scrollTop; }
+    lepas3d(); (el.querySelector('.d3Is') || el.querySelector('.ksnIsi')).innerHTML = isi();
+    pasang3d(); var g2 = el.querySelector('.ksnIsi'); if (g2) { g2.scrollTop = y; SY = g2.scrollTop; }
     el.classList.toggle('pdt', !ut || SY > 300);
     if (PG) PG.atur(); else if (D && !tLatar) tLatar = setTimeout(latar, 250); else if (bikin) setTimeout(latar, 1500); /* rangka dan ANGKA dulu, adegan menyusul; data lama datang -> adegan tampil sendiri */
   }
@@ -166,10 +166,10 @@
   function tutupLb() { if (!LB) return false; LB.tutup(); return true; }
   function bukaLb(html) { tutupLb(); LB = W.lembar('<div class="dsaLb">' + html + '</div>', { tutup: function () { LB = null; RINCI = ''; ARTI = false; } }); LB.el.addEventListener('click', klik); LB.el.addEventListener('error', gambarGagal, true); }
   function tutup() {
-    tutupLb(); if (!el) return; var d = el; el = null; RINCI = ''; if (PG && PG.buang) setTimeout(PG.buang, 220); PG = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200);
+    tutupLb(); if (!el) return; if (window.WHL_KANTOR3D) window.WHL_KANTOR3D.henti(); var d = el; el = null; RINCI = ''; if (PG && PG.buang) setTimeout(PG.buang, 220); PG = null; d.classList.remove('tampil'); setTimeout(function () { d.remove(); }, 200);
     berhentiPoll(); urut++; memuat = false; SUSUL = [];
   }
-  function kembali() { if (!el) return false; if (!mundur()) tutup(); return true; }
+  function kembali() { if (!el) return false; if (!LB && HAL === 'utama' && window.WHL_KANTOR3D && window.WHL_KANTOR3D.mundur()) return true; if (!mundur()) tutup(); return true; }
 
   /* ---------- muat ---------- */
   function kunciCache() { var S = sesi(), u = S && S.user; return u ? String(u.id || u.nrp || u.nama || '') : ''; }
@@ -250,6 +250,23 @@
     lapis(); muat(false); mulaiPoll();
   }
 
+  /* ---------- kantor-3d-1jan: Kantor WHL 3D (kantor3d.js, dimuat saat Dashboard dibuka). Semua angka dari data layar ini, Stok Solar, dan GPS ---------- */
+  var S3 = null, SOL = {}, GP3 = {};
+  function pakai3d() { var s = siteAktif(), k = (s && s.kode) || (D && D.site && D.site.kode) || 'SERVO'; return k === 'SERVO' || k === 'MTB'; } /* SERVO + MURATARA */
+  function muat3d() { return S3 || (S3 = new Promise(function (ok, no) { if (window.WHL_KANTOR3D) return ok(); var s = document.createElement('script'); s.src = 'kantor3d.js?v=466c4087'; s.onload = function () { ok(); }; s.onerror = function () { S3 = null; s.remove(); no(); }; document.head.appendChild(s); })); }
+  function ambil3d(o, ms, minta) { var k = kunciCache(); if (o.u !== k) { o.u = k; o.d = null; o.t = 0; o.galat = false; } if (o.j || Date.now() - (o.t || 0) < ms) return; var p = minta(); if (!p) { o.tutup = true; return; } o.tutup = false; o.j = true; o.t = Date.now(); p.then(function (h) { o.j = false; if (o.u !== k) return; o.galat = !h; if (h) o.d = h; segar3d(); }, function () { o.j = false; if (o.u === k) { o.galat = true; segar3d(); } }); }
+  function segar3d() { if (el && HAL === 'utama' && window.WHL_KANTOR3D) window.WHL_KANTOR3D.segar(); }
+  var JB3 = {
+    d: function () { return D; }, mtb: mtbSite, punya: punya, utama: function () { return utama(); }, mode: function (y) { if (el) { el.classList.toggle('ktr3dAda', !!y); if (!y) el.classList.remove('ktr3dMlm'); } }, malam: function (y) { if (el) el.classList.toggle('ktr3dMlm', !!y); }, getar: getar, aktif: function () { return !!el && HAL === 'utama'; }, hemat: function () { var c = document.documentElement.classList; return c.contains('hemat') || c.contains('diam'); },
+    seri: function () { var P = (D && D.produksi) || {}, A = P.armada || []; if (!P.ok || !A.length) return []; var ak = terisi(); return (A[0].seri || []).map(function (s) { var t = +s.t, x = tglKe(D.hariTambang, t - n0(P.hari)); return { h: HR[x.getUTCDay()] + ' ' + t, t: namaTgl(t), n: t > ak ? null : ritTgl(t) }; }); },
+    solar: function () { ambil3d(SOL, 180000, function () { return window.WHL_SOLAR && window.WHL_SOLAR.stokKini ? window.WHL_SOLAR.stokKini(CTX) : null; }); var s = SOL.d; return { tutup: SOL.tutup, galat: SOL.galat || !!(s && s.error), n: s && !s.error && s.sisa != null && isFinite(s.sisa) ? +s.sisa : null, jam: SOL.d ? jamHp(SOL.t) : '', hp: false }; },
+    gps: function () { ambil3d(GP3, 85000, function () { var S = sesi(); return !mtbSite() && window.WHL_GPSAPP && window.WHL_GPSAPP.boleh(S) ? API.Pusat.panggil('pusatGpsApp', [S && S.tokenPusat, 'posisi', ''], 60000).then(function (h) { return h && h.ok && h.u ? h : null; }) : null; }); return GP3.d; },
+    ganti: function (n, minta) { var o = B[kunciB(n, '')]; if (minta && !o) setTimeout(function () { if (el) ambilBagian(n, ''); }, 0); return o; },
+    buka: function (d, b) { if (d === 'solar') { if (window.WHL_SOLAR) window.WHL_SOLAR.buka(CTX); return; } b.setAttribute('data-d', d); klik({ target: b }); }
+  };
+  function lepas3d() { var t = el && el.querySelector('[data-kantor3d]'), k = t && t.firstChild; if (k) t.removeChild(k); } /* kanvasnya dipindah, tidak ikut terhapus */
+  function pasang3d() { if (!el || HAL !== 'utama' || !D || !el.querySelector('[data-kantor3d]')) return; muat3d().then(function () { var t = el && HAL === 'utama' && el.querySelector('[data-kantor3d]'); if (t) window.WHL_KANTOR3D.pasang(t, JB3); }, function () { /* tanpa 3D, Dashboard tetap utuh */ }); }
+
   /* ---------- angka bantu ---------- */
   function n0(x) { return Number(x) || 0; }
   function tronSaja() { return !!(D && D.hanyaTronton) || hanyaTronton(); }
@@ -282,7 +299,7 @@
     else if (UL) h += '<div class="dsaPita">' + esc(UL) + '</div>';
     if (galat) h += '<div class="dsaPita mrh">' + esc(galat) + ' Yang tampil data terakhir.</div>';
     if (D.galat && D.galat.length) h += '<div class="dsaPita">Sebagian data belum terbaca: ' + esc(D.galat.join(' · ')) + '</div>';
-    return bagianHero() + '<div class="d3Bd">' + h + bagianAngka() + bagianUnit() + bagianRusak() + '<div class="d3Dua"><div>' + bagianSeri() + '</div><div class="dsaBulanW">' + bagianBulan() + '</div></div>' + bagianUbin() + '</div>';
+    return bagianHero() + (pakai3d() ? '<div data-kantor3d></div>' : '') + '<div class="d3Bd">' + h + bagianAngka() + bagianUnit() + bagianRusak() + '<div class="d3Dua"><div>' + bagianSeri() + '</div><div class="dsaBulanW">' + bagianBulan() + '</div></div>' + bagianUbin() + '</div>';
   }
   function isiHal() {
     var X = HALAMAN[HAL](), h = '';

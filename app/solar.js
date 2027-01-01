@@ -613,7 +613,7 @@
     antreBaca().then(function () { gambar(); dorong(); }); if (!AW) bacaLokal('awal|' + SIAPA).then(function (c) { if (c && !AW && u === URUT) { pakaiAwal(c, true); gambar(); } }); muatAwal(); if (TAB !== 'keluar') segarkan();
   }
   var sudahPasang = '';
-  window.WHL_SOLAR = { boleh: boleh, cocok: cocok, buka: buka, kembali: kembali, tutup: tutup, dorong: dorong,
+  window.WHL_SOLAR = { stokKini: function (c) { CTX = CTX || c; return boleh() ? minta('stok', null, 45000) : null; }, /* kantor-3d-1jan: sisa tangki untuk Kantor 3D, baca saja */ boleh: boleh, cocok: cocok, buka: buka, kembali: kembali, tutup: tutup, dorong: dorong,
     pasang: function (c) { CTX = c || CTX; if (!boleh()) return; cekSiapa(); if (sudahPasang !== SIAPA) { sudahPasang = SIAPA; setTimeout(dorong, 4000); } }, /* kiriman tertunda jalan walau layar Solar tidak dibuka */
     lupakan: function () { var k = SIAPA; tutup(); kosongkan(); SIAPA = ''; sudahPasang = ''; if (k) toko('kv', 'readwrite', function (s) { return s.delete('awal|' + k); }).catch(function () { /* */ }); } }; /* antrean kiriman TIDAK dihapus saat keluar: dikirim saat akun yang sama masuk lagi */
 })();
