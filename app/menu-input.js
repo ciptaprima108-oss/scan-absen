@@ -38,7 +38,16 @@
   function kunciPet() { return 'whlBanPetugas:' + situs() + ':' + akun(); }
   function siteMati(id) { try { return !!(window.WHL_SITE && window.WHL_SITE.mati && window.WHL_SITE.mati(id)); } catch (e) { return false; } }
 
-  function boleh(S) { S = S || sesi(); return !!(S && S.user && S.user.peran !== 'driver' && window.WHL_PK && window.WHL_PK.boleh && window.WHL_PK.boleh(S)); }
+  function boleh(S) { S = S || sesi(); return bolehCepat(S) || !!(S && S.user && S.user.peran !== 'driver' && window.WHL_PK && window.WHL_PK.boleh && window.WHL_PK.boleh(S)); }
+  /* input-ban-cepat-1jan: pintu langsung ke Input Ban, hanya Reza, Rike, Melisa (server tetap memeriksa hak lewat pusatPosKontrol) */
+  var IZIN_CEPAT = ['WHL01003', 'WHL01010', 'WHL01042'], LANGSUNG = false;
+  function bolehCepat(S) {
+    S = S || sesi(); var X = API && API.Pusat, u = S && S.user; if (!u || u.peran === 'driver' || !X || !X.punya || !X.punya('pusatPosKontrol')) return false;
+    if (u.pk && !u.pk.g) return false; /* hak dijawab langsung, tidak menunggu modul Pos Kontrol selesai dimuat */
+    var k = [S.user.nrp, S.user.id, S.idProfil, S.idKetik].map(function (x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+    return IZIN_CEPAT.some(function (x) { return k.indexOf(x) >= 0; });
+  }
+  function bukaCepat(ctx) { buka(ctx, { ban: 1 }); if (el) LANGSUNG = true; }
   function web(q) { var f = CTX && (CTX.lengkap || CTX.bukaWeb); if (f) f(K.DASH + '?mode=' + q); }
   function panggil(aksi, data, ms) {
     var S = sesi();
@@ -114,6 +123,7 @@
     if (KIRIM) { roti('Tunggu, sedang menyimpan.'); return true; }
     if (SUK) { SUK = null; gerakPindah('mundur'); return true; }
     if (MD) { MD = null; gambar(); return true; }
+    if (HAL === 'ban' && LANGSUNG) { tutup(); return true; } /* input-ban-cepat-1jan: kembali ke Beranda, tidak lewat Menu Input */
     if (HAL === 'ban') { simpanDraf(true); gerakPindah('mundur', null, function () { HAL = 'menu'; }); return true; }
     tutup(); return true;
   }
@@ -122,7 +132,7 @@
   function buka(ctx, opsi) {
     CTX = ctx || CTX; if (!W) { roti('Tutup lalu buka lagi App WHL, layarnya belum lengkap termuat.'); return; } if (!boleh()) { roti('Menu Input di app khusus pengawas, mekanik, admin & pimpinan.'); return; }
     var k = situs() + akun(); if (SIAPA !== k) { var x = CTX; lupakan(); CTX = x; SIAPA = k; }
-    HAL = 'menu'; SUK = null; lapis(); if (opsi && opsi.ban) bukaBan(opsi.lb);
+    LANGSUNG = false; HAL = 'menu'; SUK = null; lapis(); if (opsi && opsi.ban) bukaBan(opsi.lb);
   }
 
   /* ---------- daftar Menu Input ---------- */
@@ -441,5 +451,10 @@
   window.addEventListener('pagehide', function () { simpanDraf(true); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) simpanDraf(true); });
 
-  window.WHL_MENUINPUT = { versi: 'app-menu-input-12des', boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan };
+  /* input-ban-cepat-1jan: ikon menu 'ban' = gambar ban yang sama dengan di Menu Input */
+  (function () {
+    var asli = window.WHL_ILUS; if (typeof asli !== 'function' || !W || !W.gambar) return;
+    window.WHL_ILUS = function (n) { var m = n === 'ban' && /src="([^"]+)"/.exec(W.gambar('ban', '', 'input')); return m ? '<svg class="ilus ilus3d i3G" viewBox="0 0 64 64" aria-hidden="true"><image href="' + m[1] + '" x="2" y="2" width="60" height="60"/></svg>' : asli(n === 'ban' ? 'input' : n); };
+  })();
+  window.WHL_MENUINPUT = { versi: 'app-menu-input-12des', boleh: boleh, buka: buka, kembali: kembali, lupakan: lupakan, bolehCepat: bolehCepat, bukaCepat: bukaCepat };
 })();
