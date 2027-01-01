@@ -346,7 +346,9 @@
     var h = '<div class="dsaJd">Ritase ' + T.length + ' hari' + (punya('tanggal') ? '<button type="button" data-d="hal:tanggal">Pilih tanggal</button>' : '') + '</div><div class="dsaKartu g3Pelat" style="padding:0"><div class="dsaKolom">' + W.kolom(L, 'Ritase ' + T.length + ' hari')
       + '<div class="tk">' + L.map(function (x) { return '<button type="button" data-d="hari:' + x.h + '" aria-pressed="' + x.kini + '" aria-label="' + x.a + '"></button>'; }).join('') + '</div></div>';
     h += '<div class="dsaPilih"><b>' + esc(namaTgl(pl)) + '</b>: ' + (pl > akhir ? 'belum diisi admin.' : A.map(function (x) { var s = (x.seri || []).filter(function (y) { return +y.t === pl; })[0] || {}; return esc(labelA(x.a)) + ' <b>' + ang(s.rit, 0) + ' rit</b>' + (n0(s.ton) ? ' (' + ang(s.ton, 0) + ' ton)' : ''); }).join(', ') + '.') + '</div>';
-    return h + '</div>';
+    h += '</div>'; /* efek-app-1jan: peta warna ritase per armada, data sama dengan grafik di atasnya */
+    if (window.WHL_EFEK) h += '<div class="dsaJd">Peta ritase</div><div class="dsaKartu">' + window.WHL_EFEK.petaBaris(A.map(function (x) { return { l: labelA(x.a), d: (x.seri || []).map(function (s) { var t = +s.t, y = tglKe(D.hariTambang, t - n0(P.hari)); return { n: t > akhir ? null : n0(s.rit), t: namaTgl(t), h: HR[y.getUTCDay()].slice(0, 3) + ' ' + t }; }) }; }), 'rit') + '</div>';
+    return h;
   }
   /* dashboard-target-km-27des (Pak Fanza 27 Des): target ton diganti target KM, angkanya SAMA dengan kartu Proyeksi di Beranda (app.js hitungProyeksi; KM semua rute GPS, bukan Trintin saja) */
   function blokKm() {

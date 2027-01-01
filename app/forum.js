@@ -197,7 +197,7 @@
       var saya = x.uid === INFO.uid, sambung = lalu && lalu.uid === x.uid && x.ms - lalu.ms < 300000; lalu = x;
       var reaksi = {}; Object.keys(x.reaksi || {}).forEach(function (u) { var e = x.reaksi[u]; reaksi[e] = (reaksi[e] || 0) + 1; });
       var dibaca = saya ? Object.keys(BACA).filter(function (u) { return u !== INFO.uid && BACA[u] >= x.ms; }).length : 0;
-      h += '<div class="fmB' + (saya ? ' saya' : '') + (sambung ? ' sambung' : '') + (x.hapus ? ' hapus' : '') + '" data-pesan="' + x.id + '">'
+      h += '<div class="fmB' + (saya ? ' saya' : '') + (sambung ? ' sambung' : '') + (x.hapus ? ' hapus' : '') + (x.tunda ? ' ef-tunda' : '') /* efek-app-1jan */ + '" data-pesan="' + x.id + '">'
         + (!saya && !sambung ? '<b class="fmNama" style="color:' + warnaNama(x.uid) + '">' + esc(pendek(x.nama)) + (window.WHL_ULTAH && window.WHL_ULTAH.lencana(x.uid, x.nama) ? ' 🎂' : '') + ' <small>' + esc(aktif === 'semua' ? (x.peran === 'driver' ? 'Driver' : 'Staf') : (PERAN_NM[x.peran] || x.peran || '')) + '</small></b>' : '')
         + (x.hapus ? '<div class="fmTeks"><i>🚫 Pesan dihapus</i></div>' : (x.balas ? '<div class="fmKutip"><b>' + esc(pendek(x.balas.nama)) + '</b>' + esc(x.balas.cuplik) + '</div>' : '')
           + (x.jenis === 'foto' ? '<div class="fmFoto" data-foto="' + x.id + '" style="aspect-ratio:' + ((x.media && x.media.w) || 4) + '/' + ((x.media && x.media.h) || 3) + '">' + (MEDIA[x.media.ref] ? '<img src="' + MEDIA[x.media.ref] + '" alt="Foto">' : '<span class="putar"></span>') + '</div>' : '')

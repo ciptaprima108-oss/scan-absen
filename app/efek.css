@@ -1,0 +1,49 @@
+/* efek-app-1jan: pasangan efek.js */
+/* 2 gelembung angka */
+.ef-gelembung{position:fixed;z-index:90;transform:translate(-50%,-100%) scale(.9);opacity:0;pointer-events:none;background:#0a2148;color:#fff;border-radius:12px;padding:7px 12px;text-align:center;box-shadow:0 8px 22px rgba(3,16,42,.35);transition:opacity .14s,transform .14s;max-width:240px;font-family:"Plus Jakarta Sans",Nunito,system-ui,sans-serif}
+.ef-gelembung.on{opacity:1;transform:translate(-50%,-100%)}.ef-gelembung b{display:block;font-size:16px;font-weight:800;line-height:1.25}.ef-gelembung span{display:block;font-size:12px;font-weight:600;opacity:.85}
+html[data-tema="gelap"] .ef-gelembung{background:#e8eef8;color:#0a2148}.w3-kolom,.w3-batang,.w3-garis{touch-action:pan-y}
+.ef-pilih>i{filter:brightness(1.18) saturate(1.2)}rect.k.ef-pilih{fill:rgba(21,101,192,.14)}
+/* 3 peta warna */
+.ef-peta{--c0:#e4ebf5;--c1:#b9d6f7;--c2:#7db2ee;--c3:#3583da;--c4:#0d4f9e;padding:4px 0 2px}html[data-tema="gelap"] .ef-peta{--c0:#1b2c46;--c1:#1f4a7e;--c2:#2a6ab4;--c3:#4f97e8;--c4:#a5d0ff}
+.ef-br{display:grid;grid-template-columns:76px repeat(var(--n),minmax(0,1fr));gap:5px;margin-bottom:5px;align-items:center}.ef-br>span{font-size:13px;font-weight:700;line-height:1.2}.ef-peta em{font-style:normal;white-space:pre-line;line-height:1.2;font-size:12px;font-weight:700;text-align:center;opacity:.75}
+.ef-k{min-width:0;height:40px;padding:0!important;border:0;border-radius:10px;font:800 13px/1 "Plus Jakarta Sans",Nunito,system-ui,sans-serif;text-align:center!important;color:#0a2148;background:var(--c0);transition:transform .12s}.ef-k:active{transform:scale(.92)}
+.ef-k.t1{background:var(--c1)}.ef-k.t2{background:var(--c2)}.ef-k.t3{background:var(--c3);color:#fff}.ef-k.t4{background:var(--c4);color:#fff}.ef-k.tx{background:transparent;border:1.5px dashed rgba(120,140,170,.5);color:inherit;opacity:.7}.ef-k.on{outline:3px solid #ff9f2e;outline-offset:1px}
+html[data-tema="gelap"] .ef-k{color:#e8eef8}html[data-tema="gelap"] .ef-k.t3,html[data-tema="gelap"] .ef-k.t4{color:#06182f}
+.ef-kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.ef-ket{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:9px;font-size:12px;font-weight:600}.ef-ket i{width:16px;height:16px;border-radius:5px}.ef-ket span{margin:0 3px}
+.ef-ket .t0{background:var(--c0)}.ef-ket .t1{background:var(--c1)}.ef-ket .t2{background:var(--c2)}.ef-ket .t3{background:var(--c3)}.ef-ket .t4{background:var(--c4)}.ef-peta p{margin:5px 0 0;font-size:12px;text-align:right;opacity:.75}
+.ef-isi{display:flex;justify-content:space-between;gap:10px;margin-top:9px;padding:10px 13px;border-radius:12px;background:rgba(33,118,214,.12);font-size:14px}.ef-isi b{font-weight:800}
+/* 5 titik online berdenyut */
+.titikOn{position:relative}.titikOn::after,.onAva.on i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#22c55e;animation:efDenyut 1.9s ease-out infinite}.onAva.on i::after{inset:-1px;z-index:-1}
+@keyframes efDenyut{0%{transform:scale(1);opacity:.65}75%,100%{transform:scale(2.5);opacity:0}}
+/* 6 menu samping dilipat */
+#efLipat{display:none}
+@media (min-width:1000px),(min-width:768px) and (min-height:600px){
+  #layarApp{transition:padding-left .22s ease}#layarApp .nav{transition:width .22s ease;overflow-x:hidden}
+  #efLipat{display:grid;place-items:center;position:fixed;z-index:7;left:calc(var(--sb) - 58px);bottom:calc(16px + env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border:0;border-radius:14px;background:var(--panel2);color:var(--teks);transition:left .22s ease}
+  #efLipat svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s}
+  html.ef-rail{--sb:76px}html.ef-rail #efLipat{left:16px}html.ef-rail #efLipat svg{transform:rotate(180deg)}
+  html.ef-rail #layarApp .nav{padding-left:10px;padding-right:10px}html.ef-rail #layarApp .nav::before{content:"";padding:0;background-position:center}
+  html.ef-rail #layarApp .nav button{font-size:0;gap:0;justify-content:center;padding:6px 0}html.ef-rail #layarApp .nav .tanda{left:auto;right:6px;top:6px;transform:none}
+}
+/* 7 kerangka berkilau */
+.ef-rangka::after{content:"";display:block;height:336px;margin-top:16px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='88'%3E%3Crect width='100%25' height='72' rx='16'/%3E%3C/svg%3E") 0 0/100% 88px repeat-y;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='88'%3E%3Crect width='100%25' height='72' rx='16'/%3E%3C/svg%3E") 0 0/100% 88px repeat-y;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%) 200% 0/220% 100% no-repeat,repeating-linear-gradient(180deg,rgba(110,140,185,.22) 0 72px,transparent 72px 88px);animation:efKilau 1.25s linear infinite}
+html[data-tema="gelap"] .ef-rangka::after{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%),repeating-linear-gradient(180deg,rgba(130,160,205,.18) 0 72px,transparent 72px 88px)}
+.w3-tunggu{position:relative;overflow:hidden}.w3-tunggu::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%) 200% 0/220% 100% no-repeat;animation:efKilau 1.25s linear infinite}html[data-tema="gelap"] .w3-tunggu::after{opacity:.25}
+@keyframes efKilau{to{background-position:-120% 0,0 0}}
+/* 8 tombol memuat */
+.ef-sibuk{color:transparent!important;pointer-events:none}.ef-sibuk>*{opacity:0!important}.ef-sibuk::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:efPutar .7s linear infinite;background:none}
+@keyframes efPutar{to{transform:rotate(360deg)}}
+/* 9 notifikasi */
+.roti[data-efj]{display:flex;align-items:center;gap:10px;text-align:left;width:max-content;transition:opacity .22s,transform .32s cubic-bezier(.2,1.4,.4,1)}.roti[data-efj]::before{content:"i";flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 system-ui,sans-serif;color:#fff;background:#2f7fe0}
+.roti[data-efj="beres"]::before{content:"\2713";background:#16a34a}.roti[data-efj="salah"]::before{content:"!";background:#dc2626}
+/* 10 tersalin */
+.ef-rel{position:relative}.ef-salin{overflow:hidden}.ef-salin::after{content:"\2713  Tersalin";position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:#16a34a;color:#fff;font:800 14px/1 "Plus Jakarta Sans",Nunito,system-ui,sans-serif;white-space:nowrap;animation:efMuncul .18s ease-out}
+@keyframes efMuncul{from{opacity:0;transform:scale(.9)}}
+/* 11 pesan forum: tampil dulu, pudar sampai server menerima */
+.fmB.ef-tunda{opacity:.72}.fmB{transition:opacity .25s}
+/* 12 garis muat */
+.ef-garis{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:3px;z-index:95;pointer-events:none;opacity:0;transition:opacity .25s}.ef-garis.on{opacity:1}.ef-garis i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ff9f2e,#ffd36a);box-shadow:0 0 8px rgba(255,159,46,.7);transition:transform .35s ease-out}
+/* hemat / kurangi gerakan */
+html.hemat .titikOn::after,html.hemat .onAva.on i::after,html.diam .ef-rangka::after,html.diam .w3-tunggu::after{animation:none}html.hemat .titikOn::after,html.hemat .onAva.on i::after{display:none}
+html.diam #layarApp,html.diam #layarApp .nav,html.diam #efLipat,html.diam .roti,html.diam .ef-gelembung{transition:none}
