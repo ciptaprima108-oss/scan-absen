@@ -17,7 +17,7 @@
   var API = window.WHL_API, R = window.WHL_RASA || {}, W = window.WHL_3D;
   var TAMPIL = 40, DARI = null, LB = null, LAYAR = '', DALAM = 0, TINGKAT = { daftar: 0, detail: 1, ekspor: 1, kartu: 2, form: 2, nonaktif: 2 }; /* LB = lembar bawah yang terbuka */
   var IZIN = ['WHL01001', 'WHL01003', 'WHL01010', 'WHL01041', 'WHL01009', 'WHL01042']; /* hak-enam-orang-13des: + Puput, Melisa */
-  var IZIN_MTB = ['WHL01001', 'WHL01003']; /* Muratara: sama dengan KB_IZIN di DASHBOARD MTB (Reza 9 Des). Kalau server ditambah, tambah juga di sini. */
+  var IZIN_MTB = ['WHL01001', 'WHL01003', 'WHL01009']; /* karyawan-mtb-puput-1jan: + Puput */ /* Muratara: sama dengan KB_IZIN di DASHBOARD MTB (Reza 9 Des). Kalau server ditambah, tambah juga di sini. */
   function diMtb() { var s = window.WHL_SITE && window.WHL_SITE.aktif && window.WHL_SITE.aktif(); return !!(s && s.kode === 'MTB'); } /* adel-data-karyawan-2des */
   var NB = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var CTX = null, lapisEl = null, layar = 'daftar', D = null, OPSI = null, galat = '', memuat = false, urutan = 0;
