@@ -1232,6 +1232,22 @@
   function rp(n) { return Number(n || 0).toLocaleString('id-ID'); }
   function vbar(seg) { return '<div class="vbar">' + seg.map(function (x) { return x[0] ? '<i style="flex:' + x[0] + ';background:' + x[1] + '"></i>' : ''; }).join('') + '</div>'; }
   function vleg(seg) { return '<div class="vleg">' + seg.map(function (x) { return '<span><b style="background:' + x[1] + '"></b>' + esc(x[2]) + '</span>'; }).join('') + '</div>'; }
+  /* kartu-solar-2jan: kini.sampai = tanggal lapor (ganti jam 07.00). Data simpanan kemarin tidak boleh ditulis "hari ini". */
+  function solarKapan(Q) {
+    var j = String(Q.jam || ''), t = String(Q.kini.sampai || ''), ini = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t) && /^\d{2}:/.test(j) && +j.slice(0, 2) < 7) t = new Date(Date.parse(t + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+    return !t || t === ini ? 'per hari ini jam ' + j.replace(':', '.') : 'tanggal ' + tglPendek(t) + ' jam ' + j.replace(':', '.') + ', belum diperbarui';
+  }
+  /* kartu-solar-2jan: lembar Solar mengambil angka dari sumber yang sama dengan layar Stok Solar */
+  function segarSolar() {
+    var s0 = SESI, p = window.WHL_SOLAR && window.WHL_SOLAR.stokKini ? window.WHL_SOLAR.stokKini(ctxNota()) : null; if (!p) return;
+    p.then(function (r) {
+      if (!r || r.error || r.sisa == null || !isFinite(r.sisa) || +r.sisa < 0 || SESI !== s0 || !ok('solar')) return;
+      var Q = Object.assign({}, D.solar); Q.kini = Object.assign({}, Q.kini, { sisa: Math.round(+r.sisa), sampai: r.tgl }); Q.jam = new Date(Date.now() + 7 * 36e5).toISOString().slice(11, 16);
+      D.solar = Q;
+      if ($('tirai').classList.contains('buka') && $('lembar').querySelector('[data-topik="solar"]')) lembarTopik('solar', true); if (tab === 'beranda') gambar();
+    }, function () { /* angka lama tetap tampil dengan tanggalnya */ });
+  }
   /** Isi satu kartu topik: angka besar, arti, 2 baris kecil. Kalimatnya sama dengan fungsi kartu() di pusat.html. */
   function isiKartu(k) {
     var x = { ang: '', sat: '', art: '', mini: [], vis: '', mati: false, v: null };
@@ -1260,10 +1276,10 @@
     } else if (k === 'solar') {
       if (!D.solar) muat(); else if (!ok('solar')) gagalK(D.solar.tolak ? 'khusus peran lain' : 'Data solar tidak terbaca');
       else { var Q = D.solar; x.sat = ' L';
-        if (Q.kini) { x.v = Q.kini.sisa; x.art = 'sisa tangki POOL per hari ini jam ' + String(Q.jam || '').replace(':', '.') + ' (hitungan)'; }
+        if (Q.kini) { x.v = Q.kini.sisa; x.art = 'sisa tangki POOL ' + solarKapan(Q); } /* kartu-solar-2jan */
         else if (Q.stok) { x.v = Q.stok.sisa; x.art = 'sisa tangki POOL (catatan ' + tglPendek(Q.stok.tgl) + ')'; }
         else { x.v = Q.trip ? Q.trip.liter : 0; x.art = 'solar keluar lewat voucher hari ini'; }
-        x.mini = Q.trip ? [rp(Q.trip.liter) + ' L voucher hari ini', Q.trip.voucher + ' voucher'] : ['Voucher hari ini belum terbaca']; }
+        var hT = new Date(Date.now() + 36e5).toISOString().slice(0, 10) /* hari tambang 06.00 */, hV = Q.trip && Q.trip.hari && Q.trip.hari !== hT ? 'tanggal ' + tglPendek(Q.trip.hari) : 'hari ini'; x.mini = Q.trip ? [rp(Q.trip.liter) + ' L voucher ' + hV, Q.trip.voucher + ' voucher'] : ['Voucher hari ini belum terbaca']; }
     } else if (k === 'gudang') {
       if (!D.pos) muat(); else if (!ok('pos')) gagalK('Cek Selip tidak terbaca');
       else { var CS = D.pos.cekSelip || { belum: 0 }; x.v = CS.belum; x.sat = ' barang'; x.art = 'keluar gudang tanpa laporan'; x.mini = ['Rincian di Warehouse IPP']; }
@@ -1284,13 +1300,14 @@
       + '<span class="ang">' + (x.v != null ? naik(x.v, x.v % 1 ? 2 : 0) + (x.sat ? '<small>' + esc(x.sat) + '</small>' : '') : esc(x.ang)) + '</span><span class="art">' + esc(x.art) + '</span></button>';
   }
   /* Rincian singkat satu topik (lembar bawah): baris kecil seperti di kartu web + tombol ke aplikasinya */
-  function lembarTopik(k) {
+  function lembarTopik(k, diam) {
     if (k === 'pos') { keTab('unit'); return; } if (k === 'absensi') { keTab('absen'); return; } if (k === 'apps') { keTab('apps'); return; } if (k === 'input') { lembarLapor(); return; }
     var d = DIV[k] || DIV.apps, x = isiKartu(k), TUJU = { ritase: K.DASH, gps: alamat(APPS[4]), subcon: K.DASH, insiden: alamat(APPS[5]), 'do': K.INPUTDO, solar: alamat(APPS[8]), gudang: alamat(APPS[9]), /* 15 Nov: DO & Kendala + Inputan DO dihapus, indeks geser 2 */ kreatif: K.DASH + '?mode=kreatif' };
     bukaLembar((W3 ? W3.puncak({ label: d[0], angkaHtml: x.v != null ? rp(x.v) + '<small>' + esc(x.sat) + '</small>' : esc(x.ang), teks: x.v == null, ketHtml: esc(x.art), gambar: { ritase: 'trukWhl', gps: 'lokasi', subcon: 'jalan', insiden: 'insiden', 'do': 'doSaya', solar: 'solar', gudang: 'gudang', kreatif: 'pengumuman' }[k] || 'grafik' }) : '<h3>' + d[1] + ' ' + esc(d[0]) + '</h3><div class="dt-angka" style="color:' + d[2] + '">' + (x.v != null ? rp(x.v) + esc(x.sat) : esc(x.ang)) + '</div><div class="kecil" style="font-size:14px;margin-bottom:10px">' + esc(x.art) + '</div>') /* w3d-topik */
       + x.mini.map(function (m) { return '<div class="dt-mini" style="background:' + d[3] + ';color:#1f2430">' + esc(m) + '</div>'; }).join('')
       + (TUJU[k] ? '<button type="button" class="app" data-web="' + esc(TUJU[k]) + '" style="margin-top:12px"><span class="ik" style="background:' + d[3] + '">' + d[1] + '</span><span class="tx"><b>Buka rinciannya</b><small>Halaman web, dibuka di dalam app</small></span><span class="chip web">Web</span></button>' : '')
-      + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px">Tutup</button>');
+      + '<button type="button" class="tKecil" data-aksi="tutup" style="width:100%;margin-top:6px" data-topik="' + k + '">Tutup</button>', diam);
+    if (k === 'solar' && !diam) segarSolar(); /* kartu-solar-2jan */
   }
   /* Kepala: sapaan besar + hari tambang + pil status (gaya kepala Pusat web) */
   /* app-tablet-laptop-1des: umur data ringkasan (serverJam "dd/MM/yyyy HH:mm" WIB). Basi = lebih dari 60 menit lalu; jamData() menyebut tanggal kalau bukan hari ini. */
@@ -1832,7 +1849,7 @@
   }
 
   /* ---------- lembar bawah ---------- */
-  function bukaLembar(html) { $('lembar').innerHTML = '<div class="pegangan"></div>' + html; $('tirai').classList.add('buka'); R.bunyi('sheet'); }
+  function bukaLembar(html, diam) { $('lembar').innerHTML = '<div class="pegangan"></div>' + html; $('tirai').classList.add('buka'); if (!diam) R.bunyi('sheet'); }
   function tutupLembar() { if ($('tirai').classList.contains('buka')) R.bunyi('tutup'); $('tirai').classList.remove('buka'); $('lembar').innerHTML = ''; }
   function lembarLapor() {
     var L = (INPUT_PERAN[SESI.user.peran] || []).map(function (i) { return INPUT[i]; });
@@ -1890,7 +1907,7 @@
     if (t.closest('#btnSuara')) { R.aturSetel('suara', !R.setel.suara); pasangSuara(); if (R.setel.suara) R.bunyi('notifikasi'); if (tab === 'akun') gambar(); return; }
     b = t.closest('[data-nacc]'); if (b) { var jA = b.getAttribute('data-nacc'); R.getar(); if (jA === 'buka') bukaNungguAcc(); else { tutupLembar(); bukaTujuanAcc(jA); } return; } /* acc-dari-beranda-22des */
     b = t.closest('[data-ke]'); if (b) { var ke = b.getAttribute('data-ke'); if (b.closest('#lembar') && ke !== 'lainnya') tutupLembar(); if (ke === 'drvProfil' || ke === 'drvDo' || ke === 'drvDok' || ke === 'drvP2h') { if (window.WHL_DRIVER) window.WHL_DRIVER.buka(ctxDriver(), ke === 'drvDo' ? 'do' : ke === 'drvDok' ? 'dok' : ke === 'drvP2h' ? 'p2h' : 'profil'); } else if (ke === 'nota') window.WHL_NOTA.buka(ctxNota()); else if (ke === 'ga') { if (window.WHL_GA) window.WHL_GA.buka(ctxNota()); } /* ceklis-ga-hardi-11des */ else if (ke === 'inv') { if (window.WHL_INV) window.WHL_INV.buka(ctxNota()); } /* inventaris-ke-app-11des */ else if (ke === 'laba') window.WHL_LABA.buka(ctxNota()); else if (ke === 'arusDana' && window.WHL_ARUSDANA) window.WHL_ARUSDANA.buka(ctxNota()); /* arus-dana-cps-21des */ else if (ke === 'offering' && window.WHL_OL) window.WHL_OL.buka(ctxAsisten()); /* dokumen-ol-22des */ else if (ke === 'slipGaji' && window.WHL_SLIP) window.WHL_SLIP.buka(ctxAsisten()); /* slip-gaji-staf-24des */ else if (ke === 'katalog') window.WHL_KATALOG.buka(ctxNota()); /* katalog-unit-16nov */ else if (ke === 'karyawan') window.WHL_KARYAWAN.buka(ctxNota()); /* karyawan-baru-21nov */ else if (ke === 'kelolaUser') window.WHL_KU.buka(ctxDriver()); /* app-kelola-user-24nov */ else if (ke === 'database') window.WHL_PDB.buka(ctxDriver()); /* app-pusat-database-25nov */ else if (ke === 'posKontrol') window.WHL_PK.buka(ctxDriver(), { lb: b.getAttribute('data-pklb') || '' }); /* pk-4-jenis-petugas-26nov */ /* app-poskontrol-25nov */ else if (ke === 'p2hIsi') window.WHL_P2H.buka(ctxDriver()); /* app-p2h-harian-26nov */ else if (window.WHL_POIN && window.WHL_POIN.buka(ke, ctxDriver())) { /* app-tahap36 C: poin, poinKatalog, poinAcc, poinRekap, peringkat */ } else if (ke === 'gaji') window.WHL_GAJI.buka(ctxNota()); else if (ke === 'aturBeranda') bukaAturBeranda(); else if (ke === 'kasbon') window.WHL_KASBON.buka(ctxNota()); else if (ke === 'dokkas') window.WHL_DOKKAS.buka(ctxNota()); else if (ke === 'lainnya') lembarLainnya(); else if (ke === 'kelolaBanner') { window.WHL_BANNER.pasang(ctxBanner()); window.WHL_BANNER.kelola(); } else if (ke === 'proyeksi') { keTab('beranda'); setTimeout(function () { var pq = document.querySelector('.proy'); if (pq) pq.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); } else if (ke === 'lapor') lembarLapor(); else if (ke === 'inputBan' && window.WHL_MENUINPUT) window.WHL_MENUINPUT.bukaCepat(ctxDriver()); /* input-ban-cepat-1jan */ else if (ke === 'forum') window.WHL_FORUM.buka(ctxForum()); else if (ke === 'ksn') window.WHL_KSN.buka(ctxKsn()); else if (ke === 'k3') window.WHL_KSN.bukaK3(ctxKsn()); else if (ke.indexOf('tab:') === 0) keTab(ke.slice(4)); else if (ke.indexOf('web:') === 0) bukaWeb(ke.slice(4)); return; }
-    b = t.closest('[data-web]'); if (b) { var u = b.getAttribute('data-web'); if (u) bukaWeb(u); else roti('Link belum tersedia.'); return; }
+    b = t.closest('[data-web]'); if (b) { var u = b.getAttribute('data-web'); if (u && b.closest('#lembar')) tutupLembar(); /* kartu-solar-2jan: layar asli terbuka DI BAWAH lembar, jadi lembar ditutup dulu */ if (u) bukaWeb(u); else roti('Link belum tersedia.'); return; }
     b = t.closest('[data-saring]'); if (b) { saringUnit = b.getAttribute('data-saring'); gambar(); return; }
     b = t.closest('[data-aksi]'); if (!b) return;
     if (b.hasAttribute('data-tutup-lembar') && b.closest('#lembar')) tutupLembar(); /* app-lemot-2des */
